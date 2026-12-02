@@ -32,6 +32,6 @@ export default defineConfig({
         path: `/manager/inquiries/${id}`,
       })),
     ],
-    prerender: { enabled: true, autoStaticPathsDiscovery: false },
+    prerender: { enabled: true, autoStaticPathsDiscovery: false, crawlLinks: false },
   },
 });
