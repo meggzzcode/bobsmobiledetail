@@ -12,7 +12,8 @@ interface Props {
 }
 
 /** Fixed-ratio photo with object-cover so portrait or landscape replacements never distort. */
-export function Photo({ src, alt, ratio = "3 / 2", priority = false, sample = true, className = "", imgClassName = "", tagClassName = "" }: Props) {
+export function Photo({ src, alt, ratio = "3 / 2", priority = false, sample, className = "", imgClassName = "", tagClassName = "" }: Props) {
+  const isSample = sample ?? (src ?? "").startsWith("/demo-assets/");
   return (
     <figure className={`relative overflow-hidden bg-surface ${className}`} style={{ aspectRatio: ratio }}>
       {src ? (
@@ -29,7 +30,7 @@ export function Photo({ src, alt, ratio = "3 / 2", priority = false, sample = tr
           <span className="font-display text-2xl font-bold tracking-wide text-teal/60">BOB'S</span>
         </div>
       )}
-      {src && <SampleTag show={sample} className={tagClassName} />}
+      {src && <SampleTag show={isSample} className={tagClassName} />}
     </figure>
   );
 }

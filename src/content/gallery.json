@@ -1,13 +1,155 @@
 {
-  "intro": "Explore example detailing photography and the gallery experience prepared for Bob's business.",
+  "intro": "Real work from Bob's recent jobs around the area.",
   "items": [
-    { "image": "/demo-assets/hero-foam-suv.webp", "alt": "SUV covered in foam during a driveway hand wash", "caption": "Foam wash in the driveway", "category": "exteriors", "service": "exterior-shine", "featured": true, "visible": true, "illustrative": true },
-    { "image": "/demo-assets/pet-hair-seat.webp", "alt": "Lifting embedded dog hair from a fabric back seat", "caption": "Pet hair lifted from fabric seats", "category": "interiors", "service": "thorough-clean", "featured": true, "visible": true, "illustrative": true },
-    { "image": "/demo-assets/truck-driveway.webp", "alt": "Clean blue pickup truck parked in a driveway", "caption": "A clean finish on an everyday truck", "category": "trucks-suvs", "service": "exterior-shine", "featured": true, "visible": true, "illustrative": true },
-    { "image": "/demo-assets/interior-refresh.webp", "alt": "Wiping the dashboard and center console", "caption": "Dashboard and console wipe-down", "category": "interiors", "service": "interior-refresh", "featured": false, "visible": true, "illustrative": true },
-    { "image": "/demo-assets/wheel-detail.webp", "alt": "Brushing an SUV wheel and tire with foam", "caption": "Wheels and tires", "category": "exteriors", "service": "exterior-shine", "featured": false, "visible": true, "illustrative": true },
-    { "image": "/demo-assets/family-backseat.webp", "alt": "Vacuuming between the back seats of a family vehicle", "caption": "Crumbs from the back-seat crevices", "category": "interiors", "service": "thorough-clean", "featured": false, "visible": true, "illustrative": true },
-    { "image": "/demo-assets/foam-truck.webp", "alt": "White pickup truck in foam during a hand wash", "caption": "Foam wash on a full-size truck", "category": "trucks-suvs", "service": "exterior-shine", "featured": false, "visible": true, "illustrative": true },
-    { "image": "/demo-assets/carpet-after.webp", "alt": "Freshly vacuumed driver-side floor mat", "caption": "Fresh floor mats", "category": "interiors", "service": "interior-refresh", "featured": false, "visible": true, "illustrative": true }
+    {
+      "image": "/uploads/work/wagoneer-white.webp",
+      "alt": "White Wagoneer after an exterior detail under a carport",
+      "caption": "Wagoneer, ready to roll",
+      "category": "trucks-suvs",
+      "service": "exterior-shine",
+      "featured": true,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/tacoma-rear-seat.webp",
+      "alt": "Tan leather rear seat in a Tacoma, cleaned and conditioned",
+      "caption": "Leather back seat refresh",
+      "category": "interiors",
+      "service": "thorough-clean",
+      "featured": true,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/foam-sedan.webp",
+      "alt": "Electric sedan covered in foam during a hand wash",
+      "caption": "Foam bath",
+      "category": "exteriors",
+      "service": "exterior-shine",
+      "featured": true,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/tacoma-interior.webp",
+      "alt": "Clean Tacoma dashboard and seat with a thank-you mat on the floor",
+      "caption": "Finished interior",
+      "category": "interiors",
+      "service": "interior-refresh",
+      "featured": false,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/tacoma-wheel.webp",
+      "alt": "Black Tacoma front wheel and fender after a wash",
+      "caption": "Wheels and tires",
+      "category": "exteriors",
+      "service": "exterior-shine",
+      "featured": false,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/audi-q3-front.webp",
+      "alt": "Black Audi Q3 front end after a wash",
+      "caption": "Glossy black finish",
+      "category": "exteriors",
+      "service": "exterior-shine",
+      "featured": false,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/black-truck.webp",
+      "alt": "Black heavy-duty pickup after a wash",
+      "caption": "Heavy-duty truck shine",
+      "category": "trucks-suvs",
+      "service": "exterior-shine",
+      "featured": false,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/interior-wipe.webp",
+      "alt": "Bob wiping down a back seat with a microfiber towel",
+      "caption": "Back-seat wipe-down",
+      "category": "interiors",
+      "service": "interior-refresh",
+      "featured": false,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/bronco-sport-rear.webp",
+      "alt": "Black Bronco Sport rear quarter after a wash",
+      "caption": "Bronco Sport clean-up",
+      "category": "trucks-suvs",
+      "service": "exterior-shine",
+      "featured": false,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/foam-coupe.webp",
+      "alt": "White sports car covered in foam in a driveway",
+      "caption": "Driveway foam wash",
+      "category": "exteriors",
+      "service": "exterior-shine",
+      "featured": false,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/black-suv.webp",
+      "alt": "Black full-size SUV parked after a detail",
+      "caption": "Full-size SUV",
+      "category": "trucks-suvs",
+      "service": "exterior-shine",
+      "featured": false,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/tacoma-front.webp",
+      "alt": "Black Tacoma front grille after a wash",
+      "caption": "Truck front end",
+      "category": "trucks-suvs",
+      "service": "exterior-shine",
+      "featured": false,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/uploads/work/wagoneer-beige.webp",
+      "alt": "Beige Wagoneer rear quarter after a wash",
+      "caption": "Wagoneer finish",
+      "category": "trucks-suvs",
+      "service": "exterior-shine",
+      "featured": false,
+      "visible": true,
+      "illustrative": false
+    },
+    {
+      "image": "/demo-assets/pet-hair-seat.webp",
+      "alt": "Lifting embedded dog hair from a fabric back seat",
+      "caption": "Pet hair lifted from fabric seats",
+      "category": "interiors",
+      "service": "thorough-clean",
+      "featured": false,
+      "visible": true,
+      "illustrative": true
+    },
+    {
+      "image": "/demo-assets/family-backseat.webp",
+      "alt": "Vacuuming between the back seats of a family vehicle",
+      "caption": "Crumbs from the back-seat crevices",
+      "category": "interiors",
+      "service": "thorough-clean",
+      "featured": false,
+      "visible": true,
+      "illustrative": true
+    }
   ]
 }

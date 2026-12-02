@@ -35,7 +35,7 @@ function AboutPage() {
             </p>
             <div className="mt-6"><RatingBadge /></div>
           </div>
-          <Photo src={business.aboutImage} alt="Detailing the dashboard of a family SUV" ratio="4 / 3" className="rounded-lg" />
+          <Photo src={business.aboutImage} alt="White Wagoneer after a detail by Bob" ratio="4 / 3" className="rounded-lg" />
         </div>
       </section>
 

@@ -21,3 +21,6 @@ Logo: the uploaded Bob's mascot logo is a **brand reference only** and is not in
 Fonts: Inter and Barlow Condensed, SIL Open Font License, bundled locally via @fontsource packages.
 
 Layout references (competitor screenshots) were used for layout cues only; no content, photography or branding was taken from them.
+
+## Owner photos (Dec 2026)
+`public/uploads/work/*.webp` — Bob's own job photos, supplied as Facebook/Instagram screenshots (low resolution, ~300px). Replace with original phone files when available.

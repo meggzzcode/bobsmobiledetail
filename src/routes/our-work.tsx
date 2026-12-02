@@ -37,7 +37,7 @@ function WorkPage() {
           <p className="eyebrow text-teal">Our work</p>
           <h1 className="h-display mt-4">See the difference.</h1>
           <p className="mt-5 max-w-xl text-lg text-mist">{galleryIntro}</p>
-          {DEMO_MODE && <p className="mt-3 text-sm text-pink">{SAMPLE_LABEL}. These photos are illustrative, not Bob's completed work.</p>}
+          {DEMO_MODE && <p className="mt-3 text-sm text-pink">Photos marked "{SAMPLE_LABEL}" are illustrative; the rest are Bob's real work.</p>}
         </div>
       </section>
 
