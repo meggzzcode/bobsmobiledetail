@@ -14,7 +14,7 @@ import { FAQList } from "@/components/site/blocks";
 import { pageHead } from "@/components/site/seo";
 
 export const Route = createFileRoute("/partnerships")({
-  head: () => pageHead("Partnerships", "Explore an on-site mobile detailing day for your residential community, apartment community or workplace.", "/partnerships"),
+  head: () => pageHead("Partnerships", "Bring convenient car care to your residents or employees with a single on-site detailing day. Tell Bob about your property and explore the options.", "/partnerships"),
   component: PartnershipsPage,
 });
 
@@ -47,10 +47,10 @@ function PartnershipsPage() {
       <section className="bg-ink text-white">
         <div className="wrap grid gap-10 py-14 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:py-20">
           <div className="min-w-0">
-            <p className="eyebrow text-teal">Communities &amp; local businesses</p>
-            <h1 className="h-display mt-4">Bring convenient car care to your community.</h1>
-            <p className="mt-5 max-w-xl text-lg text-mist">Explore the possibility of an on-site mobile detailing day for your residents, employees or customers.</p>
-            <a href="#inquiry" className={btn({ variant: "teal", size: "lg", className: "mt-7" })}>Discuss a partnership <Arrow /></a>
+            <p className="eyebrow text-teal">{partnerships.hero.eyebrow}</p>
+            <h1 className="h-display mt-4">{partnerships.hero.heading}</h1>
+            <p className="mt-5 max-w-xl text-lg text-mist">{partnerships.hero.supporting}</p>
+            <a href="#inquiry" className={btn({ variant: "teal", size: "lg", className: "mt-7" })}>{partnerships.hero.cta} <Arrow /></a>
           </div>
           <Photo src={business.partnershipImage} alt="A residential community with homes, driveways and attached garages" ratio="4 / 3" className="rounded-lg" />
         </div>
@@ -58,11 +58,11 @@ function PartnershipsPage() {
 
       <section className="bg-paper section-y" aria-labelledby="aud-h">
         <div className="wrap">
-          <SectionHead id="aud-h" eyebrow="Who it could suit" title="A potential amenity, arranged together.">
-            This is an option we're exploring with interested properties — not an established program.
+          <SectionHead id="aud-h" eyebrow={partnerships.audiences.eyebrow} title={partnerships.audiences.heading}>
+            {partnerships.audiences.body}
           </SectionHead>
           <ul className="mt-10 grid gap-4 md:grid-cols-3">
-            {partnerships.audiences.map((a, i) => {
+            {partnerships.audiences.items.map((a, i) => {
               const Icon = ICONS[i] ?? Home;
               return (
                 <li key={a.title} className="rounded-lg border border-line-light bg-white p-7">
@@ -83,9 +83,11 @@ function PartnershipsPage() {
 
       <section className="border-t border-line-light bg-white section-y" aria-labelledby="trial-h">
         <div className="wrap">
-          <SectionHead id="trial-h" eyebrow="How it could work" title="Start with one service day." />
+          <SectionHead id="trial-h" eyebrow={partnerships.process.eyebrow} title={partnerships.process.heading}>
+            {partnerships.process.supporting}
+          </SectionHead>
           <ol className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-            {partnerships.steps.map((s, i) => (
+            {partnerships.process.steps.map((s, i) => (
               <li key={s.title} className="border-t-2 border-ink pt-6">
                 <span className="font-display text-5xl font-extrabold text-teal-deep">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="mt-3 text-[1.6rem] font-bold text-ink">{s.title}</h3>
@@ -93,21 +95,25 @@ function PartnershipsPage() {
               </li>
             ))}
           </ol>
+          <div className="mt-12 flex flex-col gap-5 border-t border-line-light pt-8 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-xl font-display text-2xl font-bold text-ink sm:text-3xl">{partnerships.process.closing}</p>
+            <a href="#inquiry" className={btn({ variant: "teal", size: "lg", className: "sm:shrink-0" })}>{partnerships.process.cta} <Arrow /></a>
+          </div>
         </div>
       </section>
 
       <section className="bg-paper section-y" aria-labelledby="cfaq-h">
         <div className="wrap grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-          <SectionHead id="cfaq-h" eyebrow="Questions" title="Commercial FAQ." />
-          <FAQList items={partnerships.faq} />
+          <SectionHead id="cfaq-h" eyebrow={partnerships.faq.eyebrow} title={partnerships.faq.heading} />
+          <FAQList items={partnerships.faq.items} />
         </div>
       </section>
 
       <section id="inquiry" className="relative scroll-mt-24 overflow-hidden bg-ink section-y text-white" aria-labelledby="inq-h">
         <div className="wrap relative grid gap-10 lg:grid-cols-[1fr_1fr]">
           <div className="min-w-0">
-            <SectionHead id="inq-h" eyebrow="Partnership inquiry" title="Let's explore what could work for your community." tone="dark">
-              Share a few details and Bob will be in touch to talk about what could work.
+            <SectionHead id="inq-h" eyebrow={partnerships.inquiry.eyebrow} title={partnerships.inquiry.heading} tone="dark">
+              {partnerships.inquiry.body}
             </SectionHead>
             <form noValidate onSubmit={send} className="mt-8 grid gap-5">
               <div className="grid gap-5 sm:grid-cols-3">
@@ -177,11 +183,11 @@ function PartnershipsPage() {
                 </div>
               ) : (
                 <>
-                  <p className="eyebrow text-teal">What happens next</p>
+                  <p className="eyebrow text-teal">{partnerships.inquiry.nextTitle}</p>
                   <ol className="mt-3 space-y-2 text-mist">
-                    <li><strong className="text-white">1.</strong> Send your inquiry using this form.</li>
-                    <li><strong className="text-white">2.</strong> Bob reviews your property and what you have in mind.</li>
-                    <li><strong className="text-white">3.</strong> He contacts you to talk through options.</li>
+                    {partnerships.inquiry.nextSteps.map((s, i) => (
+                      <li key={s}><strong className="text-white">{i + 1}.</strong> {s}</li>
+                    ))}
                   </ol>
                 </>
               )}
