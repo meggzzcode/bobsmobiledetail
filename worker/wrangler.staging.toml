@@ -1,10 +1,11 @@
 # STAGING: one Worker serves the static site (Workers Static Assets), the Business Manager and the API on the
-# Cloudflare-provided workers.dev hostname. Separate from production (worker/wrangler.toml). $0: no Access, no domain.
-# Deploy:  npm run build:staging && npx wrangler deploy -c worker/wrangler.staging.toml   (needs deployment authorization)
+# Cloudflare workers.dev hostname. Separate from production (worker/wrangler.toml). $0: no Access, no domain.
+# Operator workflow: `npm run setup:staging` (see docs/STAGING.md). Nothing here is deployed until you approve it.
 name = "bobs-detail-staging"
+account_id = "32e97f9f092fa64171a5e7d73aed392a"   # deploys fail if you are logged in to a different account
 main = "src/staging-entry.ts"
 compatibility_date = "2026-01-01"
-workers_dev = true       # the workers.dev hostname is the staging address
+workers_dev = true       # https://bobs-detail-staging.green-tree-62df.workers.dev is the staging address
 preview_urls = false     # no per-version preview hostnames (the Worker also rejects any other Host)
 
 [assets]
@@ -19,14 +20,13 @@ crons = ["17 9 * * *"]  # daily purge of old inquiries and expired sessions
 [vars]
 ENVIRONMENT = "staging"
 AUTH_MODE = "session"
-# Exactly the staging origin. Subdomain = the account's workers.dev subdomain (Cowork: Workers & Pages > Overview).
-ALLOWED_ORIGIN = "https://bobs-detail-staging.REPLACE_ACCOUNT_SUBDOMAIN.workers.dev"
-SUBMISSIONS_ENABLED = "false"   # flip to "true" only at the authorized staging go-ahead (fictional data only)
-PUSH_ENABLED = "false"          # flip to "true" only for authorized test devices
+ALLOWED_ORIGIN = "https://bobs-detail-staging.green-tree-62df.workers.dev"
+SUBMISSIONS_ENABLED = "false"   # stays false until the authorized staging go-ahead (fictional data only)
+PUSH_ENABLED = "false"          # stays false until notification testing is authorized
 EMAIL_BACKUP_ENABLED = "false"  # deferred
 RETENTION_DAYS = "30"
-VAPID_PUBLIC_KEY = ""           # from scripts/generate-vapid.mjs (staging-only pair)
-VAPID_SUBJECT = "mailto:REPLACE_TESTER_EMAIL"
+# VAPID_PUBLIC_KEY / VAPID_SUBJECT / VAPID_PRIVATE_JWK are intentionally absent: push is disabled and they are
+# optional until notification testing is authorized.
 
 [[d1_databases]]
 binding = "DB"
@@ -34,6 +34,7 @@ database_name = "bobs-detail-db-staging"
 database_id = "adcfb319-654d-4a2e-b07e-be7f33733918"
 migrations_dir = "migrations"
 
-# Secrets (never committed): `npx wrangler secret put <NAME> -c worker/wrangler.staging.toml`
-#   TURNSTILE_SECRET (staging widget), SESSION_SECRET, OWNER_KEY_HASH, REVIEWER_KEY_HASH
-#   (from scripts/generate-staging-credentials.mjs), VAPID_PRIVATE_JWK, RATE_SALT
+# Deployment FAILS if any of these secrets is missing (values are uploaded with `wrangler deploy --secrets-file`,
+# never stored in this file). Deployments never delete existing secrets.
+[secrets]
+required = ["SESSION_SECRET", "OWNER_KEY_HASH", "REVIEWER_KEY_HASH", "RATE_SALT", "TURNSTILE_SECRET"]

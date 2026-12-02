@@ -30,3 +30,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Staging secret material must never be committed (the setup script keeps it outside the repo anyway)
+.dev.vars*
+*.secrets.json
+secrets.json
+.staging-secrets*
+access-keys*.txt

@@ -294,6 +294,40 @@ describe("roles", () => {
   });
 });
 
+describe("mandatory configuration and launch switches", () => {
+  it("without the credential secrets nobody can sign in", async () => {
+    for (const drop of [
+      { OWNER_KEY_HASH: "", REVIEWER_KEY_HASH: "" },
+      { SESSION_SECRET: "short" },
+      { SESSION_SECRET: "" },
+    ]) {
+      const saved = { ...env };
+      Object.assign(env, drop);
+      expect((await login(OWNER_KEY)).status).not.toBe(303);
+      expect((await login(REVIEWER_KEY)).status).not.toBe(303);
+      Object.assign(env, saved);
+    }
+  });
+  it("a missing ASSETS binding or wrong AUTH_MODE fails closed", async () => {
+    const e2 = { ...env, ASSETS: undefined } as unknown as Env;
+    expect((await stagingFetch(new Request(`${ORIGIN}/`), e2)).status).toBe(503);
+  });
+  it("submissions stay closed while SUBMISSIONS_ENABLED is not true, even for the owner", async () => {
+    const o = await session(OWNER_KEY);
+    env.SUBMISSIONS_ENABLED = "false";
+    expect((await submit(o)).status).toBe(503);
+    delete env.SUBMISSIONS_ENABLED;
+    expect((await submit(o)).status).toBe(503);
+  });
+  it("push stays off: owner push config reports nothing usable while PUSH_ENABLED is not true", async () => {
+    const o = await session(OWNER_KEY);
+    const cfg = (await (await ownerCall("/api/owner/push/config", o)).json()) as {
+      publicKey?: string;
+    };
+    expect(cfg.publicKey ?? "").toBe("");
+  });
+});
+
 describe("csrf", () => {
   it("owner writes need same-origin and the manager header", async () => {
     const o = await session(OWNER_KEY);

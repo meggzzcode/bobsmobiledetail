@@ -15,7 +15,8 @@
     "build:static": "vite build && node scripts/finalize-static.mjs",
     "typecheck": "tsc --noEmit -p .",
     "worker:dev": "wrangler dev --config worker/wrangler.toml",
-    "build:staging": "VITE_APP_ENV=staging vite build && node scripts/finalize-static.mjs"
+    "build:staging": "node scripts/build-staging.mjs",
+    "setup:staging": "node scripts/setup-staging.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",
@@ -93,6 +94,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
+    "js-yaml": "^4.3.2",
     "jsdom": "^20.0.3",
     "nitro": "3.0.260603-beta",
     "prettier": "^3.7.3",

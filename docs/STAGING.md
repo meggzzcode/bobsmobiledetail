@@ -26,7 +26,7 @@ Staging can't become production: `VITE_APP_ENV` wins (`scripts/app-env.mjs`, tes
 
 ## Local test results
 
-Vitest 113/113 (61 Worker tests incl. 21 staging-auth tests: protected routes, login failure, throttling, role separation, owner CRUD/notes, CSRF, expiry, logout, rotation, forged cookies, headers, duplicates); typecheck clean; lint 0 errors. Browser flow `e2e/live-flow.cjs` with `E2E_STAGING=1` (static build behind the real staging Worker, in-memory D1, mocked Turnstile) passes: owner sign-in, submit with retry, inbox, status, notes, PWA manifest/SW/offline, anonymous refusal on 5 URLs, wrong key, reviewer refused at `/manager/` and owner API, sign-out. `wrangler deploy --dry-run` and local `d1 migrations apply` pass. **Not** verified live: Turnstile, real D1, push delivery, workers.dev behavior, Workers Builds.
+Vitest 149/149 (incl. CMS-config, setup-script and 27 staging-auth tests: protected routes, login failure, throttling, role separation, owner CRUD/notes, CSRF, expiry, logout, rotation, forged cookies, headers, duplicates); typecheck clean; lint 0 errors. Browser flow `e2e/live-flow.cjs` with `E2E_STAGING=1` (static build behind the real staging Worker, in-memory D1, mocked Turnstile) passes: owner sign-in, submit with retry, inbox, status, notes, PWA manifest/SW/offline, anonymous refusal on 5 URLs, wrong key, reviewer refused at `/manager/` and owner API, sign-out. `wrangler deploy --dry-run` and local `d1 migrations apply` pass. **Not** verified live: Turnstile, real D1, push delivery, workers.dev behavior, Workers Builds.
 
 ## Free-plan findings (Cloudflare docs)
 

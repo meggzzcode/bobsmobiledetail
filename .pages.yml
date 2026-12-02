@@ -36,15 +36,6 @@ content:
       - { name: partnershipImage, label: "Partnerships photo", type: image }
       - { name: meetBobImage, label: "Meet Bob photo (optional)", type: image }
 
-  - name: meetBob
-        label: "Meet Bob section (optional)"
-        type: object
-        fields:
-          - { name: show, label: "Show this section", type: boolean }
-          - { name: heading, label: "Heading", type: string }
-          - { name: body, label: "Text", type: text }
-          - { name: image, label: "Photo", type: image }
-
   - name: approved-photos
     label: "Photos I have permission to publish"
     type: file
