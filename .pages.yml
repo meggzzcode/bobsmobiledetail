@@ -105,6 +105,31 @@ content:
           - { name: price, label: "Price", type: string, description: "For example $120. Ignored when 'Request a quote' is chosen." }
       - { name: capabilities, label: "Examples of detailing work", type: string, list: true }
 
+  # ───────────── Quote Form ─────────────
+  - name: quote-form
+    label: "Quote Form & Appointment Wording"
+    type: file
+    path: src/content/quote.json
+    format: json
+    fields:
+      - { name: contactNote, label: "Text under contact fields", type: string }
+      - name: timeWindows
+        label: "Preferred time windows (customer preference only)"
+        type: object
+        list: true
+        fields:
+          - { name: id, label: "Internal id (do not change once live)", type: string }
+          - { name: label, label: "Name", type: string, description: "e.g. Morning" }
+          - { name: range, label: "Time range", type: string, description: "e.g. 8 AM to 12 PM" }
+      - { name: timeWindowsNote, label: "Note under time windows", type: string }
+      - { name: appointmentNotice, label: "Appointment notice (not a booking)", type: text }
+      - { name: photoFollowUp, label: "Photo suggestion note", type: string }
+      - { name: demoHeading, label: "Demo confirmation heading", type: string }
+      - { name: demoBody, label: "Demo confirmation text", type: string }
+      - { name: successHeading, label: "Confirmation heading (live site)", type: string, description: "{firstName} is replaced with the customer's first name." }
+      - { name: successBody, label: "Confirmation text (live site)", type: text }
+      - { name: failureMessage, label: "Message if sending fails (live site)", type: text }
+
   # ───────────── Business Information ─────────────
   - name: business-info
     label: "Business Information"

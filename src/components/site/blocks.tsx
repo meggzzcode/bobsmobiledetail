@@ -14,8 +14,8 @@ import { SectionHead } from "./Section";
 export function FinalCTA({ title = "Ready for a cleaner ride?", body = "Tell us a little about your vehicle and take the first step toward your next detail.", cta = "Get my quote", search }: { title?: string; body?: string; cta?: string; search?: Record<string, string> }) {
   return (
     <section className="relative overflow-hidden bg-ink section-y text-white">
-      <Bubbles className="absolute -left-8 bottom-4 size-44 opacity-80 sm:left-6" />
-      <Bubbles className="absolute -top-6 right-2 size-28 rotate-90 opacity-60 sm:right-16" />
+      <Bubbles className="-bottom-12 -left-12 hidden size-44 md:block" />
+      <Bubbles className="-right-10 -top-10 hidden size-28 rotate-90 lg:block" />
       <div className="wrap relative text-center">
         <h2 className="h-section mx-auto max-w-3xl">{title}</h2>
         <p className="mx-auto mt-4 max-w-xl text-lg text-mist">{body}</p>
@@ -27,7 +27,7 @@ export function FinalCTA({ title = "Ready for a cleaner ride?", body = "Tell us 
             Contact Bob
           </ContactAction>
         </div>
-        <p className="mt-5 text-sm text-mist">Prefer to talk? Call or text {business.phoneDisplay}.</p>
+        <p className="mx-auto mt-5 w-fit max-w-full text-sm text-mist">Prefer to talk? Call or text {business.phoneDisplay}.</p>
       </div>
     </section>
   );

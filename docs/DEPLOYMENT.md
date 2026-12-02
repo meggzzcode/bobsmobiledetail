@@ -22,3 +22,7 @@ Unknown URLs: a static host shows its default 404 for mistyped addresses; the br
 - In `src/config/demo.ts` set `DEMO_MODE = false` (removes noindex, the demo notice, sample labels, and turns Call/Text/Email into real links).
 - Replace sample photos, confirm hours and reviews wording, replace the privacy notice.
 - Then add a sitemap and connect Search Console.
+
+## Quote email delivery (before launch)
+
+Quote requests are built into a structured email (`buildQuoteEmail` in `src/features/quote/message.ts`) addressed to the business email in `src/content/business.json`. Delivery goes through the replaceable `quoteSubmitter` in `src/features/quote/submit.ts`; in the demonstration it never touches the network. To launch: choose an approved form-to-email service, send from Bob's verified address with the customer's email as Reply-To (never as the sender), keep provider credentials on the provider side, swap `quoteSubmitter` for the provider adapter, set `DEMO_MODE` to false, and test success and failure paths end to end. Only show the confirmation after the provider accepts the request. Update the Privacy page to name the provider.

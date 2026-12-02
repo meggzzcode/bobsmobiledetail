@@ -30,6 +30,9 @@ export const PHOTO_TIPS: Record<string, string[]> = {
   "pet-hair": ["Back seats", "Floor mats and carpets", "Cargo area"],
   stains: ["Affected seats", "Affected carpets", "Close-up photos of the area"],
   exterior: ["Front and side of the vehicle", "Wheels and tires", "Areas needing extra attention"],
+  everyday: ["Floors and floor mats", "Seats and door panels", "Exterior areas with heavy dirt or mud"],
+  interior: ["Front and back seats", "Floor mats and carpets", "Dashboard and cup holders"],
+  both: ["Interior seats and floors", "Each side of the exterior", "Wheels and tires"],
   default: ["Relevant interior photos", "Relevant exterior photos"],
 };
 

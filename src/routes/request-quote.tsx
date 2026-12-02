@@ -1,14 +1,29 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { Camera, ChevronDown, Info } from "lucide-react";
-import { business, getService, services } from "@/content";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CalendarDays, Camera, Check, ChevronDown, Info, Pencil, X } from "lucide-react";
+import { business, getService, quoteContent, services } from "@/content";
 import { CONCERNS, VEHICLES, isConcern, photoTips } from "@/features/quote/options";
-import { EMPTY_QUOTE, buildQuoteMessage, validateQuote, type QuoteErrors, type QuoteState } from "@/features/quote/message";
+import {
+  EMPTY_QUOTE,
+  buildQuoteEmail,
+  formatPreferredDate,
+  isoToLocalDate,
+  localDateToIso,
+  quoteSummary,
+  todayInGeorgia,
+  validateQuote,
+  type QuoteErrors,
+  type QuoteField,
+  type QuoteState,
+} from "@/features/quote/message";
+import { quoteSubmitter } from "@/features/quote/submit";
+import { DEMO_MODE } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
-import { CopyButton } from "@/components/site/CopyBox";
 import { ContactAction } from "@/components/site/contact";
 import { pageHead } from "@/components/site/seo";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type Search = { service?: string; concern?: string; focus?: string };
 
@@ -20,86 +35,120 @@ export const Route = createFileRoute("/request-quote")({
     if (typeof s["focus"] === "string") out.focus = s["focus"];
     return out;
   },
-  head: () => pageHead("Request a Quote", "Three quick questions help Bob understand what your vehicle needs. No account required.", "/request-quote"),
+  head: () => pageHead("Request a Quote", "Tell Bob about your vehicle and how to reach you. He'll follow up with pricing and availability.", "/request-quote"),
   component: QuotePage,
 });
 
-const STORE = "bobs-quote-draft";
+const windows = quoteContent.timeWindows;
+const ORDER: QuoteField[] = ["vehicle", "concern", "location", "firstName", "phone", "email", "date"];
+const FOCUS_ID: Record<QuoteField, string> = {
+  vehicle: "vehicle-0", concern: "concern-0", location: "q-location", firstName: "q-first", phone: "q-phone", email: "q-email", date: "q-date",
+};
 
-function Choice({ name, value, label, checked, onChange }: { name: string; value: string; label: string; checked: boolean; onChange: (v: string) => void }) {
+function Choice({ id, name, value, label, sub, checked, onChange }: { id?: string; name: string; value: string; label: string; sub?: string; checked: boolean; onChange: (v: string) => void }) {
   return (
-    <label className={`relative flex min-h-14 cursor-pointer items-center gap-2.5 rounded-md border-2 px-3 py-3 text-[0.95rem] leading-snug sm:gap-3 sm:px-4 font-medium transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${checked ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink hover:border-ink/50"}`}>
-      <input type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)} className="sr-only" />
+    <label className={`relative flex min-h-14 cursor-pointer items-center gap-2.5 rounded-md border-2 px-3 py-3 text-[0.95rem] leading-snug font-medium transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal sm:gap-3 sm:px-4 ${checked ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink hover:border-ink/50"}`}>
+      <input id={id} type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)} className="sr-only" />
       <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${checked ? "border-teal" : "border-ink/30"}`}>
         {checked && <span className="size-2.5 rounded-full bg-teal" />}
       </span>
-      {label}
+      <span className="min-w-0">
+        {label}
+        {sub && <span className={`block text-sm font-normal ${checked ? "text-mist" : "text-slate/70"}`}>{sub}</span>}
+      </span>
     </label>
   );
 }
 
+function StepHead({ n, title, optional, children }: { n: string; title: string; optional?: boolean; children?: ReactNode }) {
+  return (
+    <div>
+      <h2 className="flex flex-wrap items-baseline gap-x-3 font-display text-[1.9rem] font-bold leading-tight text-ink">
+        <span className="text-teal-deep">{n}</span> {title}
+        {optional && <span className="font-sans text-sm font-medium text-slate/70">Optional</span>}
+      </h2>
+      {children && <p className="mt-1 text-slate/75">{children}</p>}
+    </div>
+  );
+}
+
+function FieldError({ id, msg }: { id: string; msg?: string | undefined }) {
+  return msg ? <p id={id} className="mt-2 font-semibold text-destructive">⚠ {msg}</p> : null;
+}
+
+type Stage = "form" | "review" | "done";
+type Status = { kind: "idle" } | { kind: "sending" } | { kind: "failed" };
+
 function QuotePage() {
   const search = Route.useSearch();
+  // Personal details live only in component state — never in storage, URLs or analytics.
   const [q, setQ] = useState<QuoteState>(EMPTY_QUOTE);
   const [errors, setErrors] = useState<QuoteErrors>({});
-  const [ready, setReady] = useState(false);
+  const [stage, setStage] = useState<Stage>("form");
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [moreOpen, setMoreOpen] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const locRef = useRef<HTMLInputElement>(null);
-  const previewRef = useRef<HTMLDivElement>(null);
+  const [calOpen, setCalOpen] = useState(false);
+  const [doneMode, setDoneMode] = useState<"demo" | "live">("demo");
+  const [submitted, setSubmitted] = useState<QuoteState | null>(null);
+  const topRef = useRef<HTMLDivElement>(null);
 
-  // Restore the draft from this tab, then apply incoming selections from other pages.
+  // Apply selections passed from other pages (service / concern).
   useEffect(() => {
-    let base = EMPTY_QUOTE;
-    try {
-      const raw = sessionStorage.getItem(STORE);
-      if (raw) base = { ...EMPTY_QUOTE, ...(JSON.parse(raw) as Partial<QuoteState>) };
-    } catch { /* ignore */ }
     const svc = getService(search.service);
-    if (svc) base = { ...base, service: svc.name };
-    if (isConcern(search.concern)) base = { ...base, concern: search.concern };
-    // Drop a stored service that is no longer offered.
-    if (base.service && !services.some((s) => s.name === base.service)) base = { ...base, service: "" };
-    setQ(base);
-    if (svc || base.name || base.makeModel || base.notes || base.times || base.condition) setMoreOpen(true);
-    setLoaded(true);
-    if (search.focus === "location") window.setTimeout(() => locRef.current?.focus(), 50);
+    setQ((s) => ({ ...s, ...(svc ? { service: svc.name } : {}), ...(isConcern(search.concern) ? { concern: search.concern } : {}) }));
+    if (search.focus === "location") window.setTimeout(() => document.getElementById("q-location")?.focus(), 50);
   }, [search.service, search.concern, search.focus]);
-
-  useEffect(() => {
-    if (!loaded) return;
-    try { sessionStorage.setItem(STORE, JSON.stringify(q)); } catch { /* ignore */ }
-  }, [q, loaded]);
 
   const update = <K extends keyof QuoteState>(k: K, v: QuoteState[K]) => {
     setQ((s) => ({ ...s, [k]: v }));
-    setReady(false);
-    if (k in errors) setErrors((e) => { const n = { ...e }; delete n[k as keyof QuoteErrors]; return n; });
+    if (k in errors) setErrors((e) => { const n = { ...e }; delete n[k as QuoteField]; return n; });
   };
 
-  const message = buildQuoteMessage(q);
-  const tips = photoTips(q.concern === "exterior" ? "exterior" : q.concern === "stains" ? "stains" : q.concern === "pet-hair" ? "pet-hair" : "default");
+  const goTop = () => window.setTimeout(() => { topRef.current?.scrollIntoView({ block: "start" }); topRef.current?.focus({ preventScroll: true }); }, 0);
 
-  function prepare(e: React.FormEvent) {
+  function review(e: React.FormEvent) {
     e.preventDefault();
     const errs = validateQuote(q);
     setErrors(errs);
-    if (errs.vehicle) return document.querySelector<HTMLInputElement>('input[name="vehicle"]')?.focus();
-    if (errs.concern) return document.querySelector<HTMLInputElement>('input[name="concern"]')?.focus();
-    if (errs.location) return locRef.current?.focus();
-    setReady(true);
-    window.setTimeout(() => previewRef.current?.focus(), 0);
+    const first = ORDER.find((k) => errs[k]);
+    if (first) {
+      document.getElementById(FOCUS_ID[first])?.focus();
+      return;
+    }
+    setStatus({ kind: "idle" });
+    setStage("review");
+    goTop();
+  }
+
+  async function send() {
+    if (status.kind === "sending") return; // duplicate-submission guard
+    setStatus({ kind: "sending" });
+    const res = await quoteSubmitter.submit(buildQuoteEmail(q, business.email, windows));
+    if (!res.ok) { setStatus({ kind: "failed" }); return; }
+    setDoneMode(res.mode);
+    setSubmitted(q);
+    setQ(EMPTY_QUOTE); // clear personal details once accepted
+    setStatus({ kind: "idle" });
+    setStage("done");
+    goTop();
   }
 
   function reset() {
     setQ(EMPTY_QUOTE);
     setErrors({});
-    setReady(false);
+    setSubmitted(null);
     setMoreOpen(false);
-    try { sessionStorage.removeItem(STORE); } catch { /* ignore */ }
+    setStatus({ kind: "idle" });
+    setStage("form");
   }
 
+  const tips = photoTips(q.concern);
+  const today = todayInGeorgia();
+  const todayDate = isoToLocalDate(today) ?? new Date();
+  const selectedDate = isoToLocalDate(q.date);
   const input = "mt-1.5 block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink";
+  const err = (k: QuoteField) => (errors[k] ? "border-destructive" : "");
+  const describe = (hint: string | null, k: QuoteField) => [hint, errors[k] ? `err-${k}` : null].filter(Boolean).join(" ") || undefined;
 
   return (
     <>
@@ -107,133 +156,278 @@ function QuotePage() {
         <div className="wrap py-10 lg:py-14">
           <p className="eyebrow text-teal">Your detail starts here</p>
           <h1 className="mt-3 text-[clamp(2.3rem,1.4rem+3.5vw,4.25rem)] font-extrabold">Get a personalized quote.</h1>
-          <p className="mt-3 max-w-xl text-lg text-mist">Three quick questions help Bob understand what your vehicle needs.</p>
-          <p className="mt-2 text-sm font-medium text-teal">No website account required.</p>
+          <p className="mt-3 max-w-xl text-lg text-mist">Tell Bob about your vehicle and how to reach you. He'll follow up with pricing and availability.</p>
+          <p className="mt-2 text-sm font-medium text-teal">No website account required · About two minutes</p>
         </div>
       </section>
 
       <section className="bg-paper py-10 lg:py-16">
-        <div className="wrap grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
-          <form noValidate onSubmit={prepare} className="min-w-0 space-y-10" aria-describedby="quote-note">
-            <fieldset aria-describedby={errors.vehicle ? "err-vehicle" : undefined}>
-              <legend className="flex items-baseline gap-3 font-display text-[1.9rem] font-bold text-ink">
-                <span className="text-teal-deep">1</span> What do you drive?
-              </legend>
-              {errors.vehicle && <p id="err-vehicle" className="mt-2 font-semibold text-destructive">⚠ {errors.vehicle}</p>}
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                {VEHICLES.map((v) => <Choice key={v.id} name="vehicle" value={v.id} label={v.label} checked={q.vehicle === v.id} onChange={(x) => update("vehicle", x)} />)}
-              </div>
-            </fieldset>
-
-            <fieldset aria-describedby={errors.concern ? "err-concern" : undefined}>
-              <legend className="flex items-baseline gap-3 font-display text-[1.9rem] font-bold text-ink">
-                <span className="text-teal-deep">2</span> What needs the most attention?
-              </legend>
-              {errors.concern && <p id="err-concern" className="mt-2 font-semibold text-destructive">⚠ {errors.concern}</p>}
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                {CONCERNS.map((c) => <Choice key={c.id} name="concern" value={c.id} label={c.label} checked={q.concern === c.id} onChange={(x) => update("concern", x)} />)}
-              </div>
-            </fieldset>
-
-            <div>
-              <label htmlFor="q-location" className="flex items-baseline gap-3 font-display text-[1.9rem] font-bold text-ink">
-                <span className="text-teal-deep">3</span> Where is the vehicle?
-              </label>
-              <p id="loc-hint" className="mt-1 text-slate/70">City or ZIP code only — no street address needed.</p>
-              <input
-                id="q-location"
-                ref={locRef}
-                value={q.location}
-                onChange={(e) => update("location", e.target.value)}
-                placeholder="e.g. Hiram, GA or 30141"
-                autoComplete="address-level2"
-                aria-invalid={!!errors.location}
-                aria-describedby={`loc-hint${errors.location ? " err-location" : ""}`}
-                className={`${input} max-w-md ${errors.location ? "border-destructive" : ""}`}
-              />
-              {errors.location && <p id="err-location" className="mt-2 font-semibold text-destructive">⚠ {errors.location}</p>}
-            </div>
-
-            <div className="rounded-lg border border-line-light bg-white">
-              <button type="button" onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} aria-controls="more-details" className="flex min-h-14 w-full items-center justify-between gap-3 px-5 text-left font-semibold text-ink">
-                <span>Add details <span className="font-normal text-slate/70">(optional)</span></span>
-                <ChevronDown className={`size-5 shrink-0 transition-transform ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-              </button>
-              {moreOpen && (
-                <div id="more-details" className="grid gap-5 border-t border-line-light p-5 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="q-name" className="font-medium text-ink">Your first name</label>
-                    <input id="q-name" value={q.name} onChange={(e) => update("name", e.target.value)} autoComplete="given-name" className={input} />
-                  </div>
-                  <div>
-                    <label htmlFor="q-make" className="font-medium text-ink">Vehicle make and model</label>
-                    <input id="q-make" value={q.makeModel} onChange={(e) => update("makeModel", e.target.value)} placeholder="e.g. Honda Pilot" className={input} />
-                  </div>
-                  <div>
-                    <label htmlFor="q-service" className="font-medium text-ink">Preferred service</label>
-                    <select id="q-service" value={q.service} onChange={(e) => update("service", e.target.value)} className={input}>
-                      <option value="">Not sure yet</option>
-                      {services.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="q-times" className="font-medium text-ink">Preferred days or times</label>
-                    <input id="q-times" value={q.times} onChange={(e) => update("times", e.target.value)} placeholder="e.g. weekday mornings" className={input} />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label htmlFor="q-cond" className="font-medium text-ink">Vehicle condition</label>
-                    <input id="q-cond" value={q.condition} onChange={(e) => update("condition", e.target.value)} placeholder="e.g. lots of dog hair in the back" className={input} />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label htmlFor="q-notes" className="font-medium text-ink">Additional notes</label>
-                    <textarea id="q-notes" value={q.notes} onChange={(e) => update("notes", e.target.value)} rows={3} className={`${input} py-3`} />
-                  </div>
-                  <label className="flex min-h-12 items-center gap-3 text-ink sm:col-span-2">
-                    <input type="checkbox" checked={q.recurring} onChange={(e) => update("recurring", e.target.checked)} className="size-5 accent-[var(--ink)]" />
-                    I'm interested in recurring service
-                  </label>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <button type="submit" className={btn({ variant: "ink", size: "lg" })}>Prepare my quote request <Arrow /></button>
-              <button type="button" onClick={reset} className="min-h-12 px-2 text-sm font-medium text-slate/70 underline underline-offset-4 hover:text-ink">Start over</button>
-            </div>
-            <p id="quote-note" className="flex gap-2 text-sm text-slate/70"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> A quote request does not confirm pricing, availability or an appointment.</p>
-          </form>
-
-          <aside className="min-w-0" aria-label="Your quote request">
-            <div className="space-y-5 lg:sticky lg:top-28">
-              <div ref={previewRef} tabIndex={-1} className="rounded-lg bg-ink p-6 text-white outline-none sm:p-7">
-                <p className="eyebrow text-teal">Message preview</p>
-                <pre className="mt-4 whitespace-pre-wrap font-sans text-[0.98rem] leading-relaxed" aria-live="polite">{message}</pre>
-                {ready ? (
-                  <div className="mt-6 space-y-3 border-t border-line-dark pt-6">
-                    <p role="status" className="font-display text-2xl font-bold text-teal">Your request is ready to copy.</p>
-                    <p className="text-sm text-mist">Nothing has been sent. A quote request does not confirm pricing, availability or an appointment.</p>
-                    <CopyButton text={message} />
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <ContactAction kind="text" body={message} className={btn({ variant: "outlineDark", size: "sm", className: "min-h-12 whitespace-normal" })}>Text Bob — demo preview</ContactAction>
-                      <ContactAction kind="call" className={btn({ variant: "outlineDark", size: "sm", className: "min-h-12 whitespace-normal" })}>Call Bob — demo preview</ContactAction>
+        <div ref={topRef} tabIndex={-1} className="wrap scroll-mt-24 outline-none">
+          {stage === "form" && (
+            <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
+              <form noValidate onSubmit={review} className="min-w-0 space-y-12">
+                {/* A — Vehicle */}
+                <section aria-labelledby="sec-a" className="space-y-7">
+                  <p id="sec-a" className="eyebrow text-teal-deep">A · Your vehicle</p>
+                  <fieldset aria-describedby={errors.vehicle ? "err-vehicle" : undefined}>
+                    <legend className="font-display text-[1.6rem] font-bold text-ink">What do you drive?</legend>
+                    <FieldError id="err-vehicle" msg={errors.vehicle} />
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {VEHICLES.map((v, i) => <Choice key={v.id} id={`vehicle-${i}`} name="vehicle" value={v.id} label={v.label} checked={q.vehicle === v.id} onChange={(x) => update("vehicle", x)} />)}
                     </div>
-                    <button type="button" onClick={reset} className="w-full py-2 text-sm text-mist underline underline-offset-4 hover:text-white">Start a new request</button>
+                  </fieldset>
+                  <fieldset aria-describedby={errors.concern ? "err-concern" : undefined}>
+                    <legend className="font-display text-[1.6rem] font-bold text-ink">What needs the most attention?</legend>
+                    <FieldError id="err-concern" msg={errors.concern} />
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {CONCERNS.map((c, i) => <Choice key={c.id} id={`concern-${i}`} name="concern" value={c.id} label={c.label} checked={q.concern === c.id} onChange={(x) => update("concern", x)} />)}
+                    </div>
+                  </fieldset>
+                  <div>
+                    <label htmlFor="q-location" className="font-display text-[1.6rem] font-bold text-ink">Where is the vehicle?</label>
+                    <p id="loc-hint" className="text-slate/70">City or ZIP code only — no street address needed.</p>
+                    <input id="q-location" value={q.location} onChange={(e) => update("location", e.target.value)} placeholder="e.g. Hiram, GA or 30141" autoComplete="address-level2" maxLength={80} aria-invalid={!!errors.location} aria-describedby={describe("loc-hint", "location")} className={`${input} max-w-md ${err("location")}`} />
+                    <FieldError id="err-location" msg={errors.location} />
                   </div>
-                ) : (
-                  <p className="mt-6 border-t border-line-dark pt-6 text-sm text-mist">Answer the three questions, then choose “Prepare my quote request”.</p>
-                )}
-              </div>
-              <div className="rounded-lg border border-line-light bg-white p-6">
-                <p className="flex items-center gap-2 font-display text-2xl font-bold text-ink"><Camera className="size-5 text-teal-deep" aria-hidden="true" /> Helpful photos to include</p>
-                <ul className="mt-3 space-y-1.5">
-                  {tips.map((t) => <li key={t} className="flex gap-2 text-slate"><span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-teal-deep" />{t}</li>)}
-                </ul>
-                <p className="mt-3 text-sm text-slate/70">You can attach photos directly to your text message to {business.phoneDisplay}.</p>
-              </div>
+                </section>
+
+                {/* B — Contact */}
+                <section aria-labelledby="sec-b" className="space-y-4 border-t border-line-light pt-10">
+                  <p id="sec-b" className="eyebrow text-teal-deep">B · Your contact information</p>
+                  <p id="contact-note" className="text-slate/80">{quoteContent.contactNote}</p>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="sm:col-span-2 sm:max-w-sm">
+                      <label htmlFor="q-first" className="font-medium text-ink">First name</label>
+                      <input id="q-first" value={q.firstName} onChange={(e) => update("firstName", e.target.value)} autoComplete="given-name" autoCapitalize="words" maxLength={60} aria-invalid={!!errors.firstName} aria-describedby={describe(null, "firstName")} className={`${input} ${err("firstName")}`} />
+                      <FieldError id="err-firstName" msg={errors.firstName} />
+                    </div>
+                    <div>
+                      <label htmlFor="q-phone" className="font-medium text-ink">Phone number</label>
+                      <input id="q-phone" type="tel" inputMode="tel" value={q.phone} onChange={(e) => update("phone", e.target.value)} autoComplete="tel" placeholder="(770) 555-0123" maxLength={20} aria-invalid={!!errors.phone} aria-describedby={describe("contact-note", "phone")} className={`${input} ${err("phone")}`} />
+                      <FieldError id="err-phone" msg={errors.phone} />
+                    </div>
+                    <div>
+                      <label htmlFor="q-email" className="font-medium text-ink">Email address</label>
+                      <input id="q-email" type="email" inputMode="email" value={q.email} onChange={(e) => update("email", e.target.value)} autoComplete="email" autoCapitalize="off" spellCheck={false} placeholder="name@example.com" maxLength={254} aria-invalid={!!errors.email} aria-describedby={describe("contact-note", "email")} className={`${input} ${err("email")}`} />
+                      <FieldError id="err-email" msg={errors.email} />
+                    </div>
+                  </div>
+                </section>
+
+                {/* C — Appointment preference */}
+                <section aria-labelledby="sec-c" className="space-y-5 border-t border-line-light pt-10">
+                  <p id="sec-c" className="eyebrow text-teal-deep">C · Preferred appointment <span className="ml-1 font-sans text-xs font-medium normal-case tracking-normal text-slate/70">Optional</span></p>
+                  <div>
+                    <p id="date-label" className="font-medium text-ink">Preferred date</p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <Popover open={calOpen} onOpenChange={setCalOpen}>
+                        <PopoverTrigger asChild>
+                          <button id="q-date" type="button" aria-labelledby="date-label q-date" aria-invalid={!!errors.date} className={`flex min-h-12 w-full items-center gap-3 rounded-md border-2 bg-white px-3 text-left text-base sm:w-auto sm:min-w-72 ${errors.date ? "border-destructive" : "border-line-light"} ${q.date ? "text-ink" : "text-slate/60"}`}>
+                            <CalendarDays className="size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+                            {q.date ? formatPreferredDate(q.date) : "Choose a date"}
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent align="start" className="w-auto p-0">
+                          <Calendar
+                            mode="single"
+                            selected={selectedDate}
+                            defaultMonth={selectedDate ?? todayDate}
+                            onSelect={(d) => { update("date", d ? localDateToIso(d) : ""); if (d) setCalOpen(false); }}
+                            disabled={{ before: todayDate }}
+                            startMonth={todayDate}
+                            autoFocus
+                            className="pointer-events-auto p-3 [--cell-size:2.6rem]"
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      {q.date && (
+                        <button type="button" onClick={() => update("date", "")} className="inline-flex min-h-12 items-center gap-1.5 px-2 text-sm font-medium text-slate/80 underline underline-offset-4 hover:text-ink">
+                          <X className="size-4" aria-hidden="true" /> Clear date
+                        </button>
+                      )}
+                    </div>
+                    <FieldError id="err-date" msg={errors.date} />
+                    <label className="mt-3 flex min-h-12 items-center gap-3 text-ink">
+                      <input type="checkbox" checked={q.flexibleDates} onChange={(e) => update("flexibleDates", e.target.checked)} className="size-5 accent-[var(--ink)]" />
+                      I'm flexible on dates
+                    </label>
+                  </div>
+                  <fieldset>
+                    <legend className="font-medium text-ink">Preferred time</legend>
+                    <p className="text-sm text-slate/70">{quoteContent.timeWindowsNote}</p>
+                    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {windows.map((w) => <Choice key={w.id} name="time" value={w.id} label={w.label} sub={w.range} checked={q.time === w.id} onChange={(x) => update("time", x)} />)}
+                    </div>
+                    {q.time && (
+                      <button type="button" onClick={() => update("time", "")} className="mt-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-medium text-slate/80 underline underline-offset-4 hover:text-ink">
+                        <X className="size-4" aria-hidden="true" /> Clear time
+                      </button>
+                    )}
+                  </fieldset>
+                  <p className="flex gap-3 rounded-md border-l-4 border-teal bg-white p-4 text-ink">
+                    <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+                    <span>{quoteContent.appointmentNotice}</span>
+                  </p>
+                </section>
+
+                {/* D — Additional details */}
+                <section aria-labelledby="sec-d" className="border-t border-line-light pt-10">
+                  <p id="sec-d" className="sr-only">D · Additional details (optional)</p>
+                  <div className="rounded-lg border border-line-light bg-white">
+                    <button type="button" onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} aria-controls="more-details" className="flex min-h-16 w-full items-center justify-between gap-3 px-5 text-left">
+                      <span className="min-w-0">
+                        <span className="eyebrow text-teal-deep">D · Additional details</span>
+                        <span className="ml-2 text-sm text-slate/70">Optional</span>
+                        {!moreOpen && q.service && <span className="mt-0.5 block text-sm text-slate">Preferred service: <strong className="text-ink">{q.service}</strong></span>}
+                      </span>
+                      <ChevronDown className={`size-5 shrink-0 transition-transform ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                    </button>
+                    {moreOpen && (
+                      <div id="more-details" className="grid gap-5 border-t border-line-light p-5 sm:grid-cols-2">
+                        <p className="text-sm text-slate/70 sm:col-span-2">Everything here is optional — skip it if you like.</p>
+                        <div>
+                          <label htmlFor="q-make" className="font-medium text-ink">Vehicle make and model</label>
+                          <input id="q-make" value={q.makeModel} onChange={(e) => update("makeModel", e.target.value)} placeholder="e.g. Honda Pilot" maxLength={80} className={input} />
+                        </div>
+                        <div>
+                          <label htmlFor="q-service" className="font-medium text-ink">Preferred service</label>
+                          <select id="q-service" value={q.service} onChange={(e) => update("service", e.target.value)} className={input}>
+                            <option value="">Not sure yet</option>
+                            {services.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
+                          </select>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label htmlFor="q-cond" className="font-medium text-ink">Vehicle condition</label>
+                          <input id="q-cond" value={q.condition} onChange={(e) => update("condition", e.target.value)} placeholder="e.g. lots of dog hair in the back" maxLength={200} className={input} />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label htmlFor="q-notes" className="font-medium text-ink">Additional notes</label>
+                          <textarea id="q-notes" value={q.notes} onChange={(e) => update("notes", e.target.value)} rows={3} maxLength={1000} className={`${input} py-3`} />
+                        </div>
+                        <label className="flex min-h-12 items-center gap-3 text-ink sm:col-span-2">
+                          <input type="checkbox" checked={q.recurring} onChange={(e) => update("recurring", e.target.checked)} className="size-5 accent-[var(--ink)]" />
+                          I'm interested in recurring service
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <button type="submit" className={btn({ variant: "ink", size: "lg" })}>Review my request <Arrow /></button>
+                  <button type="button" onClick={reset} className="min-h-12 px-2 text-sm font-medium text-slate/70 underline underline-offset-4 hover:text-ink">Start over</button>
+                </div>
+              </form>
+
+              <aside className="min-w-0" aria-label="Helpful photos">
+                <div className="space-y-5 lg:sticky lg:top-28">
+                  <div className="rounded-lg bg-ink p-6 text-white sm:p-7">
+                    <p className="eyebrow text-teal">How it works</p>
+                    <ol className="mt-4 space-y-3 text-mist">
+                      <li><strong className="text-white">1.</strong> Tell Bob about your vehicle and how to reach you.</li>
+                      <li><strong className="text-white">2.</strong> Review your details, then choose “Request my quote”.</li>
+                      <li><strong className="text-white">3.</strong> Bob contacts you to confirm pricing and availability.</li>
+                    </ol>
+                  </div>
+                  <div className="rounded-lg border border-line-light bg-white p-6">
+                    <p className="flex items-center gap-2 font-display text-2xl font-bold text-ink"><Camera className="size-5 text-teal-deep" aria-hidden="true" /> Helpful photos</p>
+                    <ul className="mt-3 space-y-1.5" aria-live="polite">
+                      {tips.map((t) => <li key={t} className="flex gap-2 text-slate"><span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-teal-deep" />{t}</li>)}
+                    </ul>
+                    <p className="mt-3 text-sm text-slate/70">{quoteContent.photoFollowUp}</p>
+                  </div>
+                </div>
+              </aside>
             </div>
-          </aside>
+          )}
+
+          {stage === "review" && (
+            <ReviewStage q={q} status={status} onEdit={() => { setStage("form"); goTop(); }} onSend={send} />
+          )}
+
+          {stage === "done" && submitted && (
+            <DoneStage q={submitted} mode={doneMode} onNew={() => { reset(); goTop(); }} />
+          )}
         </div>
       </section>
     </>
+  );
+}
+
+function ReviewStage({ q, status, onEdit, onSend }: { q: QuoteState; status: Status; onEdit: () => void; onSend: () => void }) {
+  const rows = quoteSummary(q, windows);
+  const email = buildQuoteEmail(q, business.email, windows);
+  const sending = status.kind === "sending";
+  return (
+    <div className="mx-auto max-w-3xl">
+      <p className="eyebrow text-teal-deep">Review your request</p>
+      <h2 className="mt-2 font-display text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-bold text-ink">Does everything look right?</h2>
+      <dl className="mt-6 divide-y divide-line-light rounded-lg border border-line-light bg-white">
+        {rows.map(([label, value]) => (
+          <div key={label} className="grid gap-1 px-5 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+            <dt className="text-sm font-medium text-slate/70">{label}</dt>
+            <dd className="min-w-0 break-words whitespace-pre-wrap text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-5 flex gap-3 rounded-md border-l-4 border-teal bg-white p-4 text-ink">
+        <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+        <span>{quoteContent.appointmentNotice}</span>
+      </p>
+      {status.kind === "failed" && (
+        <p role="alert" className="mt-5 rounded-md border-2 border-destructive bg-white p-4 font-medium text-destructive">{quoteContent.failureMessage}</p>
+      )}
+      <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <button type="button" onClick={onSend} disabled={sending} aria-busy={sending} className={btn({ variant: "teal", size: "lg" })}>
+          {sending ? "Sending…" : status.kind === "failed" ? "Try again" : "Request my quote"} {!sending && <Arrow />}
+        </button>
+        <button type="button" onClick={onEdit} disabled={sending} className={btn({ variant: "outlineLight", size: "lg" })}>
+          <Pencil className="size-4" aria-hidden="true" /> Edit my details
+        </button>
+      </div>
+      {DEMO_MODE && (
+        <details className="mt-8 rounded-lg border border-dashed border-line-light bg-white">
+          <summary className="flex min-h-12 cursor-pointer items-center px-5 text-sm font-semibold text-ink">Demonstration: preview the email Bob would receive</summary>
+          <div className="border-t border-line-light p-5 text-sm">
+            <p className="text-slate/70">Nothing is sent in this demonstration.</p>
+            <dl className="mt-3 grid gap-1 sm:grid-cols-[6rem_minmax(0,1fr)]">
+              <dt className="font-medium text-slate/70">To</dt><dd className="break-all text-ink">{email.to}</dd>
+              <dt className="font-medium text-slate/70">Reply-To</dt><dd className="break-all text-ink">{email.replyTo}</dd>
+              <dt className="font-medium text-slate/70">Subject</dt><dd className="break-words text-ink">{email.subject}</dd>
+            </dl>
+            <pre className="mt-4 overflow-x-auto whitespace-pre-wrap rounded-md bg-paper p-4 font-mono text-[0.82rem] leading-relaxed text-ink">{email.body}</pre>
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function DoneStage({ q, mode, onNew }: { q: QuoteState; mode: "demo" | "live"; onNew: () => void }) {
+  const demo = mode === "demo";
+  const date = formatPreferredDate(q.date);
+  const time = windows.find((w) => w.id === q.time);
+  const pref = [date, time ? `${time.label} (${time.range})` : "", q.flexibleDates ? "flexible on dates" : ""].filter(Boolean).join(" · ");
+  return (
+    <div className="mx-auto max-w-2xl rounded-lg bg-ink p-7 text-white sm:p-10" role="status">
+      <span className="grid size-12 place-items-center rounded-full border-2 border-teal text-teal"><Check className="size-6" aria-hidden="true" /></span>
+      <h2 className="mt-5 font-display text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-bold">
+        {demo ? quoteContent.demoHeading : quoteContent.successHeading.replace("{firstName}", q.firstName.trim())}
+      </h2>
+      <p className="mt-3 text-lg text-mist">{demo ? quoteContent.demoBody : quoteContent.successBody}</p>
+      {demo && <p className="mt-3 text-mist">On the live website, this request will be delivered to Bob by email, and he'll contact you to discuss pricing and availability.</p>}
+      {pref && (
+        <div className="mt-6 rounded-md border border-line-dark p-4">
+          <p className="eyebrow text-teal">Your preferred appointment</p>
+          <p className="mt-1.5 text-white">{pref}</p>
+          <p className="mt-1.5 text-sm text-mist">A preference only — not a confirmed booking.</p>
+        </div>
+      )}
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <Link to="/" className={btn({ variant: "teal", size: "lg" })}>Return Home <Arrow /></Link>
+        <button type="button" onClick={onNew} className={btn({ variant: "outlineDark", size: "lg" })}>Start a new request</button>
+      </div>
+      <p className="mt-6 text-sm text-mist">Prefer to talk? <ContactAction kind="call" className="font-semibold text-teal underline underline-offset-4">Call</ContactAction> or <ContactAction kind="text" className="font-semibold text-teal underline underline-offset-4">text</ContactAction> {business.phoneDisplay}.</p>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import reviewsJson from "./reviews.json";
 import announcementsJson from "./announcements.json";
 import faqJson from "./faq.json";
 import partnershipsJson from "./partnerships.json";
+import quoteJson from "./quote.json";
 
 export type PriceMode = "quote" | "starting" | "fixed";
 
@@ -48,6 +49,8 @@ export interface Comparison {
 }
 
 export const business = businessJson;
+/** Quote form wording and customer appointment-preference windows (Pages CMS: "Quote Form"). */
+export const quoteContent = quoteJson;
 export const faq = faqJson.items;
 export const partnerships = partnershipsJson;
 export const reviews = {

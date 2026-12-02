@@ -33,10 +33,10 @@ function Home() {
     <>
       {/* Hero */}
       <section className="relative overflow-hidden bg-ink text-white">
+        <Bubbles className="-bottom-16 -left-16 hidden size-44 2xl:block" />
         <div className="wrap grid gap-8 pt-8 pb-10 lg:grid-cols-[45fr_55fr] lg:items-center lg:gap-12 lg:py-16">
           <div className="relative min-w-0 lg:py-6">
-            <Bubbles className="absolute -top-14 right-4 hidden size-24 opacity-70 lg:block" />
-            <p className="eyebrow text-teal">Mobile car detailing · Paulding &amp; Cobb County, GA</p>
+                        <p className="eyebrow text-teal">Mobile car detailing · Paulding &amp; Cobb County, GA</p>
             <h1 className="mt-4 text-[clamp(2.35rem,1.1rem+3.9vw,4.4rem)] font-extrabold">
               Life gets messy.
               <span className="block text-teal">Your car doesn't have to.</span>
@@ -77,7 +77,6 @@ function Home() {
               className="hidden rounded-lg lg:block"
               tagClassName="bottom-3 left-3"
             />
-            <span className="absolute -bottom-3 right-6 hidden size-6 rounded-full bg-pink lg:block" aria-hidden="true" />
           </div>
         </div>
         {/* Trust strip */}

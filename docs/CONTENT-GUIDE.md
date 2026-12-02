@@ -14,3 +14,7 @@ Tips
 - Before & after: only shown when both photos are present. Use the same vehicle and angle.
 - Hiding a service removes it everywhere, including the quote form.
 - Turn off "Sample photo" only for your own real work photos.
+
+## Quote form wording
+
+**Quote Form & Appointment Wording** edits the text under the contact fields, the preferred time windows (customer preferences only — not opening hours or available slots), the appointment notice and the confirmation messages. Quote requests go to the email set in **Business Information**.

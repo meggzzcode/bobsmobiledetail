@@ -1,0 +1,17 @@
+{
+  "contactNote": "Bob will use these details to respond to your quote request and discuss availability.",
+  "timeWindows": [
+    { "id": "morning", "label": "Morning", "range": "8 AM to 12 PM" },
+    { "id": "afternoon", "label": "Afternoon", "range": "12 PM to 4 PM" },
+    { "id": "late-afternoon", "label": "Late afternoon", "range": "4 PM to 6 PM" },
+    { "id": "flexible", "label": "Flexible", "range": "any time" }
+  ],
+  "timeWindowsNote": "These are preference windows only, not confirmed business hours or available appointment times.",
+  "appointmentNotice": "These are your preferred appointment details, not a confirmed booking. Bob will contact you directly to confirm pricing, availability and your appointment.",
+  "photoFollowUp": "Bob may ask for a few photos like these when he follows up with you.",
+  "demoHeading": "Your quote request is ready.",
+  "demoBody": "This is a website demonstration. Your information has not been sent.",
+  "successHeading": "Thanks, {firstName}! Your quote request has been received.",
+  "successBody": "Bob will contact you using the information provided to discuss pricing and availability. Your appointment is not confirmed until you hear directly from Bob.",
+  "failureMessage": "We couldn't send your request. Nothing was received — please try again, or call or text Bob directly."
+}

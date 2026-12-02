@@ -20,9 +20,18 @@ function PrivacyPage() {
       <section className="bg-paper section-y">
         <div className="wrap max-w-3xl space-y-8 text-lg text-slate/85 [&_h2]:text-[2rem] [&_h2]:font-bold [&_h2]:text-ink">
           <div>
-            <h2>Quote and partnership requests</h2>
-            <p className="mt-3">The quote builder and partnership inquiry prepare a message inside your browser. Nothing is submitted, sent or stored by this website. You choose whether to copy the message and send it to Bob yourself.</p>
-            <p className="mt-3">While you move between pages, your answers are kept temporarily in your browser tab so you don't lose them. Closing the tab, or choosing "Start over", clears them.</p>
+            <h2>Quote requests</h2>
+            <p className="mt-3">The quote form asks for your first name, phone number, email address, vehicle details, city or ZIP code and, optionally, a preferred appointment date and time.</p>
+            <p className="mt-3">In this demonstration, nothing you enter is sent, submitted or stored. Your details stay only in the open page while you fill in the form, are never saved in your browser, and are never placed in web addresses or tracking. Refreshing the page, choosing "Start over" or finishing the demonstration clears them.</p>
+            <p className="mt-3">Appointment dates and times you choose are preferences only, not bookings.</p>
+          </div>
+          <div>
+            <h2>On the live website</h2>
+            <p className="mt-3">When the website launches, your quote request will be delivered to {business.name} by email through a form-delivery service so Bob can reply about pricing and availability. Your details will be used only to respond to your request, and you will not be added to marketing messages. This section will be finalized, including the name of the delivery service, before launch.</p>
+          </div>
+          <div>
+            <h2>Partnership inquiries</h2>
+            <p className="mt-3">The partnership inquiry prepares a message inside your browser. Nothing is submitted, sent or stored by this website.</p>
           </div>
           <div>
             <h2>Contact buttons</h2>

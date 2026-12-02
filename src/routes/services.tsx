@@ -24,7 +24,7 @@ function ServicesPage() {
   return (
     <>
       <section className="relative overflow-hidden bg-ink text-white">
-        <Bubbles className="absolute right-4 top-6 size-32 opacity-70 sm:right-16" />
+        <Bubbles className="right-[4%] top-1/2 hidden size-44 -translate-y-1/2 xl:block" />
         <div className="wrap py-14 lg:py-20">
           <p className="eyebrow text-teal">Our detailing services</p>
           <h1 className="h-display mt-4 max-w-3xl">Find the right clean.</h1>

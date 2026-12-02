@@ -21,7 +21,7 @@ import { DEMO_MODE } from "@/config/demo";
 function NotFoundComponent() {
   return (
     <section className="relative overflow-hidden bg-ink section-y text-white">
-      <Bubbles className="absolute right-6 top-6 size-36 opacity-70" />
+      <Bubbles className="-right-10 -top-10 hidden size-36 lg:block" />
       <div className="wrap relative max-w-3xl py-10 text-center">
         <p className="eyebrow text-teal">Page not found</p>
         <h1 className="h-display mt-4">Looks like we missed a spot.</h1>

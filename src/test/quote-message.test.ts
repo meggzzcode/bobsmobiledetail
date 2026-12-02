@@ -1,24 +1,52 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_QUOTE, buildQuoteMessage, validateQuote } from "@/features/quote/message";
-import { filterServices, priceLabel, getService } from "@/content";
+import { EMPTY_QUOTE, buildQuoteEmail, isValidEmail, isValidPhone, quoteSummary, todayInGeorgia, validateQuote } from "@/features/quote/message";
+import { filterServices, priceLabel, getService, quoteContent } from "@/content";
 
-describe("quote message", () => {
-  it("requires vehicle, concern and location", () => {
-    expect(Object.keys(validateQuote(EMPTY_QUOTE)).sort()).toEqual(["concern", "location", "vehicle"]);
-    expect(validateQuote({ ...EMPTY_QUOTE, vehicle: "suv", concern: "pet-hair", location: "  " }).location).toBeTruthy();
-    expect(validateQuote({ ...EMPTY_QUOTE, vehicle: "suv", concern: "pet-hair", location: "Hiram, GA" })).toEqual({});
+const W = quoteContent.timeWindows;
+const BASE = { ...EMPTY_QUOTE, vehicle: "suv", concern: "pet-hair", location: "Hiram, GA", firstName: "Jamie", phone: "(770) 555-0123", email: "jamie@example.com" };
+
+describe("quote validation", () => {
+  it("requires vehicle, concern, location, first name, phone and email", () => {
+    expect(Object.keys(validateQuote(EMPTY_QUOTE, "2026-12-02")).sort()).toEqual(["concern", "email", "firstName", "location", "phone", "vehicle"]);
   });
+  it("accepts a request with no appointment preference or additional details", () => {
+    expect(validateQuote(BASE, "2026-12-02")).toEqual({});
+  });
+  it("validates phone and email formats without being overly strict", () => {
+    expect(isValidPhone("770-555-0123")).toBe(true);
+    expect(isValidPhone("+1 770 555 0123")).toBe(true);
+    expect(isValidPhone("555-0123")).toBe(false);
+    expect(isValidPhone("call me")).toBe(false);
+    expect(isValidEmail("a.b+c@mail.co")).toBe(true);
+    expect(isValidEmail("jamie@")).toBe(false);
+  });
+  it("rejects past dates and allows today and later in Georgia time", () => {
+    expect(validateQuote({ ...BASE, date: "2026-12-01" }, "2026-12-02").date).toBeTruthy();
+    expect(validateQuote({ ...BASE, date: "2026-12-02" }, "2026-12-02")).toEqual({});
+    // 02:00 UTC on Dec 3 is still Dec 2 in Georgia.
+    expect(todayInGeorgia(new Date("2026-12-03T02:00:00Z"))).toBe("2026-12-02");
+  });
+});
 
-  it("matches the directive example and omits empty fields", () => {
-    const msg = buildQuoteMessage({ ...EMPTY_QUOTE, vehicle: "suv", concern: "pet-hair", location: "Hiram, GA", service: "Interior Refresh" });
-    expect(msg).toBe(
-      "Hi Bob! I'd like a mobile detailing quote.\n\nVehicle: SUV / Crossover\nMain concern: Pet hair\nLocation: Hiram, GA\nPreferred service: Interior Refresh\n\nCould you let me know your pricing and availability?",
-    );
-    expect(msg).not.toMatch(/undefined|Additional details/);
+describe("quote summary and email", () => {
+  it("omits blank optional fields", () => {
+    const labels = quoteSummary(BASE, W).map((r) => r[0]);
+    expect(labels).toEqual(["Name", "Phone", "Email", "Vehicle type", "Main cleaning concern", "City or ZIP code"]);
+  });
+  it("builds Bob's email with the customer as reply-to and appointment preferences", () => {
+    const e = buildQuoteEmail({ ...BASE, date: "2026-12-05", time: "morning", service: "Interior Refresh" }, "bobsmobiledetailservice@gmail.com", W);
+    expect(e.to).toBe("bobsmobiledetailservice@gmail.com");
+    expect(e.replyTo).toBe("jamie@example.com");
+    expect(e.subject).toBe("New detailing quote request — Jamie | SUV / Crossover");
+    expect(e.body).toContain("Preferred date: Saturday, December 5, 2026");
+    expect(e.body).toContain("Preferred time: Morning — 8 AM to 12 PM");
+    expect(e.body).toContain("Preferred service: Interior Refresh");
+    expect(e.body).not.toMatch(/undefined|Make and model|Notes:|ADDITIONAL INFORMATION|Flexible dates/);
   });
 });
 
 describe("services content", () => {
+
   it("hides invisible services", () => {
     const base = { name: "X", order: 1, tagline: "", description: "", bestFor: "", focus: "", image: "", imageAlt: "", inclusions: [], priceMode: "quote", price: "" };
     const out = filterServices([{ ...base, id: "a", visible: false }, { ...base, id: "b", visible: true }]);

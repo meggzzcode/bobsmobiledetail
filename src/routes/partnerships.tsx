@@ -100,7 +100,7 @@ function PartnershipsPage() {
       </section>
 
       <section id="inquiry" className="relative scroll-mt-24 overflow-hidden bg-ink section-y text-white" aria-labelledby="inq-h">
-        <Bubbles className="absolute -right-6 top-6 size-36 opacity-70" />
+        <Bubbles className="-right-14 -top-14 hidden size-36 lg:block" />
         <div className="wrap relative grid gap-10 lg:grid-cols-[1fr_1fr]">
           <div className="min-w-0">
             <SectionHead id="inq-h" eyebrow="Partnership inquiry" title="Let's explore what could work for your community." tone="dark">

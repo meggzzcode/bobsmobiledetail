@@ -1,13 +1,24 @@
-/** Signature motif: a small cluster of bubbles drawn from Bob's logo. Decorative only. */
+/**
+ * Signature motif: an understated cluster of four thin teal rings drawn from Bob's logo.
+ * Decorative only — absolutely positioned, never interactive, never animated.
+ * Callers place it at a section edge (inside an overflow-hidden parent) and hide it
+ * at widths where there is no free negative space.
+ */
 export function Bubbles({ className = "" }: { className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 120" className={`pointer-events-none ${className}`} fill="none">
-      <circle cx="38" cy="70" r="30" stroke="var(--teal)" strokeOpacity="0.55" strokeWidth="1.5" />
-      <circle cx="28" cy="60" r="6" fill="var(--teal)" fillOpacity="0.25" />
-      <circle cx="84" cy="36" r="16" stroke="var(--teal)" strokeOpacity="0.45" strokeWidth="1.5" />
-      <circle cx="96" cy="84" r="7" fill="var(--pink)" />
-      <circle cx="72" cy="104" r="4" stroke="var(--pink)" strokeWidth="1.5" />
-      <circle cx="62" cy="18" r="3.5" fill="var(--teal)" />
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 120 120"
+      fill="none"
+      className={`pointer-events-none absolute select-none ${className}`}
+    >
+      <g stroke="var(--teal)" strokeWidth="1.25" vectorEffect="non-scaling-stroke">
+        <circle cx="44" cy="70" r="28" strokeOpacity="0.22" />
+        <circle cx="88" cy="38" r="14" strokeOpacity="0.18" />
+        <circle cx="94" cy="86" r="7" strokeOpacity="0.14" />
+        <circle cx="62" cy="22" r="4" strokeOpacity="0.12" />
+      </g>
     </svg>
   );
 }

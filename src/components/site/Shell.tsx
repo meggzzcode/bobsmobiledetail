@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, Phone, MessageSquare, X, Instagram, Facebook, Mail } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetClose } from "@/components/ui/sheet";
@@ -114,6 +114,9 @@ export function Header() {
 }
 
 export function MobileBar() {
+  // The quote form is the destination of this bar; hide it there so it never covers form controls.
+  const path = useRouterState({ select: (st) => st.location.pathname });
+  if (path.startsWith("/request-quote")) return null;
   return (
     <div
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line-dark bg-ink/95 backdrop-blur-md lg:hidden"
@@ -137,7 +140,7 @@ export function MobileBar() {
 export function Footer() {
   return (
     <footer className="relative overflow-hidden bg-ink-2 text-mist">
-      <Bubbles className="absolute -right-6 -top-6 size-40 opacity-60" />
+      <Bubbles className="-right-16 -top-16 hidden size-36 lg:block" />
       <div className="wrap grid gap-10 py-16 md:grid-cols-[1.3fr_1fr_1fr]">
         <div>
           <Logo size="lg" />
