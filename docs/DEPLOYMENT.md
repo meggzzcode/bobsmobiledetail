@@ -1,32 +1,46 @@
-# Deployment (Cloudflare Pages, static)
+# Deployment
 
-The site is fully static: every page is prerendered to HTML at build time. No server, database, Lovable service or paid infrastructure is needed at runtime.
+Three client-owned Cloudflare pieces: **Pages** (static site), **Worker + D1** (inquiries), **Access** (owner login). Nothing here has been deployed or verified against live Cloudflare by the engineering work; everything below the "Verified locally" line is a procedure, not a result. Do not go live without the owner's written authorization.
 
-## Build
+## Verified locally
+
+- `npm run build:static` produces `.output/public` (not `dist/client`) and runs `scripts/finalize-static.mjs`, which checks pages, titles, one H1, canonicals, noindex rules, and that no sample data/unapproved photos/unconfirmed prices ship in a production build.
+- The static build plus the real Worker handler (in-memory SQLite, mocked Turnstile) pass `e2e/live-flow.cjs`.
+
+## 1. Static site (Cloudflare Pages)
+
+Build command `npm run build:static` · output directory `.output/public` · `NODE_VERSION=22`.
+
+| Variable | Demo (default) | Production |
+| --- | --- | --- |
+| `VITE_DEMO_MODE` | unset | `false` (only after authorization) |
+| `VITE_SITE_URL` | – | `https://<domain>` (absolute canonicals, sitemap) |
+| `VITE_TURNSTILE_SITE_KEY` | – | public Turnstile site key |
+| `VITE_API_BASE` | – | empty for same-origin `/api` |
+| `VITE_CMS_URL` | – | Pages CMS URL for "Edit my website" |
+
+Demo builds write `robots.txt` Disallow-all and noindex; production builds write a sitemap. `_headers` (security headers, `/manager/*` no-store + noindex) is generated; its effect on Pages is UNVERIFIED.
+
+## 2. Worker and D1 (`worker/`)
 
 ```bash
-bun install          # or: npm install
-bun run build        # or: npm run build
+cd worker
+npx wrangler d1 create bobs-inquiries        # put the id in wrangler.toml
+npx wrangler d1 migrations apply bobs-inquiries --remote
+npx wrangler secret put TURNSTILE_SECRET
+npx wrangler secret put ACCESS_AUD
+npx wrangler secret put OWNER_EMAILS          # comma-separated owner emails
+npx wrangler secret put RATE_SALT
+npx wrangler secret put VAPID_PRIVATE_JWK     # only if push is enabled
+npx wrangler deploy
 ```
 
-Static output: `dist/client/` (one `index.html` per page: `/`, `/services/`, `/our-work/`, `/about/`, `/partnerships/`, `/request-quote/`, `/privacy/`, plus assets).
+Replace every `REPLACE_*` in `wrangler.toml`. Route the Worker at `<domain>/api/*` so the site, API and Access share one origin. `SUBMISSIONS_ENABLED` and `PUSH_ENABLED` ship `"false"`; the public endpoint returns 503 until set to `"true"`.
 
-## Cloudflare Pages
+## 3. Cloudflare Access
 
-1. Push the repository to the client's GitHub account.
-2. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → select the repository.
-3. Build command: `npm run build` · Output directory: `dist/client` · Environment variable `NODE_VERSION=22`.
-4. Add the client's domain under Custom domains.
-5. Every commit (including Pages CMS edits) redeploys automatically.
+Create a self-hosted Access application covering `<domain>/manager/*` and `<domain>/api/owner/*`, allow only the owner's email(s). Add **Bypass** policies for `/manager/manifest.webmanifest`, `/manager/icons/*`, `/manager/sw.js` and `/manager/offline.html` so the app can install. Do **not** put Access on `/api/inquiries` (public, protected by Turnstile + rate limits). The Worker independently verifies the Access JWT and the `OWNER_EMAILS` allowlist and fails closed. Free-plan user limits and the card-at-onboarding requirement are UNCONFIRMED; check Cloudflare's current pricing page.
 
-Unknown URLs: a static host shows its default 404 for mistyped addresses; the branded "Looks like we missed a spot" page appears for any unknown link followed inside the site. Verified: `dist/client` served by a plain static file server (python -m http.server) loads, hydrates and runs the quote builder with no requests to any other host.
+## Launch gate (all required, none done)
 
-## Before going public
-
-- In `src/config/demo.ts` set `DEMO_MODE = false` (removes noindex, the demo notice, sample labels, and turns Call/Text/Email into real links).
-- Replace sample photos, confirm hours and reviews wording, replace the privacy notice.
-- Then add a sitemap and connect Search Console.
-
-## Quote email delivery (before launch)
-
-Quote requests are built into a structured email (`buildQuoteEmail` in `src/features/quote/message.ts`) addressed to the business email in `src/content/business.json`. Delivery goes through the replaceable `quoteSubmitter` in `src/features/quote/submit.ts`; in the demonstration it never touches the network. To launch: choose an approved form-to-email service, send from Bob's verified address with the customer's email as Reply-To (never as the sender), keep provider credentials on the provider side, swap `quoteSubmitter` for the provider adapter, set `DEMO_MODE` to false, and test success and failure paths end to end. Only show the confirmation after the provider accepts the request. Update the Privacy page to name the provider.
+Owner confirms prices (`pricesConfirmed`), photo permissions (`approvedUploads`), logo permission, final privacy/legal copy; Access, Turnstile and VAPID configured; test inquiry sent end to end by the owner; then `VITE_DEMO_MODE=false` and `SUBMISSIONS_ENABLED="true"`.

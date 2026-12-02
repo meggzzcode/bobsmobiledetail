@@ -16,7 +16,7 @@ All photographs below are **AI-generated illustrative images** created for the p
 | community-driveways.webp               | AI-generated                                           | Project-generated, demo use | Partnerships, home teaser             | Yes               |
 | share-card.jpg                         | Crop of hero-foam-suv                                  | Project-generated           | Reserved for social share image       | Yes               |
 
-Logo: the uploaded Bob's mascot logo is a **brand reference only** and is not included in the site. The site uses a text logo until an approved file is uploaded through Pages CMS (Photos & Logo → Business logo).
+Logo: `public/uploads/bobs-mobile-detail-logo.webp` is used in the header only if listed in `media.json` `approvedUploads` (currently NOT approved, so the text logo shows). Permission to use it is unconfirmed.
 
 Fonts: Inter and Barlow Condensed, SIL Open Font License, bundled locally via @fontsource packages.
 
@@ -25,3 +25,5 @@ Layout references (competitor screenshots) were used for layout cues only; no co
 ## Owner photos (Dec 2026)
 
 `public/uploads/work/*.webp` — Bob's own job photos, supplied as Facebook/Instagram screenshots (low resolution, ~300px). Replace with original phone files when available.
+
+**Status: none approved.** `media.json` `approvedUploads` is empty, so none of these render. Before approval the owner must check each photo for license plates, house numbers, faces or other personal details, and confirm resolution is adequate for full-width display (these are low resolution).

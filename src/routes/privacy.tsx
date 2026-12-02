@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { business } from "@/content";
+import { DEMO_MODE } from "@/config/demo";
 import { pageHead } from "@/components/site/seo";
 
 export const Route = createFileRoute("/privacy")({
@@ -32,38 +33,51 @@ function PrivacyPage() {
               The quote form asks for your first name, phone number, email address, vehicle details,
               city or ZIP code and, optionally, a preferred appointment date and time.
             </p>
-            <p className="mt-3">
-              In this demonstration, nothing you enter is sent, submitted or stored. Your details
-              stay only in the open page while you fill in the form, are never saved in your
-              browser, and are never placed in web addresses or tracking. Refreshing the page,
-              choosing "Start over" or finishing the demonstration clears them.
-            </p>
+            {DEMO_MODE ? (
+              <p className="mt-3">
+                In this demonstration, nothing you enter is sent, submitted or stored. Your details
+                stay only in the open page while you fill in the form, are never saved in your
+                browser, and are never placed in web addresses or tracking. Refreshing the page,
+                choosing "Start over" or finishing the demonstration clears them.
+              </p>
+            ) : (
+              <p className="mt-3">
+                When you submit the form, your request is sent securely to {business.name} and saved
+                in a private inbox that only the owner can open. It is used only to reply to your
+                request. Finished requests are deleted after about a year. The form does not save
+                your details in your browser, and does not put them in web addresses or tracking. A
+                spam-check (Cloudflare Turnstile) runs when you submit.
+              </p>
+            )}
             <p className="mt-3">
               Appointment dates and times you choose are preferences only, not bookings.
             </p>
           </div>
-          <div>
-            <h2>On the live website</h2>
-            <p className="mt-3">
-              When the website launches, your quote request will be delivered to {business.name} by
-              email through a form-delivery service so Bob can reply about pricing and availability.
-              Your details will be used only to respond to your request, and you will not be added
-              to marketing messages. This section will be finalized, including the name of the
-              delivery service, before launch.
-            </p>
-          </div>
+          {DEMO_MODE && (
+            <div>
+              <h2>On the live website</h2>
+              <p className="mt-3">
+                When the website launches, quote requests will be saved in a private inbox for{" "}
+                {business.name} so Bob can reply about pricing and availability. Your details will
+                be used only to respond to your request. This section will be finalized before
+                launch.
+              </p>
+            </div>
+          )}
           <div>
             <h2>Partnership inquiries</h2>
             <p className="mt-3">
-              The partnership inquiry prepares a message inside your browser. Nothing is submitted,
-              sent or stored by this website.
+              {DEMO_MODE
+                ? "The partnership inquiry prepares a message inside your browser. Nothing is submitted, sent or stored by this website."
+                : "Partnership inquiries are handled the same way as quote requests: sent securely to the owner's private inbox and used only to reply."}
             </p>
           </div>
           <div>
             <h2>Contact buttons</h2>
             <p className="mt-3">
-              In this private demonstration, Call, Text and Email buttons show a preview instead of
-              opening your phone or email app.
+              {DEMO_MODE
+                ? "In this private demonstration, Call, Text and Email buttons show a preview instead of opening your phone or email app."
+                : "Call, Text and Email buttons open your phone or email app. Nothing is sent until you send it."}
             </p>
           </div>
           <div>
@@ -86,10 +100,12 @@ function PrivacyPage() {
             <p className="mt-3 break-words">
               Contact {business.name} at <span className="break-all">{business.email}</span>.
             </p>
-            <p className="mt-6 text-sm text-slate/75">
-              This notice describes the demonstration and will be replaced with a production privacy
-              notice before launch.
-            </p>
+            {DEMO_MODE && (
+              <p className="mt-6 text-sm text-slate/75">
+                This notice describes the demonstration and will be replaced with a production
+                privacy notice before launch.
+              </p>
+            )}
           </div>
         </div>
       </section>

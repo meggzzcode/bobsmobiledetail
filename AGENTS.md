@@ -33,15 +33,18 @@ use the editor.
 
 ## Project rules
 
-- Static-only: no server functions, server routes, Lovable Cloud or databases; every public route is listed in `vite.config.ts` `pages` and prerendered (client must deploy `dist/client` to Cloudflare Pages independently).
+- The website is static-only: no server functions, server routes, Lovable Cloud or Supabase; every public route is listed in `vite.config.ts` `pages` and prerendered. Build with `npm run build:static` (runs `scripts/finalize-static.mjs`); output is `.output/public` (deploy that to Cloudflare Pages independently).
+- Inquiry storage lives OUTSIDE the static app in the Cloudflare Worker in `worker/` (D1 database, Access-protected owner API, Web Push). Its schema lives in `worker/migrations/` (the Lovable `supabase/migrations`/`drizzle` rule does not apply to it; do not run it against Lovable).
+- `DEMO_MODE` is driven by `VITE_DEMO_MODE` (default demo; only `"false"` is live). The Worker stays closed until `SUBMISSIONS_ENABLED="true"`. Never flip either without the owner's written authorization.
+- Prices are shown only when `pricesConfirmed` is true in `services.json`; `/uploads/*` images render only if listed in `media.json` `approvedUploads`.
 - Router uses `trailingSlash: "preserve"` — prerender requests `/path/`; other settings cause a redirect loop and skip pages.
 - All editable copy/data lives in `src/content/*.json`, mirrored by `.pages.yml` (Pages CMS); never hardcode business facts in components — keep the two in sync when adding fields.
 - Images are referenced by public path strings from JSON (`/uploads/…` owner uploads, `/demo-assets/…` samples), never imported, so CMS uploads need no code change.
 - Every phone/text/email action goes through `ContactAction` (`src/components/site/contact.tsx`), which honors `DEMO_MODE` in `src/config/demo.ts`.
 - Use `btn()` (tailwind-merge wrapped) for buttons so responsive `hidden`/`sm:` overrides win.
 - Services are referenced by stable `id`; hidden or unknown ids must fall back gracefully.
-- Quote requests go through the replaceable `quoteSubmitter` (`src/features/quote/submit.ts`); keep the network-free demo submitter until real email delivery is approved and tested — the customer is only ever Reply-To, never the sender.
+- Quote and partnership requests go through `inquirySubmitter` (`src/features/inquiry/submit.ts`); the network-free demo submitter stays active in demo mode. The live submitter reports success only after the Worker has stored the inquiry. Shared validation is in `src/shared/inquiry.ts` (used by site and Worker).
 - Quote personal details stay in component state only: no browser storage, URL params or analytics.
-- Owner Business Manager (`/manager/*`) is a frontend demo: fictional sample data only, never linked from public navigation, always noindex, and labelled as unprotected — real auth/data come later.
-- Manager data goes through `src/features/manager/store.ts` (`inquirySource`, `addInquiry`, status/note setters) in memory only; swap that module for protected server data without changing screens.
+- Owner Business Manager (`/manager/*`): demo builds use fictional sample data only and are labelled unprotected; live builds read from the Worker owner API behind Cloudflare Access. Never linked from public navigation, always noindex, no-store.
+- Demo manager data goes through `src/features/manager/store.ts` (in memory); live data goes through `src/features/manager/source.ts` (React Query, in memory only: no browser storage of customer data).
 - Demo website submissions reach the inbox only via `src/features/manager/from-website.ts`, which replaces contact details and free-text notes with fictional placeholders so no real personal data is kept.

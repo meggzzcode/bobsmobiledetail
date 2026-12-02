@@ -19,3 +19,10 @@ Tips
 ## Quote form wording
 
 **Quote Form & Appointment Wording** edits the text under the contact fields, the preferred time windows (customer preferences only — not opening hours or available slots), the appointment notice and the confirmation messages. Quote requests go to the email set in **Business Information**.
+
+## Safety switches
+
+- **Prices confirmed** (Services): prices stay hidden everywhere until you turn this on, even if prices are typed in.
+- **Approved photos** (`media.json`): an uploaded photo shows on the live site only after its path is listed as approved. Don't approve photos with license plates, house numbers or people you haven't asked.
+- **Service ID** is permanent: don't change it once set; it links gallery items and inquiries to a service. Leave it blank and one is made from the name.
+- Quote requests are saved in the private Business Manager inbox (not emailed) once launched.
