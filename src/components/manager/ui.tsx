@@ -134,3 +134,45 @@ export function DemoPill({ children = "Demo" }: { children?: ReactNode }) {
     </span>
   );
 }
+
+/** Loading / error / retry wrapper used by every screen that reads inquiries. */
+export function LoadGate({
+  list,
+  children,
+}: {
+  list: { state: "loading" | "ready" | "error"; authExpired: boolean; retry: () => void };
+  children: React.ReactNode;
+}) {
+  if (list.state === "ready") return <>{children}</>;
+  if (list.state === "loading")
+    return (
+      <div role="status" aria-live="polite" className="space-y-3" data-testid="loading">
+        <span className="sr-only">Loading your inquiries…</span>
+        {[0, 1, 2].map((n) => (
+          <div key={n} className="h-24 animate-pulse rounded-lg bg-line-light/60" />
+        ))}
+      </div>
+    );
+  return (
+    <div
+      role="alert"
+      className="space-y-3 rounded-lg border-2 border-destructive bg-white p-6 text-center"
+    >
+      <p className="font-display text-2xl font-bold text-ink">
+        {list.authExpired ? "Your sign-in has ended." : "We couldn't load your inquiries."}
+      </p>
+      <p className="text-slate/80">
+        {list.authExpired
+          ? "Reload the page to sign in again."
+          : "Check your connection. Your inquiries are safe; they are stored on the server."}
+      </p>
+      <button
+        type="button"
+        onClick={() => (list.authExpired ? window.location.reload() : list.retry())}
+        className="inline-flex min-h-12 items-center rounded-md bg-ink px-5 font-semibold text-white"
+      >
+        {list.authExpired ? "Sign in again" : "Try again"}
+      </button>
+    </div>
+  );
+}

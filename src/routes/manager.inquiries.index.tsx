@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useManager } from "@/features/manager/store";
+import { useInquiries } from "@/features/manager/source";
 import { FILTERS, matchesFilter, type InquiryFilter } from "@/features/manager/types";
-import { InquiryRow, managerHead } from "@/components/manager/ui";
+import { InquiryRow, LoadGate, managerHead } from "@/components/manager/ui";
 
 type Search = { filter?: InquiryFilter };
 
@@ -23,7 +23,8 @@ const EMPTY: Record<InquiryFilter, string> = {
 
 function InquiriesPage() {
   const { filter = "all" } = Route.useSearch();
-  const all = useManager((s) => s.inquiries);
+  const source = useInquiries();
+  const all = source.inquiries;
   const list = all.filter((i) => matchesFilter(i.status, filter));
   return (
     <div className="space-y-5">
@@ -50,19 +51,21 @@ function InquiriesPage() {
           })}
         </ul>
       </nav>
-      {list.length ? (
-        <ul className="space-y-2">
-          {list.map((i) => (
-            <li key={i.id}>
-              <InquiryRow i={i} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate/80">
-          {EMPTY[filter]}
-        </p>
-      )}
+      <LoadGate list={source}>
+        {list.length ? (
+          <ul className="space-y-2">
+            {list.map((i) => (
+              <li key={i.id}>
+                <InquiryRow i={i} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate/80">
+            {EMPTY[filter]}
+          </p>
+        )}
+      </LoadGate>
     </div>
   );
 }

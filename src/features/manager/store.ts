@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { DEMO_MODE } from "@/config/demo";
 import { SAMPLE_INQUIRIES, SAMPLE_NOTIFICATIONS } from "./sample-inquiries";
 import type { Inquiry, InquiryStatus, NewInquiry, OwnerNotification } from "./types";
 
@@ -15,9 +16,10 @@ export interface ManagerState {
   settings: { quotes: boolean; partnerships: boolean; permission: "not-asked" | "demo-enabled" };
 }
 
+// Sample records exist ONLY in demonstration mode; a production build never contains or renders them.
 const initial: ManagerState = {
-  inquiries: SAMPLE_INQUIRIES,
-  notifications: SAMPLE_NOTIFICATIONS,
+  inquiries: DEMO_MODE ? SAMPLE_INQUIRIES : [],
+  notifications: DEMO_MODE ? SAMPLE_NOTIFICATIONS : [],
   toast: null,
   settings: { quotes: true, partnerships: true, permission: "not-asked" },
 };

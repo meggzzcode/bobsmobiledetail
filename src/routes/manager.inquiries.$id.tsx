@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { ArrowLeft, Mail, MessageSquare, Phone } from "lucide-react";
-import { markRead, setNote, setStatus, useManager } from "@/features/manager/store";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
+import { markRead } from "@/features/manager/store";
+import { useInquiry, useInquiryActions } from "@/features/manager/source";
+import { DEMO_MODE } from "@/config/demo";
 import {
   STATUS_LABELS,
   STATUS_ORDER,
@@ -10,6 +12,7 @@ import {
 } from "@/features/manager/types";
 import {
   KindTag,
+  LoadGate,
   StatusBadge,
   formatWhen,
   inquiryTitle,
@@ -53,17 +56,30 @@ function rows(i: Inquiry): [string, string][] {
 
 function InquiryDetail() {
   const { id } = Route.useParams();
-  const i = useManager((s) => s.inquiries.find((x) => x.id === id));
+  const src = useInquiry(id);
+  const i = src.inquiry;
+  const actions = useInquiryActions();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => {
-    if (i) markRead(i.id);
+    if (i && DEMO_MODE) markRead(i.id);
   }, [i?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (src.state !== "ready") {
+    return (
+      <LoadGate list={src}>
+        <></>
+      </LoadGate>
+    );
+  }
   if (!i) {
     return (
       <div className="space-y-4 rounded-lg border border-dashed border-line-light bg-white p-8 text-center">
         <p className="font-display text-3xl font-bold text-ink">This inquiry isn't available.</p>
         <p className="text-slate/80">
-          Demo inquiries from the website last only until the page is reloaded.
+          {DEMO_MODE
+            ? "Demo inquiries from the website last only until the page is reloaded."
+            : "It may have been deleted, or the link is not valid."}
         </p>
         <Link
           to="/manager/inquiries"
@@ -147,7 +163,7 @@ function InquiryDetail() {
         <select
           id="status"
           value={i.status}
-          onChange={(e) => setStatus(i.id, e.target.value as InquiryStatus)}
+          onChange={(e) => actions.setStatus(i.id, e.target.value as InquiryStatus)}
           className="block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink"
         >
           {STATUS_ORDER.map((s) => (
@@ -163,18 +179,78 @@ function InquiryDetail() {
           Private notes
         </label>
         <p id="note-hint" className="text-sm text-slate/70">
-          Only you see these. In this demo they last until the page is reloaded.
+          {DEMO_MODE
+            ? "Only you see these. In this demo they last until the page is reloaded."
+            : "Only you see these. Saved when you tap outside the box."}
         </p>
         <textarea
           id="note"
           aria-describedby="note-hint"
-          value={i.note}
-          onChange={(e) => setNote(i.id, e.target.value)}
+          value={draft ?? i.note}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (DEMO_MODE) actions.setNote(i.id, e.target.value);
+          }}
+          onBlur={() => {
+            if (!DEMO_MODE && draft !== null && draft !== i.note) actions.setNote(i.id, draft);
+            setDraft(null);
+          }}
           rows={4}
           maxLength={1000}
           className="block w-full rounded-md border-2 border-line-light bg-white p-3 text-base text-ink focus:border-ink"
         />
       </div>
+
+      {!DEMO_MODE && (
+        <div className="space-y-3 border-t border-line-light pt-6">
+          <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate/70">
+            {actions.saving ? "Saving…" : ""}
+          </p>
+          {actions.failed && (
+            <p role="alert" className="font-semibold text-destructive">
+              That change was not saved. Check your connection and try again.
+            </p>
+          )}
+          {confirmDelete ? (
+            <div className="rounded-lg border-2 border-destructive bg-white p-4">
+              <p className="font-semibold text-ink">
+                Permanently delete this inquiry? This cannot be undone.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  className="min-h-12 rounded-md bg-destructive px-5 font-semibold text-white"
+                  onClick={async () => {
+                    try {
+                      await actions.remove(i.id);
+                      window.location.assign("/manager/inquiries/");
+                    } catch {
+                      setConfirmDelete(false);
+                    }
+                  }}
+                >
+                  Yes, delete it
+                </button>
+                <button
+                  type="button"
+                  className="min-h-12 rounded-md border-2 border-line-light px-5 font-semibold text-ink"
+                  onClick={() => setConfirmDelete(false)}
+                >
+                  Keep it
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="inline-flex min-h-12 items-center gap-2 rounded-md border-2 border-line-light px-4 font-semibold text-slate"
+            >
+              <Trash2 className="size-4" aria-hidden="true" /> Delete this inquiry
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

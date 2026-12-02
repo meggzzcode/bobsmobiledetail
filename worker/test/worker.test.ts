@@ -155,6 +155,7 @@ describe("public submission", () => {
     ["bad email", quote({ email: "nope" })],
     ["bad phone", quote({ phone: "12" })],
     ["bad vehicle", quote({ vehicle: "boat" })],
+    ["mailto header injection", quote({ email: "a@b.co?bcc=x@evil.com" })],
     ["oversize notes", quote({ notes: "x".repeat(1501) })],
     ["past date", quote({ date: "2001-01-01" })],
     ["impossible date", quote({ date: "2030-02-31" })],

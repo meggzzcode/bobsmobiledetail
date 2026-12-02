@@ -66,7 +66,11 @@ const email = z
   .string()
   .trim()
   .max(254)
-  .regex(/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/, "Enter a valid email address");
+  // Conservative charset: stays safe when placed in a mailto: link (no ?, &, spaces or separators).
+  .regex(
+    /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/,
+    "Enter a valid email address",
+  );
 
 /** Optional preferred date: "" or a real YYYY-MM-DD that is today-or-later in Georgia. */
 const preferredDate = z

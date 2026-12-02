@@ -86,7 +86,8 @@ export function isValidPhone(v: string): boolean {
 }
 
 export function isValidEmail(v: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+  // Same rule the Worker enforces, so the form never accepts what the server will reject.
+  return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v.trim());
 }
 
 export function validateQuote(q: QuoteState, today: string = todayInGeorgia()): QuoteErrors {

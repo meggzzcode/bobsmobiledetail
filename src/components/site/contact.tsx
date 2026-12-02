@@ -3,6 +3,17 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { DEMO_MODE } from "@/config/demo";
 import { business } from "@/content";
 
+/** Only plain addresses/numbers become links; anything else gets no href (never builds mailto/tel from raw text). */
+export function safeMailto(v: string): string | null {
+  return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v)
+    ? `mailto:${v}`
+    : null;
+}
+export function safePhoneHref(scheme: "tel" | "sms", v: string): string | null {
+  const digits = v.replace(/[^\d+]/g, "");
+  return /^\+?\d{10,15}$/.test(digits) ? `${scheme}:${digits}` : null;
+}
+
 export type ContactKind = "call" | "text" | "email";
 
 interface Preview {
@@ -101,9 +112,17 @@ export function ContactAction({
   if (!DEMO_MODE) {
     const href = target
       ? kind === "email"
-        ? `mailto:${target.value}`
-        : `${kind === "call" ? "tel" : "sms"}:${target.value.replace(/[^\d+]/g, "")}`
+        ? safeMailto(target.value)
+        : safePhoneHref(kind === "call" ? "tel" : "sms", target.value)
       : hrefFor(kind, body);
+    if (!href) {
+      // Unsafe or malformed destination: show it as inert text rather than opening anything.
+      return (
+        <span className={className} aria-disabled="true">
+          {children}
+        </span>
+      );
+    }
     return (
       <a href={href} className={className} aria-label={ariaLabel}>
         {children}

@@ -49,7 +49,7 @@ interface InquiryBase {
   location: string;
   notes: string;
   /** "sample" = fictional seed record; "website-demo" = created by a demo submission this visit. */
-  origin: "sample" | "website-demo";
+  origin: "sample" | "website-demo" | "live";
 }
 
 export interface QuoteInquiry extends InquiryBase {
