@@ -36,26 +36,27 @@ Workers Free: 100,000 requests/day (a `run_worker_first` Worker runs on every pa
 
 `https://bobs-detail-staging.<account-subdomain>.workers.dev` · `/staging/login` · `/` and public pages · `/manager/` (owner) · `/api/inquiries`, `/api/owner/*`.
 
-## Variables and secrets
+## Operator workflow (one command)
 
-Build variables (Workers Builds → Settings → Build): `VITE_APP_ENV=staging`, `VITE_SITE_URL=https://bobs-detail-staging.<sub>.workers.dev`, `VITE_TURNSTILE_SITE_KEY=<staging site key>`, `VITE_CMS_URL=https://app.pagescms.org/github/meggzzcode/bobsmobiledetail/claude%2Fbobs-detail-website-engineering-ag2ue4`, `NODE_VERSION=22`. Worker vars: in `wrangler.staging.toml` (replace `ALLOWED_ORIGIN` subdomain, `VAPID_*`). Worker secrets (`npx wrangler secret put NAME -c worker/wrangler.staging.toml`): `SESSION_SECRET`, `OWNER_KEY_HASH`, `REVIEWER_KEY_HASH`, `TURNSTILE_SECRET`, `VAPID_PRIVATE_JWK`, `RATE_SALT`.
-
-## Commands (not yet run remotely)
+Needs: a local terminal (Node 22, clean checkout of branch `claude/bobs-detail-website-engineering-ag2ue4`), a browser to authorize `wrangler login` for account `32e97f9f…`, the Turnstile **secret** (dashboard → Turnstile → `bobs-detail-staging`), a password manager.
 
 ```bash
-npx wrangler d1 migrations apply bobs-detail-db-staging --remote -c worker/wrangler.staging.toml
-npm ci && npm run build:staging && npx wrangler deploy -c worker/wrangler.staging.toml
+npm ci
+npm run setup:staging -- --prepare   # local only: no login, no remote call
+npm run setup:staging                # prepare + remote (login, D1 check, migrations, deploy)
 ```
 
-Submissions stay closed until `SUBMISSIONS_ENABLED="true"` (and push until `PUSH_ENABLED="true"`) is set in the config and redeployed — only at the authorized go-ahead. Live staging submissions also need `TURNSTILE_SECRET` (fail-closed without it).
+The script verifies repo/branch, Node and pinned Wrangler (`4.170.0`), Cloudflare account, config and `.pages.yml`, then runs tests, the build (`npm run build:staging`; build variables are fixed in `scripts/staging-config.mjs`, so none are needed in the dashboard) and `wrangler deploy --dry-run`. Remote steps need the typed phrase `deploy staging`. It refuses any other account, database, branch, hostname or config and never touches `worker/wrangler.toml` or production.
+
+**Safe first deployment.** (1) Keys for owner/reviewer are generated locally into `~/.bobs-staging/` (mode 0600; only the path is printed) — save to the password manager, type `SAVED`. (2) Turnstile secret entered with hidden input. (3) Migrations `0001`, `0002` applied to `bobs-detail-db-staging` only: `npx wrangler d1 migrations apply bobs-detail-db-staging --remote -c worker/wrangler.staging.toml`. (4) One `wrangler deploy --secrets-file <tmp>` uploads Worker, assets and the 5 secrets (`SESSION_SECRET`, `OWNER_KEY_HASH`, `REVIEWER_KEY_HASH`, `RATE_SALT`, `TURNSTILE_SECRET`); `[secrets] required` fails the deploy if any is missing, so the site is never public. The temp file is outside the repo, 0600, removed in `finally`. (5) Anonymous checks on the live URL must all be refused. `SUBMISSIONS_ENABLED`, `PUSH_ENABLED`, `EMAIL_BACKUP_ENABLED` stay `"false"`; VAPID is not configured.
 
 ## Turnstile
 
 New widget "Bob staging", hostname `bobs-detail-staging.<sub>.workers.dev` only. Site key → build variable; secret → Worker secret (entered in the dashboard/CLI, never in chat or files).
 
-## Automatic deployment
+## Automatic deployment (Workers Builds — not connected yet)
 
-Workers Builds (Cloudflare Git integration, available on Free): connect the repo to Worker `bobs-detail-staging`, production branch `claude/bobs-detail-website-engineering-ag2ue4`, root `/`, build `npm ci && npm run build:staging`, deploy `npx wrangler deploy -c worker/wrangler.staging.toml`, disable non-production branch builds. Pages CMS commits to that branch then rebuild staging. No GitHub Actions or tokens needed. (Whether the production-branch setting accepts a non-`main` branch: UNCONFIRMED — verify in the dashboard.)
+Connect **only after** the protected first deploy. Settings: repo `meggzzcode/bobsmobiledetail`; production branch `claude/bobs-detail-website-engineering-ag2ue4`; root `/`; build `npm ci && npm run build:staging`; deploy `npx wrangler@4.170.0 deploy -c worker/wrangler.staging.toml`; build variable `NODE_VERSION=22` only; **non-production branch builds off**. Runtime secrets persist (deploys are additive; `[secrets].required` fails a deploy lacking them). `main` cannot deploy to this Worker (branch selected; no other config). UNCONFIRMED: whether connecting triggers an immediate build, and whether the dashboard accepts a non-`main` production branch. An unexpected build is still an authenticated staging deploy. Free plan: 3,000 build min/month.
 
 ## Pages CMS corrections
 
@@ -67,7 +68,7 @@ Editor URL configured through `VITE_CMS_URL` (Edit my website opens it). Busines
 
 ## Remaining account-side steps
 
-Account workers.dev subdomain (shown in Workers & Pages); Turnstile widget; run the credential and VAPID generators privately; set secrets; apply migration; first deploy; connect Workers Builds; then flip the two gates. **Concerns:** staging has a static shared key per role (no individual accounts, no MFA) — adequate for a handful of fictional-data testers, not for production; every tester request counts toward 100k/day.
+Run `npm run setup:staging`; connect Workers Builds; then (owner authorization only) flip the two gates. **Concerns:** staging has a static shared key per role (no individual accounts, no MFA) — adequate for a handful of fictional-data testers, not for production; every tester request counts toward 100k/day.
 
 ## Moving to the registered domain
 
