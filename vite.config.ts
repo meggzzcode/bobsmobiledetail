@@ -9,6 +9,9 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Demonstration stays ON unless the build explicitly sets VITE_DEMO_MODE=false (see src/config/demo.ts).
+const DEMO = process.env["VITE_DEMO_MODE"] !== "false";
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -23,12 +26,13 @@ export default defineConfig({
       { path: "/partnerships" },
       { path: "/request-quote" },
       { path: "/privacy" },
-      // Owner Business Manager demo (sample data only; not linked from public navigation).
+      // Owner Business Manager. Demo: sample inquiry pages. Live: one shell page; Cloudflare Pages rewrites
+      // /manager/inquiries/<id> to it (see scripts/finalize-static.mjs) and the app loads the record from the API.
       { path: "/manager" },
       { path: "/manager/inquiries" },
       { path: "/manager/website" },
       { path: "/manager/more" },
-      ...["q-1042", "q-1041", "p-207", "q-1039", "q-1033"].map((id) => ({
+      ...(DEMO ? ["q-1042", "q-1041", "p-207", "q-1039", "q-1033"] : ["shell"]).map((id) => ({
         path: `/manager/inquiries/${id}`,
       })),
     ],

@@ -11,7 +11,10 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:static": "vite build && node scripts/finalize-static.mjs",
+    "typecheck": "tsc --noEmit -p .",
+    "worker:dev": "wrangler dev --config worker/wrangler.toml"
   },
   "overrides": {
     "rolldown": "1.2.1",

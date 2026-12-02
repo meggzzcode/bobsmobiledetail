@@ -17,7 +17,10 @@ export function managerHead(title: string) {
           : "Private owner app.",
       },
       { property: "og:title", content: t },
-      { property: "og:description", content: "Demonstration of the owner Business Manager." },
+      {
+        property: "og:description",
+        content: DEMO_MODE ? "Demonstration of the owner Business Manager." : "Private owner app.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
