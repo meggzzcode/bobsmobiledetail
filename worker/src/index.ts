@@ -46,6 +46,11 @@ async function submit(req: Request, env: Env, deps: Deps): Promise<Response> {
   if (env.SUBMISSIONS_ENABLED !== "true")
     return fail(503, "disabled", "Online requests are not enabled yet.");
   if (!originAllowed(req, env.ALLOWED_ORIGIN)) return fail(403, "origin", "Request not allowed.");
+  if (
+    env.REQUIRE_ACCESS_FOR_PUBLIC === "true" &&
+    !(await authenticateOwner(req, env, deps.fetcher))
+  )
+    return fail(401, "unauthorized", "Sign-in required.");
   const ip = req.headers.get("cf-connecting-ip");
   if (!(await allowSubmission(env, ip)))
     return fail(429, "rate_limited", "Too many requests. Please try again later.");
@@ -73,6 +78,12 @@ async function submit(req: Request, env: Env, deps: Deps): Promise<Response> {
   } catch {
     return fail(503, "storage", "We couldn't save your request. Nothing was received."); // NOT a success
   }
+  if (stored.conflict)
+    return fail(
+      409,
+      "submission_conflict",
+      "This request was already used. Please submit it again.",
+    );
   if (!stored.duplicate) {
     // Alerts are best-effort and cannot undo the stored inquiry.
     const work = Promise.allSettled([

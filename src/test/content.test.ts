@@ -253,7 +253,10 @@ describe("demo privacy bridge", () => {
 
 describe("photo approval gate", () => {
   it("unlisted owner uploads are hidden in production but shown in the demo", () => {
-    expect(isApprovedImage("/uploads/work/a.webp", true, [])).toBe(true);
+    expect(isApprovedImage("/uploads/work/a.webp", true, [], true)).toBe(true);
+    expect(isApprovedImage("/uploads/work/a.webp", true, [], false)).toBe(false);
+    // the demo switch can never publish anything in production
+    expect(isApprovedImage("/uploads/work/a.webp", false, [], true)).toBe(false);
     expect(isApprovedImage("/uploads/work/a.webp", false, [])).toBe(false);
     expect(isApprovedImage("/uploads/work/a.webp", false, ["/uploads/work/a.webp"])).toBe(true);
     expect(isApprovedImage("/demo-assets/x.webp", false, [])).toBe(true); // illustrative, still labelled

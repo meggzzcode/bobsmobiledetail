@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { comparisons, gallery, galleryIntro, getService, GALLERY_CATEGORIES } from "@/content";
-import { DEMO_MODE, SAMPLE_LABEL } from "@/config/demo";
+import { PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { Photo } from "@/components/site/Photo";
@@ -46,7 +46,7 @@ function WorkPage() {
           <p className="eyebrow text-teal">Our work</p>
           <h1 className="h-display mt-4">See the difference.</h1>
           <p className="mt-5 max-w-xl text-lg text-mist">{galleryIntro}</p>
-          {DEMO_MODE && (
+          {PRIVATE_PREVIEW && (
             <p className="mt-3 text-sm text-pink">
               Photos marked "{SAMPLE_LABEL}" are illustrative; the rest are Bob's real work.
             </p>

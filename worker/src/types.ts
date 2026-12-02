@@ -21,6 +21,11 @@ export interface Env {
   SUBMISSIONS_ENABLED?: string;
   /** "local" allows the dev-only owner bypass. Never set in production. */
   ENVIRONMENT?: string;
+  /**
+   * "true" (staging): the public submission endpoint ALSO requires a valid Access identity that is on
+   * the OWNER_EMAILS tester allowlist, so reaching the API through any unprotected alias is useless.
+   */
+  REQUIRE_ACCESS_FOR_PUBLIC?: string;
   /** Exact site origin, e.g. https://www.example.com — used for Origin checks. */
   ALLOWED_ORIGIN: string;
   /** Turnstile secret (Worker secret). */

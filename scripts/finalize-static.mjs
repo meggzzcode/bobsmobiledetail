@@ -18,9 +18,13 @@ import {
 import { join, relative } from "node:path";
 
 import { checkContent } from "./check-content.mjs";
+import { resolveAppEnv } from "./app-env.mjs";
 
 const OUT = ".output/public";
-const DEMO = process.env.VITE_DEMO_MODE !== "false";
+const ENV = resolveAppEnv(process.env.VITE_APP_ENV, process.env.VITE_DEMO_MODE);
+const DEMO = ENV === "demo"; // simulated
+const PROD = ENV === "production"; // public launch build
+const PREVIEW = !PROD; // demo or staging: noindex, no sitemap
 const SITE = (process.env.VITE_SITE_URL ?? "").replace(/\/$/, "");
 const errors = [];
 const fail = (m) => errors.push(m);
@@ -79,11 +83,11 @@ const headers = [
   "  Content-Type: application/manifest+json",
   "",
 ];
-if (DEMO) headers.splice(2, 0, "  X-Robots-Tag: noindex, nofollow");
+if (PREVIEW) headers.splice(2, 0, "  X-Robots-Tag: noindex, nofollow");
 appendFileSync(join(OUT, "_headers"), headers.join("\n"));
 
 // ---- robots + sitemap ----
-if (DEMO) {
+if (PREVIEW) {
   writeFileSync(join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n");
 } else {
   if (!SITE) fail("VITE_SITE_URL is required for a production build (canonical URLs, sitemap).");
@@ -137,16 +141,17 @@ const noindex = /<meta[^>]+name="robots"[^>]+noindex/i;
 for (const p of pages) {
   const html = readFileSync(join(OUT, p, "index.html"), "utf8");
   const isManager = p.startsWith("/manager");
-  if ((DEMO || isManager) && !noindex.test(html)) fail(`${p} must be noindex`);
-  if (!DEMO && !isManager && noindex.test(html)) fail(`${p} is noindex in a production build`);
+  if ((PREVIEW || isManager) && !noindex.test(html)) fail(`${p} must be noindex`);
+  if (PROD && !isManager && noindex.test(html)) fail(`${p} is noindex in a production build`);
   if (!DEMO && /Sample Oaks|\(sample\)|jordan\.sample|demo\.customer@example/.test(html))
     fail(`${p} contains demo sample data in a production build`);
   if (!DEMO && isManager && /demonstration|not protected/i.test(html))
     fail(`${p} still shows demo wording in production`);
-  if (!DEMO && !isManager && !html.includes(`<link rel="canonical" href="${SITE}`))
+  if (PROD && !isManager && !html.includes(`<link rel="canonical" href="${SITE}`))
     fail(`${p} lacks an absolute canonical URL`);
-  if (!DEMO) {
+  if (PROD) {
     const uploads = [...html.matchAll(/(?:src|href)="(\/uploads\/[^"]+)"/g)].map((m) => m[1]);
+    if (/permission pending/.test(html)) fail(`${p} carries a demo-only permission label`);
     for (const u of uploads)
       if (!content.approved.includes(u)) fail(`${p} publishes unapproved owner photo ${u}`);
     if (
@@ -169,11 +174,7 @@ if (DEMO && existsSync(join(OUT, "manager/inquiry/index.html")))
 if (new Set(titles).size !== titles.length) fail("public pages share a duplicate <title>");
 
 if (errors.length) {
-  console.error(
-    `[finalize] FAILED (${DEMO ? "demo" : "production"} build):\n - ${errors.join("\n - ")}`,
-  );
+  console.error(`[finalize] FAILED (${ENV} build):\n - ${errors.join("\n - ")}`);
   process.exit(1);
 }
-console.log(
-  `[finalize] OK (${DEMO ? "demo" : "production"} build): ${pages.length} pages, ${publicPages.length} public.`,
-);
+console.log(`[finalize] OK (${ENV} build): ${pages.length} pages, ${publicPages.length} public.`);

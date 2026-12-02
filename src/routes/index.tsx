@@ -15,7 +15,7 @@ import {
   ServicePanel,
 } from "@/components/site/blocks";
 import { localBusinessJsonLd, pageHead } from "@/components/site/seo";
-import { DEMO_MODE } from "@/config/demo";
+import { PRIVATE_PREVIEW } from "@/config/demo";
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
     return {
       ...h,
       // Structured data only once the site is live (the demo stays noindex and claims nothing).
-      scripts: DEMO_MODE
+      scripts: PRIVATE_PREVIEW
         ? []
         : [{ type: "application/ld+json", children: JSON.stringify(localBusinessJsonLd()) }],
     };

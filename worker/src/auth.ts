@@ -110,6 +110,7 @@ export async function authenticateOwner(
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-  if (allow.length && !allow.includes(id.email)) return null;
+  // Fail closed: an empty/missing allowlist admits nobody (a valid Access login alone is not enough).
+  if (!allow.includes(id.email.toLowerCase())) return null;
   return { email: id.email };
 }

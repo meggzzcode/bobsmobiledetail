@@ -8,9 +8,10 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { resolveAppEnv } from "./scripts/app-env.mjs";
 
 // Demonstration stays ON unless the build explicitly sets VITE_DEMO_MODE=false (see src/config/demo.ts).
-const DEMO = process.env["VITE_DEMO_MODE"] !== "false";
+const DEMO = resolveAppEnv(process.env["VITE_APP_ENV"], process.env["VITE_DEMO_MODE"]) === "demo";
 
 export default defineConfig({
   vite: {

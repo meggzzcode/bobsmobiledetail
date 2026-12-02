@@ -1,4 +1,4 @@
-import { DEMO_MODE } from "@/config/demo";
+import { PRIVATE_PREVIEW } from "@/config/demo";
 import { SITE_URL } from "@/config/runtime";
 import { business } from "@/content";
 
@@ -31,7 +31,7 @@ export function pageHead(title: string, description: string, path: string) {
             { name: "twitter:image", content: image },
           ]
         : []),
-      ...(DEMO_MODE ? [{ name: "robots", content: "noindex, nofollow" }] : []),
+      ...(PRIVATE_PREVIEW ? [{ name: "robots", content: "noindex, nofollow" }] : []),
     ],
     links: [{ rel: "canonical", href: url }],
   };

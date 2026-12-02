@@ -1,0 +1,33 @@
+# STAGING inquiry Worker. Separate Worker, separate D1 database, separate secrets from production.
+# Deploy with:  cd worker && npx wrangler deploy -c wrangler.staging.toml
+# NOTHING here has been provisioned or deployed. Replace every REPLACE_* during the approved setup.
+name = "bobs-inquiries-staging"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+workers_dev = false          # no public *.workers.dev URL
+# No `routes`: the ONLY way in is the Pages service binding named API (see docs/STAGING.md).
+
+[triggers]
+crons = ["17 9 * * *"]       # daily retention purge
+
+[vars]
+ENVIRONMENT = "staging"
+ALLOWED_ORIGIN = "https://REPLACE_PROJECT.pages.dev"   # exactly the staging site origin, nothing else
+REQUIRE_ACCESS_FOR_PUBLIC = "true"   # public form ALSO needs a signed-in tester (Access JWT + allowlist)
+SUBMISSIONS_ENABLED = "false"  # flip to "true" only at the approved staging go-ahead (fictional data only)
+PUSH_ENABLED = "false"         # flip to "true" only when authorized test devices are ready
+EMAIL_BACKUP_ENABLED = "false" # staging never emails Bob
+RETENTION_DAYS = "30"
+ACCESS_TEAM_DOMAIN = "REPLACE_TEAM.cloudflareaccess.com"
+VAPID_PUBLIC_KEY = ""          # from scripts/generate-vapid.mjs (staging-only pair)
+VAPID_SUBJECT = "mailto:REPLACE_TESTER_EMAIL"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bobs-inquiries-staging"
+database_id = "REPLACE_WITH_STAGING_D1_ID"
+migrations_dir = "migrations"
+
+# Secrets (never committed) — `npx wrangler secret put <NAME> -c wrangler.staging.toml`:
+#   TURNSTILE_SECRET (staging widget), ACCESS_AUD (staging Access app), OWNER_EMAILS (tester emails),
+#   VAPID_PRIVATE_JWK (staging pair), RATE_SALT (random string)

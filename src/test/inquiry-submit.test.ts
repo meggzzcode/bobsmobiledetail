@@ -71,6 +71,7 @@ describe("submitters", () => {
     expect((await s(reply(200, "garbage"))).ok).toBe(false);
     expect(await s(reply(503))).toEqual({ ok: false, error: "disabled" });
     expect(await s(reply(429))).toEqual({ ok: false, error: "rate_limited" });
+    expect(await s(reply(409))).toEqual({ ok: false, error: "conflict" });
     expect(await s(reply(403))).toEqual({ ok: false, error: "spam" });
     expect(await s(reply(422))).toEqual({ ok: false, error: "invalid" });
     expect(await s(reply(500))).toEqual({ ok: false, error: "rejected" });

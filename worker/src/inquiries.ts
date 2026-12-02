@@ -44,12 +44,21 @@ function split(v: InquiryInput) {
 export async function storeInquiry(
   env: Env,
   v: InquiryInput,
-): Promise<{ id: string; duplicate: boolean }> {
+): Promise<{ id: string; duplicate: boolean; conflict: boolean }> {
   const s = split(v);
-  const existing = await env.DB.prepare("SELECT id FROM inquiries WHERE submission_id = ?")
-    .bind(s.submissionId)
-    .first<{ id: string }>();
-  if (existing) return { id: existing.id, duplicate: true };
+  const SEL =
+    "SELECT id, kind, name, phone, email, location, details FROM inquiries WHERE submission_id = ?";
+  type Stored = Pick<Row, "id" | "kind" | "name" | "phone" | "email" | "location" | "details">;
+  /** A reused submission id with DIFFERENT content must never be silently treated as a retry. */
+  const differs = (r: Stored) =>
+    r.kind !== s.kind ||
+    r.name !== s.name ||
+    r.phone !== s.phone ||
+    r.email !== s.email ||
+    r.location !== s.location ||
+    r.details !== JSON.stringify(s.details);
+  const existing = await env.DB.prepare(SEL).bind(s.submissionId).first<Stored>();
+  if (existing) return { id: existing.id, duplicate: true, conflict: differs(existing) };
   const id = newReference(s.kind);
   const now = new Date().toISOString();
   await env.DB.prepare(
@@ -71,11 +80,9 @@ export async function storeInquiry(
     )
     .run();
   // Re-read: if a concurrent retry won the race, return the stored row's reference.
-  const row = await env.DB.prepare("SELECT id FROM inquiries WHERE submission_id = ?")
-    .bind(s.submissionId)
-    .first<{ id: string }>();
+  const row = await env.DB.prepare(SEL).bind(s.submissionId).first<Stored>();
   if (!row) throw new Error("store_failed");
-  return { id: row.id, duplicate: row.id !== id };
+  return { id: row.id, duplicate: row.id !== id, conflict: row.id !== id && differs(row) };
 }
 
 interface Row {

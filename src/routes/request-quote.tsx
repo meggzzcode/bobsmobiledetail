@@ -214,6 +214,8 @@ function QuotePage() {
     const res = await inquirySubmitter.submit(toQuoteInput(q, submissionId.current), token);
     if (!res.ok) {
       setStatus({ kind: "failed" });
+      // The server refuses a reused id with changed details: use a fresh id for the next attempt.
+      if (res.error === "conflict") submissionId.current = newSubmissionId();
       setToken("");
       setTokenResets((n) => n + 1); // Turnstile tokens are single-use
       return;

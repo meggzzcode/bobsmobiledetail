@@ -8,7 +8,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { business, priceLabel, priceNote, reviews, type Comparison, type Service } from "@/content";
-import { DEMO_MODE, ILLUSTRATIVE_LABEL, SAMPLE_LABEL } from "@/config/demo";
+import { ILLUSTRATIVE_LABEL, PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
 import { ContactAction } from "./contact";
@@ -372,8 +372,8 @@ export function BeforeAfter({ c }: { c: Comparison }) {
       )}
       {c.illustrative && (
         <p className="mt-2 text-xs text-slate/70">
-          {DEMO_MODE ? SAMPLE_LABEL : ILLUSTRATIVE_LABEL}. Illustrative pair — not Bob's completed
-          work.
+          {PRIVATE_PREVIEW ? SAMPLE_LABEL : ILLUSTRATIVE_LABEL}. Illustrative pair — not Bob's
+          completed work.
         </p>
       )}
     </figure>

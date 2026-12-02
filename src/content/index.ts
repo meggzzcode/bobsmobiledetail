@@ -1,4 +1,4 @@
-import { DEMO_MODE } from "@/config/demo";
+import { PRIVATE_PREVIEW } from "@/config/demo";
 import { todayInGeorgia } from "@/shared/inquiry";
 import businessJson from "./business.json";
 import servicesJson from "./services.json";
@@ -127,11 +127,15 @@ export function getService(
 export const pricesConfirmed: boolean = servicesJson.pricesConfirmed === true;
 
 /** True when prices may be shown at all (demo shows labelled provisional prices; production needs confirmation). */
-export const priceNote = pricesConfirmed ? "" : servicesJson.priceNote;
-
-export function pricesVisible(demo: boolean = DEMO_MODE, confirmed: boolean = pricesConfirmed) {
+export function pricesVisible(
+  demo: boolean = PRIVATE_PREVIEW,
+  confirmed: boolean = pricesConfirmed,
+) {
   return demo || confirmed;
 }
+
+/** The provisional-price disclaimer: shown only while provisional prices are visible (demo, unconfirmed). */
+export const priceNote = PRIVATE_PREVIEW && !pricesConfirmed ? servicesJson.priceNote : "";
 
 /** Human price text. Never returns a placeholder; falls back to quote wording. */
 export function priceLabel(
@@ -151,16 +155,20 @@ export function priceLabel(
  * unlisted upload renders as a neutral placeholder. Illustrative /demo-assets/ images stay labelled.
  */
 export const approvedUploads: string[] = mediaJson.approvedUploads;
+/** Demonstration-only switch. Never consulted in a production build. */
+export const demoShowUploads: boolean =
+  (mediaJson as { demoShowUploads?: boolean }).demoShowUploads === true;
 export function isApprovedImage(
   src: string,
-  demo: boolean = DEMO_MODE,
+  demo: boolean = PRIVATE_PREVIEW,
   approved: string[] = approvedUploads,
+  demoShow: boolean = demoShowUploads,
 ): boolean {
   if (!src) return false;
   if (!src.startsWith("/uploads/")) return true;
-  return demo || approved.includes(src);
+  if (approved.includes(src)) return true; // production publication approval
+  return demo && demoShow; // private-demo approval: separate, demo builds only
 }
-
 export function filterGallery(items: GalleryItem[]): GalleryItem[] {
   const seen = new Set<string>();
   return items.filter((g) => {

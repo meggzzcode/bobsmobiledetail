@@ -69,6 +69,8 @@ function PartnershipsPage() {
     const res = await inquirySubmitter.submit(toPartnerInput(p, submissionId.current), token);
     if (!res.ok) {
       setStatus("failed");
+      // The server refuses a reused id with changed details: use a fresh id for the next attempt.
+      if (res.error === "conflict") submissionId.current = newSubmissionId();
       setToken("");
       setTokenResets((n) => n + 1);
       return;

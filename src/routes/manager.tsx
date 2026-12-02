@@ -3,7 +3,7 @@ import { Bell, Home, Inbox, Globe, Menu, X } from "lucide-react";
 import { dismissToast, markRead, useManager } from "@/features/manager/store";
 import { useInquiries } from "@/features/manager/source";
 import { managerHead } from "@/components/manager/ui";
-import { DEMO_MODE } from "@/config/demo";
+import { DEMO_MODE, STAGING } from "@/config/demo";
 import { registerManagerSw } from "@/features/manager/pwa";
 import { useEffect, useState } from "react";
 
@@ -60,6 +60,12 @@ function ManagerLayout() {
         <div className="bg-pink-deep px-4 py-1.5 text-center text-xs font-medium text-white">
           Business Manager demonstration — sample data only. This page is not protected and nothing
           is saved.
+        </div>
+      )}
+      {STAGING && (
+        <div className="bg-pink-deep px-4 py-1.5 text-center text-xs font-medium text-white">
+          Staging — restricted testers only. Use fictional customers; real notifications go only to
+          test devices.
         </div>
       )}
       {!online && (

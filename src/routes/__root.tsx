@@ -16,7 +16,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ContactProvider } from "@/components/site/contact";
 import { DemoNotice, Footer, Header, MobileBar } from "@/components/site/Shell";
 import { btn } from "@/components/site/btn";
-import { DEMO_MODE } from "@/config/demo";
+import { PRIVATE_PREVIEW } from "@/config/demo";
 import { business } from "@/content";
 import { homeTitle } from "@/components/site/seo";
 
@@ -103,7 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: business.name },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#0B0F14" },
-      ...(DEMO_MODE ? [{ name: "robots", content: "noindex, nofollow" }] : []),
+      ...(PRIVATE_PREVIEW ? [{ name: "robots", content: "noindex, nofollow" }] : []),
     ],
     links: [
       {

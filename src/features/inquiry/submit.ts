@@ -5,7 +5,10 @@ import type { PartnerState, QuoteState } from "@/features/quote/message";
 
 export type SubmitOutcome =
   | { ok: true; mode: "demo" | "live"; reference?: string }
-  | { ok: false; error: "network" | "rejected" | "invalid" | "spam" | "disabled" | "rate_limited" };
+  | {
+      ok: false;
+      error: "network" | "rejected" | "invalid" | "spam" | "disabled" | "rate_limited" | "conflict";
+    };
 
 /**
  * Replaceable delivery interface. The demonstration submitter never touches the network.
@@ -50,6 +53,7 @@ export function liveInquirySubmitter(
       }
       if (res.status === 422) return { ok: false, error: "invalid" };
       if (res.status === 403) return { ok: false, error: "spam" };
+      if (res.status === 409) return { ok: false, error: "conflict" };
       if (res.status === 429) return { ok: false, error: "rate_limited" };
       if (res.status === 503) return { ok: false, error: "disabled" };
       return { ok: false, error: "rejected" };

@@ -8,7 +8,7 @@ import {
   SheetDescription,
   SheetClose,
 } from "@/components/ui/sheet";
-import { DEMO_MODE, DEMO_NOTICE } from "@/config/demo";
+import { DEMO_MODE, DEMO_NOTICE, PRIVATE_PREVIEW, STAGING_NOTICE } from "@/config/demo";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { business, activeAnnouncement } from "@/content";
 import { Logo } from "./Logo";
@@ -32,9 +32,9 @@ export function DemoNotice() {
   const ann = activeAnnouncement(hydrated ? new Date() : built);
   return (
     <>
-      {DEMO_MODE && (
+      {PRIVATE_PREVIEW && (
         <div className="bg-pink-deep px-4 py-1.5 text-center text-xs font-medium text-white">
-          {DEMO_NOTICE}
+          {DEMO_MODE ? DEMO_NOTICE : STAGING_NOTICE}
         </div>
       )}
       {ann && (
@@ -244,7 +244,7 @@ export function Footer() {
           <p>
             © {new Date().getFullYear()} {business.name}. All rights reserved.
           </p>
-          {DEMO_MODE && <p>{DEMO_NOTICE}</p>}
+          {PRIVATE_PREVIEW && <p>{DEMO_MODE ? DEMO_NOTICE : STAGING_NOTICE}</p>}
         </div>
       </div>
     </footer>

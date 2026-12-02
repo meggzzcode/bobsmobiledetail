@@ -136,6 +136,19 @@ describe("public submission", () => {
     const n = await env.DB.prepare("select count(*) n from inquiries").first<{ n: number }>();
     expect(n?.n).toBe(1);
   });
+  it("a reused submissionId with different content is refused, not treated as a retry", async () => {
+    const q = quote();
+    expect((await send(submitReq(q))).status).toBe(201);
+    const res = await send(submitReq({ ...q, location: "Somewhere else, GA" }));
+    expect(res.status).toBe(409);
+    expect(JSON.stringify(await res.json())).not.toMatch(/Q-[A-Z0-9]{8}/); // no reference leaked
+    const n = await env.DB.prepare("select count(*) n, max(location) l from inquiries").first<{
+      n: number;
+      l: string;
+    }>();
+    expect(n?.n).toBe(1);
+    expect(n?.l).toBe("Dallas, GA");
+  });
   it("stores partnership inquiries", async () => {
     const res = await send(
       submitReq({

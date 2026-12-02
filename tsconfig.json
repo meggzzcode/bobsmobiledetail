@@ -2,7 +2,7 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
-    "worker/**/*.ts",
+    "worker/**/*.ts", "functions/**/*.ts",
     "vite.config.ts",
     "vitest.config.ts",
     "eslint.config.js"

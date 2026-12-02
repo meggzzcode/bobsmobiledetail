@@ -1,5 +1,7 @@
 # Deployment
 
+> Staging on a free `*.pages.dev` hostname (no domain) is documented in **STAGING.md**. This file covers the final domain-based production setup.
+
 Three client-owned Cloudflare pieces: **Pages** (static site), **Worker + D1** (inquiries), **Access** (owner login). Nothing here has been deployed or verified against live Cloudflare by the engineering work; everything below the "Verified locally" line is a procedure, not a result. Do not go live without the owner's written authorization.
 
 ## Verified locally
@@ -13,6 +15,7 @@ Build command `npm run build:static` · output directory `.output/public` · `NO
 
 | Variable | Demo (default) | Production |
 | --- | --- | --- |
+| `VITE_APP_ENV` | unset | unset (never `staging`) |
 | `VITE_DEMO_MODE` | unset | `false` (only after authorization) |
 | `VITE_SITE_URL` | – | `https://<domain>` (absolute canonicals, sitemap) |
 | `VITE_TURNSTILE_SITE_KEY` | – | public Turnstile site key |

@@ -49,6 +49,10 @@ content:
     path: src/content/media.json
     format: json
     fields:
+      - name: demoShowUploads
+        label: "Show my uploaded photos and logo in the private demo only"
+        type: boolean
+        description: "Private demonstration site only. Has no effect on the live website, where only the approved photos below are shown."
       - name: approvedUploads
         label: "Approved photos"
         type: image
@@ -91,7 +95,7 @@ content:
               name: service,
               label: "Related service (optional)",
               type: string,
-              description: "Type the service's Link name from Services & Prices (for example exterior-shine), or leave empty. A name that no longer exists is simply ignored, so nothing breaks.",
+              description: "Type the service name exactly as it appears in Services & Prices (for example Interior Refresh), or leave empty. If the service is renamed or removed later, the photo simply stays in the gallery without a link, so nothing breaks.",
             }
           - { name: featured, label: "Show on homepage", type: boolean }
           - { name: visible, label: "Show on website", type: boolean, default: true }
