@@ -38,3 +38,10 @@ No invented prices, hours, certifications or claims. Every illustrative photo la
 - Imagery: AI-generated illustrative photos (foam washing, interiors, driveway SUVs/trucks) stored as project assets, recorded in an asset register (`docs/asset-register.md`) as illustrative — no stock licensing is available here, which is reported as a limitation.
 - Quote state kept in memory/sessionStorage only; message builder logic covered by small unit tests.
 - No Lovable Cloud, database, auth or paid services.
+
+## Final clarifications
+- Verify the exported static build runs with no persistent server, Lovable services or proprietary runtime (served from a plain static file server).
+- Owner-replaceable images live in `public/uploads/` (demo images in `public/demo-assets/`), referenced by path from content JSON — no source imports needed for new photos.
+- Self-hosted Barlow Condensed and Inter font files (OFL) in `public/fonts/`.
+- Docs: `docs/DEPLOYMENT.md` (Cloudflare Pages), `docs/CONTENT-GUIDE.md` (Pages CMS editing), `docs/OWNERSHIP.md` (client-owned accounts), plus the asset register.
+- Extra care on photo consistency, typography, section transitions, service presentation and the full mobile journey; quote action visible in the first mobile screen.
