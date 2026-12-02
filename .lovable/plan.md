@@ -17,6 +17,16 @@ Build the full private demonstration site described in the Master Implementation
 ## Global shell
 Sticky header with current-page state and "Get My Quote"; accessible mobile menu; persistent mobile Call | Text | Get a Quote bar (safe-area aware, demo previews); dark footer with contact, socials, areas, privacy, demo notice. Visible demo banner: "Private website demonstration — illustrative content and functionality."
 
+## Amendment requirements folded in
+- Static-first: no server functions or server routes; customer routes prerendered to crawlable HTML so the build can be exported to Cloudflare Pages and run without Lovable.
+- Logo: one central logo setting. Default is the text wordmark; the uploaded mascot logo can be switched on as a temporary asset if you confirm permission. Header/footer sized for its landscape proportions.
+- Homepage: editorial split hero (~45% copy / 55% photo), quote action in the first mobile viewport, photography-led services, deliberate dark/light transitions.
+- Cohesive illustrative photo set (everyday trucks/SUVs, driveway foam washing, interiors, pet hair), no image of Bob, all logged in the asset register.
+- Complete `.pages.yml` grouped as Photos & Logo, Services & Prices (quote / starting / fixed price, visibility, order), Business Information (incl. editable hours, booking link), Special Offers (visibility, expiry).
+- Every contact action site-wide (header, mobile bar, footer phone/email, quote, partnership) routes through demo mode.
+- Content resilience checks (hidden/added services, long names, missing prices, empty gallery, incomplete pairs, no logo, announcement off), then content restored.
+- Browser checks at 320, 375, 390, 430, 768, 1024, 1440, 1920 px on all routes; keyboard, FAQ, gallery, quote validation, preselection and partnership flows. Final report lists only tests actually run.
+
 ## Safeguards
 No invented prices, hours, certifications or claims. Every illustrative photo labeled "Sample imagery for website demonstration." All pages noindex; no sitemap, analytics or external contact actions.
 
