@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { capabilities, services } from "@/content";
+import { capabilities, priceLabel, priceNote, services } from "@/content";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { SectionHead } from "@/components/site/Section";
@@ -34,6 +34,7 @@ function ServicesPage() {
               </a>
             ))}
           </nav>
+          <Link to="/request-quote" search={{ concern: "unsure" }} className="mt-6 inline-flex min-h-11 items-center gap-1 font-semibold text-teal underline underline-offset-4">Not sure? Help me choose <Arrow /></Link>
         </div>
       </section>
 
@@ -56,9 +57,13 @@ function ServicesPage() {
                 <p className="mt-1 text-ink">{s.focus}</p>
                 <p className="eyebrow mt-4 text-teal-deep">Best for</p>
                 <p className="mt-1 text-slate/80">{s.bestFor}</p>
+                <p className="eyebrow mt-4 text-teal-deep">Price</p>
+                <p className="mt-1 font-semibold text-ink">{priceLabel(s)}</p>
+                <Link to="/request-quote" search={{ service: s.id }} className="mt-5 inline-flex min-h-11 items-center gap-1 font-semibold text-teal-deep underline underline-offset-4">Request {s.name} <Arrow /></Link>
               </div>
             ))}
           </div>
+          <p className="mt-4 text-sm text-slate/70">{priceNote}</p>
           <div className="mt-16 grid gap-10 lg:grid-cols-2">
             <div>
               <h3 className="text-[2rem] font-bold text-ink">Examples of available detailing work</h3>
@@ -81,8 +86,8 @@ function ServicesPage() {
             Tell Bob what you drive, your location and what needs attention. Discuss the appropriate service, pricing and availability before confirming an appointment.
           </SectionHead>
           <div className="rounded-lg border border-line-dark bg-surface p-7">
-            <p className="font-display text-3xl font-bold">Three quick questions.</p>
-            <p className="mt-2 text-mist">Vehicle type, what needs attention, and your city or ZIP. No account required.</p>
+            <p className="font-display text-3xl font-bold">A short, simple form.</p>
+            <p className="mt-2 text-mist">Your vehicle, what needs attention, your city or ZIP and how to reach you. A preferred date is optional. No account required.</p>
             <Link to="/request-quote" className={btn({ variant: "teal", className: "mt-6" })}>Get my quote <Arrow /></Link>
           </div>
         </div>

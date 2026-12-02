@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MapPin, ShieldCheck, Truck, CalendarCheck } from "lucide-react";
-import { business, comparisons, faq, gallery, services } from "@/content";
+import { MapPin, Info, Truck, CalendarCheck, Phone, MessageSquare } from "lucide-react";
+import { business, comparisons, faq, gallery, home, services } from "@/content";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
@@ -19,11 +19,6 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const STEPS = [
-  { t: "Tell us about your vehicle", b: "Choose your vehicle type, what needs attention and where you are located." },
-  { t: "Get your personalized quote", b: "Discuss pricing, service details and availability directly with Bob." },
-  { t: "Confirm your appointment", b: "Agree on a date, time and suitable location for your mobile detail." },
-];
 
 function Home() {
   const featured = gallery.filter((g) => g.featured).slice(0, 3);
@@ -50,13 +45,17 @@ function Home() {
                 Explore services
               </Link>
             </div>
-            <p className="mt-5 text-sm text-mist">
-              Prefer to talk?{" "}
-              <ContactAction kind="call" className="font-semibold text-white underline decoration-teal underline-offset-4">
-                Call or text {business.phoneDisplay}
-              </ContactAction>
-              .
-            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-mist">
+              <span>Prefer to talk? {business.phoneDisplay}</span>
+              <span className="flex gap-2">
+                <ContactAction kind="call" className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-dark px-3 font-semibold text-white hover:border-teal">
+                  <Phone className="size-4 text-teal" aria-hidden="true" /> Call
+                </ContactAction>
+                <ContactAction kind="text" className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-dark px-3 font-semibold text-white hover:border-teal">
+                  <MessageSquare className="size-4 text-teal" aria-hidden="true" /> Text
+                </ContactAction>
+              </span>
+            </div>
             <p className="mt-2 text-xs text-mist/80">Mobile service. By appointment. No website account required.</p>
           </div>
           <div className="relative -mx-4 sm:mx-0">
@@ -71,7 +70,7 @@ function Home() {
               src={business.heroImage}
               alt={business.heroImageAlt}
               priority
-              ratio="4 / 4.6"
+              ratio="1 / 1"
               className="hidden rounded-lg lg:block"
               tagClassName="bottom-3 left-3"
             />
@@ -183,19 +182,19 @@ function Home() {
       {/* How it works */}
       <section className="border-t border-line-light bg-white section-y" aria-labelledby="how-h">
         <div className="wrap">
-          <SectionHead id="how-h" eyebrow="How it works" title="Car care made simple." />
+          <SectionHead id="how-h" eyebrow={home.howItWorks.eyebrow} title={home.howItWorks.heading} />
           <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-            {STEPS.map((s, i) => (
-              <li key={s.t} className="relative border-t-2 border-ink pt-6">
+            {home.howItWorks.steps.map((s, i) => (
+              <li key={s.title} className="relative border-t-2 border-ink pt-6">
                 <span className="font-display text-6xl font-extrabold text-teal-deep">{String(i + 1).padStart(2, "0")}</span>
-                <h3 className="mt-3 text-[1.75rem] font-bold text-ink">{s.t}</h3>
-                <p className="mt-2 text-slate/80">{s.b}</p>
+                <h3 className="mt-3 text-[1.75rem] font-bold text-ink">{s.title}</h3>
+                <p className="mt-2 text-slate/80">{s.body}</p>
               </li>
             ))}
           </ol>
           <div className="mt-12 flex flex-col gap-4 border-t border-line-light pt-8 sm:flex-row sm:items-center sm:justify-between">
-            <p className="flex items-center gap-2 text-sm text-slate/80"><ShieldCheck className="size-5 shrink-0 text-teal-deep" aria-hidden="true" /> A quote request is not a confirmed appointment.</p>
-            <Link to="/request-quote" className={btn({ variant: "ink" })}>Start with three questions <Arrow /></Link>
+            <p className="flex items-center gap-2 text-sm text-slate/80"><Info className="size-5 shrink-0 text-teal-deep" aria-hidden="true" /> {home.howItWorks.notice}</p>
+            <Link to="/request-quote" className={btn({ variant: "ink" })}>{home.howItWorks.cta} <Arrow /></Link>
           </div>
         </div>
       </section>
@@ -210,14 +209,18 @@ function Home() {
             <p className="mt-3 text-base">Not sure whether you're within the service area? Include your city or ZIP code in your quote request.</p>
           </SectionHead>
           <div>
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="divide-y divide-line-light border-y border-line-light">
               {business.serviceAreas.map((a) => (
-                <li key={a.name} className="rounded-lg border border-line-light bg-white p-6">
-                  <MapPin className="size-6 text-teal-deep" aria-hidden="true" />
-                  <p className="mt-3 font-display text-3xl font-bold text-ink">{a.name}</p>
-                  <p className="text-sm text-slate/70">Georgia</p>
+                <li key={a.name} className="flex items-baseline gap-4 py-5">
+                  <MapPin className="size-6 shrink-0 translate-y-1 text-teal-deep" aria-hidden="true" />
+                  <p className="font-display text-[2.4rem] font-bold leading-none text-ink">{a.name}</p>
+                  <p className="ml-auto text-sm text-slate/70">Georgia</p>
                 </li>
               ))}
+              <li className="flex items-baseline gap-4 py-5 text-slate/80">
+                <span className="size-6 shrink-0" aria-hidden="true" />
+                <p>…and surrounding areas in Georgia.</p>
+              </li>
             </ul>
             <Link to="/request-quote" search={{ focus: "location" }} className={btn({ variant: "ink", className: "mt-5" })}>
               Check my location <Arrow />
@@ -231,13 +234,11 @@ function Home() {
         <div className="grid lg:grid-cols-2">
           <Photo src={business.partnershipImage} alt="A quiet residential street with homes and driveways" ratio="16 / 10" className="lg:aspect-auto! lg:h-full" />
           <div className="wrap max-w-none section-y lg:max-w-[620px] lg:pl-16 lg:mr-auto lg:ml-0">
-            <p className="eyebrow text-teal">For communities &amp; local businesses</p>
-            <h2 id="part-h" className="h-section mt-3">Great car care. Right where you are.</h2>
-            <p className="mt-5 text-lg text-mist">
-              Interested in bringing convenient mobile detailing to your residential community or workplace? Explore a potential on-site service day with Bob.
-            </p>
+            <p className="eyebrow text-teal">{home.partnershipTeaser.eyebrow}</p>
+            <h2 id="part-h" className="h-section mt-3">{home.partnershipTeaser.heading}</h2>
+            <p className="mt-5 text-lg text-mist">{home.partnershipTeaser.body}</p>
             <Link to="/partnerships" className={btn({ variant: "teal", className: "mt-7" })}>
-              Explore partnerships <Arrow />
+              {home.partnershipTeaser.cta} <Arrow />
             </Link>
           </div>
         </div>

@@ -1,11 +1,36 @@
 {
   "items": [
-    { "q": "Do you come to my location?", "a": "Bob operates a mobile, appointment-based detailing service. Share your city or ZIP code to confirm availability." },
-    { "q": "How much does a detail cost?", "a": "Services start at estimated prices shown on the Services page. Your final price depends on your vehicle's size and condition, and Bob confirms it with you before your appointment." },
-    { "q": "Can you help with pet hair?", "a": "Customers have reported positive experiences with pet-hair cleaning. Share photographs of the affected areas so Bob can assess your vehicle." },
-    { "q": "Can you help with stains?", "a": "Customers have reported positive stain-cleaning experiences. Results depend on the material, condition and type of stain." },
-    { "q": "What do I need to provide?", "a": "Contact Bob to confirm location, space, access, water and electricity requirements before your appointment." },
-    { "q": "Can I arrange a detail at my apartment or workplace?", "a": "This depends on property permission, access and the suitability of the location. Contact Bob to discuss the arrangement." },
-    { "q": "Does a quote request reserve an appointment?", "a": "No. Pricing, date and time must be agreed directly with Bob." }
+    {
+      "q": "Do you come to my location?",
+      "a": "Bob operates a mobile, appointment-based detailing service. Share your city or ZIP code to confirm availability."
+    },
+    {
+      "q": "How much does a detail cost?",
+      "a": "The Services page shows provisional starting prices. Your final price depends on your vehicle's size and condition, and Bob confirms it with you before your appointment."
+    },
+    {
+      "q": "Can you help with pet hair?",
+      "a": "Customers have reported positive experiences with pet-hair cleaning. Share photographs of the affected areas so Bob can assess your vehicle."
+    },
+    {
+      "q": "Can you help with stains?",
+      "a": "Customers have reported positive stain-cleaning experiences. Results depend on the material, condition and type of stain."
+    },
+    {
+      "q": "What do I need to provide?",
+      "a": "Contact Bob to confirm location, space, access, water and electricity requirements before your appointment."
+    },
+    {
+      "q": "Can I arrange a detail at my apartment or workplace?",
+      "a": "This depends on property permission, access and the suitability of the location. Contact Bob to discuss the arrangement."
+    },
+    {
+      "q": "How do I request a quote?",
+      "a": "Fill in the short quote form with your vehicle, what needs attention, your city or ZIP code and how to reach you. A preferred date and time are optional. Submit it from the website — no account needed."
+    },
+    {
+      "q": "Does a quote request reserve an appointment?",
+      "a": "No. You can share a preferred date and time with your request, but it's a preference only. Bob will contact you, and your appointment is confirmed only once you both agree on pricing, date and time."
+    }
   ]
 }

@@ -23,6 +23,12 @@ export default defineConfig({
       { path: "/partnerships" },
       { path: "/request-quote" },
       { path: "/privacy" },
+      // Owner Business Manager demo (sample data only; not linked from public navigation).
+      { path: "/manager" },
+      { path: "/manager/inquiries" },
+      { path: "/manager/website" },
+      { path: "/manager/more" },
+      ...["q-1042", "q-1041", "p-207", "q-1039", "q-1033"].map((id) => ({ path: `/manager/inquiries/${id}` })),
     ],
     prerender: { enabled: true, autoStaticPathsDiscovery: false },
   },

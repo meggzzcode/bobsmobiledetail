@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -120,6 +121,18 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // The owner Business Manager has its own app frame, without the public header, footer or contact bar.
+  const isManager = useRouterState({ select: (s) => s.location.pathname.startsWith("/manager") });
+
+  if (isManager) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <ContactProvider>
+          <Outlet />
+        </ContactProvider>
+      </QueryClientProvider>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

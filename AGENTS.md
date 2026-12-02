@@ -39,3 +39,6 @@ use the editor.
 - Services are referenced by stable `id`; hidden or unknown ids must fall back gracefully.
 - Quote requests go through the replaceable `quoteSubmitter` (`src/features/quote/submit.ts`); keep the network-free demo submitter until real email delivery is approved and tested — the customer is only ever Reply-To, never the sender.
 - Quote personal details stay in component state only: no browser storage, URL params or analytics.
+- Owner Business Manager (`/manager/*`) is a frontend demo: fictional sample data only, never linked from public navigation, always noindex, and labelled as unprotected — real auth/data come later.
+- Manager data goes through `src/features/manager/store.ts` (`inquirySource`, `addInquiry`, status/note setters) in memory only; swap that module for protected server data without changing screens.
+- Demo website submissions reach the inbox only via `src/features/manager/from-website.ts`, which replaces contact details and free-text notes with fictional placeholders so no real personal data is kept.

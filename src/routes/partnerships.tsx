@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Building2, Home, Briefcase, Check } from "lucide-react";
 import { business, partnerships } from "@/content";
 import { buildPartnerEmail, validatePartner, type PartnerState } from "@/features/quote/message";
 import { quoteSubmitter } from "@/features/quote/submit";
+import { recordPartnerDemo } from "@/features/manager/from-website";
 import { DEMO_MODE } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
@@ -19,13 +20,14 @@ export const Route = createFileRoute("/partnerships")({
 });
 
 const ICONS = [Home, Building2, Briefcase];
-const EMPTY: PartnerState = { name: "", phone: "", email: "", org: "", location: "", type: "", arrangement: "", timeframe: "", notes: "" };
+const EMPTY: PartnerState = { name: "", phone: "", email: "", org: "", location: "", type: "", arrangement: "", timeframe: "", interest: "", notes: "" };
 const field = "mt-1.5 block min-h-12 w-full rounded-md border border-line-dark bg-ink px-3 text-base text-white placeholder:text-mist/60 focus:border-teal";
 
 function PartnershipsPage() {
   const [p, setP] = useState<PartnerState>(EMPTY);
   const [errors, setErrors] = useState<ReturnType<typeof validatePartner>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "failed" | "done">("idle");
+  const [demoId, setDemoId] = useState<string | null>(null);
   const set = (k: keyof PartnerState) => (e: { target: { value: string } }) => { setP((v) => ({ ...v, [k]: e.target.value })); if (status === "failed") setStatus("idle"); };
 
   async function send(e: React.FormEvent) {
@@ -38,6 +40,7 @@ function PartnershipsPage() {
     setStatus("sending");
     const res = await quoteSubmitter.submit(buildPartnerEmail(p, business.email));
     if (!res.ok) { setStatus("failed"); return; }
+    if (res.mode === "demo") setDemoId(recordPartnerDemo(p).id);
     setP(EMPTY);
     setStatus("done");
   }
@@ -73,9 +76,15 @@ function PartnershipsPage() {
               );
             })}
           </ul>
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-12 grid gap-8 border-t border-line-light pt-10 md:grid-cols-3">
             {partnerships.benefits.map((b) => (
-              <li key={b} className="flex gap-2 text-ink"><Check className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />{b}</li>
+              <li key={b.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+                <Check className="mt-1 size-6 shrink-0 text-teal-deep" aria-hidden="true" />
+                <div className="min-w-0">
+                  <h3 className="text-[1.6rem] font-bold text-ink">{b.title}</h3>
+                  <p className="mt-1 text-slate/80">{b.body}</p>
+                </div>
+              </li>
             ))}
           </ul>
         </div>
@@ -145,12 +154,11 @@ function PartnershipsPage() {
               </div>
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="p-type" className="font-semibold">Type of property</label>
-                  <select id="p-type" value={p.type} onChange={set("type")} className={field} aria-invalid={!!errors.type} aria-describedby={errors.type ? "p-type-err" : undefined}>
+                  <label htmlFor="p-type" className="font-semibold">Type of property <span className="font-normal text-mist">(optional)</span></label>
+                  <select id="p-type" value={p.type} onChange={set("type")} className={field}>
                     <option value="">Choose one</option>
                     {partnerships.propertyTypes.map((t) => <option key={t}>{t}</option>)}
                   </select>
-                  {errors.type && <p id="p-type-err" className="mt-1.5 text-sm font-semibold text-pink">⚠ {errors.type}</p>}
                 </div>
                 <div>
                   <label htmlFor="p-arr" className="font-semibold">Preferred arrangement <span className="font-normal text-mist">(optional)</span></label>
@@ -160,9 +168,15 @@ function PartnershipsPage() {
                   </select>
                 </div>
               </div>
-              <div>
-                <label htmlFor="p-time" className="font-semibold">Timeframe <span className="font-normal text-mist">(optional)</span></label>
-                <input id="p-time" value={p.timeframe} onChange={set("timeframe")} placeholder="e.g. this spring" className={field} />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="p-time" className="font-semibold">Preferred timeframe <span className="font-normal text-mist">(optional)</span></label>
+                  <input id="p-time" value={p.timeframe} onChange={set("timeframe")} placeholder="e.g. this spring" maxLength={80} className={field} />
+                </div>
+                <div>
+                  <label htmlFor="p-interest" className="font-semibold">Estimated interest <span className="font-normal text-mist">(optional)</span></label>
+                  <input id="p-interest" value={p.interest} onChange={set("interest")} placeholder="e.g. about 20 residents" maxLength={80} className={field} />
+                </div>
               </div>
               <div>
                 <label htmlFor="p-notes" className="font-semibold">Notes <span className="font-normal text-mist">(optional)</span></label>
@@ -179,6 +193,9 @@ function PartnershipsPage() {
                   <Check className="size-8 text-teal" aria-hidden="true" />
                   <p className="mt-3 font-display text-3xl font-bold">{DEMO_MODE ? "Your inquiry is ready." : "Thanks! Your inquiry has been received."}</p>
                   <p className="mt-2 text-mist">{DEMO_MODE ? "This is a website demonstration. Your information has not been sent." : "Bob will contact you to talk about what could work."}</p>
+                  {DEMO_MODE && demoId && (
+                    <p className="mt-4 text-sm text-mist">Demonstration: <Link to="/manager/inquiries/$id" params={{ id: demoId }} className="font-semibold text-teal underline underline-offset-4">see how Bob receives this inquiry</Link> (fictional contact details).</p>
+                  )}
                   <button type="button" onClick={() => { setStatus("idle"); setErrors({}); }} className="mt-5 py-2 text-sm text-mist underline underline-offset-4 hover:text-white">Send another inquiry</button>
                 </div>
               ) : (

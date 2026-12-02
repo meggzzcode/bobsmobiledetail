@@ -62,3 +62,32 @@ describe("services content", () => {
     expect(getService("interior-refresh")?.name).toBe("Interior Refresh");
   });
 });
+
+import { addInquiry, inquirySource, resetManager } from "@/features/manager/store";
+import { quoteToInquiry, DEMO_CONTACT } from "@/features/manager/from-website";
+import { matchesFilter } from "@/features/manager/types";
+
+describe("business manager demo journey", () => {
+  it("a website quote becomes a New inquiry at the top of the inbox with fictional contact details", () => {
+    resetManager();
+    const before = inquirySource.list().length;
+    const inq = addInquiry(quoteToInquiry({ ...BASE, date: "2026-12-12", time: "morning", notes: "gate code 1234" }, W));
+    const list = inquirySource.list();
+    expect(list.length).toBe(before + 1);
+    expect(list[0]?.id).toBe(inq.id);
+    expect(inq.status).toBe("new");
+    expect(inq.phone).toBe(DEMO_CONTACT.phone);
+    expect(inq.email).toBe(DEMO_CONTACT.email);
+    expect(JSON.stringify(inq)).not.toContain("jamie@example.com");
+    expect(JSON.stringify(inq)).not.toContain("gate code");
+    expect(inq.location).toBe("Hiram, GA");
+    if (inq.kind === "quote") expect(inq.preferredDate).toContain("December 12");
+  });
+  it("groups statuses into New, Awaiting follow-up and Closed", () => {
+    expect(matchesFilter("new", "new")).toBe(true);
+    expect(matchesFilter("quoted", "follow-up")).toBe(true);
+    expect(matchesFilter("agreed", "follow-up")).toBe(true);
+    expect(matchesFilter("completed", "closed")).toBe(true);
+    expect(matchesFilter("new", "closed")).toBe(false);
+  });
+});

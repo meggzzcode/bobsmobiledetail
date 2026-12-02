@@ -162,11 +162,12 @@ export interface PartnerState {
   type: string;
   arrangement: string;
   timeframe: string;
+  interest: string;
   notes: string;
 }
 
 export function validatePartner(p: PartnerState) {
-  const e: Partial<Record<"name" | "phone" | "email" | "org" | "location" | "type", string>> = {};
+  const e: Partial<Record<"name" | "phone" | "email" | "org" | "location", string>> = {};
   if (!p.name.trim()) e.name = "Enter your name.";
   if (!p.phone.trim()) e.phone = "Enter your phone number.";
   else if (!isValidPhone(p.phone)) e.phone = "Enter a 10-digit phone number, e.g. (770) 555-0123.";
@@ -174,7 +175,6 @@ export function validatePartner(p: PartnerState) {
   else if (!isValidEmail(p.email)) e.email = "Enter an email address like name@example.com.";
   if (!p.org.trim()) e.org = "Enter the community or business name.";
   if (!p.location.trim()) e.location = "Enter the city or location.";
-  if (!p.type.trim()) e.type = "Choose the type of property.";
   return e;
 }
 
@@ -193,7 +193,8 @@ export function buildPartnerEmail(p: PartnerState, to: string): QuoteEmail {
   add("Type of property", p.type);
   add("Preferred arrangement", p.arrangement);
   add("Timeframe", p.timeframe);
+  add("Estimated interest", p.interest);
   add("Notes", p.notes);
   lines.push("", "NEXT ACTION", "Contact them to discuss what an on-site arrangement could look like.");
-  return { to, replyTo: p.email.trim(), subject: `New partnership inquiry — ${p.org.trim()} | ${p.type.trim()}`, body: lines.join("\n") };
+  return { to, replyTo: p.email.trim(), subject: `New partnership inquiry — ${p.org.trim()}${p.type.trim() ? ` | ${p.type.trim()}` : ""}`, body: lines.join("\n") };
 }

@@ -1,0 +1,65 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ExternalLink, Image, Info, Megaphone, PenLine, Store, Tag } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DemoPill, Panel, managerHead } from "@/components/manager/ui";
+import { btn } from "@/components/site/btn";
+
+export const Route = createFileRoute("/manager/website")({
+  head: () => managerHead("My website"),
+  component: WebsitePage,
+});
+
+/** The four Pages CMS areas the owner will reach from here (mirrors .pages.yml). */
+const AREAS = [
+  { icon: Image, title: "Photos & Logo", body: "Update the business logo, the homepage photo, the gallery and before-and-after pictures." },
+  { icon: Tag, title: "Services & Prices", body: "Change service names, descriptions and prices, or hide a service for now." },
+  { icon: Store, title: "Business Information", body: "Update hours, phone number, email, service areas and social links." },
+  { icon: Megaphone, title: "Special Offers", body: "Turn a promotional announcement on or off at the top of the website." },
+];
+
+function WebsitePage() {
+  const [area, setArea] = useState<string | null>(null);
+  return (
+    <div className="space-y-8">
+      <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">My website</h1>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button type="button" onClick={() => setArea("Edit my website")} className={btn({ variant: "teal", size: "lg", className: "w-full" })}>
+          <PenLine className="size-5" aria-hidden="true" /> Edit my website
+        </button>
+        <Link to="/" className={btn({ variant: "outlineLight", size: "lg", className: "w-full" })}>
+          <ExternalLink className="size-5" aria-hidden="true" /> View my website
+        </Link>
+      </div>
+
+      <Panel title="What you can change" action={<DemoPill>Preview</DemoPill>}>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {AREAS.map((a) => (
+            <li key={a.title}>
+              <button type="button" onClick={() => setArea(a.title)} className="flex h-full w-full flex-col gap-2 rounded-lg border border-line-light bg-white p-5 text-left hover:border-ink/40">
+                <a.icon className="size-6 text-teal-deep" aria-hidden="true" />
+                <span className="font-display text-[1.5rem] font-bold leading-tight text-ink">{a.title}</span>
+                <span className="text-sm text-slate/80">{a.body}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+
+      <p className="flex gap-3 rounded-md border-l-4 border-teal bg-white p-4 text-sm text-ink">
+        <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+        Changes you save in the editor update the website automatically. You never need to touch any code.
+      </p>
+
+      <Dialog open={area !== null} onOpenChange={(o) => !o && setArea(null)}>
+        <DialogContent className="max-w-md border-line-light bg-white">
+          <p className="eyebrow text-teal-deep">Demonstration preview</p>
+          <DialogTitle className="font-display text-3xl font-bold text-ink">{area}</DialogTitle>
+          <DialogDescription className="text-slate/80">
+            On the finished app, this opens your website editor{area && area !== "Edit my website" ? ` at ${area}` : ""}, where you can make changes and save. The editor isn't connected in this demonstration, so nothing opens.
+          </DialogDescription>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -235,7 +235,13 @@ content:
             fields:
               - { name: title, label: "Name", type: string }
               - { name: body, label: "Description", type: text }
-      - { name: benefits, label: "Benefit list", type: string, list: true }
+      - name: benefits
+        label: "Benefits"
+        type: object
+        list: true
+        fields:
+          - { name: title, label: "Benefit", type: string }
+          - { name: body, label: "Explanation", type: text }
       - name: process
         label: "How it works"
         type: object
@@ -293,3 +299,34 @@ content:
           - { name: description, label: "Description", type: string }
           - { name: visible, label: "Show on website", type: boolean }
           - { name: expires, label: "Hide after (optional)", type: date, description: "Leave empty to keep showing." }
+
+  # ───────────── Homepage wording ─────────────
+  - name: home
+    label: "Homepage"
+    type: file
+    path: src/content/home.json
+    format: json
+    fields:
+      - name: howItWorks
+        label: "How it works"
+        type: object
+        fields:
+          - { name: eyebrow, label: "Small heading above title", type: string }
+          - { name: heading, label: "Heading", type: string }
+          - name: steps
+            label: "Steps"
+            type: object
+            list: true
+            fields:
+              - { name: title, label: "Step title", type: string }
+              - { name: body, label: "Step text", type: text }
+          - { name: notice, label: "Notice under the steps", type: string }
+          - { name: cta, label: "Button text", type: string }
+      - name: partnershipTeaser
+        label: "Partnerships teaser"
+        type: object
+        fields:
+          - { name: eyebrow, label: "Small heading above title", type: string }
+          - { name: heading, label: "Heading", type: string }
+          - { name: body, label: "Text", type: text }
+          - { name: cta, label: "Button text", type: string }

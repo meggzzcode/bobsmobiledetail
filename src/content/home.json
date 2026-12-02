@@ -1,0 +1,19 @@
+{
+  "howItWorks": {
+    "eyebrow": "How it works",
+    "heading": "Car care made simple.",
+    "steps": [
+      { "title": "Tell us about your vehicle", "body": "Share what you drive, what needs attention and where you are located." },
+      { "title": "Request your personalized quote", "body": "Provide your contact details and, if you have one, a preferred appointment date and time." },
+      { "title": "Confirm your detail with Bob", "body": "Bob will contact you to discuss pricing, availability and the details of your appointment." }
+    ],
+    "notice": "Your quote request is not a confirmed appointment.",
+    "cta": "Request my quote"
+  },
+  "partnershipTeaser": {
+    "eyebrow": "For communities & local businesses",
+    "heading": "Bring convenient car care to your community.",
+    "body": "Offer residents or employees a convenient way to care for their vehicles, right where they live or work. Explore starting with one on-site detailing day.",
+    "cta": "Explore partnerships"
+  }
+}

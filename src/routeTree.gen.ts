@@ -11,11 +11,17 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as ManagerRouteImport } from './routes/manager'
 import { Route as OurWorkRouteImport } from './routes/our-work'
 import { Route as PartnershipsRouteImport } from './routes/partnerships'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RequestQuoteRouteImport } from './routes/request-quote'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as ManagerIndexRouteImport } from './routes/manager.index'
+import { Route as ManagerMoreRouteImport } from './routes/manager.more'
+import { Route as ManagerWebsiteRouteImport } from './routes/manager.website'
+import { Route as ManagerInquiriesIndexRouteImport } from './routes/manager.inquiries.index'
+import { Route as ManagerInquiriesIdRouteImport } from './routes/manager.inquiries.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -25,6 +31,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManagerRoute = ManagerRouteImport.update({
+  id: '/manager',
+  path: '/manager',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OurWorkRoute = OurWorkRouteImport.update({
@@ -52,15 +63,46 @@ const ServicesRoute = ServicesRouteImport.update({
   path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManagerIndexRoute = ManagerIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ManagerRoute,
+} as any)
+const ManagerMoreRoute = ManagerMoreRouteImport.update({
+  id: '/more',
+  path: '/more',
+  getParentRoute: () => ManagerRoute,
+} as any)
+const ManagerWebsiteRoute = ManagerWebsiteRouteImport.update({
+  id: '/website',
+  path: '/website',
+  getParentRoute: () => ManagerRoute,
+} as any)
+const ManagerInquiriesIndexRoute = ManagerInquiriesIndexRouteImport.update({
+  id: '/inquiries/',
+  path: '/inquiries/',
+  getParentRoute: () => ManagerRoute,
+} as any)
+const ManagerInquiriesIdRoute = ManagerInquiriesIdRouteImport.update({
+  id: '/inquiries/$id',
+  path: '/inquiries/$id',
+  getParentRoute: () => ManagerRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/manager': typeof ManagerRouteWithChildren
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
   '/request-quote': typeof RequestQuoteRoute
   '/services': typeof ServicesRoute
+  '/manager/more': typeof ManagerMoreRoute
+  '/manager/website': typeof ManagerWebsiteRoute
+  '/manager/': typeof ManagerIndexRoute
+  '/manager/inquiries/$id': typeof ManagerInquiriesIdRoute
+  '/manager/inquiries/': typeof ManagerInquiriesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,27 +112,44 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/request-quote': typeof RequestQuoteRoute
   '/services': typeof ServicesRoute
+  '/manager/more': typeof ManagerMoreRoute
+  '/manager/website': typeof ManagerWebsiteRoute
+  '/manager': typeof ManagerIndexRoute
+  '/manager/inquiries/$id': typeof ManagerInquiriesIdRoute
+  '/manager/inquiries': typeof ManagerInquiriesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/manager': typeof ManagerRouteWithChildren
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
   '/request-quote': typeof RequestQuoteRoute
   '/services': typeof ServicesRoute
+  '/manager/more': typeof ManagerMoreRoute
+  '/manager/website': typeof ManagerWebsiteRoute
+  '/manager/': typeof ManagerIndexRoute
+  '/manager/inquiries/$id': typeof ManagerInquiriesIdRoute
+  '/manager/inquiries/': typeof ManagerInquiriesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/about'
+    | '/manager'
     | '/our-work'
     | '/partnerships'
     | '/privacy'
     | '/request-quote'
     | '/services'
+    | '/manager/more'
+    | '/manager/website'
+    | '/manager/'
+    | '/manager/inquiries/$id'
+    | '/manager/inquiries/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,20 +159,32 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/request-quote'
     | '/services'
+    | '/manager/more'
+    | '/manager/website'
+    | '/manager'
+    | '/manager/inquiries/$id'
+    | '/manager/inquiries'
   id:
     | '__root__'
     | '/'
     | '/about'
+    | '/manager'
     | '/our-work'
     | '/partnerships'
     | '/privacy'
     | '/request-quote'
     | '/services'
+    | '/manager/more'
+    | '/manager/website'
+    | '/manager/'
+    | '/manager/inquiries/$id'
+    | '/manager/inquiries/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  ManagerRoute: typeof ManagerRouteWithChildren
   OurWorkRoute: typeof OurWorkRoute
   PartnershipsRoute: typeof PartnershipsRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -135,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manager': {
+      id: '/manager'
+      path: '/manager'
+      fullPath: '/manager'
+      preLoaderRoute: typeof ManagerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/our-work': {
@@ -172,12 +250,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manager/': {
+      id: '/manager/'
+      path: '/'
+      fullPath: '/manager/'
+      preLoaderRoute: typeof ManagerIndexRouteImport
+      parentRoute: typeof ManagerRoute
+    }
+    '/manager/more': {
+      id: '/manager/more'
+      path: '/more'
+      fullPath: '/manager/more'
+      preLoaderRoute: typeof ManagerMoreRouteImport
+      parentRoute: typeof ManagerRoute
+    }
+    '/manager/website': {
+      id: '/manager/website'
+      path: '/website'
+      fullPath: '/manager/website'
+      preLoaderRoute: typeof ManagerWebsiteRouteImport
+      parentRoute: typeof ManagerRoute
+    }
+    '/manager/inquiries/': {
+      id: '/manager/inquiries/'
+      path: '/inquiries'
+      fullPath: '/manager/inquiries/'
+      preLoaderRoute: typeof ManagerInquiriesIndexRouteImport
+      parentRoute: typeof ManagerRoute
+    }
+    '/manager/inquiries/$id': {
+      id: '/manager/inquiries/$id'
+      path: '/inquiries/$id'
+      fullPath: '/manager/inquiries/$id'
+      preLoaderRoute: typeof ManagerInquiriesIdRouteImport
+      parentRoute: typeof ManagerRoute
+    }
   }
 }
+
+interface ManagerRouteChildren {
+  ManagerMoreRoute: typeof ManagerMoreRoute
+  ManagerWebsiteRoute: typeof ManagerWebsiteRoute
+  ManagerIndexRoute: typeof ManagerIndexRoute
+  ManagerInquiriesIdRoute: typeof ManagerInquiriesIdRoute
+  ManagerInquiriesIndexRoute: typeof ManagerInquiriesIndexRoute
+}
+
+const ManagerRouteChildren: ManagerRouteChildren = {
+  ManagerMoreRoute: ManagerMoreRoute,
+  ManagerWebsiteRoute: ManagerWebsiteRoute,
+  ManagerIndexRoute: ManagerIndexRoute,
+  ManagerInquiriesIdRoute: ManagerInquiriesIdRoute,
+  ManagerInquiriesIndexRoute: ManagerInquiriesIndexRoute,
+}
+
+const ManagerRouteWithChildren =
+  ManagerRoute._addFileChildren(ManagerRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  ManagerRoute: ManagerRouteWithChildren,
   OurWorkRoute: OurWorkRoute,
   PartnershipsRoute: PartnershipsRoute,
   PrivacyRoute: PrivacyRoute,

@@ -1,8 +1,8 @@
 {
   "hero": {
-    "eyebrow": "For property managers & communities",
-    "heading": "A new perk for your community, without the extra work.",
-    "supporting": "Bring professional car care to where your residents or employees already park. Bob handles the appointments and the detailing — you get a convenient amenity with very little to arrange on your side.",
+    "eyebrow": "For communities & local businesses",
+    "heading": "A cleaner ride. A better community experience.",
+    "supporting": "Bring convenient mobile car detailing to your residents or employees. Start with one service day and explore a recurring arrangement if it works for your community.",
     "cta": "Let's discuss a partnership"
   },
   "audiences": {
@@ -25,31 +25,39 @@
     ]
   },
   "benefits": [
-    "Convenient car care at home or at work",
-    "Appointments booked directly with Bob",
-    "Ready-to-share promotional materials",
-    "No extra staffing or equipment for your team"
+    {
+      "title": "A convenient community perk.",
+      "body": "Give residents or employees access to professional vehicle care close to home or work."
+    },
+    {
+      "title": "Direct communication with Bob.",
+      "body": "Interested customers discuss services, pricing and appointments directly with Bob."
+    },
+    {
+      "title": "Start with one day.",
+      "body": "Explore a single detailing day before considering an ongoing arrangement."
+    }
   ],
   "process": {
     "eyebrow": "A simple partnership",
     "heading": "One service day. A new perk for your community.",
-    "supporting": "Give your residents convenient access to professional car care without having to manage another service yourself.",
+    "supporting": "Give your residents or employees convenient access to professional car care without having to manage another service yourself.",
     "steps": [
       {
         "title": "Let's connect",
-        "body": "Tell Bob about your community, your residents and where detailing could take place."
+        "body": "Tell Bob about your community, your residents or employees, and where detailing could take place."
       },
       {
         "title": "Pick a day",
-        "body": "Choose a convenient date and agree on the location and service arrangements."
+        "body": "Discuss a convenient date, an appropriate location and the service arrangements."
       },
       {
         "title": "Spread the word",
-        "body": "Share ready-to-use promotional materials with your residents. Interested customers contact Bob directly."
+        "body": "Share ready-to-use promotional information. Interested customers contact Bob directly."
       },
       {
         "title": "Enjoy the convenience",
-        "body": "Bob handles the appointments and detailing. If residents love it, explore making it a regular community perk."
+        "body": "Bob handles customer appointments and detailing. If the service day works well, explore making it a regular community perk."
       }
     ],
     "closing": "Start with one day. Explore a recurring partnership if it works for your community.",
@@ -60,28 +68,32 @@
     "heading": "The practical details.",
     "items": [
       {
-        "q": "Which properties are a good fit?",
-        "a": "Communities with driveways or attached garages, and properties with a suitable, permitted work area, are usually the easiest to arrange. Every location is reviewed individually."
+        "q": "Do we need property approval?",
+        "a": "Yes. Any service day needs approval from the property or business first, and the proposed arrangement is always subject to agreement between you and Bob."
+      },
+      {
+        "q": "Where would the detailing take place?",
+        "a": "In an appropriate work area you both agree on, such as driveways, guest parking or a section of a lot with space around each vehicle."
+      },
+      {
+        "q": "What about vendor requirements and insurance?",
+        "a": "If your property has vendor requirements or needs insurance documentation, mention it in your inquiry so it can be reviewed with Bob before anything is scheduled."
+      },
+      {
+        "q": "What access, water and electricity are needed?",
+        "a": "Safe access to the work area, plus any water or electricity use, are discussed and agreed for each location in advance."
+      },
+      {
+        "q": "How is wastewater handled?",
+        "a": "Wastewater handling is discussed for each location before a service day so it fits your property's rules."
       },
       {
         "q": "How do residents or employees book?",
-        "a": "They contact Bob directly to request a quote and confirm their own appointment. Your team doesn't have to manage a schedule."
+        "a": "They contact Bob directly to request a quote and arrange their own appointment. Your team doesn't need to manage a schedule."
       },
       {
-        "q": "How much work is involved for us?",
-        "a": "Approving a place to work and sharing the news with your residents. Bob handles the appointments, the equipment and the service itself."
-      },
-      {
-        "q": "What access is needed on site?",
-        "a": "Space around each vehicle and safe access to the work area. Water and electricity use, wastewater handling and any property approvals are agreed in advance for each location."
-      },
-      {
-        "q": "What has to be agreed before a service day?",
-        "a": "Property approval, insurance and vendor requirements, access, water and electricity, and wastewater handling are confirmed before any service day takes place."
-      },
-      {
-        "q": "Can this become a regular perk?",
-        "a": "It can, if it works out. After a service day, you and Bob can decide together whether recurring days make sense for your community."
+        "q": "Can this become a regular arrangement?",
+        "a": "It can, if the first day works well. Afterward, you and Bob can decide together whether recurring service days make sense."
       },
       {
         "q": "Is this an established program?",
@@ -100,6 +112,16 @@
       "He contacts you to talk through options and a possible date."
     ]
   },
-  "propertyTypes": ["Residential community / HOA", "Apartment community", "Workplace / office", "Local business", "Other"],
-  "arrangements": ["One service day", "Occasional service days", "Not sure yet — let's talk"]
+  "propertyTypes": [
+    "Residential community / HOA",
+    "Apartment community",
+    "Workplace / office",
+    "Local business",
+    "Other"
+  ],
+  "arrangements": [
+    "One service day",
+    "Occasional service days",
+    "Not sure yet — let's talk"
+  ]
 }

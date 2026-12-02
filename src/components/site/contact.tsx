@@ -8,6 +8,8 @@ export type ContactKind = "call" | "text" | "email";
 interface Preview {
   kind: ContactKind;
   body?: string;
+  /** Someone other than Bob (e.g. a customer in the Business Manager). */
+  target?: { name: string; value: string };
 }
 
 const Ctx = createContext<(p: Preview) => void>(() => {});
@@ -35,13 +37,13 @@ export function ContactProvider({ children }: { children: ReactNode }) {
           {preview && (
             <>
               <p className="eyebrow text-teal-deep">Demonstration preview</p>
-              <DialogTitle className="font-display text-3xl font-bold text-ink">{TITLES[preview.kind]}</DialogTitle>
+              <DialogTitle className="font-display text-3xl font-bold text-ink">{preview.target ? `${TITLES[preview.kind].split(" ")[0]} ${preview.target.name}` : TITLES[preview.kind]}</DialogTitle>
               <DialogDescription className="text-slate/80">
                 On the live website, this button would open your phone's {preview.kind === "call" ? "dialer" : preview.kind === "text" ? "messages app" : "email app"}. In this private demonstration nothing is opened or sent.
               </DialogDescription>
               <div className="rounded-md border border-line-light bg-paper p-4">
                 <p className="text-sm text-slate/70">{preview.kind === "email" ? "Email" : preview.kind === "call" ? "Phone" : "Text to"}</p>
-                <p className="font-display text-2xl font-bold text-ink">{preview.kind === "email" ? business.email : business.phoneDisplay}</p>
+                <p className="font-display text-2xl font-bold text-ink">{preview.target ? preview.target.value : preview.kind === "email" ? business.email : business.phoneDisplay}</p>
                 {preview.body && (
                   <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap rounded border border-line-light bg-white p-3 font-sans text-sm text-slate">{preview.body}</pre>
                 )}
@@ -55,17 +57,18 @@ export function ContactProvider({ children }: { children: ReactNode }) {
 }
 
 /** A contact action that respects demonstration mode everywhere it is used. */
-export function ContactAction({ kind, body, className, children, ariaLabel }: { kind: ContactKind; body?: string; className?: string; children: ReactNode; ariaLabel?: string }) {
+export function ContactAction({ kind, body, className, children, ariaLabel, target }: { kind: ContactKind; body?: string; className?: string; children: ReactNode; ariaLabel?: string; target?: { name: string; value: string } }) {
   const open = useContext(Ctx);
   if (!DEMO_MODE) {
+    const href = target ? (kind === "email" ? `mailto:${target.value}` : `${kind === "call" ? "tel" : "sms"}:${target.value.replace(/[^\d+]/g, "")}`) : hrefFor(kind, body);
     return (
-      <a href={hrefFor(kind, body)} className={className} aria-label={ariaLabel}>
+      <a href={href} className={className} aria-label={ariaLabel}>
         {children}
       </a>
     );
   }
   return (
-    <button type="button" className={className} aria-label={ariaLabel} aria-haspopup="dialog" onClick={() => open(body ? { kind, body } : { kind })}>
+    <button type="button" className={className} aria-label={ariaLabel} aria-haspopup="dialog" onClick={() => open({ kind, ...(body ? { body } : {}), ...(target ? { target } : {}) })}>
       {children}
     </button>
   );

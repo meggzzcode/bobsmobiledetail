@@ -1,0 +1,128 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { BellRing, CalendarCheck, Handshake, MapPinned, MessageSquareText, Printer, Star } from "lucide-react";
+import { resetManager, updateSettings, useManager } from "@/features/manager/store";
+import { DemoPill, Panel, formatWhen, managerHead } from "@/components/manager/ui";
+import { btn } from "@/components/site/btn";
+
+export const Route = createFileRoute("/manager/more")({
+  head: () => managerHead("More"),
+  component: MorePage,
+});
+
+const GROW = [
+  { icon: Handshake, title: "Local partnership opportunities", body: "Communities and workplaces that could host a service day." },
+  { icon: MessageSquareText, title: "Ready-to-use introduction messages", body: "Friendly first messages for property managers." },
+  { icon: Printer, title: "Promotional materials", body: "Flyers and posts to share with residents." },
+  { icon: Star, title: "Customer review requests", body: "A simple message asking happy customers for a review." },
+  { icon: CalendarCheck, title: "Appointment confirmation templates", body: "Clear wording to confirm the date, time and place." },
+  { icon: MapPinned, title: "Find more local partners", body: "Ideas for nearby places worth reaching out to." },
+];
+
+const STEPS = [
+  "Open your Business Manager.",
+  "Add it to your phone's home screen.",
+  "Turn on inquiry notifications.",
+  "Review customer requests as they arrive.",
+  "Edit your website whenever you need to.",
+];
+
+function Toggle({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label htmlFor={id} className="flex min-h-14 items-center justify-between gap-4 px-4">
+      <span className="font-medium text-ink">{label}</span>
+      <span className="flex items-center gap-2 text-sm text-slate/70">
+        {checked ? "On" : "Off"}
+        <input id={id} type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-6 accent-[var(--teal-deep)]" />
+      </span>
+    </label>
+  );
+}
+
+function MorePage() {
+  const notifications = useManager((s) => s.notifications);
+  const settings = useManager((s) => s.settings);
+  return (
+    <div className="space-y-10">
+      <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">More</h1>
+
+      <div id="grow" className="scroll-mt-24">
+        <Panel title="Grow my business" action={<DemoPill>Coming later</DemoPill>}>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {GROW.map((g) => (
+              <li key={g.title} className="flex gap-3 rounded-lg border border-line-light bg-white p-4">
+                <g.icon className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-ink">{g.title}</span>
+                  <span className="block text-sm text-slate/80">{g.body}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-slate/70">These private resources will be added in the finished app.</p>
+        </Panel>
+      </div>
+
+      <div id="notifications" className="scroll-mt-24 space-y-5">
+        <Panel title="Notifications" action={<DemoPill />}>
+          <div className="rounded-lg border border-line-light bg-white">
+            <p className="border-b border-line-light px-4 py-3 text-sm text-slate/70">What a notification on your phone will look like</p>
+            <div className="m-4 flex gap-3 rounded-xl bg-ink p-4 text-white">
+              <BellRing className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden="true" />
+              <div>
+                <p className="font-semibold">New detailing quote request</p>
+                <p className="text-sm text-mist">A new customer inquiry is waiting. Tap to review the details.</p>
+              </div>
+            </div>
+          </div>
+          <div className="divide-y divide-line-light rounded-lg border border-line-light bg-white">
+            <Toggle id="n-quotes" label="New customer inquiries" checked={settings.quotes} onChange={(v) => updateSettings({ quotes: v })} />
+            <Toggle id="n-partners" label="New partnership inquiries" checked={settings.partnerships} onChange={(v) => updateSettings({ partnerships: v })} />
+            <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-ink">
+                Phone notifications: <strong>{settings.permission === "demo-enabled" ? "On (demo)" : "Not turned on yet"}</strong>
+              </p>
+              <button type="button" onClick={() => updateSettings({ permission: "demo-enabled" })} disabled={settings.permission === "demo-enabled"} className={btn({ variant: "ink", size: "sm" })}>
+                Enable notifications
+              </button>
+            </div>
+          </div>
+          <p className="text-sm text-slate/70">Demonstration only: your phone isn't asked for permission and no notifications are sent.</p>
+          <h3 className="pt-2 font-display text-[1.4rem] font-bold text-ink">Recent</h3>
+          {notifications.length ? (
+            <ul className="space-y-2">
+              {notifications.map((n) => (
+                <li key={n.id}>
+                  <Link to="/manager/inquiries/$id" params={{ id: n.inquiryId }} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-lg border border-line-light bg-white p-4 hover:border-ink/40">
+                    <span aria-hidden="true" className={`mt-2 size-2 rounded-full ${n.read ? "bg-line-light" : "bg-teal"}`} />
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-ink">{n.title}{!n.read && <span className="ml-2 text-xs font-semibold text-teal-deep">Unread</span>}</span>
+                      <span className="block text-sm text-slate/80">{n.body}</span>
+                      <span className="block text-xs text-slate/60">{formatWhen(n.at)}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-lg border border-dashed border-line-light bg-white p-6 text-center text-slate/80">No notifications yet.</p>
+          )}
+        </Panel>
+      </div>
+
+      <div id="help" className="scroll-mt-24">
+        <Panel title="Settings & help">
+          <ol className="space-y-2">
+            {STEPS.map((s, i) => (
+              <li key={s} className="flex items-center gap-4 rounded-lg border border-line-light bg-white p-4">
+                <span className="font-display text-3xl font-extrabold text-teal-deep">{String(i + 1).padStart(2, "0")}</span>
+                <span className="text-ink">{s}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="text-sm text-slate/70">Adding to your home screen and phone notifications will be set up in the finished app.</p>
+          <button type="button" onClick={resetManager} className={btn({ variant: "outlineLight", size: "sm" })}>Reset demo data</button>
+        </Panel>
+      </div>
+    </div>
+  );
+}

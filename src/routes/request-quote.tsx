@@ -17,6 +17,7 @@ import {
   type QuoteState,
 } from "@/features/quote/message";
 import { quoteSubmitter } from "@/features/quote/submit";
+import { recordQuoteDemo } from "@/features/manager/from-website";
 import { DEMO_MODE } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
@@ -90,6 +91,7 @@ function QuotePage() {
   const [calOpen, setCalOpen] = useState(false);
   const [doneMode, setDoneMode] = useState<"demo" | "live">("demo");
   const [submitted, setSubmitted] = useState<QuoteState | null>(null);
+  const [demoInquiryId, setDemoInquiryId] = useState<string | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
   // Apply selections passed from other pages (service / concern).
@@ -126,6 +128,8 @@ function QuotePage() {
     const res = await quoteSubmitter.submit(buildQuoteEmail(q, business.email, windows));
     if (!res.ok) { setStatus({ kind: "failed" }); return; }
     setDoneMode(res.mode);
+    // Demo only: show the request in the Business Manager inbox (with fictional contact details).
+    if (res.mode === "demo") setDemoInquiryId(recordQuoteDemo(q, windows).id);
     setSubmitted(q);
     setQ(EMPTY_QUOTE); // clear personal details once accepted
     setStatus({ kind: "idle" });
@@ -346,7 +350,7 @@ function QuotePage() {
           )}
 
           {stage === "done" && submitted && (
-            <DoneStage q={submitted} mode={doneMode} onNew={() => { reset(); goTop(); }} />
+            <DoneStage q={submitted} mode={doneMode} inquiryId={demoInquiryId} onNew={() => { reset(); goTop(); }} />
           )}
         </div>
       </section>
@@ -403,10 +407,15 @@ function ReviewStage({ q, status, onEdit, onSend }: { q: QuoteState; status: Sta
   );
 }
 
-function DoneStage({ q, mode, onNew }: { q: QuoteState; mode: "demo" | "live"; onNew: () => void }) {
+function DoneStage({ q, mode, inquiryId, onNew }: { q: QuoteState; mode: "demo" | "live"; inquiryId: string | null; onNew: () => void }) {
   const demo = mode === "demo";
   const date = formatPreferredDate(q.date);
   const time = windows.find((w) => w.id === q.time);
+  const summary: [string, string][] = ([
+    ["Vehicle", [VEHICLES.find((v) => v.id === q.vehicle)?.label, q.makeModel.trim()].filter(Boolean).join(" · ")],
+    ["Service or concern", q.service || CONCERNS.find((c) => c.id === q.concern)?.label || ""],
+    ["Location", q.location.trim()],
+  ] as [string, string][]).filter(([, v]) => v);
   const pref = [date, time ? `${time.label} (${time.range})` : "", q.flexibleDates ? "flexible on dates" : ""].filter(Boolean).join(" · ");
   return (
     <div className="mx-auto max-w-2xl rounded-lg bg-ink p-7 text-white sm:p-10" role="status">
@@ -415,7 +424,12 @@ function DoneStage({ q, mode, onNew }: { q: QuoteState; mode: "demo" | "live"; o
         {demo ? quoteContent.demoHeading : quoteContent.successHeading.replace("{firstName}", q.firstName.trim())}
       </h2>
       <p className="mt-3 text-lg text-mist">{demo ? quoteContent.demoBody : quoteContent.successBody}</p>
-      {demo && <p className="mt-3 text-mist">On the live website, this request will be delivered to Bob by email, and he'll contact you to discuss pricing and availability.</p>}
+      {demo && <p className="mt-3 text-mist">On the live website, this request will be delivered to Bob, and he'll contact you to discuss pricing and availability.</p>}
+      <dl className="mt-6 grid gap-x-6 gap-y-3 border-t border-line-dark pt-5 sm:grid-cols-3">
+        {summary.map(([l, v]) => (
+          <div key={l} className="min-w-0"><dt className="eyebrow text-teal">{l}</dt><dd className="mt-1 break-words text-white">{v}</dd></div>
+        ))}
+      </dl>
       {pref && (
         <div className="mt-6 rounded-md border border-line-dark p-4">
           <p className="eyebrow text-teal">Your preferred appointment</p>
@@ -427,6 +441,11 @@ function DoneStage({ q, mode, onNew }: { q: QuoteState; mode: "demo" | "live"; o
         <Link to="/" className={btn({ variant: "teal", size: "lg" })}>Return Home <Arrow /></Link>
         <button type="button" onClick={onNew} className={btn({ variant: "outlineDark", size: "lg" })}>Start a new request</button>
       </div>
+      {demo && inquiryId && (
+        <p className="mt-6 rounded-md border border-dashed border-line-dark p-4 text-sm text-mist">
+          Demonstration: <Link to="/manager/inquiries/$id" params={{ id: inquiryId }} className="font-semibold text-teal underline underline-offset-4">see how Bob receives this request</Link> in his Business Manager (shown with fictional contact details).
+        </p>
+      )}
       <p className="mt-6 text-sm text-mist">Prefer to talk? <ContactAction kind="call" className="font-semibold text-teal underline underline-offset-4">Call</ContactAction> or <ContactAction kind="text" className="font-semibold text-teal underline underline-offset-4">text</ContactAction> {business.phoneDisplay}.</p>
     </div>
   );
