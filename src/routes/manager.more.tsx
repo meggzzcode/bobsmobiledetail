@@ -246,7 +246,7 @@ function MorePage() {
                             )}
                           </span>
                           <span className="block text-sm text-slate/80">{n.body}</span>
-                          <span className="block text-xs text-slate/60">{formatWhen(n.at)}</span>
+                          <span className="block text-xs text-slate/75">{formatWhen(n.at)}</span>
                         </span>
                       </Link>
                     </li>

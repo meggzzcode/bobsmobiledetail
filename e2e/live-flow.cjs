@@ -120,11 +120,24 @@ const ok = (c, m) => {
     "private note persisted across reload",
   );
   await page.goto("/manager/inquiries/?filter=follow-up");
-  await page.getByText("Sam").first().waitFor({ timeout: 8000 }).catch(() => {});
-  ok(await page.getByText("Sam").first().isVisible(), "follow-up filter includes the contacted inquiry");
+  await page
+    .getByText("Sam")
+    .first()
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
+  ok(
+    await page.getByText("Sam").first().isVisible(),
+    "follow-up filter includes the contacted inquiry",
+  );
   await page.goto("/manager/inquiries/?filter=new");
-  await page.getByText(/No new inquiries right now/).waitFor({ timeout: 8000 }).catch(() => {});
-  ok(await page.getByText(/No new inquiries right now/).isVisible(), "new filter no longer lists the contacted inquiry (empty state shown)");
+  await page
+    .getByText(/No new inquiries right now/)
+    .waitFor({ timeout: 8000 })
+    .catch(() => {});
+  ok(
+    await page.getByText(/No new inquiries right now/).isVisible(),
+    "new filter no longer lists the contacted inquiry (empty state shown)",
+  );
 
   // 3. PWA: manifest, service worker scope, offline behaviour, no private data cached
   await page.goto("/manager/");

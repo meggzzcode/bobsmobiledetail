@@ -5,5 +5,9 @@ import { managerHead } from "@/components/manager/ui";
 /** Demonstration route: sample inquiry ids are prerendered. Live builds use /manager/inquiry?id=… */
 export const Route = createFileRoute("/manager/inquiries/$id")({
   head: () => managerHead("Inquiry details"),
-  component: () => <InquiryDetail id={Route.useParams().id} />,
+  component: DemoInquiry,
 });
+
+function DemoInquiry() {
+  return <InquiryDetail id={Route.useParams().id} />;
+}

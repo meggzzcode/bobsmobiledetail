@@ -63,7 +63,7 @@ createServer(async (req, res) => {
     res.end(Buffer.from(await r.arrayBuffer()));
     return;
   }
-  let p = normalize(decodeURIComponent(url.pathname));
+  const p = normalize(decodeURIComponent(url.pathname));
   let file = join(ROOT, p);
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
   if (!existsSync(file) || !statSync(file).isFile()) {

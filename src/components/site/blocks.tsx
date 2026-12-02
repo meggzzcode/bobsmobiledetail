@@ -132,11 +132,11 @@ export function ServicePanel({
           <p className="mt-4 text-slate/80">{s.description}</p>
           <dl className="mt-6 grid gap-4 border-y border-line-light py-5 sm:grid-cols-2">
             <div>
-              <dt className="eyebrow text-slate/60">Best for</dt>
+              <dt className="eyebrow text-slate/75">Best for</dt>
               <dd className="mt-1 text-ink">{s.bestFor}</dd>
             </div>
             <div>
-              <dt className="eyebrow text-slate/60">Pricing</dt>
+              <dt className="eyebrow text-slate/75">Pricing</dt>
               <dd className="mt-1 font-semibold text-ink">{priceLabel(s)}</dd>
               {s.priceMode !== "quote" && priceNote && (
                 <dd className="mt-1 text-sm text-slate/70">{priceNote}</dd>

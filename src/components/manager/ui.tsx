@@ -106,7 +106,7 @@ export function InquiryRow({ i }: { i: Inquiry }) {
           <StatusBadge status={i.status} />
         </span>
       </span>
-      <ChevronRight className="size-5 shrink-0 text-slate/50" aria-hidden="true" />
+      <ChevronRight className="size-5 shrink-0 text-slate/75" aria-hidden="true" />
     </>
   );
   // Demo uses prerendered /manager/inquiries/<id> pages; live uses the single /manager/inquiry?id= page.

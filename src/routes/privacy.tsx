@@ -86,7 +86,7 @@ function PrivacyPage() {
             <p className="mt-3 break-words">
               Contact {business.name} at <span className="break-all">{business.email}</span>.
             </p>
-            <p className="mt-6 text-sm text-slate/60">
+            <p className="mt-6 text-sm text-slate/75">
               This notice describes the demonstration and will be replaced with a production privacy
               notice before launch.
             </p>

@@ -44,7 +44,7 @@ function InquiriesPage() {
                   aria-current={active ? "page" : undefined}
                   className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold ${active ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink"}`}
                 >
-                  {f.label} <span className={active ? "text-teal" : "text-slate/60"}>{count}</span>
+                  {f.label} <span className={active ? "text-teal" : "text-slate/75"}>{count}</span>
                 </Link>
               </li>
             );

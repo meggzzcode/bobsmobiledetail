@@ -435,7 +435,7 @@ function QuotePage() {
                             type="button"
                             aria-labelledby="date-label q-date"
                             aria-invalid={!!errors.date}
-                            className={`flex min-h-12 w-full items-center gap-3 rounded-md border-2 bg-white px-3 text-left text-base sm:w-auto sm:min-w-72 ${errors.date ? "border-destructive" : "border-line-light"} ${q.date ? "text-ink" : "text-slate/60"}`}
+                            className={`flex min-h-12 w-full items-center gap-3 rounded-md border-2 bg-white px-3 text-left text-base sm:w-auto sm:min-w-72 ${errors.date ? "border-destructive" : "border-line-light"} ${q.date ? "text-ink" : "text-slate/75"}`}
                           >
                             <CalendarDays
                               className="size-5 shrink-0 text-teal-deep"

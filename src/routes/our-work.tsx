@@ -75,7 +75,7 @@ function WorkPage() {
                       search={c.id ? { category: c.id } : {}}
                       replace
                       resetScroll={false}
-                      aria-pressed={active === c.id}
+                      aria-current={active === c.id ? "true" : undefined}
                       className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold transition-colors ${active === c.id ? "border-ink bg-ink text-white" : "border-ink/20 text-ink hover:border-ink"}`}
                     >
                       {c.label}
