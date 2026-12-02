@@ -21,6 +21,13 @@ export interface Env {
   SUBMISSIONS_ENABLED?: string;
   /** "local" allows the dev-only owner bypass. Never set in production. */
   ENVIRONMENT?: string;
+  /** "session" = staging sign-in (reviewer/owner keys). Unset/"access" = Cloudflare Access (production). */
+  AUTH_MODE?: string;
+  SESSION_SECRET?: string;
+  OWNER_KEY_HASH?: string;
+  REVIEWER_KEY_HASH?: string;
+  /** Workers Static Assets binding (staging). */
+  ASSETS?: { fetch(request: Request): Promise<Response> };
   /**
    * "true" (staging): the public submission endpoint ALSO requires a valid Access identity that is on
    * the OWNER_EMAILS tester allowlist, so reaching the API through any unprotected alias is useless.

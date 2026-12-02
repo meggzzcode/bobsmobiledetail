@@ -1,33 +1,39 @@
-# STAGING inquiry Worker. Separate Worker, separate D1 database, separate secrets from production.
-# Deploy with:  cd worker && npx wrangler deploy -c wrangler.staging.toml
-# NOTHING here has been provisioned or deployed. Replace every REPLACE_* during the approved setup.
-name = "bobs-inquiries-staging"
-main = "src/index.ts"
+# STAGING: one Worker serves the static site (Workers Static Assets), the Business Manager and the API on the
+# Cloudflare-provided workers.dev hostname. Separate from production (worker/wrangler.toml). $0: no Access, no domain.
+# Deploy:  npm run build:staging && npx wrangler deploy -c worker/wrangler.staging.toml   (needs deployment authorization)
+name = "bobs-detail-staging"
+main = "src/staging-entry.ts"
 compatibility_date = "2026-01-01"
-workers_dev = false          # no public *.workers.dev URL
-# No `routes`: the ONLY way in is the Pages service binding named API (see docs/STAGING.md).
+workers_dev = true       # the workers.dev hostname is the staging address
+preview_urls = false     # no per-version preview hostnames (the Worker also rejects any other Host)
+
+[assets]
+directory = "../.output/public"
+binding = "ASSETS"
+run_worker_first = true            # the Worker authenticates BEFORE any file is served
+not_found_handling = "404-page"    # serves the generated 404.html (status 404)
 
 [triggers]
-crons = ["17 9 * * *"]       # daily retention purge
+crons = ["17 9 * * *"]  # daily purge of old inquiries and expired sessions
 
 [vars]
 ENVIRONMENT = "staging"
-ALLOWED_ORIGIN = "https://REPLACE_PROJECT.pages.dev"   # exactly the staging site origin, nothing else
-REQUIRE_ACCESS_FOR_PUBLIC = "true"   # public form ALSO needs a signed-in tester (Access JWT + allowlist)
-SUBMISSIONS_ENABLED = "false"  # flip to "true" only at the approved staging go-ahead (fictional data only)
-PUSH_ENABLED = "false"         # flip to "true" only when authorized test devices are ready
-EMAIL_BACKUP_ENABLED = "false" # staging never emails Bob
+AUTH_MODE = "session"
+# Exactly the staging origin. Subdomain = the account's workers.dev subdomain (Cowork: Workers & Pages > Overview).
+ALLOWED_ORIGIN = "https://bobs-detail-staging.REPLACE_ACCOUNT_SUBDOMAIN.workers.dev"
+SUBMISSIONS_ENABLED = "false"   # flip to "true" only at the authorized staging go-ahead (fictional data only)
+PUSH_ENABLED = "false"          # flip to "true" only for authorized test devices
+EMAIL_BACKUP_ENABLED = "false"  # deferred
 RETENTION_DAYS = "30"
-ACCESS_TEAM_DOMAIN = "REPLACE_TEAM.cloudflareaccess.com"
-VAPID_PUBLIC_KEY = ""          # from scripts/generate-vapid.mjs (staging-only pair)
+VAPID_PUBLIC_KEY = ""           # from scripts/generate-vapid.mjs (staging-only pair)
 VAPID_SUBJECT = "mailto:REPLACE_TESTER_EMAIL"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "bobs-inquiries-staging"
-database_id = "REPLACE_WITH_STAGING_D1_ID"
+database_name = "bobs-detail-db-staging"
+database_id = "adcfb319-654d-4a2e-b07e-be7f33733918"
 migrations_dir = "migrations"
 
-# Secrets (never committed) — `npx wrangler secret put <NAME> -c wrangler.staging.toml`:
-#   TURNSTILE_SECRET (staging widget), ACCESS_AUD (staging Access app), OWNER_EMAILS (tester emails),
-#   VAPID_PRIVATE_JWK (staging pair), RATE_SALT (random string)
+# Secrets (never committed): `npx wrangler secret put <NAME> -c worker/wrangler.staging.toml`
+#   TURNSTILE_SECRET (staging widget), SESSION_SECRET, OWNER_KEY_HASH, REVIEWER_KEY_HASH
+#   (from scripts/generate-staging-credentials.mjs), VAPID_PRIVATE_JWK, RATE_SALT

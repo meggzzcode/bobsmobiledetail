@@ -1,0 +1,137 @@
+/**
+ * STAGING entry point: ONE Worker serves the static site (Workers Static Assets, run_worker_first),
+ * the Business Manager and the inquiry API on one workers.dev origin, behind a staging sign-in.
+ * Production keeps using worker/src/index.ts directly (Cloudflare Access). See docs/STAGING.md.
+ */
+import { handle, type Deps } from "./index";
+import { purgeExpired } from "./inquiries";
+import {
+  clearCookie,
+  createSession,
+  destroySession,
+  getSession,
+  loginThrottled,
+  purgeSessions,
+  recordLoginFailure,
+  roleForKey,
+  sessionCookie,
+  type Role,
+} from "./staging-auth";
+import type { Env } from "./types";
+
+const SEC: Record<string, string> = {
+  "cache-control": "private, no-store",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "same-origin",
+  "x-robots-tag": "noindex, nofollow",
+};
+const text = (s: number, body: string, extra: Record<string, string> = {}) =>
+  new Response(body, {
+    status: s,
+    headers: { ...SEC, "content-type": "text/plain; charset=utf-8", ...extra },
+  });
+
+const safeNext = (n: string | null) =>
+  n && /^\/(?!\/|staging)[\w\-./?=&%]*$/.test(n) && !n.includes("\\") ? n : "/";
+
+function loginPage(msg = "", next = "/", status = 200, extra: Record<string, string> = {}) {
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Staging sign-in</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#0b0f14;color:#fff;font:16px system-ui,sans-serif}main{width:min(92vw,380px)}h1{font-size:1.4rem}p{color:#c9d3dc;font-size:.9rem}input,button{width:100%;box-sizing:border-box;min-height:48px;font:inherit;border-radius:6px;border:1px solid #3a4652;padding:0 12px;margin-top:12px}input{background:#151c24;color:#fff}button{background:#22c3c3;color:#0b0f14;font-weight:700;border:0;cursor:pointer}.e{color:#ffb4b4}</style></head><body><main><h1>Bob's Mobile Detail — staging</h1><p>Restricted testers only. Use fictional details.</p><form method="post" action="/staging/login"><label for="k">Access key</label><input id="k" name="password" type="password" autocomplete="current-password" required maxlength="256"><input type="hidden" name="next" value="${esc(next)}">${msg ? `<p class="e" role="alert">${esc(msg)}</p>` : ""}<button type="submit">Sign in</button></form></main></body></html>`;
+  return new Response(html, {
+    status,
+    headers: {
+      ...SEC,
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy":
+        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      ...extra,
+    },
+  });
+}
+
+const PUBLIC_ASSET = [/^\/manager\/manifest\.webmanifest$/, /^\/manager\/icons\/[\w.-]+$/]; // needed to install the app; no private content
+const needsOwner = (p: string) => p === "/manager" || p.startsWith("/manager/");
+
+export async function stagingFetch(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
+  const url = new URL(req.url);
+  // Fail closed unless fully configured, and only ever answer on the one expected hostname.
+  if (env.AUTH_MODE !== "session" || !env.ALLOWED_ORIGIN || !env.SESSION_SECRET || !env.ASSETS)
+    return text(503, "Staging is not configured.");
+  if (url.host !== new URL(env.ALLOWED_ORIGIN).host) return text(404, "Not found.");
+  const path = url.pathname;
+  const ip = req.headers.get("cf-connecting-ip");
+  const sameOrigin = req.headers.get("origin") === env.ALLOWED_ORIGIN;
+
+  if (path === "/staging/login") {
+    if (req.method === "GET") return loginPage("", safeNext(url.searchParams.get("next")));
+    if (req.method !== "POST") return text(405, "Method not allowed.");
+    if (!sameOrigin) return text(403, "Request not allowed.");
+    const raw = await req.text();
+    if (raw.length > 2048) return text(413, "Too large.");
+    const form = new URLSearchParams(raw);
+    const next = safeNext(form.get("next"));
+    const now = Math.floor(Date.now() / 1000);
+    if (await loginThrottled(env, ip, now))
+      return loginPage("Too many attempts. Try again in 15 minutes.", next, 429, {
+        "retry-after": "900",
+      });
+    const hit = await roleForKey(form.get("password") ?? "", env);
+    if (!hit) {
+      await recordLoginFailure(env, ip, now);
+      return loginPage("That key is not valid.", next, 401);
+    }
+    const s = await createSession(env, hit.role, hit.tag, now);
+    const dest = hit.role === "reviewer" && needsOwner(next) ? "/" : next; // never bounce a reviewer into /manager
+    return new Response(null, {
+      status: 303,
+      headers: { ...SEC, location: dest, "set-cookie": sessionCookie(s.token, s.maxAge) },
+    });
+  }
+
+  if (path === "/staging/logout") {
+    if (req.method !== "POST") return text(405, "Method not allowed.");
+    if (!sameOrigin) return text(403, "Request not allowed.");
+    await destroySession(req, env);
+    const h = { ...SEC, "set-cookie": clearCookie() };
+    return req.headers.get("x-requested-with") === "manager"
+      ? new Response(null, { status: 204, headers: h })
+      : new Response(null, { status: 303, headers: { ...h, location: "/staging/login" } });
+  }
+
+  if ((req.method === "GET" || req.method === "HEAD") && PUBLIC_ASSET.some((r) => r.test(path))) {
+    const r = await env.ASSETS.fetch(req);
+    return withHeaders(r);
+  }
+
+  const role: Role | null = await getSession(req, env);
+  const wantsHtml = req.method === "GET" && (req.headers.get("accept") ?? "").includes("text/html");
+  if (!role) {
+    if (wantsHtml && !path.startsWith("/api/"))
+      return new Response(null, {
+        status: 302,
+        headers: { ...SEC, location: `/staging/login?next=${encodeURIComponent(path)}` },
+      });
+    return text(401, "Sign in required.");
+  }
+  if (path.startsWith("/api/")) return withHeaders(await handle(req, env, deps));
+  if (needsOwner(path) && role !== "owner") return text(403, "Owner access required.");
+  if (req.method !== "GET" && req.method !== "HEAD") return text(405, "Method not allowed.");
+  return withHeaders(await env.ASSETS.fetch(req));
+}
+
+function withHeaders(r: Response): Response {
+  const h = new Headers(r.headers);
+  for (const [k, v] of Object.entries(SEC)) h.set(k, v);
+  h.delete("etag");
+  h.delete("last-modified");
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+}
+
+export default {
+  fetch: (req: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) =>
+    stagingFetch(req, env, { waitUntil: (p) => ctx.waitUntil(p) }),
+  async scheduled(_e: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    ctx.waitUntil(Promise.all([purgeExpired(env), purgeSessions(env)]));
+  },
+};

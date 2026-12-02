@@ -1,5 +1,5 @@
 import { submissionEnvelopeSchema } from "../../src/shared/inquiry";
-import { authenticateOwner } from "./auth";
+import { authenticateOwner, authenticateViewer } from "./auth";
 import { fail, HttpError, json, originAllowed, readJson } from "./http";
 import {
   deleteInquiry,
@@ -47,8 +47,8 @@ async function submit(req: Request, env: Env, deps: Deps): Promise<Response> {
     return fail(503, "disabled", "Online requests are not enabled yet.");
   if (!originAllowed(req, env.ALLOWED_ORIGIN)) return fail(403, "origin", "Request not allowed.");
   if (
-    env.REQUIRE_ACCESS_FOR_PUBLIC === "true" &&
-    !(await authenticateOwner(req, env, deps.fetcher))
+    (env.REQUIRE_ACCESS_FOR_PUBLIC === "true" || env.AUTH_MODE === "session") &&
+    !(await authenticateViewer(req, env, deps.fetcher))
   )
     return fail(401, "unauthorized", "Sign-in required.");
   const ip = req.headers.get("cf-connecting-ip");

@@ -4,6 +4,7 @@
  * server-side on EVERY owner request. A frontend route guard is never relied on.
  * Docs: developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
  */
+import { getSession } from "./staging-auth";
 import type { Env, Owner } from "./types";
 
 interface Jwk {
@@ -101,6 +102,8 @@ export async function authenticateOwner(
   env: Env,
   fetcher: typeof fetch = fetch,
 ): Promise<Owner | null> {
+  if (env.AUTH_MODE === "session")
+    return (await getSession(req, env)) === "owner" ? { email: "owner@staging" } : null;
   if (env.ENVIRONMENT === "local" && env.DEV_OWNER_EMAIL) return { email: env.DEV_OWNER_EMAIL };
   const token = req.headers.get("cf-access-jwt-assertion");
   if (!token) return null;
@@ -113,4 +116,14 @@ export async function authenticateOwner(
   // Fail closed: an empty/missing allowlist admits nobody (a valid Access login alone is not enough).
   if (!allow.includes(id.email.toLowerCase())) return null;
   return { email: id.email };
+}
+
+/** Any signed-in staging role (reviewer or owner), or an allow-listed Access identity. */
+export async function authenticateViewer(
+  req: Request,
+  env: Env,
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  if (env.AUTH_MODE === "session") return (await getSession(req, env)) !== null;
+  return (await authenticateOwner(req, env, fetcher)) !== null;
 }

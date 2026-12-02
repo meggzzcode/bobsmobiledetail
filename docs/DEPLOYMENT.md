@@ -13,14 +13,14 @@ Three client-owned Cloudflare pieces: **Pages** (static site), **Worker + D1** (
 
 Build command `npm run build:static` · output directory `.output/public` · `NODE_VERSION=22`.
 
-| Variable | Demo (default) | Production |
-| --- | --- | --- |
-| `VITE_APP_ENV` | unset | unset (never `staging`) |
-| `VITE_DEMO_MODE` | unset | `false` (only after authorization) |
-| `VITE_SITE_URL` | – | `https://<domain>` (absolute canonicals, sitemap) |
-| `VITE_TURNSTILE_SITE_KEY` | – | public Turnstile site key |
-| `VITE_API_BASE` | – | empty for same-origin `/api` |
-| `VITE_CMS_URL` | – | Pages CMS URL for "Edit my website" |
+| Variable                  | Demo (default) | Production                                        |
+| ------------------------- | -------------- | ------------------------------------------------- |
+| `VITE_APP_ENV`            | unset          | unset (never `staging`)                           |
+| `VITE_DEMO_MODE`          | unset          | `false` (only after authorization)                |
+| `VITE_SITE_URL`           | –              | `https://<domain>` (absolute canonicals, sitemap) |
+| `VITE_TURNSTILE_SITE_KEY` | –              | public Turnstile site key                         |
+| `VITE_API_BASE`           | –              | empty for same-origin `/api`                      |
+| `VITE_CMS_URL`            | –              | Pages CMS URL for "Edit my website"               |
 
 Demo builds write `robots.txt` Disallow-all and noindex; production builds write a sitemap. `_headers` (security headers, `/manager/*` no-store + noindex) is generated; its effect on Pages is UNVERIFIED.
 

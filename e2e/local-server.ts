@@ -8,6 +8,8 @@ import { createServer } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { handle } from "../worker/src/index";
+import { stagingFetch } from "../worker/src/staging-entry";
+import { hmacHex } from "../worker/src/staging-auth";
 import { makeDb } from "../worker/test/d1-shim";
 
 const PORT = Number(process.env.PORT ?? 4180);
@@ -19,10 +21,24 @@ const mockFetch = (async (u: string) =>
     ? new Response(JSON.stringify({ success: true }))
     : new Response("", { status: 201 })) as unknown as typeof fetch;
 
-const env = {
+const STAGING = process.env.E2E_STAGING === "1";
+const SECRET = "e".repeat(40);
+const KEYS = {
+  owner: "e2e-owner-key-" + "o".repeat(30),
+  reviewer: "e2e-reviewer-key-" + "r".repeat(30),
+};
+const env: Record<string, unknown> = {
   DB: db,
-  ENVIRONMENT: "local",
-  DEV_OWNER_EMAIL: "bob@example.com",
+  ENVIRONMENT: STAGING ? "staging" : "local",
+  ...(STAGING
+    ? {
+        AUTH_MODE: "session",
+        SESSION_SECRET: SECRET,
+        OWNER_KEY_HASH: await hmacHex(SECRET, KEYS.owner),
+        REVIEWER_KEY_HASH: await hmacHex(SECRET, KEYS.reviewer),
+        ASSETS: { fetch: (r: Request) => assetResponse(new URL(r.url)) },
+      }
+    : { DEV_OWNER_EMAIL: "bob@example.com" }),
   ALLOWED_ORIGIN: ORIGIN,
   SUBMISSIONS_ENABLED: process.env.SUBMISSIONS_ENABLED ?? "true",
   TURNSTILE_SECRET: "dummy",
@@ -42,8 +58,46 @@ const TYPES: Record<string, string> = {
   ".xml": "application/xml",
 };
 
+/** Static Assets stand-in: html_handling auto-trailing-slash + 404-page. */
+function assetResponse(url: URL): Response {
+  const p = normalize(decodeURIComponent(url.pathname));
+  let file = join(ROOT, p);
+  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
+  if (!existsSync(file) || !statSync(file).isFile())
+    return new Response(readFileSync(join(ROOT, "404.html")), {
+      status: 404,
+      headers: { "content-type": "text/html" },
+    });
+  return new Response(readFileSync(file), {
+    headers: { "content-type": TYPES[extname(file)] ?? "application/octet-stream" },
+  });
+}
+
 createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", ORIGIN);
+  if (STAGING) {
+    const chunks: Buffer[] = [];
+    for await (const c of req) chunks.push(c as Buffer);
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
+    const r = await stagingFetch(
+      new Request(url, {
+        method: req.method,
+        headers,
+        redirect: "manual",
+        ...(chunks.length && req.method !== "GET" ? { body: Buffer.concat(chunks) } : {}),
+      }),
+      env as never,
+      { fetcher: mockFetch },
+    );
+    const h: Record<string, string | string[]> = {};
+    r.headers.forEach((v, k) => (h[k] = v));
+    const sc = r.headers.getSetCookie?.();
+    if (sc?.length) h["set-cookie"] = sc;
+    res.writeHead(r.status, h);
+    res.end(Buffer.from(await r.arrayBuffer()));
+    return;
+  }
   if (url.pathname.startsWith("/api/")) {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
@@ -79,4 +133,5 @@ createServer(async (req, res) => {
   if (p.startsWith("/manager/")) h["cache-control"] = "no-store";
   res.writeHead(200, h);
   res.end(readFileSync(file));
-}).listen(PORT, () => console.log(`local server on ${ORIGIN}`));
+}).listen(PORT, () => console.log(`local server on ${ORIGIN}${STAGING ? " (staging auth)" : ""}`));
+if (STAGING) console.log(`E2E_KEYS owner=${KEYS.owner} reviewer=${KEYS.reviewer}`);

@@ -10,14 +10,14 @@ content:
   - name: photos-logo
     label: "Photos & Logo"
     type: file
-    path: src/content/business.json
+    path: src/content/photos.json
     format: json
     fields:
       - {
           name: logo,
           label: "Business logo",
           type: image,
-          description: "Leave empty to show the text logo. A wide (landscape) logo works best.",
+          description: "To replace the logo: choose a new image here. Leave empty to show the text logo. Then add it to Approved photos before launch.",
         }
       - {
           name: logoAlt,
@@ -29,12 +29,14 @@ content:
           name: heroImage,
           label: "Homepage photo",
           type: image,
-          description: "Large photo at the top of the homepage. Landscape or portrait both work.",
+          description: "To replace the homepage photo: choose a new image. Landscape or portrait both work. Then add it to Approved photos before launch.",
         }
       - { name: heroImageAlt, label: "Homepage photo description", type: string }
       - { name: aboutImage, label: "About page photo", type: image }
       - { name: partnershipImage, label: "Partnerships photo", type: image }
-      - name: meetBob
+      - { name: meetBobImage, label: "Meet Bob photo (optional)", type: image }
+
+  - name: meetBob
         label: "Meet Bob section (optional)"
         type: object
         fields:
@@ -57,7 +59,7 @@ content:
         label: "Approved photos"
         type: image
         list: true
-        description: "Add every photo of yours (customer vehicles, you, your logo) that you are allowed to publish. On the live website, photos not listed here are hidden. Check that no license plates or personal details are visible."
+        description: "STEP 2 of adding a photo. Step 1: upload it where you use it (gallery, logo or homepage). Step 2: add it here ONLY if you have permission to publish it and no license plate, house number or face is visible. On the live website, photos not listed here are hidden. The private demo ignores this list."
 
   - name: gallery
     label: "Gallery photos"
@@ -152,9 +154,11 @@ content:
         fields:
           - {
               name: id,
-              label: "Link name",
-              type: string,
-              description: "Leave EMPTY for a new service: a permanent link name is created from the service name. Never change it on an existing service, or old links and gallery photos will lose their connection.",
+              label: "Permanent ID",
+              type: uuid,
+              editable: false,
+              generate: false,
+              description: "Created automatically for a new service and never changes, even if you rename the service. Existing services keep their current ID.",
             }
           - { name: name, label: "Service name", type: string, required: true }
           - { name: visible, label: "Show on website", type: boolean, default: true }
@@ -225,16 +229,12 @@ content:
     fields:
       - { name: name, label: "Business name", type: string }
       - {
-          name: phoneDisplay,
-          label: "Phone (as shown)",
+          name: phone,
+          label: "Phone number",
           type: string,
-          description: "e.g. (770) 546-4494",
-        }
-      - {
-          name: phoneE164,
-          label: "Phone for buttons",
-          type: string,
-          description: "Same number as +1 followed by 10 digits, e.g. +17705464494",
+          required: true,
+          pattern: { regex: '^\\(?[2-9]\\d{2}\\)?[ .-]?[2-9]\\d{2}[ .-]?\\d{4}$', message: "Enter a 10-digit US number, e.g. (770) 546-4494" },
+          description: "One number, any common format. The website shows it as (770) 546-4494 and uses it for the Call and Text buttons.",
         }
       - { name: email, label: "Email", type: string }
       - { name: description, label: "Short business description", type: text }
@@ -256,6 +256,13 @@ content:
         fields:
           - { name: days, label: "Days", type: string }
           - { name: time, label: "Hours", type: string }
+      - name: meetBob
+        label: "Meet Bob section (optional)"
+        type: object
+        fields:
+          - { name: show, label: "Show this section", type: boolean }
+          - { name: heading, label: "Heading", type: string }
+          - { name: body, label: "Text", type: text }
       - { name: instagram, label: "Instagram link", type: string }
       - { name: facebook, label: "Facebook link", type: string }
       - { name: bookingUrl, label: "Booking link (optional)", type: string }

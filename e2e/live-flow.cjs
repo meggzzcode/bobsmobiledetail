@@ -12,6 +12,15 @@ const ok = (c, m) => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: base });
   const errors = [];
+  const KEY = process.env.E2E_OWNER_KEY;
+  if (KEY) {
+    const r = await ctx.request.post("/staging/login", {
+      form: { password: KEY, next: "/" },
+      headers: { origin: base },
+      maxRedirects: 0,
+    });
+    ok(r.status() === 303, "staging owner sign-in succeeds");
+  }
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${page.url()} ${e.message.slice(0, 60)}`));
   const apiCalls = [];
@@ -201,6 +210,51 @@ const ok = (c, m) => {
   ok(swPublic === 0, "no service worker controls public pages");
   const html404 = await (await ctx.request.get("/definitely-not-here/")).status();
   ok(html404 === 404, "unknown URLs return 404");
+  if (KEY) {
+    const anon = await browser.newContext({ baseURL: base });
+    for (const p of [
+      "/",
+      "/manager/",
+      "/assets/",
+      "/api/owner/inquiries",
+      "/uploads/work/black-suv.webp",
+    ]) {
+      const r = await anon.request.get(p, {
+        maxRedirects: 0,
+        headers: { accept: p === "/" || p === "/manager/" ? "text/html" : "*/*" },
+      });
+      ok([302, 401].includes(r.status()), `anonymous ${p} refused (${r.status()})`);
+    }
+    const pg = await anon.newPage();
+    await pg.goto("/manager/");
+    ok(pg.url().includes("/staging/login"), "anonymous browser visit lands on the sign-in page");
+    await pg.fill("#k", "wrong-key");
+    await pg.click("button[type=submit]");
+    await pg.waitForSelector("[role=alert]");
+    ok((await pg.textContent("body")).includes("not valid"), "wrong key shows a generic failure");
+    await pg.fill("#k", process.env.E2E_REVIEWER_KEY);
+    await pg.click("button[type=submit]");
+    await pg.waitForURL("**/");
+    ok((await pg.goto("/manager/")).status() === 403, "reviewer is refused at /manager/");
+    ok(
+      (await pg.request.get("/api/owner/inquiries")).status() === 401,
+      "reviewer is refused at the owner API",
+    );
+    await anon.close();
+    // sign out from the manager clears the session
+    await page.goto("/manager/more/");
+    await page
+      .getByRole("button", { name: /sign out/i })
+      .first()
+      .click();
+    await page.waitForURL("**/staging/login");
+    ok(
+      (
+        await ctx.request.get("/manager/", { maxRedirects: 0, headers: { accept: "text/html" } })
+      ).status() === 302,
+      "after sign-out /manager/ needs sign-in again",
+    );
+  }
   ok(errors.length === 0, `no page errors / hydration errors ${errors.join("|")}`);
 
   await browser.close();

@@ -263,3 +263,76 @@ describe("photo approval gate", () => {
     expect(isApprovedImage("", true, [])).toBe(false);
   });
 });
+
+import { normalizePhone } from "../../scripts/phone.mjs";
+import businessJson from "@/content/business.json";
+import photosJson from "@/content/photos.json";
+
+describe("owner-editable contact and file separation", () => {
+  it("normalizes one phone field into display text and a dial number", () => {
+    for (const raw of [
+      "770-546-4494",
+      "(770) 546-4494",
+      "+1 770 546 4494",
+      "1.770.546.4494",
+      "7705464494",
+    ])
+      expect(normalizePhone(raw)).toEqual({ display: "(770) 546-4494", e164: "+17705464494" });
+    for (const bad of [
+      "",
+      "546-4494",
+      "call me",
+      "070-546-4494",
+      "770-146-4494",
+      "+44 20 7946 0958",
+    ])
+      expect(normalizePhone(bad)).toBeNull();
+    expect(business.phoneDisplay).toBe("(770) 546-4494");
+    expect(business.phoneE164).toBe("+17705464494");
+  });
+  it("photo settings and business details never share a key (so one editor cannot overwrite the other)", () => {
+    const overlap = Object.keys(photosJson).filter((k) => k in businessJson);
+    expect(overlap).toEqual([]);
+    expect("logo" in businessJson).toBe(false);
+    expect("phone" in photosJson).toBe(false);
+  });
+});
+
+describe("service identifiers stay permanent", () => {
+  const base = {
+    order: 1,
+    tagline: "",
+    description: "",
+    bestFor: "",
+    focus: "",
+    image: "",
+    imageAlt: "",
+    inclusions: [],
+    priceMode: "quote",
+    price: "",
+    visible: true,
+  };
+  it("keeps stored ids when a service is renamed, never regenerates them", () => {
+    const [a] = withServiceIds([{ ...base, id: "exterior-shine", name: "Exterior Shine" }]);
+    const [renamed] = withServiceIds([{ ...base, id: "exterior-shine", name: "Premium Exterior" }]);
+    expect(a?.id).toBe(renamed?.id);
+  });
+  it("gives similarly named new services distinct ids and leaves existing ones alone", () => {
+    const out = withServiceIds([
+      { ...base, id: "wash", name: "Wash" },
+      { ...base, id: "", name: "Wash" },
+      { ...base, id: "", name: "Wash!" },
+      { ...base, id: "", name: "WASH" },
+    ]);
+    expect(out.map((s) => s.id)).toEqual(["wash", "wash-2", "wash-3", "wash-4"]);
+    expect(new Set(out.map((s) => s.id)).size).toBe(4);
+  });
+  it("hidden services drop out but keep their id; old links to them resolve to nothing, not an error", () => {
+    const list = [
+      { ...base, id: "a", name: "A", visible: false },
+      { ...base, id: "b", name: "B" },
+    ];
+    expect(filterServices(list).map((s) => s.id)).toEqual(["b"]);
+    expect(getService("a")).toBeUndefined();
+  });
+});

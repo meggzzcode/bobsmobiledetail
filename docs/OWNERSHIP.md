@@ -2,13 +2,13 @@
 
 Everything the site needs runs on accounts the business owns. No agency subscriptions are required.
 
-| Item                                      | Owner                               | Cost                 |
-| ----------------------------------------- | ----------------------------------- | -------------------- |
-| GitHub repository (source code + content) | Business owner's GitHub account     | Free                 |
-| Pages CMS (content editing)               | Signs in with the owner's GitHub    | Free tier            |
-| Cloudflare Pages (hosting)                | Business owner's Cloudflare account | Free tier            |
-| Cloudflare Worker + D1 + Access + Turnstile | Owner's Cloudflare account | Free tiers (UNCONFIRMED, see COSTS.md) |
-| Domain name                               | Registered in the owner's name      | Annual registrar fee |
+| Item                                        | Owner                               | Cost                                   |
+| ------------------------------------------- | ----------------------------------- | -------------------------------------- |
+| GitHub repository (source code + content)   | Business owner's GitHub account     | Free                                   |
+| Pages CMS (content editing)                 | Signs in with the owner's GitHub    | Free tier                              |
+| Cloudflare Pages (hosting)                  | Business owner's Cloudflare account | Free tier                              |
+| Cloudflare Worker + D1 + Access + Turnstile | Owner's Cloudflare account          | Free tiers (UNCONFIRMED, see COSTS.md) |
+| Domain name                                 | Registered in the owner's name      | Annual registrar fee                   |
 
 Handover checklist
 

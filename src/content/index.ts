@@ -1,6 +1,8 @@
 import { PRIVATE_PREVIEW } from "@/config/demo";
 import { todayInGeorgia } from "@/shared/inquiry";
 import businessJson from "./business.json";
+import photosJson from "./photos.json";
+import { normalizePhone } from "../../scripts/phone.mjs";
 import servicesJson from "./services.json";
 import galleryJson from "./gallery.json";
 import comparisonsJson from "./comparisons.json";
@@ -52,7 +54,19 @@ export interface Comparison {
   illustrative: boolean;
 }
 
-export const business = businessJson;
+/** Phone: one editable field; display text and tel:/sms: number are derived (invalid numbers fail the build check). */
+const phone = normalizePhone(businessJson.phone);
+/**
+ * Business details (Pages CMS: "Business Information") merged with photo settings (Pages CMS: "Photos & Logo",
+ * photos.json). They live in separate files so editing one can never overwrite the other.
+ */
+export const business = {
+  ...businessJson,
+  ...photosJson,
+  phoneDisplay: phone?.display ?? businessJson.phone,
+  phoneE164: phone?.e164 ?? "",
+  meetBob: { ...businessJson.meetBob, image: photosJson.meetBobImage },
+};
 /** Quote form wording and customer appointment-preference windows (Pages CMS: "Quote Form"). */
 export const quoteContent = quoteJson;
 export const faq = faqJson.items;

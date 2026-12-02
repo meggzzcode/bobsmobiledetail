@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { DEMO_MODE } from "@/config/demo";
+import { DEMO_MODE, STAGING } from "@/config/demo";
 import { ownerApi } from "./source";
 
 /** Registers the owner-only service worker (scope /manager/). Never runs on public pages or in the demo. */
@@ -95,6 +95,19 @@ export async function signOut() {
     reg?.active?.postMessage("clear-caches");
   } catch {
     /* ignore */
+  }
+  if (STAGING) {
+    try {
+      await caches?.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k))));
+      await fetch("/staging/logout", {
+        method: "POST",
+        headers: { "x-requested-with": "manager" },
+      });
+    } catch {
+      /* the redirect below still lands on the sign-in page */
+    }
+    window.location.assign("/staging/login");
+    return;
   }
   window.location.assign("/cdn-cgi/access/logout");
 }

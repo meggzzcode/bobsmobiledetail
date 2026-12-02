@@ -24,5 +24,7 @@ Tips
 
 - **Prices confirmed** (Services): prices stay hidden everywhere until you turn this on, even if prices are typed in.
 - **Approved photos** (`media.json`): an uploaded photo shows on the live site only after its path is listed as approved. Don't approve photos with license plates, house numbers or people you haven't asked.
-- **Service ID** is permanent: don't change it once set; it links gallery items and inquiries to a service. Leave it blank and one is made from the name.
+- **Permanent ID** (Services) is created automatically, read-only, and never changes when you rename a service.
+- **Phone:** one field, any US format; the site formats it and uses it for Call/Text.
+- **Adding a photo:** 1) upload it where it's used (gallery, logo, homepage); 2) add it under _Approved photos_ only if you have permission and no plate/house number/face is visible. The private demo ignores step 2; the live site needs it.
 - Quote requests are saved in the private Business Manager inbox (not emailed) once launched.

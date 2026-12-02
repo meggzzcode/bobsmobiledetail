@@ -1,133 +1,74 @@
-# Domain-free staging (Cloudflare `*.pages.dev`)
+# Domain-free staging — one Worker, $0, no Cloudflare Access
 
-**Status: code and configuration are prepared and tested locally. Nothing has been provisioned, authorized or deployed.** No domain, no paid service, no second host. Every step marked **[APPROVAL]** below needs the owner's explicit go-ahead first. Fictional customer data only.
+**Status:** implemented and tested locally; **nothing deployed or provisioned.** Deployment needs the owner's explicit go-ahead. Fictional data only. Production (Cloudflare Access, `worker/wrangler.toml`) is unchanged.
 
-## 1. Architecture
+## Architecture
 
-```
-Tester browser ──HTTPS──> https://<project>.pages.dev
-   │  (Cloudflare Access login, tester emails only)
-   ▼
-Cloudflare Pages
-   ├─ static site (.output/public)
-   ├─ functions/_middleware.ts   gate: valid Access JWT + tester allowlist on EVERY request
-   └─ functions/api/[[path]].ts  forwards /api/* unchanged ──service binding "API"──┐
-                                                                                    ▼
-                                         Worker bobs-inquiries-staging  (no public URL)
-                                         Origin · Turnstile · rate limit · Access JWT · allowlist
-                                                                                    ▼
-                                                                     D1 bobs-inquiries-staging
-```
+One Worker `bobs-detail-staging` at `https://bobs-detail-staging.<account-subdomain>.workers.dev` serves the site (Workers Static Assets, `run_worker_first = true`), the Business Manager and `/api/*` on one origin, against the existing D1 `bobs-detail-db-staging` (binding `DB`). The Worker authenticates **before** any file is served. No Pages project, Pages Function or service binding (`functions/` was removed). Config: `worker/wrangler.staging.toml` (validated with `wrangler deploy --dry-run`; syntax checked against current Cloudflare docs: `[assets] directory/binding/run_worker_first/not_found_handling="404-page"`, `workers_dev`, `preview_urls`).
 
-- The frontend keeps calling same-origin `/api/...`; nothing in the site changed for staging.
-- The Worker is reused unchanged except two staging hardenings: `REQUIRE_ACCESS_FOR_PUBLIC` and an allowlist that now fails closed (an empty `OWNER_EMAILS` admits nobody — this was a real defect in the earlier build).
-- The Worker has **no route and no `workers.dev` URL**; the service binding is the only door, and it carries no authorization of its own. Locally tested: gate → forwarder → real Worker (`worker/test/staging-gate.test.ts`).
-- The Pages "Access policy" toggle protects **preview deployments only, not the project's own `*.pages.dev` hostname** (Cloudflare docs: pages/configuration/preview-deployments). So the gate lives in the app too and fails closed on every hostname and alias, whether or not an Access application covers it.
+| Env         | Select                                                | Data                     | Access                                  |
+| ----------- | ----------------------------------------------------- | ------------------------ | --------------------------------------- |
+| Demo        | default                                               | simulated                | open link                               |
+| **Staging** | `VITE_APP_ENV=staging` (+ Worker `AUTH_MODE=session`) | real Worker + staging D1 | reviewer/owner keys                     |
+| Production  | `VITE_DEMO_MODE=false`, no `VITE_APP_ENV`             | production resources     | Cloudflare Access (optional, unchanged) |
 
-## 2. Environments
+Staging can't become production: `VITE_APP_ENV` wins (`scripts/app-env.mjs`, tested); production content gates (`pricesConfirmed`, `approvedUploads`) are untouched; staging shows the private-preview content like the demo.
 
-|                       | Demo                                      | **Staging**                                     | Production                                          |
-| --------------------- | ----------------------------------------- | ----------------------------------------------- | --------------------------------------------------- |
-| Select with           | default                                   | `VITE_APP_ENV=staging`                          | `VITE_DEMO_MODE=false` and no `VITE_APP_ENV`        |
-| Inquiries             | simulated, nothing sent                   | **real Worker + D1**                            | real                                                |
-| Manager data          | fictional samples                         | **stored inquiries**                            | stored                                              |
-| Who can reach it      | anyone with the link                      | **allow-listed testers (Access + in-app gate)** | public site, owner via Access                       |
-| Indexing              | noindex, robots Disallow                  | noindex, robots Disallow, `X-Robots-Tag`        | indexed (public pages)                              |
-| Prices / owner photos | provisional prices labeled; uploads shown | same as demo (private preview)                  | **only when `pricesConfirmed` / `approvedUploads`** |
-| Notifications         | none                                      | test devices only                               | owner devices                                       |
+## Authentication (staging only)
 
-Staging cannot become production: `VITE_APP_ENV` wins over `VITE_DEMO_MODE`, and production requires `VITE_DEMO_MODE=false` with no override (`scripts/app-env.mjs`; tests in `src/test/app-env.test.ts`). The production content gates are untouched; `finalize-static` fails a production build that carries sample data, unapproved photos or unconfirmed prices. Staging also keeps the Worker's own launch gate: `SUBMISSIONS_ENABLED` ships `"false"`.
+- **Two roles.** Reviewer: view site, submit fictional inquiries. Owner: also `/manager/*`, inbox, status, notes, push subscriptions. A reviewer key never grants owner access (tested).
+- **Credentials:** each role has a random 256-bit access key from `node scripts/generate-staging-credentials.mjs` (run privately; keys go to a password manager, never chat/repo). The Worker stores only **HMAC-SHA256(SESSION_SECRET, key)** as secrets (`OWNER_KEY_HASH`, `REVIEWER_KEY_HASH`). Rationale: high-entropy random keys don't need a slow password KDF, so verification costs ~0 CPU on Workers Free (10 ms limit) and nothing is weakened; no custom cryptography (WebCrypto only); no registration; constant-time compare, both hashes always checked.
+- **Sessions:** opaque random token in cookie `__Host-bobs_session` (`HttpOnly; Secure; SameSite=Strict; Path=/`, no Domain); only its SHA-256 is stored in D1 (`sessions`, migration `0002`). Expiry: reviewer 12 h, owner 8 h. Logout deletes the row. Rotating a key (re-put the secrets) revokes all sessions of that role. Revoke everything: `wrangler d1 execute bobs-detail-db-staging --remote -c worker/wrangler.staging.toml --command "delete from sessions"`.
+- **Brute force:** 5 failures/15 min per client address (hashed) and 30 globally → 429 even for the right key.
+- **CSRF:** SameSite=Strict + exact `Origin` check on login/logout + `X-Requested-With: manager` on owner writes. `Referrer-Policy: same-origin` (not `no-referrer`, which makes browsers send `Origin: null` — found by the browser test).
+- **Boundary:** everything except `/staging/login` and `/manager/manifest.webmanifest` + `/manager/icons/*` (needed to install the app; no private content) requires a session: pages (302 to login), assets, `/uploads`, `/demo-assets`, `404.html`, API (401). `/manager/*` requires owner. Requests for any other `Host` get 404; no `workers.dev` preview URLs (`preview_urls=false`). Responses: `Cache-Control: private, no-store`, `nosniff`, `X-Frame-Options: DENY`, `X-Robots-Tag: noindex`; login page has a strict CSP. Not set: a CSP on the site itself (inline hydration scripts) — future hardening.
+- **Service worker** caches only hashed static code and the offline page (no HTML, no API); sign-out clears it and the session. Cached static code is not secret; it cannot reach data without a session.
 
-## 3. Repository changes
+## Local test results
 
-`scripts/app-env.mjs` (environment resolver) · `src/config/demo.ts` (`APP_ENV`, `STAGING`, `PRIVATE_PREVIEW`) · staging notice/banner · `functions/_middleware.ts`, `functions/api/[[path]].ts` · `worker/wrangler.staging.toml` · `REQUIRE_ACCESS_FOR_PUBLIC` and fail-closed allowlist in `worker/src` · `scripts/generate-vapid.mjs` · `npm run build:staging` · `.env.staging.example` · finalize/robots/noindex handling for staging · tests (`staging-gate`, `app-env`).
+Vitest 113/113 (61 Worker tests incl. 21 staging-auth tests: protected routes, login failure, throttling, role separation, owner CRUD/notes, CSRF, expiry, logout, rotation, forged cookies, headers, duplicates); typecheck clean; lint 0 errors. Browser flow `e2e/live-flow.cjs` with `E2E_STAGING=1` (static build behind the real staging Worker, in-memory D1, mocked Turnstile) passes: owner sign-in, submit with retry, inbox, status, notes, PWA manifest/SW/offline, anonymous refusal on 5 URLs, wrong key, reviewer refused at `/manager/` and owner API, sign-out. `wrangler deploy --dry-run` and local `d1 migrations apply` pass. **Not** verified live: Turnstile, real D1, push delivery, workers.dev behavior, Workers Builds.
 
-## 4. Setup (ordered) — all **[APPROVAL]**
+## Free-plan findings (Cloudflare docs)
 
-Do these in the **owner's** Cloudflare account. Use the free plan. **Stop and report if any step asks for something paid.**
+Workers Free: 100,000 requests/day (a `run_worker_first` Worker runs on every page/asset request; over-limit gets 429), 10 ms CPU, static asset requests "free and unlimited" when not invoking the Worker, 20,000 asset files/version. Workers Builds on Free: 3,000 build minutes/month, 1 concurrent build, 20-min timeout. D1 Free (docs): 5 M reads and 100 k writes/day, 500 MB/db. Turnstile Free. **No billing prompt is known for any step**, but this is unconfirmed until done. UNCONFIRMED: Workers rate-limit binding on Free (not used; D1 throttle is built in), push-service fetch on Free, exact D1 limits page (not fetched).
 
-**0. Payment details.** Cloudflare's setup doc says Zero Trust onboarding "requires … entering your payment details" even on the Free plan, "but you will not be charged" (developers.cloudflare.com/cloudflare-one/setup/). Access is required for the owner login, so this is a **card-on-file requirement the owner must accept or decline before step 5**. No other step is known to need a card.
+## Expected structure
 
-1. **D1.** `cd worker && npx wrangler d1 create bobs-inquiries-staging`; put the id in `wrangler.staging.toml`; `npx wrangler d1 migrations apply bobs-inquiries-staging --remote -c wrangler.staging.toml`.
-2. **Turnstile.** Dashboard → Turnstile → add a widget named "Bob staging", hostname `<project>.pages.dev`. Site key → build variable; secret → Worker secret.
-3. **VAPID keys (staging only).** `node scripts/generate-vapid.mjs`; public key → `VAPID_PUBLIC_KEY` in `wrangler.staging.toml`; private JWK → secret. Never reuse for production.
-4. **Worker.** Replace `REPLACE_*` in `wrangler.staging.toml`, then:
-   ```bash
-   cd worker
-   npx wrangler secret put TURNSTILE_SECRET   -c wrangler.staging.toml
-   npx wrangler secret put ACCESS_AUD         -c wrangler.staging.toml   # after step 6
-   npx wrangler secret put OWNER_EMAILS       -c wrangler.staging.toml   # tester emails, comma-separated
-   npx wrangler secret put VAPID_PRIVATE_JWK  -c wrangler.staging.toml
-   npx wrangler secret put RATE_SALT          -c wrangler.staging.toml
-   npx wrangler deploy -c wrangler.staging.toml
-   ```
-5. **Pages project.** Workers & Pages → Create → Pages → Connect to Git (**authorizes the Cloudflare GitHub app on the repository — owner approval**). Repository `meggzzcode/bobsmobiledetail`.
-   - **Production branch: `claude/bobs-detail-website-engineering-ag2ue4`** (so the `<project>.pages.dev` hostname serves the engineering branch, and every CMS commit to it rebuilds the site). `main` is never built as the site.
-   - Preview deployments → custom branches: **none** or the same branch only, so no other branch ever publishes.
-   - Build command `npm run build:staging` · output `.output/public` · `NODE_VERSION=22`.
-   - Build variables: see `.env.staging.example`.
-   - The `functions/` folder is read from the repository root. UNCONFIRMED in Cloudflare's docs for non-root output directories: after the first build confirm the deployment shows "Functions" in its details.
-6. **Access.** Zero Trust → Access → Applications → Add → Self-hosted. Hostnames: `<project>.pages.dev` and `*.<project>.pages.dev` (Cloudflare's own Pages procedure creates these two; if manual creation on `pages.dev` is refused, follow the "Enable Access on your `*.pages.dev` domain" steps in developers.cloudflare.com/pages/platform/known-issues/). Policy **Allow**: emails = testers only. Add a second application/policy **Bypass** for `/manager/manifest.webmanifest` and `/manager/icons/*` only (the browser fetches them without cookies; needed for installation). Copy the application's **AUD tag**.
-   Also turn on Pages → Settings → "Enable access policy" (previews), as a second layer.
-7. **Pages runtime settings.** Variables: `STAGING_GATE=true`, `ACCESS_TEAM_DOMAIN`; secrets: `ACCESS_AUD`, `OWNER_EMAILS` (same values as the Worker). **Bindings → Service binding: variable `API` → Worker `bobs-inquiries-staging`** (dashboard; the `[[services]]` snippet for Pages is UNCONFIRMED in the docs, so use the dashboard). Redeploy.
-8. **Open the gates for testing.** Set Worker `SUBMISSIONS_ENABLED="true"` (and later `PUSH_ENABLED="true"`) and redeploy the Worker, only after the owner says go.
+`https://bobs-detail-staging.<account-subdomain>.workers.dev` · `/staging/login` · `/` and public pages · `/manager/` (owner) · `/api/inquiries`, `/api/owner/*`.
 
-## 5. Verification matrix (run before anyone else is invited)
+## Variables and secrets
 
-Unauthenticated, from a machine that is not signed in, for each of: `https://<project>.pages.dev`, the per-deployment URL `https://<hash>.<project>.pages.dev`, the branch alias `https://<branch>.<project>.pages.dev`:
+Build variables (Workers Builds → Settings → Build): `VITE_APP_ENV=staging`, `VITE_SITE_URL=https://bobs-detail-staging.<sub>.workers.dev`, `VITE_TURNSTILE_SITE_KEY=<staging site key>`, `VITE_CMS_URL=https://app.pagescms.org/github/meggzzcode/bobsmobiledetail/claude%2Fbobs-detail-website-engineering-ag2ue4`, `NODE_VERSION=22`. Worker vars: in `wrangler.staging.toml` (replace `ALLOWED_ORIGIN` subdomain, `VAPID_*`). Worker secrets (`npx wrangler secret put NAME -c worker/wrangler.staging.toml`): `SESSION_SECRET`, `OWNER_KEY_HASH`, `REVIEWER_KEY_HASH`, `TURNSTILE_SECRET`, `VAPID_PRIVATE_JWK`, `RATE_SALT`.
+
+## Commands (not yet run remotely)
 
 ```bash
-for p in / /manager/ /manager/inquiries/ /assets/ ; do curl -s -o /dev/null -w "$p %{http_code}\n" "$URL$p"; done
-curl -s -o /dev/null -w "owner api %{http_code}\n" "$URL/api/owner/inquiries"
-curl -s -o /dev/null -w "push cfg %{http_code}\n" "$URL/api/owner/push/config"
-curl -s -o /dev/null -w "public post %{http_code}\n" -X POST -H 'content-type: application/json' -H "origin: $URL" -d '{}' "$URL/api/inquiries"
+npx wrangler d1 migrations apply bobs-detail-db-staging --remote -c worker/wrangler.staging.toml
+npm ci && npm run build:staging && npx wrangler deploy -c worker/wrangler.staging.toml
 ```
 
-Expect a redirect to the Access login (302) or `403 Access required` — **never 200 or any content**. Only `/manager/manifest.webmanifest` and `/manager/icons/*` may answer without sign-in. Repeat signed in as a non-listed email (expect 403) and as a tester (expect 200). Record the results in the acceptance checklist.
+Submissions stay closed until `SUBMISSIONS_ENABLED="true"` (and push until `PUSH_ENABLED="true"`) is set in the config and redeployed — only at the authorized go-ahead. Live staging submissions also need `TURNSTILE_SECRET` (fail-closed without it).
 
-## 6. Pages CMS
+## Turnstile
 
-Verified against pagescms.org (current docs): `type: select`/`reference`/`boolean`/`image`/`object`+`list`/`date`, `hidden`, `readonly`; "each branch has its own `.pages.yml`" and "you work on one branch at a time"; hosted Pages CMS is free (Pro is a paid per-project tier we do not need). **UNCONFIRMED:** a deep-link URL pattern for owner/repo/branch (none documented), whether `reference` can target a list inside one JSON file, and whether `list: true` works on `image` fields. Consequences:
+New widget "Bob staging", hostname `bobs-detail-staging.<sub>.workers.dev` only. Site key → build variable; secret → Worker secret (entered in the dashboard/CLI, never in chat or files).
 
-- `VITE_CMS_URL=https://app.pagescms.org`; "Edit my website" opens it; the owner picks the repository, then the engineering branch in the branch menu. If a deep link is later confirmed, set `VITE_CMS_URL` to it (no code change).
-- The gallery "Related service" stays an owner-friendly plain field: Bob types the service **name** ("Interior Refresh"); no internal id; a renamed or removed service just leaves the photo unlinked. (A dropdown would need services split into one file each; not done — no custom CMS or restructure.)
-- Connect: app.pagescms.org → sign in with GitHub → **[APPROVAL]** authorize the Pages CMS GitHub app on the repository → open the repository → choose the branch.
-- **Not yet tested:** saving from the hosted editor, the GitHub commit, the automatic rebuild. Test (fictional edits only, revert afterward): change a service description and price; hide a service; change business hours; replace a gallery photo with a test image; confirm the commit on GitHub, the Pages build, and the change on the staging site. Photos added through the CMS do **not** become production-approved: `approvedUploads` is only changed by the owner's explicit decision.
+## Automatic deployment
 
-## 7. Owner app (PWA) and push on staging
+Workers Builds (Cloudflare Git integration, available on Free): connect the repo to Worker `bobs-detail-staging`, production branch `claude/bobs-detail-website-engineering-ag2ue4`, root `/`, build `npm ci && npm run build:staging`, deploy `npx wrangler deploy -c worker/wrangler.staging.toml`, disable non-production branch builds. Pages CMS commits to that branch then rebuild staging. No GitHub Actions or tokens needed. (Whether the production-branch setting accepts a non-`main` branch: UNCONFIRMED — verify in the dashboard.)
 
-Manifest, scope `/manager/` and the service worker are origin-relative, so they work on `pages.dev` unchanged (verified locally; the build-served browser flow passes). Install and push subscriptions are **per origin**: when the final domain is activated, testers must reinstall the app and re-enable notifications there; the old `pages.dev` subscriptions simply expire and are cleaned up on the first 404/410. Push payloads are generic ("New inquiry"); the lock screen shows no customer data. Real pushes go only to subscriptions that an allow-listed tester created on their own authorized device; nothing is sent to Bob unless Bob is a listed tester who enabled it himself.
+## Pages CMS corrections
 
-## 8. Acceptance checklist (staging)
+Editor URL configured through `VITE_CMS_URL` (Edit my website opens it). Business details and photos are now separate files (`business.json` / `photos.json`) so the two editors cannot overwrite each other (enforced by a test and the build check). One **Phone number** field (any common US format) → display `(770) 546-4494` and call/text number derived; invalid numbers fail the build check. Service **Permanent ID** uses the documented Pages CMS `uuid` field (read-only, generation hidden); existing IDs are kept and never regenerated by the site (tested: renaming, similar names, hiding, old links). **Unverified in the hosted CMS:** automatic UUID creation for _new list items_, `uuid` accepting the three existing slug IDs, thumbnail spinners (docs: image `output` must be the public path; values under `/demo-assets` and `/uploads/work` may not match the `/uploads` media library — hypothesis only). If a new service saves without an ID the site still derives a stable-at-build one and the build warns.
 
-1. Verification matrix (§5) clean on all three hostnames.
-2. Unlisted email cannot open the site, manager or API.
-3. Tester opens `/manager/`, signs in, sees an empty inbox (no sample data, staging banner shown).
-4. Submit a fictional quote on the site → confirmation with reference → appears as New in the manager within one refresh. Retry the same submission → still one inquiry.
-5. Submit a fictional partnership inquiry → appears.
-6. Change status, add a private note, reload → persisted. Delete → gone.
-7. Install the app (Chrome Android / Safari Add to Home Screen) → opens standalone at `/manager/`.
-8. Enable notifications on an authorized test device; submit a fictional quote from another device → generic notification arrives; tapping opens the Inquiries list behind login.
-9. Airplane mode → offline page, no customer data. Sign out → session ended; reopening requires login.
-10. Pages CMS edit → GitHub commit → rebuild → change visible (§6).
-11. Searching the staging URL in a search engine finds nothing; `robots.txt` Disallow and `noindex` present.
-12. Data deletion: delete test inquiries in the manager; `wrangler d1 execute bobs-inquiries-staging --remote --command "select count(*) from inquiries"` shows 0.
-13. Backup/restore drill: `wrangler d1 export`, then restore into a scratch database.
+## Live staging acceptance checklist
 
-## 9. Free-tier costs and limits (from Cloudflare docs, fetched 2 Dec 2026)
+1. Anonymous: `/`, `/manager/`, `/assets/…`, `/uploads/…`, `/api/owner/inquiries`, `POST /api/inquiries` → 302/401, never content (also with another Host/preview URL). 2. Reviewer key: site loads, fictional quote stored with reference; `/manager/` → 403. 3. Owner key: manager shows the inquiry; change status, add note, reload, persisted. 4. Retry same submission → one inquiry. 5. Wrong key ×6 → 429. 6. Sign out → old cookie dead. 7. Install the app (`/manager/`); offline page; no data offline. 8. (Authorized device only) enable notifications; submit → generic notification; tap opens Inquiries behind sign-in. 9. Pages CMS edit → commit → rebuild → change visible. 10. `delete` test data; `wrangler d1 export` backup test. 11. Rotate keys → old sessions end.
 
-Expected cost: **$0** (domain not needed). Limits that matter: Workers Free 100,000 requests/day, 10 ms CPU/request; because the gate runs in front of static files, **every page and asset request by a tester counts toward that 100,000/day** (resets 00:00 UTC) — ample for a handful of testers; each API call is two Worker invocations (Pages Function + Worker). D1 Free: 5 M rows read/day, 100 k rows written/day, 500 MB per database, Time Travel 7 days. Turnstile Free: 20 widgets. Zero Trust Free: card required at onboarding (not charged); **seat limit UNCONFIRMED** (the limits page lists none). Workers rate-limit binding on Free: UNCONFIRMED — staging relies on the built-in D1 throttle. Web Push to push services from Workers Free: UNCONFIRMED until tested. Email: Workers Free email sending is limited to _verified destination addresses_ (Cloudflare Email Service, beta); staging keeps `EMAIL_BACKUP_ENABLED="false"` and sends no email.
+## Remaining account-side steps
 
-## 10. Remaining manual authorizations
+Account workers.dev subdomain (shown in Workers & Pages); Turnstile widget; run the credential and VAPID generators privately; set secrets; apply migration; first deploy; connect Workers Builds; then flip the two gates. **Concerns:** staging has a static shared key per role (no individual accounts, no MFA) — adequate for a handful of fictional-data testers, not for production; every tester request counts toward 100k/day.
 
-(1) Accept or decline the card-on-file requirement for Zero Trust. (2) Authorize Cloudflare's GitHub app on the repository. (3) Authorize the Pages CMS GitHub app. (4) Provide the tester email list. (5) Create/approve each Cloudflare resource in §4. (6) Approve flipping `SUBMISSIONS_ENABLED` and `PUSH_ENABLED` on the staging Worker. (7) Name the authorized test devices. Nothing here authorizes production launch.
+## Moving to the registered domain
 
-## 11. Moving from staging to the registered domain
-
-1. Register the domain in the owner's name **[APPROVAL, purchase]**; add it to the owner's Cloudflare account.
-2. Create **new** production resources: Worker (`worker/wrangler.toml`), D1, Turnstile widget, VAPID pair, Access application, secrets. Do not reuse staging data or keys.
-3. Route the production Worker at `<domain>/api/*` (same origin) — no Pages Function forwarder needed (without an `API` binding `/api` returns 404 from Pages, and `STAGING_GATE` is not set so the gate is a pass-through).
-4. Pages: add the custom domain; build with `VITE_DEMO_MODE=false` and no `VITE_APP_ENV`, `VITE_SITE_URL=https://<domain>`, production Turnstile site key, `VITE_CMS_URL`. Access applications for `<domain>/manager/*` and `<domain>/api/owner/*`.
-5. Owner clears every launch-gate item in `docs/DEPLOYMENT.md` (prices, photo/logo permissions, privacy copy), then authorizes launch.
-6. Testers and Bob reinstall the PWA and re-enable notifications on the new origin. Retire the staging project, Worker, D1 and secrets; remove tester access.
-7. Remove agency access (Cloudflare members, GitHub collaborators, CMS authorization) after handover.
+Register the domain (purchase, authorization needed) → new production Worker/D1/Turnstile/VAPID/secrets from `worker/wrangler.toml` with Cloudflare Access (or equivalent) → `VITE_DEMO_MODE=false`, no `VITE_APP_ENV` → owner clears the launch gates in `DEPLOYMENT.md` → authorize launch. PWA installs and push subscriptions are per-origin: reinstall and re-enable on the new hostname. Retire staging Worker/D1/keys.
