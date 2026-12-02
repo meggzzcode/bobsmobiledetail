@@ -132,6 +132,11 @@ export const submissionEnvelopeSchema = z
   })
   .strict();
 
+/** Latest acceptable preferred date (YYYY-MM-DD, Georgia time). */
+export function latestPreferredDate(now: Date = new Date()): string {
+  return todayInGeorgia(new Date(now.getTime() + MAX_DATE_AHEAD_DAYS * 86_400_000));
+}
+
 /** Date rule applied server-side (kept separate so it can be tested with a fixed clock). */
 export function checkPreferredDate(date: string, now: Date = new Date()): string | null {
   if (!date) return null;

@@ -10,6 +10,7 @@ import { Photo } from "@/components/site/Photo";
 import { SectionHead } from "@/components/site/Section";
 import { BeforeAfter, FinalCTA } from "@/components/site/blocks";
 import { pageHead } from "@/components/site/seo";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 export const Route = createFileRoute("/our-work")({
   validateSearch: (search: Record<string, unknown>): { category?: string } => {
@@ -26,7 +27,9 @@ export const Route = createFileRoute("/our-work")({
 });
 
 function WorkPage() {
-  const { category } = Route.useSearch();
+  const { category: requested } = Route.useSearch();
+  const hydrated = useHydrated();
+  const category = hydrated ? requested : undefined; // static HTML is the unfiltered gallery
   const cats = GALLERY_CATEGORIES.filter((c) => gallery.some((g) => g.category === c.id));
   const active = cats.some((c) => c.id === category) ? category : undefined;
   const items = active ? gallery.filter((g) => g.category === active) : gallery;

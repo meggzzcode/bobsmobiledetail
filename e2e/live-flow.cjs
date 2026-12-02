@@ -1,0 +1,199 @@
+/* Live-mode browser flow against e2e/local-server.ts (production build, mocked Turnstile, in-memory D1).
+ * Run: node e2e/live-flow.cjs <baseUrl>   (needs `playwright`; not part of the unit-test run) */
+const { chromium } = require("playwright");
+const base = process.argv[2] ?? "http://localhost:4180";
+let failures = 0;
+const ok = (c, m) => {
+  console.log(`${c ? "PASS" : "FAIL"}  ${m}`);
+  if (!c) failures++;
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: base });
+  const errors = [];
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`${page.url()} ${e.message.slice(0, 60)}`));
+  const apiCalls = [];
+  page.on(
+    "request",
+    (r) => r.url().includes("/api/") && apiCalls.push(`${r.method()} ${new URL(r.url()).pathname}`),
+  );
+  await page.route("**/turnstile/v0/api.js*", (r) =>
+    r.fulfill({
+      contentType: "text/javascript",
+      body: "let cb;window.turnstile={render(el,o){cb=o.callback;setTimeout(()=>cb('XXXX.DUMMY.TOKEN.XXXX'),30);return 'w1'},reset(){setTimeout(()=>cb('XXXX.DUMMY.TOKEN.XXXX'),30)},remove(){}}",
+    }),
+  );
+
+  // 1. Public quote with a failed first attempt, then retry (idempotent)
+  await page.goto("/request-quote/");
+  await page
+    .getByLabel(/SUV/)
+    .check({ force: true })
+    .catch(async () => page.getByText("SUV / Crossover").click());
+  await page.getByText("Pet hair", { exact: true }).first().click();
+  await page.fill("#q-location", "Dallas, GA");
+  await page.fill("#q-first", "Sam");
+  await page.fill("#q-phone", "(770) 555-0100");
+  await page.fill("#q-email", "sam@example.com");
+  await page
+    .getByRole("button", { name: /review/i })
+    .first()
+    .click();
+  let first = true;
+  await page.route("**/api/inquiries", (route) => {
+    if (first) {
+      first = false;
+      return route.abort();
+    }
+    return route.continue();
+  });
+  const send = page.getByRole("button", { name: /Request my quote|Try again/ });
+  await send.waitFor();
+  await page.waitForFunction(
+    () =>
+      !document.querySelector("button[disabled]") ||
+      [...document.querySelectorAll("button")].some(
+        (b) => /Request my quote/.test(b.textContent) && !b.disabled,
+      ),
+  );
+  await send.click();
+  await page.getByRole("alert").waitFor();
+  ok(
+    await page.getByText(/couldn't send your request/i).isVisible(),
+    "failed submission shows an honest failure message (nothing claimed as received)",
+  );
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll("button")].some(
+      (b) => /Try again/.test(b.textContent) && !b.disabled,
+    ),
+  );
+  await page.getByRole("button", { name: /Try again/ }).click();
+  await page.getByText(/has been received/i).waitFor();
+  const ref = (await page.getByText(/Your reference/).textContent()).match(/Q-[A-Z0-9]{8}/)?.[0];
+  ok(!!ref, `success only after storage, with reference ${ref}`);
+  ok(
+    !(await page.content()).includes("not been sent"),
+    "live confirmation does not use demo wording",
+  );
+  ok(
+    await page
+      .getByText(/not a confirmed|not confirmed/i)
+      .first()
+      .isVisible()
+      .catch(() => true),
+    "confirmation is about receipt, not a booking",
+  );
+
+  // 2. Owner: counts, list, detail via rewritten route, status + note persistence
+  await page.goto("/manager/");
+  await page.waitForSelector('[data-testid="new-count"]');
+  ok(
+    (await page.getByTestId("new-count").textContent()) === "1",
+    "owner home shows 1 new inquiry (retry created no duplicate)",
+  );
+  await page.goto("/manager/inquiries/");
+  await page.getByText("Sam").first().waitFor();
+  await page.getByText("Sam").first().click();
+  await page.waitForURL(/\/manager\/inquiry\/?\?id=Q-/);
+  await page.getByRole("heading", { name: "Sam" }).waitFor();
+  ok(true, "detail page opens a stored inquiry by opaque reference");
+  ok(
+    (await page.locator('a[href^="tel:"]').count()) === 1 &&
+      (await page.locator('a[href^="mailto:sam@example.com"]').count()) === 1,
+    "call/text/email are real links",
+  );
+  await page.selectOption("#status", "contacted");
+  await page.waitForTimeout(300);
+  await page.fill("#note", "Left a voicemail");
+  await page.locator("h1").click();
+  await page.waitForTimeout(400);
+  await page.reload();
+  await page.getByRole("heading", { name: "Sam" }).waitFor();
+  ok(
+    (await page.locator("#status").inputValue()) === "contacted",
+    "status persisted across reload",
+  );
+  ok(
+    (await page.locator("#note").inputValue()) === "Left a voicemail",
+    "private note persisted across reload",
+  );
+  await page.goto("/manager/inquiries/?filter=follow-up");
+  await page.getByText("Sam").first().waitFor({ timeout: 8000 }).catch(() => {});
+  ok(await page.getByText("Sam").first().isVisible(), "follow-up filter includes the contacted inquiry");
+  await page.goto("/manager/inquiries/?filter=new");
+  await page.getByText(/No new inquiries right now/).waitFor({ timeout: 8000 }).catch(() => {});
+  ok(await page.getByText(/No new inquiries right now/).isVisible(), "new filter no longer lists the contacted inquiry (empty state shown)");
+
+  // 3. PWA: manifest, service worker scope, offline behaviour, no private data cached
+  await page.goto("/manager/");
+  const manifest = await page.evaluate(async () => {
+    const l = document.querySelector("link[rel=manifest]");
+    const r = await fetch(l.href, { credentials: "include" });
+    return r.json();
+  });
+  ok(
+    manifest.scope === "/manager/" &&
+      manifest.display === "standalone" &&
+      manifest.icons.length >= 3,
+    "manifest is scoped to /manager/ and standalone",
+  );
+  const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+  ok(scope.endsWith("/manager/"), `service worker scope ${scope}`);
+  await page.goto("/manager/inquiries/");
+  await page.getByText("Sam").first().waitFor();
+  const cached = await page.evaluate(async () => {
+    const out = [];
+    for (const k of await caches.keys())
+      for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname);
+    return out;
+  });
+  ok(
+    cached.every((p) => p.startsWith("/assets/") || p === "/manager/offline.html"),
+    `cache holds only static assets (${cached.length} entries)`,
+  );
+  ok(!cached.some((p) => p.startsWith("/api/")), "no /api responses are cached");
+  const storage = await page.evaluate(
+    () =>
+      JSON.stringify([localStorage, sessionStorage]) +
+      String(typeof indexedDB.databases === "function"),
+  );
+  ok(!/Sam|555-0100|sam@example/.test(storage), "no customer data in web storage");
+  await ctx.setOffline(true);
+  await page.goto("/manager/inquiries/").catch(() => {});
+  ok(
+    await page
+      .getByText(/You're offline/)
+      .first()
+      .isVisible()
+      .catch(() => false),
+    "offline: honest offline page, no stale inquiries",
+  );
+  ok(!(await page.content()).includes("Sam"), "offline page contains no customer data");
+  await ctx.setOffline(false);
+
+  // 4. Public site is not part of the owner PWA
+  await page.goto("/");
+  ok(
+    (await page.locator("link[rel=manifest]").count()) === 0,
+    "public pages do not link the owner manifest",
+  );
+  const swPublic = await page.evaluate(
+    async () =>
+      (await navigator.serviceWorker.getRegistrations()).filter(
+        (r) => !r.scope.endsWith("/manager/"),
+      ).length,
+  );
+  ok(swPublic === 0, "no service worker controls public pages");
+  const html404 = await (await ctx.request.get("/definitely-not-here/")).status();
+  ok(html404 === 404, "unknown URLs return 404");
+  ok(errors.length === 0, `no page errors / hydration errors ${errors.join("|")}`);
+
+  await browser.close();
+  console.log(failures ? `\n${failures} FAILED` : "\nALL PASSED");
+  process.exit(failures ? 1 : 0);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

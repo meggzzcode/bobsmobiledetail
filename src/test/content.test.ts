@@ -7,9 +7,16 @@ import {
   priceLabel,
   pricesVisible,
   business,
+  isAnnouncementActive,
+  isApprovedImage,
+  slugify,
+  withServiceIds,
+  type Service,
   type Comparison,
   type GalleryItem,
 } from "@/content";
+import { isoToLocalDate, validateQuote, EMPTY_QUOTE } from "@/features/quote/message";
+import { quoteToInquiry, partnerToInquiry } from "@/features/manager/from-website";
 import { absoluteUrl, localBusinessJsonLd, pageHead } from "@/components/site/seo";
 
 const g = (over: Partial<GalleryItem> = {}): GalleryItem => ({
@@ -98,7 +105,6 @@ describe("content resilience", () => {
     const list = filterServices([
       { ...base, id: "a", visible: false },
       { ...base, id: "b", visible: true },
-      { ...base, id: "", visible: true },
     ]);
     expect(list.map((x) => x.id)).toEqual(["b"]);
   });
@@ -121,5 +127,136 @@ describe("SEO", () => {
     const j = JSON.stringify(localBusinessJsonLd());
     expect(j).not.toMatch(/aggregateRating|review|streetAddress|postalCode/i);
     expect(absoluteUrl("/x")).toBe("/x"); // no SITE_URL configured in tests
+  });
+});
+
+describe("service identifiers (no technical knowledge needed)", () => {
+  const svc = (over: Partial<Service>): Service => ({
+    id: "",
+    name: "X",
+    visible: true,
+    order: 1,
+    tagline: "",
+    description: "",
+    bestFor: "",
+    focus: "",
+    image: "",
+    imageAlt: "",
+    inclusions: [],
+    priceMode: "quote",
+    price: "",
+    ...over,
+  });
+  it("a service added without an id is kept and gets a readable, unique id", () => {
+    const out = filterServices([
+      svc({ id: "exterior-shine", name: "Exterior Shine", order: 1 }),
+      svc({ name: "Full Interior & Pet Hair!", order: 2 }),
+      svc({ name: "Full Interior & Pet Hair", order: 3 }),
+    ]);
+    expect(out.map((s) => s.id)).toEqual([
+      "exterior-shine",
+      "full-interior-and-pet-hair",
+      "full-interior-and-pet-hair-2",
+    ]);
+  });
+  it("stored ids are never changed by renaming", () => {
+    const out = withServiceIds([svc({ id: "thorough-clean", name: "Deep Clean Plus" })]);
+    expect(out[0]?.id).toBe("thorough-clean");
+  });
+  it("slugify is URL-safe", () => {
+    expect(slugify("  Crème brûlée / Wax  ")).toBe("creme-brulee-wax");
+    expect(slugify("!!!")).toBe("");
+  });
+});
+
+describe("announcement expiry (Georgia dates)", () => {
+  const a = { title: "Sale", description: "", visible: true, expires: "2026-12-05" };
+  it("stays active through the whole expiry day in Georgia, even after UTC midnight", () => {
+    expect(isAnnouncementActive(a, "2026-12-05")).toBe(true);
+    expect(isAnnouncementActive(a, "2026-12-06")).toBe(false);
+    expect(isAnnouncementActive({ ...a, expires: "" }, "2030-01-01")).toBe(true);
+    expect(isAnnouncementActive({ ...a, visible: false }, "2026-12-01")).toBe(false);
+    expect(isAnnouncementActive({ ...a, title: " " }, "2026-12-01")).toBe(false);
+  });
+});
+
+describe("strict appointment dates", () => {
+  it.each([
+    "2026-02-29",
+    "2026-02-30",
+    "2026-04-31",
+    "2026-13-01",
+    "2026-00-10",
+    "2026-1-5",
+    "abc",
+    "2026-12-32",
+    "",
+  ])("rejects impossible or malformed %s", (d) => expect(isoToLocalDate(d)).toBeUndefined());
+  it("accepts leap day and month boundaries", () => {
+    expect(isoToLocalDate("2028-02-29")?.getDate()).toBe(29);
+    expect(isoToLocalDate("2026-12-31")?.getMonth()).toBe(11);
+    expect(isoToLocalDate("2100-02-29")).toBeUndefined(); // 2100 is not a leap year
+  });
+  const base = {
+    ...EMPTY_QUOTE,
+    vehicle: "suv",
+    concern: "both",
+    location: "x",
+    firstName: "A",
+    phone: "7705550100",
+    email: "a@b.co",
+  };
+  it("validates against Georgia 'today', not the visitor's or UTC date", () => {
+    const utcAlreadyTomorrow = "2026-12-01"; // 11pm Dec 1 in Georgia
+    expect(validateQuote({ ...base, date: "2026-12-01" }, utcAlreadyTomorrow).date).toBeUndefined();
+    expect(validateQuote({ ...base, date: "2026-11-30" }, utcAlreadyTomorrow).date).toBeTruthy();
+    expect(validateQuote({ ...base, date: "2026-02-31" }, "2026-01-01").date).toBeTruthy();
+    expect(validateQuote({ ...base, date: "2099-01-01" }, "2026-01-01").date).toBeTruthy();
+    expect(validateQuote({ ...base, date: "" }, "2026-01-01").date).toBeUndefined();
+  });
+});
+
+describe("demo privacy bridge", () => {
+  const windows = [{ id: "morning", label: "Morning", range: "8 AM to 12 PM" }];
+  const secret = "Jane Roe 123 Main St jane@real.com 770-555-9999";
+  it("never copies visitor-typed text into the sample inbox", () => {
+    const inq = quoteToInquiry(
+      {
+        ...EMPTY_QUOTE,
+        firstName: "Jane",
+        location: secret,
+        makeModel: secret,
+        condition: secret,
+        notes: secret,
+        service: secret,
+        vehicle: "suv",
+        concern: "pet-hair",
+      },
+      windows,
+    );
+    expect(JSON.stringify(inq)).not.toMatch(/Jane|Roe|Main St|real\.com|9999/);
+    const p = partnerToInquiry({
+      name: "Jane",
+      phone: "x",
+      email: "jane@real.com",
+      org: secret,
+      location: secret,
+      type: secret,
+      arrangement: secret,
+      timeframe: secret,
+      interest: secret,
+      notes: secret,
+    });
+    expect(JSON.stringify(p)).not.toMatch(/Jane|Roe|Main St|real\.com|9999/);
+  });
+});
+
+describe("photo approval gate", () => {
+  it("unlisted owner uploads are hidden in production but shown in the demo", () => {
+    expect(isApprovedImage("/uploads/work/a.webp", true, [])).toBe(true);
+    expect(isApprovedImage("/uploads/work/a.webp", false, [])).toBe(false);
+    expect(isApprovedImage("/uploads/work/a.webp", false, ["/uploads/work/a.webp"])).toBe(true);
+    expect(isApprovedImage("/demo-assets/x.webp", false, [])).toBe(true); // illustrative, still labelled
+    expect(isApprovedImage("", true, [])).toBe(false);
   });
 });

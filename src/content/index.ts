@@ -1,4 +1,5 @@
 import { DEMO_MODE } from "@/config/demo";
+import { todayInGeorgia } from "@/shared/inquiry";
 import businessJson from "./business.json";
 import servicesJson from "./services.json";
 import galleryJson from "./gallery.json";
@@ -7,6 +8,7 @@ import reviewsJson from "./reviews.json";
 import announcementsJson from "./announcements.json";
 import faqJson from "./faq.json";
 import partnershipsJson from "./partnerships.json";
+import mediaJson from "./media.json";
 import quoteJson from "./quote.json";
 import homeJson from "./home.json";
 
@@ -65,17 +67,60 @@ export const capabilities = servicesJson.capabilities;
 /** The provisional-price disclaimer is only shown while prices are provisional (demo, unconfirmed). */
 export const galleryIntro = galleryJson.intro;
 
+/** URL-safe link name from a service name ("Interior Deep Clean" → "interior-deep-clean"). */
+export function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+/**
+ * Gives every service a stable id. Owners never have to type one: a service saved without an id
+ * gets one derived from its name (and de-duplicated), so a newly added service is never silently
+ * dropped. Ids that are already stored are never changed by renaming (run scripts/ensure-service-ids.mjs
+ * to write derived ids back into the file permanently).
+ */
+export function withServiceIds(list: Service[]): Service[] {
+  const used = new Set(list.map((s) => s.id?.trim()).filter(Boolean));
+  return list.map((s) => {
+    const existing = s.id?.trim();
+    if (existing) return { ...s, id: existing };
+    const base = slugify(s.name) || "service";
+    let id = base;
+    for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+    used.add(id);
+    return { ...s, id };
+  });
+}
+
 export function filterServices(list: Service[]): Service[] {
-  return list
-    .filter((s) => s.visible && s.id.trim() && s.name.trim())
+  return withServiceIds(list)
+    .filter((s) => s.visible && s.name.trim())
     .sort((a, b) => a.order - b.order);
 }
 
-export const services: Service[] = filterServices(servicesJson.services);
+export const services: Service[] = filterServices(servicesJson.services as Service[]);
 
-export function getService(id: string | undefined | null): Service | undefined {
-  if (!id) return undefined;
-  return services.find((s) => s.id === id);
+/**
+ * Finds a visible service by its id. Also accepts a service name or its slug ("Exterior Shine"),
+ * so a hand-typed reference in the CMS keeps working. Hidden, deleted or unknown references return
+ * undefined and callers fall back gracefully.
+ */
+export function getService(
+  ref: string | undefined | null,
+  list: Service[] = services,
+): Service | undefined {
+  const r = ref?.trim();
+  if (!r) return undefined;
+  const slug = slugify(r);
+  return (
+    list.find((s) => s.id === r) ?? list.find((s) => s.id === slug || slugify(s.name) === slug)
+  );
 }
 
 /** Owner switch: only true once Bob has confirmed his real prices. Provisional prices never reach production. */
@@ -100,11 +145,27 @@ export function priceLabel(
   return "Request a personalized quote";
 }
 
+/**
+ * Owner-provided photos (/uploads/...) are only treated as publishable once the owner lists them in
+ * "Photos I have permission to publish" (media.json). In demo mode everything shows; in production an
+ * unlisted upload renders as a neutral placeholder. Illustrative /demo-assets/ images stay labelled.
+ */
+export const approvedUploads: string[] = mediaJson.approvedUploads;
+export function isApprovedImage(
+  src: string,
+  demo: boolean = DEMO_MODE,
+  approved: string[] = approvedUploads,
+): boolean {
+  if (!src) return false;
+  if (!src.startsWith("/uploads/")) return true;
+  return demo || approved.includes(src);
+}
+
 export function filterGallery(items: GalleryItem[]): GalleryItem[] {
   const seen = new Set<string>();
   return items.filter((g) => {
     const img = g.image?.trim();
-    if (!g.visible || !img || seen.has(img)) return false;
+    if (!g.visible || !img || seen.has(img) || !isApprovedImage(img)) return false;
     seen.add(img);
     return true;
   });
@@ -115,7 +176,16 @@ export function filterComparisons(items: Comparison[]): Comparison[] {
   return items.filter((c) => {
     const b = c.before?.trim();
     const a = c.after?.trim();
-    return c.visible && !!b && !!a && b !== a && !!c.beforeAlt?.trim() && !!c.afterAlt?.trim();
+    return (
+      c.visible &&
+      !!b &&
+      !!a &&
+      isApprovedImage(b) &&
+      isApprovedImage(a) &&
+      b !== a &&
+      !!c.beforeAlt?.trim() &&
+      !!c.afterAlt?.trim()
+    );
   });
 }
 
@@ -123,15 +193,27 @@ export const gallery: GalleryItem[] = filterGallery(galleryJson.items);
 
 export const comparisons: Comparison[] = filterComparisons(comparisonsJson.items);
 
+export interface Announcement {
+  title: string;
+  description: string;
+  visible: boolean;
+  expires: string;
+}
+
+/**
+ * An announcement is active through the END of its expiry date in Georgia (America/New_York),
+ * whatever the visitor's or the build server's own time zone.
+ */
+export function isAnnouncementActive(a: Announcement, today: string): boolean {
+  if (!a.visible || !a.title.trim()) return false;
+  const e = a.expires?.trim();
+  if (e && /^\d{4}-\d{2}-\d{2}$/.test(e) && e < today) return false;
+  return true;
+}
+
 export function activeAnnouncement(now: Date = new Date()) {
-  return announcementsJson.items.find((a) => {
-    if (!a.visible || !a.title.trim()) return false;
-    if (a.expires) {
-      const end = new Date(a.expires + "T23:59:59");
-      if (!Number.isNaN(end.getTime()) && end < now) return false;
-    }
-    return true;
-  });
+  const today = todayInGeorgia(now);
+  return (announcementsJson.items as Announcement[]).find((a) => isAnnouncementActive(a, today));
 }
 
 export const GALLERY_CATEGORIES = [

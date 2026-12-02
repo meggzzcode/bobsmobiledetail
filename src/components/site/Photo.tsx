@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isApprovedImage } from "@/content";
 import { SampleTag } from "./SampleTag";
 
 interface Props {
@@ -30,7 +31,7 @@ export function Photo({
       className={`relative overflow-hidden bg-surface ${className}`}
       style={ratio ? { aspectRatio: ratio } : undefined}
     >
-      {src && !broken ? (
+      {src && !broken && isApprovedImage(src) ? (
         <img
           src={src}
           alt={alt}
@@ -45,7 +46,9 @@ export function Photo({
           <span className="font-display text-2xl font-bold tracking-wide text-teal/60">BOB'S</span>
         </div>
       )}
-      {src && !broken && <SampleTag show={isSample} className={tagClassName} />}
+      {src && !broken && isApprovedImage(src) && (
+        <SampleTag show={isSample} className={tagClassName} />
+      )}
     </figure>
   );
 }

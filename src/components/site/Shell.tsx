@@ -9,6 +9,7 @@ import {
   SheetClose,
 } from "@/components/ui/sheet";
 import { DEMO_MODE, DEMO_NOTICE } from "@/config/demo";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { business, activeAnnouncement } from "@/content";
 import { Logo } from "./Logo";
 import { btn } from "./btn";
@@ -24,7 +25,11 @@ const NAV = [
 ] as const;
 
 export function DemoNotice() {
-  const ann = activeAnnouncement();
+  // First render uses the BUILD date so it matches the prerendered HTML; after hydration the visitor's
+  // current Georgia date applies, so an expired announcement disappears without a rebuild.
+  const hydrated = useHydrated();
+  const built = typeof __BUILD_DATE__ === "string" ? new Date(__BUILD_DATE__) : new Date();
+  const ann = activeAnnouncement(hydrated ? new Date() : built);
   return (
     <>
       {DEMO_MODE && (

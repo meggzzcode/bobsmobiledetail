@@ -43,6 +43,18 @@ content:
           - { name: body, label: "Text", type: text }
           - { name: image, label: "Photo", type: image }
 
+  - name: approved-photos
+    label: "Photos I have permission to publish"
+    type: file
+    path: src/content/media.json
+    format: json
+    fields:
+      - name: approvedUploads
+        label: "Approved photos"
+        type: image
+        list: true
+        description: "Add every photo of yours (customer vehicles, you, your logo) that you are allowed to publish. On the live website, photos not listed here are hidden. Check that no license plates or personal details are visible."
+
   - name: gallery
     label: "Gallery photos"
     type: file
@@ -75,19 +87,12 @@ content:
                     { value: trucks-suvs, label: "Trucks & SUVs" },
                   ],
               }
-          - name: service
-            label: "Related service"
-            type: select
-            options:
-              {
-                values:
-                  [
-                    { value: "", label: None },
-                    { value: exterior-shine, label: "Exterior Shine" },
-                    { value: thorough-clean, label: "Thorough Clean" },
-                    { value: interior-refresh, label: "Interior Refresh" },
-                  ],
-              }
+          - {
+              name: service,
+              label: "Related service (optional)",
+              type: string,
+              description: "Type the service's Link name from Services & Prices (for example exterior-shine), or leave empty. A name that no longer exists is simply ignored, so nothing breaks.",
+            }
           - { name: featured, label: "Show on homepage", type: boolean }
           - { name: visible, label: "Show on website", type: boolean, default: true }
           - {
@@ -118,7 +123,7 @@ content:
               description: "Use the same vehicle and angle as the before photo.",
             }
           - { name: afterAlt, label: "After photo description", type: string }
-          - { name: service, label: "Related service", type: string, hidden: true }
+          - { name: service, label: "Related service", type: string, hidden: true } # link name; set by the web helper
           - { name: visible, label: "Show on website", type: boolean, default: true }
           - { name: illustrative, label: "Sample photos (not Bob's real work)", type: boolean }
 
@@ -129,6 +134,12 @@ content:
     path: src/content/services.json
     format: json
     fields:
+      - {
+          name: pricesConfirmed,
+          label: "I have confirmed these prices",
+          type: boolean,
+          description: "Leave OFF until you are sure of your prices. While off, the live website shows 'Request a personalized quote' instead of any price.",
+        }
       - { name: priceNote, label: "Note shown under prices", type: text }
       - name: services
         label: "Services"
@@ -139,8 +150,7 @@ content:
               name: id,
               label: "Link name",
               type: string,
-              hidden: true,
-              description: "Permanent internal name. Don't change after launch.",
+              description: "Leave EMPTY for a new service: a permanent link name is created from the service name. Never change it on an existing service, or old links and gallery photos will lose their connection.",
             }
           - { name: name, label: "Service name", type: string, required: true }
           - { name: visible, label: "Show on website", type: boolean, default: true }

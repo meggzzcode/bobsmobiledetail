@@ -1,3 +1,4 @@
+import { latestPreferredDate } from "@/shared/inquiry";
 import { CONCERNS, VEHICLES } from "./options";
 
 export interface QuoteState {
@@ -58,8 +59,13 @@ export function todayInGeorgia(now: Date = new Date()): string {
 export function isoToLocalDate(iso: string): Date | undefined {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!m) return undefined;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return Number.isNaN(d.getTime()) ? undefined : d;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const da = Number(m[3]);
+  const d = new Date(y, mo - 1, da);
+  // `new Date` silently rolls Feb 31 into March: accept only dates that survive a round trip.
+  if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return undefined;
+  return d;
 }
 
 export function localDateToIso(d: Date): string {
@@ -101,7 +107,7 @@ export function validateQuote(q: QuoteState, today: string = todayInGeorgia()): 
   else if (!isValidPhone(q.phone)) e.phone = "Enter a 10-digit phone number, e.g. (770) 555-0123.";
   if (!q.email.trim()) e.email = "Enter your email address.";
   else if (!isValidEmail(q.email)) e.email = "Enter an email address like name@example.com.";
-  if (q.date && (!isoToLocalDate(q.date) || q.date < today))
+  if (q.date && (!isoToLocalDate(q.date) || q.date < today || q.date > latestPreferredDate()))
     e.date = "Choose today or a future date.";
   return e;
 }

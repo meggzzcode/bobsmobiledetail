@@ -1,11 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { D1Database, D1PreparedStatement } from "../src/types";
 
 /** Real SQLite behind the D1 interface so migrations and queries are exercised for real. */
 export function makeDb(): D1Database & { raw: DatabaseSync } {
   const raw = new DatabaseSync(":memory:");
-  raw.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+  raw.exec(readFileSync(join(process.cwd(), "worker/migrations/0001_init.sql"), "utf8"));
   const prepare = (sql: string): D1PreparedStatement => {
     let args: unknown[] = [];
     const st: D1PreparedStatement = {

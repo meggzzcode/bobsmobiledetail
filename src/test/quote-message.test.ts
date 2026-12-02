@@ -132,7 +132,8 @@ describe("business manager demo journey", () => {
     expect(inq.email).toBe(DEMO_CONTACT.email);
     expect(JSON.stringify(inq)).not.toContain("jamie@example.com");
     expect(JSON.stringify(inq)).not.toContain("gate code");
-    expect(inq.location).toBe("Hiram, GA");
+    expect(inq.location).not.toContain("Hiram"); // free text never reaches the unprotected demo inbox
+    expect(inq.location).toContain("hidden in the demo");
     if (inq.kind === "quote") expect(inq.preferredDate).toContain("December 12");
   });
   it("groups statuses into New, Awaiting follow-up and Closed", () => {

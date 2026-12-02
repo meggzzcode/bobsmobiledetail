@@ -1,8 +1,8 @@
-import { business } from "@/content";
+import { business, isApprovedImage } from "@/content";
 
 /** Uses the logo image from business.json when set; otherwise the text wordmark. */
 export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
-  if (business.logo) {
+  if (business.logo && isApprovedImage(business.logo)) {
     return (
       <img
         src={business.logo}

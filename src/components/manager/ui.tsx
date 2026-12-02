@@ -86,12 +86,10 @@ export function InquiryRow({ i }: { i: Inquiry }) {
     i.kind === "quote"
       ? [i.preferredDate, i.preferredTime.split(" — ")[0]].filter(Boolean).join(", ")
       : i.timeframe;
-  return (
-    <Link
-      to="/manager/inquiries/$id"
-      params={{ id: i.id }}
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-line-light bg-white p-4 transition-colors hover:border-ink/40"
-    >
+  const className =
+    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-line-light bg-white p-4 transition-colors hover:border-ink/40";
+  const body = (
+    <>
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <KindTag kind={i.kind} />
@@ -109,6 +107,16 @@ export function InquiryRow({ i }: { i: Inquiry }) {
         </span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-slate/50" aria-hidden="true" />
+    </>
+  );
+  // Demo uses prerendered /manager/inquiries/<id> pages; live uses the single /manager/inquiry?id= page.
+  return DEMO_MODE ? (
+    <Link to="/manager/inquiries/$id" params={{ id: i.id }} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <Link to="/manager/inquiry" search={{ id: i.id }} className={className}>
+      {body}
     </Link>
   );
 }

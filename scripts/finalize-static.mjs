@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Post-build step for Cloudflare Pages: writes 404.html, _headers, _redirects, robots.txt and
+ * Post-build step for Cloudflare Pages: writes 404.html, _headers, robots.txt and
  * sitemap.xml into the static output, then verifies the result. Fails the build (exit 1) on any
  * problem so a broken or unsafe deployment is never published.
  *
@@ -16,6 +16,8 @@ import {
   appendFileSync,
 } from "node:fs";
 import { join, relative } from "node:path";
+
+import { checkContent } from "./check-content.mjs";
 
 const OUT = ".output/public";
 const DEMO = process.env.VITE_DEMO_MODE !== "false";
@@ -80,14 +82,6 @@ const headers = [
 if (DEMO) headers.splice(2, 0, "  X-Robots-Tag: noindex, nofollow");
 appendFileSync(join(OUT, "_headers"), headers.join("\n"));
 
-// ---- redirects: live mode serves one shell for /manager/inquiries/<id> ----
-if (!DEMO) {
-  writeFileSync(
-    join(OUT, "_redirects"),
-    "/manager/inquiries/:id /manager/inquiries/shell/index.html 200\n",
-  );
-}
-
 // ---- robots + sitemap ----
 if (DEMO) {
   writeFileSync(join(OUT, "robots.txt"), "User-agent: *\nDisallow: /\n");
@@ -106,6 +100,11 @@ if (DEMO) {
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
   );
 }
+
+// ---- content + approval gates ----
+const content = checkContent();
+for (const w of content.warnings) console.warn(`[finalize] warning: ${w}`);
+for (const e of content.errors) fail(e);
 
 // ---- verification ----
 const required = [
@@ -146,6 +145,16 @@ for (const p of pages) {
     fail(`${p} still shows demo wording in production`);
   if (!DEMO && !isManager && !html.includes(`<link rel="canonical" href="${SITE}`))
     fail(`${p} lacks an absolute canonical URL`);
+  if (!DEMO) {
+    const uploads = [...html.matchAll(/(?:src|href)="(\/uploads\/[^"]+)"/g)].map((m) => m[1]);
+    for (const u of uploads)
+      if (!content.approved.includes(u)) fail(`${p} publishes unapproved owner photo ${u}`);
+    if (
+      !content.pricesConfirmed &&
+      /Starting at \$|Fixed price|\$\d/.test(html.replace(/<script[\s\S]*?<\/script>/g, ""))
+    )
+      fail(`${p} shows a price while prices are unconfirmed`);
+  }
   if (!/<title>[^<]{8,}<\/title>/.test(html)) fail(`${p} has no meaningful <title>`);
   if (!isManager && (html.match(/<h1[ >]/g) ?? []).length !== 1)
     fail(`${p} must have exactly one <h1>`);
@@ -153,9 +162,11 @@ for (const p of pages) {
 const titles = publicPages.map(
   (p) => readFileSync(join(OUT, p, "index.html"), "utf8").match(/<title>([^<]*)<\/title>/)?.[1],
 );
+if (!DEMO && !existsSync(join(OUT, "manager/inquiry/index.html")))
+  fail("missing live inquiry page /manager/inquiry/");
+if (DEMO && existsSync(join(OUT, "manager/inquiry/index.html")))
+  fail("demo build must not contain the live inquiry page");
 if (new Set(titles).size !== titles.length) fail("public pages share a duplicate <title>");
-if (!DEMO && !existsSync(join(OUT, "manager/inquiries/shell/index.html")))
-  fail("missing live inquiry shell page");
 
 if (errors.length) {
   console.error(

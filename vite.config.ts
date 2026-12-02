@@ -13,6 +13,10 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 const DEMO = process.env["VITE_DEMO_MODE"] !== "false";
 
 export default defineConfig({
+  vite: {
+    // Build time, so the first client render of date-dependent UI matches the prerendered HTML.
+    define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString()) },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
@@ -26,15 +30,16 @@ export default defineConfig({
       { path: "/partnerships" },
       { path: "/request-quote" },
       { path: "/privacy" },
-      // Owner Business Manager. Demo: sample inquiry pages. Live: one shell page; Cloudflare Pages rewrites
-      // /manager/inquiries/<id> to it (see scripts/finalize-static.mjs) and the app loads the record from the API.
+      // Owner Business Manager. Demo: sample inquiry pages. Live: one static /manager/inquiry page;
+      // the record is loaded from the protected API using ?id=.
       { path: "/manager" },
       { path: "/manager/inquiries" },
       { path: "/manager/website" },
       { path: "/manager/more" },
-      ...(DEMO ? ["q-1042", "q-1041", "p-207", "q-1039", "q-1033"] : ["shell"]).map((id) => ({
+      ...(DEMO ? ["q-1042", "q-1041", "p-207", "q-1039", "q-1033"] : []).map((id) => ({
         path: `/manager/inquiries/${id}`,
       })),
+      ...(DEMO ? [] : [{ path: "/manager/inquiry" }]),
     ],
     prerender: { enabled: true, autoStaticPathsDiscovery: false, crawlLinks: false },
   },
