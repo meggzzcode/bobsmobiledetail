@@ -14,7 +14,7 @@
     { "title": "Discuss the location", "body": "Review property rules, access and practical service requirements." },
     { "title": "Agree on a trial arrangement", "body": "Discuss timing, suitable work areas, potential participation and pricing responsibilities." },
     { "title": "Share the opportunity", "body": "Provide approved promotional information that residents or employees can use to contact Bob." },
-    { "title": "Arrange appointments", "body": "Bob confirms individual appointments and determines whether a future service day makes sense." }
+    { "title": "Schedule the service day", "body": "Residents or employees book their own spots with Bob, and together you decide whether to make it a regular event." }
   ],
   "faq": [
     { "q": "What properties are suitable?", "a": "Communities with driveways or attached garages, and properties with a suitable, permitted work area, may be a good fit. Each location would be reviewed individually." },
