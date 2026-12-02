@@ -1,0 +1,32 @@
+{
+  "name": "Bob's Business Manager",
+  "short_name": "Business Manager",
+  "description": "Private owner app for Bob's Mobile Detail Service: customer inquiries and website editing.",
+  "id": "/manager/",
+  "start_url": "/manager/",
+  "scope": "/manager/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0F14",
+  "theme_color": "#0B0F14",
+  "icons": [
+    {
+      "src": "/manager/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/manager/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/manager/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/about")({
   head: () =>
     pageHead(
       "About & Service Areas",
-      "Appointment-based mobile car care across Paulding and Cobb counties and surrounding areas in Georgia.",
+      `Appointment-based mobile car care across ${business.serviceAreaPhrase} and surrounding areas in Georgia.`,
       "/about",
     ),
   component: AboutPage,
@@ -36,8 +36,8 @@ function AboutPage() {
             <p className="eyebrow text-teal">About &amp; service areas</p>
             <h1 className="h-display mt-4">Your local mobile detailing service.</h1>
             <p className="mt-5 max-w-xl text-lg text-mist">
-              {business.name} provides appointment-based mobile car care across Paulding and Cobb
-              counties and surrounding areas in Georgia.
+              {business.name} provides appointment-based mobile car care across{" "}
+              {business.serviceAreaPhrase} and surrounding areas in Georgia.
             </p>
             <div className="mt-6">
               <RatingBadge />

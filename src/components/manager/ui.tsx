@@ -1,17 +1,20 @@
 import { Link } from "@tanstack/react-router";
+import { DEMO_MODE } from "@/config/demo";
 import { Briefcase, Car, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { STATUS_LABELS, type Inquiry, type InquiryStatus } from "@/features/manager/types";
 
 /** Owner pages are never indexed, whatever the site's demo setting. */
 export function managerHead(title: string) {
-  const t = `${title} — Bob's Business Manager (demo)`;
+  const t = `${title} — Bob's Business Manager${DEMO_MODE ? " (demo)" : ""}`;
   return {
     meta: [
       { title: t },
       {
         name: "description",
-        content: "Demonstration of the owner Business Manager for Bob's Mobile Detail Service.",
+        content: DEMO_MODE
+          ? "Demonstration of the owner Business Manager for Bob's Mobile Detail Service."
+          : "Private owner app.",
       },
       { property: "og:title", content: t },
       { property: "og:description", content: "Demonstration of the owner Business Manager." },

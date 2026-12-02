@@ -1,10 +1,33 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { Bell, Home, Inbox, Globe, Menu, X } from "lucide-react";
 import { dismissToast, markRead, useManager } from "@/features/manager/store";
+import { useInquiries } from "@/features/manager/source";
 import { managerHead } from "@/components/manager/ui";
+import { DEMO_MODE } from "@/config/demo";
+import { registerManagerSw } from "@/features/manager/pwa";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/manager")({
-  head: () => managerHead("Business Manager"),
+  head: () => {
+    const h = managerHead("Business Manager");
+    return {
+      ...h,
+      meta: [
+        ...h.meta,
+        { name: "apple-mobile-web-app-capable", content: "yes" },
+        { name: "theme-color", content: "#0B0F14" },
+      ],
+      links: [
+        // credentials: the manifest sits behind Cloudflare Access with the rest of /manager/.
+        {
+          rel: "manifest",
+          href: "/manager/manifest.webmanifest",
+          crossOrigin: "use-credentials" as const,
+        },
+        { rel: "apple-touch-icon", href: "/manager/icons/apple-touch-icon.png" },
+      ],
+    };
+  },
   component: ManagerLayout,
 });
 
@@ -18,13 +41,36 @@ const TABS = [
 function ManagerLayout() {
   const unread = useManager((s) => s.notifications.filter((n) => !n.read).length);
   const toast = useManager((s) => s.toast);
-  const newCount = useManager((s) => s.inquiries.filter((i) => i.status === "new").length);
+  const newCount = useInquiries().inquiries.filter((i) => i.status === "new").length;
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    registerManagerSw();
+    const up = () => setOnline(navigator.onLine);
+    up();
+    window.addEventListener("online", up);
+    window.addEventListener("offline", up);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", up);
+    };
+  }, []);
   return (
     <div className="min-h-dvh bg-paper">
-      <div className="bg-pink-deep px-4 py-1.5 text-center text-xs font-medium text-white">
-        Business Manager demonstration — sample data only. This page is not protected and nothing is
-        saved.
-      </div>
+      {DEMO_MODE && (
+        <div className="bg-pink-deep px-4 py-1.5 text-center text-xs font-medium text-white">
+          Business Manager demonstration — sample data only. This page is not protected and nothing
+          is saved.
+        </div>
+      )}
+      {!online && (
+        <div
+          role="status"
+          className="bg-ink-2 px-4 py-2 text-center text-sm font-medium text-white"
+        >
+          You're offline. Customer inquiries need an internet connection and are not stored on this
+          phone.
+        </div>
+      )}
       <header className="sticky top-0 z-30 bg-ink text-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4">
           <Link to="/manager" className="leading-none" aria-label="Business Manager home">

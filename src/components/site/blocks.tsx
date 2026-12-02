@@ -8,7 +8,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { business, priceLabel, priceNote, reviews, type Comparison, type Service } from "@/content";
-import { DEMO_MODE, SAMPLE_LABEL } from "@/config/demo";
+import { DEMO_MODE, ILLUSTRATIVE_LABEL, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
 import { ContactAction } from "./contact";
@@ -351,7 +351,7 @@ export function BeforeAfter({ c }: { c: Comparison }) {
             After
           </span>
           <label htmlFor={id} className="sr-only">
-            Comparison slider: drag or use arrow keys to reveal before and after
+            {c.title}: comparison slider. Drag or use the arrow keys to reveal before and after.
           </label>
           <input
             id={id}
@@ -359,14 +359,21 @@ export function BeforeAfter({ c }: { c: Comparison }) {
             min={0}
             max={100}
             value={pos}
+            step={5}
+            aria-valuetext={`${pos}% before, ${100 - pos}% after`}
             onChange={(e) => setPos(Number(e.target.value))}
-            className="absolute inset-0 size-full cursor-ew-resize opacity-0"
+            onKeyDown={(e) => {
+              if (e.key === "Home") setPos(0);
+              if (e.key === "End") setPos(100);
+            }}
+            className="absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0"
           />
         </div>
       )}
-      {DEMO_MODE && c.illustrative && (
+      {c.illustrative && (
         <p className="mt-2 text-xs text-slate/70">
-          {SAMPLE_LABEL}. Illustrative pair — not Bob's completed work.
+          {DEMO_MODE ? SAMPLE_LABEL : ILLUSTRATIVE_LABEL}. Illustrative pair — not Bob's completed
+          work.
         </p>
       )}
     </figure>

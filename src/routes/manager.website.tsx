@@ -4,6 +4,8 @@ import { ExternalLink, Image, Info, Megaphone, PenLine, Store, Tag } from "lucid
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DemoPill, Panel, managerHead } from "@/components/manager/ui";
 import { btn } from "@/components/site/btn";
+import { DEMO_MODE } from "@/config/demo";
+import { CMS_URL } from "@/config/runtime";
 
 export const Route = createFileRoute("/manager/website")({
   head: () => managerHead("My website"),
@@ -42,13 +44,24 @@ function WebsitePage() {
         My website
       </h1>
       <div className="grid gap-2 sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={() => setArea("Edit my website")}
-          className={btn({ variant: "teal", size: "lg", className: "w-full" })}
-        >
-          <PenLine className="size-5" aria-hidden="true" /> Edit my website
-        </button>
+        {!DEMO_MODE && CMS_URL ? (
+          <a
+            href={CMS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={btn({ variant: "teal", size: "lg", className: "w-full" })}
+          >
+            <PenLine className="size-5" aria-hidden="true" /> Edit my website
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setArea("Edit my website")}
+            className={btn({ variant: "teal", size: "lg", className: "w-full" })}
+          >
+            <PenLine className="size-5" aria-hidden="true" /> Edit my website
+          </button>
+        )}
         <Link to="/" className={btn({ variant: "outlineLight", size: "lg", className: "w-full" })}>
           <ExternalLink className="size-5" aria-hidden="true" /> View my website
         </Link>
@@ -85,7 +98,9 @@ function WebsitePage() {
           <p className="eyebrow text-teal-deep">Demonstration preview</p>
           <DialogTitle className="font-display text-3xl font-bold text-ink">{area}</DialogTitle>
           <DialogDescription className="text-slate/80">
-            On the finished app, this opens your website editor
+            {DEMO_MODE
+              ? "On the finished app, this opens your website editor"
+              : "The website editor link has not been set up yet. Ask your website helper to finish setup. This would open your website editor"}
             {area && area !== "Edit my website" ? ` at ${area}` : ""}, where you can make changes
             and save. The editor isn't connected in this demonstration, so nothing opens.
           </DialogDescription>

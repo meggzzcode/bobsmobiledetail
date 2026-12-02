@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { capabilities, priceLabel, priceNote, services } from "@/content";
+import { business, capabilities, priceLabel, priceNote, services } from "@/content";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { SectionHead } from "@/components/site/Section";
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/services")({
   head: () =>
     pageHead(
       "Services",
-      "Exterior Shine, Thorough Clean and Interior Refresh — mobile detailing services with personalized quotes in Paulding and Cobb counties, GA.",
+      `${services.map((s) => s.name).join(", ")} — mobile detailing services with personalized quotes in ${business.serviceAreaPhrase}, GA.`,
       "/services",
     ),
   component: ServicesPage,

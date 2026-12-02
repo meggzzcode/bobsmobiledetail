@@ -14,14 +14,26 @@
   "bookingUrl": "",
   "serviceAreaText": "Serving Paulding and Cobb counties and surrounding areas in Georgia.",
   "serviceAreas": [
-    { "name": "Paulding County", "note": "Dallas, Hiram and nearby communities" },
-    { "name": "Cobb County", "note": "Nearby Cobb County communities" }
+    {
+      "name": "Paulding County",
+      "note": "Dallas, Hiram and nearby communities"
+    },
+    {
+      "name": "Cobb County",
+      "note": "Nearby Cobb County communities"
+    }
   ],
   "appointmentText": "By appointment. Contact Bob to confirm availability.",
   "showHours": false,
   "hours": [
-    { "days": "Monday – Saturday", "time": "8 AM – 6 PM" },
-    { "days": "Sunday", "time": "Closed" }
+    {
+      "days": "Monday – Saturday",
+      "time": "8 AM – 6 PM"
+    },
+    {
+      "days": "Sunday",
+      "time": "Closed"
+    }
   ],
   "rating": {
     "show": true,
@@ -36,5 +48,18 @@
   "heroImage": "/demo-assets/hero-foam-suv.webp",
   "heroImageAlt": "A family SUV covered in foam during a hand wash in a residential driveway",
   "partnershipImage": "/demo-assets/community-driveways.webp",
-  "meetBob": { "show": false, "heading": "Meet Bob", "body": "", "image": "" }
+  "meetBob": {
+    "show": false,
+    "heading": "Meet Bob",
+    "body": "",
+    "image": ""
+  },
+  "areaLabel": "Paulding & Cobb County, GA",
+  "areaLabelShort": "Paulding & Cobb, GA",
+  "serviceAreaPhrase": "Paulding and Cobb counties",
+  "seo": {
+    "homeDescription": "Professional mobile car detailing for busy families, pet owners and everyday drivers in Paulding and Cobb counties, Georgia. Request a personalized quote.",
+    "shareImage": "/demo-assets/share-card.jpg",
+    "shareImageAlt": "Bob's Mobile Detail Service"
+  }
 }

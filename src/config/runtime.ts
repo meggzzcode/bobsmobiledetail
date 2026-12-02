@@ -9,3 +9,5 @@ export const TURNSTILE_SITE_KEY: string =
   (import.meta.env["VITE_TURNSTILE_SITE_KEY"] as string | undefined) ?? "";
 /** Where "Edit My Website" sends the owner once Pages CMS is set up (e.g. https://app.pagescms.org/OWNER/REPO). */
 export const CMS_URL: string = (import.meta.env["VITE_CMS_URL"] as string | undefined) ?? "";
+/** Public site address for canonical/social URLs and the sitemap, e.g. https://www.example.com (no trailing slash). */
+export const SITE_URL: string = (import.meta.env["VITE_SITE_URL"] as string | undefined) ?? "";

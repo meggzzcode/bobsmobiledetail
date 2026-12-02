@@ -17,6 +17,8 @@ import { ContactProvider } from "@/components/site/contact";
 import { DemoNotice, Footer, Header, MobileBar } from "@/components/site/Shell";
 import { btn } from "@/components/site/btn";
 import { DEMO_MODE } from "@/config/demo";
+import { business } from "@/content";
+import { homeTitle } from "@/components/site/seo";
 
 function NotFoundComponent() {
   return (
@@ -87,20 +89,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Bob's Mobile Detail Service — Mobile Car Detailing in Paulding & Cobb County, GA" },
+      { title: homeTitle() },
       {
         name: "description",
-        content:
-          "Professional mobile car detailing that comes to you, serving Paulding and Cobb counties in Georgia.",
+        content: business.seo.homeDescription,
       },
-      { property: "og:title", content: "Bob's Mobile Detail Service" },
+      { property: "og:title", content: business.name },
       {
         property: "og:description",
-        content:
-          "Professional mobile car detailing that comes to you, serving Paulding and Cobb counties in Georgia.",
+        content: business.seo.homeDescription,
       },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "Bob's Mobile Detail Service" },
+      { property: "og:site_name", content: business.name },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#0B0F14" },
       ...(DEMO_MODE ? [{ name: "robots", content: "noindex, nofollow" }] : []),

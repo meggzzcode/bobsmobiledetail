@@ -1,3 +1,4 @@
+import { DEMO_MODE } from "@/config/demo";
 import businessJson from "./business.json";
 import servicesJson from "./services.json";
 import galleryJson from "./gallery.json";
@@ -61,7 +62,7 @@ export const reviews = {
   items: reviewsJson.items.filter((r) => r.visible && r.quote.trim()),
 };
 export const capabilities = servicesJson.capabilities;
-export const priceNote = servicesJson.priceNote;
+/** The provisional-price disclaimer is only shown while prices are provisional (demo, unconfirmed). */
 export const galleryIntro = galleryJson.intro;
 
 export function filterServices(list: Service[]): Service[] {
@@ -77,19 +78,50 @@ export function getService(id: string | undefined | null): Service | undefined {
   return services.find((s) => s.id === id);
 }
 
+/** Owner switch: only true once Bob has confirmed his real prices. Provisional prices never reach production. */
+export const pricesConfirmed: boolean = servicesJson.pricesConfirmed === true;
+
+/** True when prices may be shown at all (demo shows labelled provisional prices; production needs confirmation). */
+export const priceNote = pricesConfirmed ? "" : servicesJson.priceNote;
+
+export function pricesVisible(demo: boolean = DEMO_MODE, confirmed: boolean = pricesConfirmed) {
+  return demo || confirmed;
+}
+
 /** Human price text. Never returns a placeholder; falls back to quote wording. */
-export function priceLabel(s: Pick<Service, "priceMode" | "price">): string {
+export function priceLabel(
+  s: Pick<Service, "priceMode" | "price">,
+  show: boolean = pricesVisible(),
+): string {
+  if (!show) return "Request a personalized quote";
   const p = s.price.trim();
   if (s.priceMode === "fixed" && p) return p;
   if (s.priceMode === "starting" && p) return `Starting at ${p}`;
   return "Request a personalized quote";
 }
 
-export const gallery: GalleryItem[] = galleryJson.items.filter((g) => g.visible && g.image.trim());
+export function filterGallery(items: GalleryItem[]): GalleryItem[] {
+  const seen = new Set<string>();
+  return items.filter((g) => {
+    const img = g.image?.trim();
+    if (!g.visible || !img || seen.has(img)) return false;
+    seen.add(img);
+    return true;
+  });
+}
 
-export const comparisons: Comparison[] = comparisonsJson.items.filter(
-  (c) => c.visible && c.before.trim() && c.after.trim(),
-);
+/** Only complete, distinct before/after pairs become comparisons; incomplete pairs are dropped. */
+export function filterComparisons(items: Comparison[]): Comparison[] {
+  return items.filter((c) => {
+    const b = c.before?.trim();
+    const a = c.after?.trim();
+    return c.visible && !!b && !!a && b !== a && !!c.beforeAlt?.trim() && !!c.afterAlt?.trim();
+  });
+}
+
+export const gallery: GalleryItem[] = filterGallery(galleryJson.items);
+
+export const comparisons: Comparison[] = filterComparisons(comparisonsJson.items);
 
 export function activeAnnouncement(now: Date = new Date()) {
   return announcementsJson.items.find((a) => {

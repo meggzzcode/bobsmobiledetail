@@ -24,5 +24,25 @@
     "heading": "Bring convenient car care to your community.",
     "body": "Offer residents or employees a convenient way to care for their vehicles, right where they live or work. Explore starting with one on-site detailing day.",
     "cta": "Explore partnerships"
+  },
+  "customerStory": {
+    "lead": {
+      "image": "/demo-assets/pet-hair-seat.webp",
+      "imageAlt": "Lifting embedded dog hair from a fabric back seat",
+      "eyebrow": "The messy stuff",
+      "heading": "Love your dog. Not the hair.",
+      "body": "Pet hair, spills, crumbs and everyday buildup can be difficult to tackle with an ordinary car wash. Bob's customers have highlighted his attention to stubborn interior messes and hard-to-reach areas.",
+      "note": "Every vehicle is different. Share a few details and photographs so Bob can recommend the appropriate service.",
+      "cta": "Tell us what needs attention",
+      "concern": "pet-hair"
+    },
+    "secondary": {
+      "image": "/demo-assets/family-backseat.webp",
+      "imageAlt": "Vacuuming crumbs between the back seats of a family vehicle",
+      "heading": "Life happens in the back seat.",
+      "body": "From road trips to everyday family life, give your vehicle the attention it needs.",
+      "cta": "Ask about crumbs, spills and stains",
+      "concern": "stains"
+    }
   }
 }
