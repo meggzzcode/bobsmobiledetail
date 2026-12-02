@@ -1,0 +1,156 @@
+import { submissionEnvelopeSchema } from "../../src/shared/inquiry";
+import { authenticateOwner } from "./auth";
+import { fail, HttpError, json, originAllowed, readJson } from "./http";
+import {
+  deleteInquiry,
+  getInquiry,
+  listInquiries,
+  parseInquiry,
+  patchInquiry,
+  purgeExpired,
+  removeSubscription,
+  saveSubscription,
+  storeInquiry,
+  summary,
+} from "./inquiries";
+import { notifyOwnerDevices, notifyOwnerEmail } from "./push";
+import { allowSubmission } from "./ratelimit";
+import { verifyTurnstile } from "./turnstile";
+import type { Env } from "./types";
+
+const MAX_SUBMIT_BYTES = 16 * 1024;
+const REF = /^[QP]-[A-Z0-9]{8}$/;
+
+export interface Deps {
+  fetcher?: typeof fetch;
+  /** Lets the runtime keep notification work alive after the response (ctx.waitUntil). */
+  waitUntil?: (p: Promise<unknown>) => void;
+}
+
+export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  try {
+    if (path === "/api/inquiries" && req.method === "POST") return await submit(req, env, deps);
+    if (path.startsWith("/api/owner/") || path === "/api/owner")
+      return await owner(req, env, deps, path, url);
+    return fail(404, "not_found", "Not found.");
+  } catch (e) {
+    if (e instanceof HttpError) return fail(e.status, e.code, e.message);
+    // Deliberately no logging of request data; a generic error code only.
+    return fail(500, "server_error", "Something went wrong.");
+  }
+}
+
+async function submit(req: Request, env: Env, deps: Deps): Promise<Response> {
+  if (env.SUBMISSIONS_ENABLED !== "true")
+    return fail(503, "disabled", "Online requests are not enabled yet.");
+  if (!originAllowed(req, env.ALLOWED_ORIGIN)) return fail(403, "origin", "Request not allowed.");
+  const ip = req.headers.get("cf-connecting-ip");
+  if (!(await allowSubmission(env, ip)))
+    return fail(429, "rate_limited", "Too many requests. Please try again later.");
+  const raw = await readJson(req, MAX_SUBMIT_BYTES);
+  const env_ = submissionEnvelopeSchema.safeParse(raw);
+  if (!env_.success) return fail(400, "invalid", "The request was not valid.");
+  if (!(await verifyTurnstile(env_.data.turnstileToken, env, ip, deps.fetcher)))
+    return fail(403, "spam_check", "Spam check failed. Please try again.");
+  const parsed = parseInquiry(env_.data.inquiry);
+  if (!parsed.ok)
+    return json(
+      {
+        ok: false,
+        error: {
+          code: "invalid",
+          message: "Please check the highlighted fields.",
+          fields: parsed.fields,
+        },
+      },
+      422,
+    );
+  let stored;
+  try {
+    stored = await storeInquiry(env, parsed.value);
+  } catch {
+    return fail(503, "storage", "We couldn't save your request. Nothing was received."); // NOT a success
+  }
+  if (!stored.duplicate) {
+    // Alerts are best-effort and cannot undo the stored inquiry.
+    const work = Promise.allSettled([
+      notifyOwnerDevices(env, stored.id, deps.fetcher),
+      notifyOwnerEmail(env, stored.id),
+    ]);
+    if (deps.waitUntil) deps.waitUntil(work);
+    else await work;
+  }
+  return json({ ok: true, reference: stored.id }, stored.duplicate ? 200 : 201);
+}
+
+async function owner(
+  req: Request,
+  env: Env,
+  deps: Deps,
+  path: string,
+  url: URL,
+): Promise<Response> {
+  const me = await authenticateOwner(req, env, deps.fetcher);
+  if (!me) return fail(401, "unauthorized", "Sign in required.");
+  const method = req.method;
+  if (
+    method !== "GET" &&
+    (!originAllowed(req, env.ALLOWED_ORIGIN) || req.headers.get("x-requested-with") !== "manager")
+  )
+    return fail(403, "origin", "Request not allowed.");
+
+  if (path === "/api/owner/me" && method === "GET") return json({ ok: true, email: me.email });
+  if (path === "/api/owner/summary" && method === "GET")
+    return json({ ok: true, ...(await summary(env)) });
+  if (path === "/api/owner/inquiries" && method === "GET") {
+    const f = url.searchParams.get("filter");
+    return json({ ok: true, inquiries: await listInquiries(env, f && f !== "all" ? f : null) });
+  }
+  const m = /^\/api\/owner\/inquiries\/([^/]+)$/.exec(path);
+  if (m) {
+    const id = decodeURIComponent(m[1]!);
+    if (!REF.test(id)) return fail(404, "not_found", "Not found.");
+    if (method === "GET") {
+      const i = await getInquiry(env, id);
+      return i ? json({ ok: true, inquiry: i }) : fail(404, "not_found", "Not found.");
+    }
+    if (method === "PATCH") {
+      const r = await patchInquiry(env, id, await readJson(req, 8 * 1024));
+      if (r === "invalid") return fail(400, "invalid", "The update was not valid.");
+      return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
+    }
+    if (method === "DELETE")
+      return (await deleteInquiry(env, id))
+        ? json({ ok: true })
+        : fail(404, "not_found", "Not found.");
+  }
+  if (path === "/api/owner/push/config" && method === "GET")
+    return json({
+      ok: true,
+      enabled: env.PUSH_ENABLED === "true",
+      publicKey: env.VAPID_PUBLIC_KEY ?? "",
+    });
+  if (path === "/api/owner/push/subscription") {
+    if (method === "POST") {
+      return (await saveSubscription(env, await readJson(req, 4 * 1024), me.email))
+        ? json({ ok: true })
+        : fail(400, "invalid", "The subscription was not valid.");
+    }
+    if (method === "DELETE") {
+      const b = (await readJson(req, 4 * 1024)) as { endpoint?: unknown };
+      await removeSubscription(env, b.endpoint);
+      return json({ ok: true });
+    }
+  }
+  return fail(404, "not_found", "Not found.");
+}
+
+export default {
+  fetch: (req: Request, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) =>
+    handle(req, env, { waitUntil: (p) => ctx.waitUntil(p) }),
+  scheduled: async (_e: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) => {
+    ctx.waitUntil(purgeExpired(env));
+  },
+};

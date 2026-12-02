@@ -1,0 +1,38 @@
+# Bob's Mobile Detail — inquiry Worker. Client-owned: deploy from the CLIENT'S Cloudflare account.
+# Nothing here is deployed by the agency. Replace every REPLACE_* value during client setup.
+name = "bobs-inquiries"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+workers_dev = false          # no public *.workers.dev URL; serve only via the site's own route
+
+# Route the API on the SAME origin as the site (keeps Access + CORS simple).
+# routes = [{ pattern = "REPLACE_DOMAIN/api/*", zone_name = "REPLACE_DOMAIN" }]
+
+[triggers]
+crons = ["17 9 * * *"]       # daily retention purge
+
+[vars]
+ENVIRONMENT = "production"
+ALLOWED_ORIGIN = "https://REPLACE_DOMAIN"
+SUBMISSIONS_ENABLED = "false"   # LAUNCH GATE: stays false until the owner authorizes launch
+PUSH_ENABLED = "false"
+EMAIL_BACKUP_ENABLED = "false"
+RETENTION_DAYS = "365"
+ACCESS_TEAM_DOMAIN = "REPLACE_TEAM.cloudflareaccess.com"
+VAPID_PUBLIC_KEY = ""
+VAPID_SUBJECT = "mailto:REPLACE_OWNER_EMAIL"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bobs-inquiries"
+database_id = "REPLACE_WITH_D1_ID"
+migrations_dir = "migrations"
+
+# Optional rate-limit binding (availability on the Free plan UNCONFIRMED; D1 fallback is built in):
+# [[ratelimits]]
+# name = "SUBMIT_LIMITER"
+# namespace_id = "1001"
+# simple = { limit = 5, period = 60 }
+
+# Secrets (never committed) — set with `wrangler secret put <NAME>`:
+#   TURNSTILE_SECRET, ACCESS_AUD, OWNER_EMAILS, VAPID_PRIVATE_JWK, RATE_SALT

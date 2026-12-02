@@ -1,0 +1,169 @@
+/**
+ * Inquiry contract shared by the website form and the Cloudflare Worker.
+ * The Worker re-validates every submission with these schemas; frontend validation is a convenience only.
+ * Schemas are strict: unknown fields are rejected, lengths are capped.
+ */
+import { z } from "zod";
+
+export const VEHICLE_IDS = ["car", "suv", "truck", "large-suv", "other"] as const;
+export const CONCERN_IDS = [
+  "interior",
+  "exterior",
+  "both",
+  "pet-hair",
+  "stains",
+  "everyday",
+  "unsure",
+] as const;
+export const TIME_WINDOW_IDS = ["morning", "afternoon", "late-afternoon", "flexible"] as const;
+
+export const INQUIRY_STATUSES = [
+  "new",
+  "contacted",
+  "quoted",
+  "agreed",
+  "completed",
+  "closed",
+] as const;
+export type InquiryStatusId = (typeof INQUIRY_STATUSES)[number];
+
+export const GEORGIA_TZ = "America/New_York";
+/** Farthest-out preferred date accepted (days from today in Georgia). */
+export const MAX_DATE_AHEAD_DAYS = 400;
+
+export function todayInGeorgia(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: GEORGIA_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+function isRealIsoDate(s: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.toISOString().slice(0, 10) === s;
+}
+
+export function isValidPhone(v: string): boolean {
+  if (!/^[\d\s()+.-]+$/.test(v.trim())) return false;
+  const digits = v.replace(/\D/g, "");
+  return digits.length === 10 || (digits.length === 11 && digits.startsWith("1"));
+}
+
+// Control characters (including newlines) are never legitimate in single-line fields.
+// eslint-disable-next-line no-control-regex
+const NO_CONTROL = /^[^\u0000-\u001f\u007f]*$/;
+
+const line = (max: number) => z.string().trim().max(max).regex(NO_CONTROL, "No control characters");
+const requiredLine = (max: number) => line(max).min(1);
+const para = (max: number) => z.string().trim().max(max);
+
+const phone = z.string().trim().max(30).refine(isValidPhone, "Enter a 10-digit phone number");
+const email = z
+  .string()
+  .trim()
+  .max(254)
+  .regex(/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/, "Enter a valid email address");
+
+/** Optional preferred date: "" or a real YYYY-MM-DD that is today-or-later in Georgia. */
+const preferredDate = z
+  .string()
+  .max(10)
+  .refine((s) => s === "" || isRealIsoDate(s), "Invalid date");
+
+const submissionId = z.uuid();
+
+export const quoteSchema = z
+  .object({
+    kind: z.literal("quote"),
+    submissionId,
+    firstName: requiredLine(60),
+    phone,
+    email,
+    vehicle: z.enum(VEHICLE_IDS),
+    concern: z.enum(CONCERN_IDS),
+    location: requiredLine(80),
+    makeModel: line(80).default(""),
+    service: line(80).default(""),
+    condition: para(500).default(""),
+    date: preferredDate.default(""),
+    time: z.enum(["", ...TIME_WINDOW_IDS]).default(""),
+    flexibleDates: z.boolean().default(false),
+    recurring: z.boolean().default(false),
+    notes: para(1500).default(""),
+  })
+  .strict();
+
+export const partnershipSchema = z
+  .object({
+    kind: z.literal("partnership"),
+    submissionId,
+    name: requiredLine(80),
+    phone,
+    email,
+    org: requiredLine(120),
+    location: requiredLine(120),
+    type: line(80).default(""),
+    arrangement: line(80).default(""),
+    timeframe: line(80).default(""),
+    interest: line(120).default(""),
+    notes: para(1500).default(""),
+  })
+  .strict();
+
+export const inquirySchema = z.discriminatedUnion("kind", [quoteSchema, partnershipSchema]);
+
+export type QuoteInquiryInput = z.infer<typeof quoteSchema>;
+export type PartnershipInquiryInput = z.infer<typeof partnershipSchema>;
+export type InquiryInput = z.infer<typeof inquirySchema>;
+
+/** The public submission envelope: the inquiry plus a Turnstile token. */
+export const submissionEnvelopeSchema = z
+  .object({
+    turnstileToken: z.string().max(4096).default(""),
+    inquiry: z.unknown(),
+  })
+  .strict();
+
+/** Date rule applied server-side (kept separate so it can be tested with a fixed clock). */
+export function checkPreferredDate(date: string, now: Date = new Date()): string | null {
+  if (!date) return null;
+  const today = todayInGeorgia(now);
+  if (date < today) return "Preferred date is in the past";
+  const limit = new Date(now.getTime() + MAX_DATE_AHEAD_DAYS * 86_400_000);
+  if (date > todayInGeorgia(limit)) return "Preferred date is too far ahead";
+  return null;
+}
+
+export const patchSchema = z
+  .object({
+    status: z.enum(INQUIRY_STATUSES).optional(),
+    note: z.string().max(4000).optional(),
+  })
+  .strict()
+  .refine((v) => v.status !== undefined || v.note !== undefined, "Nothing to update");
+
+export const pushSubscriptionSchema = z
+  .object({
+    endpoint: z.url().max(2048).startsWith("https://"),
+    keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }).strict(),
+  })
+  .strict();
+
+/** Row returned to the owner UI. Mirrors the manager's Inquiry shape closely. */
+export interface OwnerInquiryDto {
+  id: string;
+  kind: "quote" | "partnership";
+  status: InquiryStatusId;
+  note: string;
+  receivedAt: string;
+  updatedAt: string;
+  name: string;
+  phone: string;
+  email: string;
+  location: string;
+  details: Record<string, string | boolean>;
+}

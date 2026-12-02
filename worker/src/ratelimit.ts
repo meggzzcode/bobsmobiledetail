@@ -1,0 +1,45 @@
+import type { Env } from "./types";
+
+const WINDOW_SEC = 600;
+const MAX_PER_WINDOW = 5;
+
+async function hashKey(salt: string, ip: string): Promise<string> {
+  const k = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(salt),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(ip)));
+  return Array.from(sig.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** True when the request is allowed. Uses the Workers rate-limit binding if configured, else D1. */
+export async function allowSubmission(
+  env: Env,
+  ip: string | null,
+  nowSec = Math.floor(Date.now() / 1000),
+): Promise<boolean> {
+  const who = ip ?? "unknown";
+  if (env.SUBMIT_LIMITER) {
+    const { success } = await env.SUBMIT_LIMITER.limit({
+      key: await hashKey(env.RATE_SALT ?? "s", who),
+    });
+    if (!success) return false;
+  }
+  if (!env.RATE_SALT) return true; // fallback throttle needs a salt; binding (if any) already ran
+  const bucket = await hashKey(env.RATE_SALT, who);
+  const since = nowSec - WINDOW_SEC;
+  const row = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM rate_events WHERE bucket = ? AND at > ?",
+  )
+    .bind(bucket, since)
+    .first<{ n: number }>();
+  if ((row?.n ?? 0) >= MAX_PER_WINDOW) return false;
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO rate_events (bucket, at) VALUES (?, ?)").bind(bucket, nowSec),
+    env.DB.prepare("DELETE FROM rate_events WHERE at < ?").bind(nowSec - 86_400),
+  ]);
+  return true;
+}
