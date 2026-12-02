@@ -1,0 +1,23 @@
+# Asset register
+
+All photographs below are **AI-generated illustrative images** created for the private demonstration (Lovable image generation, December 2, 2026). They do not show Bob, his equipment or his completed work, and carry a "Sample imagery for website demonstration" label while demo mode is on. Replace with approved real photos (upload to `public/uploads/`) before launch, and switch each entry's "Sample photo" setting off only for real work.
+
+| File (public/demo-assets/) | Source | License / status | Placement | Illustrative |
+| --- | --- | --- | --- | --- |
+| hero-foam-suv.webp | AI-generated | Project-generated, demo use | Home hero, gallery | Yes |
+| foam-truck.webp | AI-generated | Project-generated, demo use | Exterior Shine, gallery | Yes |
+| family-backseat.webp | AI-generated | Project-generated, demo use | Thorough Clean, home feature, gallery | Yes |
+| interior-refresh.webp | AI-generated | Project-generated, demo use | Interior Refresh, About, gallery | Yes |
+| pet-hair-seat.webp | AI-generated | Project-generated, demo use | Home "messy stuff", gallery | Yes |
+| truck-driveway.webp | AI-generated | Project-generated, demo use | Gallery | Yes |
+| wheel-detail.webp | AI-generated | Project-generated, demo use | Gallery | Yes |
+| carpet-after.webp / carpet-before.webp | AI-generated; "before" is an edit of the "after" scene | Project-generated, demo use | Before & after (floor mats) | Yes — staged pair |
+| seat-after.webp / seat-before.webp | AI-generated; "before" is an edit of the "after" scene | Project-generated, demo use | Before & after (upholstery) | Yes — staged pair |
+| community-driveways.webp | AI-generated | Project-generated, demo use | Partnerships, home teaser | Yes |
+| share-card.jpg | Crop of hero-foam-suv | Project-generated | Reserved for social share image | Yes |
+
+Logo: the uploaded Bob's mascot logo is a **brand reference only** and is not included in the site. The site uses a text logo until an approved file is uploaded through Pages CMS (Photos & Logo → Business logo).
+
+Fonts: Inter and Barlow Condensed, SIL Open Font License, bundled locally via @fontsource packages.
+
+Layout references (competitor screenshots) were used for layout cues only; no content, photography or branding was taken from them.

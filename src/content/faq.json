@@ -1,0 +1,11 @@
+{
+  "items": [
+    { "q": "Do you come to my location?", "a": "Bob operates a mobile, appointment-based detailing service. Share your city or ZIP code to confirm availability." },
+    { "q": "How much does a detail cost?", "a": "Request a personalized quote with information about your vehicle and what needs attention." },
+    { "q": "Can you help with pet hair?", "a": "Customers have reported positive experiences with pet-hair cleaning. Share photographs of the affected areas so Bob can assess your vehicle." },
+    { "q": "Can you help with stains?", "a": "Customers have reported positive stain-cleaning experiences. Results depend on the material, condition and type of stain." },
+    { "q": "What do I need to provide?", "a": "Contact Bob to confirm location, space, access, water and electricity requirements before your appointment." },
+    { "q": "Can I arrange a detail at my apartment or workplace?", "a": "This depends on property permission, access and the suitability of the location. Contact Bob to discuss the arrangement." },
+    { "q": "Does a quote request reserve an appointment?", "a": "No. Pricing, date and time must be agreed directly with Bob." }
+  ]
+}

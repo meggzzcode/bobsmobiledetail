@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Static-only: no server functions, server routes, Lovable Cloud or databases; every public route is listed in `vite.config.ts` `pages` and prerendered (client must deploy `dist/client` to Cloudflare Pages independently).
+- Router uses `trailingSlash: "preserve"` — prerender requests `/path/`; other settings cause a redirect loop and skip pages.
+- All editable copy/data lives in `src/content/*.json`, mirrored by `.pages.yml` (Pages CMS); never hardcode business facts in components — keep the two in sync when adding fields.
+- Images are referenced by public path strings from JSON (`/uploads/…` owner uploads, `/demo-assets/…` samples), never imported, so CMS uploads need no code change.
+- Every phone/text/email action goes through `ContactAction` (`src/components/site/contact.tsx`), which honors `DEMO_MODE` in `src/config/demo.ts`.
+- Use `btn()` (tailwind-merge wrapped) for buttons so responsive `hidden`/`sm:` overrides win.
+- Services are referenced by stable `id`; hidden or unknown ids must fall back gracefully.

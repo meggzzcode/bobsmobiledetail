@@ -1,0 +1,199 @@
+# Pages CMS configuration — https://pagescms.org/docs/
+# The owner edits these four areas without touching code.
+media:
+  input: public/uploads
+  output: /uploads
+  extensions: [jpg, jpeg, png, webp, svg]
+
+content:
+  # ───────────── Photos & Logo ─────────────
+  - name: photos-logo
+    label: "Photos & Logo"
+    type: file
+    path: src/content/business.json
+    format: json
+    fields:
+      - { name: logo, label: "Business logo", type: image, description: "Leave empty to show the text logo. A wide (landscape) logo works best." }
+      - { name: logoAlt, label: "Logo description", type: string, description: "Describes the logo for screen readers." }
+      - { name: heroImage, label: "Homepage photo", type: image, description: "Large photo at the top of the homepage. Landscape or portrait both work." }
+      - { name: heroImageAlt, label: "Homepage photo description", type: string }
+      - { name: aboutImage, label: "About page photo", type: image }
+      - { name: partnershipImage, label: "Partnerships photo", type: image }
+      - name: meetBob
+        label: "Meet Bob section (optional)"
+        type: object
+        fields:
+          - { name: show, label: "Show this section", type: boolean }
+          - { name: heading, label: "Heading", type: string }
+          - { name: body, label: "Text", type: text }
+          - { name: image, label: "Photo", type: image }
+
+  - name: gallery
+    label: "Gallery photos"
+    type: file
+    path: src/content/gallery.json
+    format: json
+    fields:
+      - { name: intro, label: "Gallery introduction", type: text }
+      - name: items
+        label: "Photos"
+        type: object
+        list: true
+        fields:
+          - { name: image, label: "Photo", type: image, required: true }
+          - { name: alt, label: "Photo description", type: string, description: "What the photo shows, for screen readers." }
+          - { name: caption, label: "Caption", type: string }
+          - name: category
+            label: "Category"
+            type: select
+            options: { values: [ { value: interiors, label: Interiors }, { value: exteriors, label: Exteriors }, { value: trucks-suvs, label: "Trucks & SUVs" } ] }
+          - name: service
+            label: "Related service"
+            type: select
+            options: { values: [ { value: "", label: None }, { value: exterior-shine, label: "Exterior Shine" }, { value: thorough-clean, label: "Thorough Clean" }, { value: interior-refresh, label: "Interior Refresh" } ] }
+          - { name: featured, label: "Show on homepage", type: boolean }
+          - { name: visible, label: "Show on website", type: boolean, default: true }
+          - { name: illustrative, label: "Sample photo (not Bob's real work)", type: boolean, description: "Turn off for your own approved photos." }
+
+  - name: comparisons
+    label: "Before & after photos"
+    type: file
+    path: src/content/comparisons.json
+    format: json
+    fields:
+      - name: items
+        label: "Comparisons"
+        type: object
+        list: true
+        fields:
+          - { name: title, label: "Title", type: string }
+          - { name: before, label: "Before photo", type: image }
+          - { name: beforeAlt, label: "Before photo description", type: string }
+          - { name: after, label: "After photo", type: image, description: "Use the same vehicle and angle as the before photo." }
+          - { name: afterAlt, label: "After photo description", type: string }
+          - { name: service, label: "Related service", type: string, hidden: true }
+          - { name: visible, label: "Show on website", type: boolean, default: true }
+          - { name: illustrative, label: "Sample photos (not Bob's real work)", type: boolean }
+
+  # ───────────── Services & Prices ─────────────
+  - name: services
+    label: "Services & Prices"
+    type: file
+    path: src/content/services.json
+    format: json
+    fields:
+      - name: services
+        label: "Services"
+        type: object
+        list: true
+        fields:
+          - { name: id, label: "Link name", type: string, hidden: true, description: "Permanent internal name. Don't change after launch." }
+          - { name: name, label: "Service name", type: string, required: true }
+          - { name: visible, label: "Show on website", type: boolean, default: true }
+          - { name: order, label: "Display order", type: number, description: "1 shows first." }
+          - { name: tagline, label: "Short line", type: string }
+          - { name: description, label: "Description", type: text }
+          - { name: bestFor, label: "Best for", type: string }
+          - { name: focus, label: "Focus (e.g. Interior)", type: string }
+          - { name: image, label: "Photo", type: image }
+          - { name: imageAlt, label: "Photo description", type: string }
+          - { name: inclusions, label: "What's included", type: string, list: true }
+          - name: priceMode
+            label: "How to show the price"
+            type: select
+            options: { values: [ { value: quote, label: "Request a quote (no price)" }, { value: starting, label: "Starting at…" }, { value: fixed, label: "Fixed price" } ] }
+          - { name: price, label: "Price", type: string, description: "For example $120. Ignored when 'Request a quote' is chosen." }
+      - { name: capabilities, label: "Examples of detailing work", type: string, list: true }
+
+  # ───────────── Business Information ─────────────
+  - name: business-info
+    label: "Business Information"
+    type: file
+    path: src/content/business.json
+    format: json
+    fields:
+      - { name: name, label: "Business name", type: string }
+      - { name: phoneDisplay, label: "Phone (as shown)", type: string, description: "e.g. (770) 546-4494" }
+      - { name: phoneE164, label: "Phone for buttons", type: string, description: "Same number as +1 followed by 10 digits, e.g. +17705464494" }
+      - { name: email, label: "Email", type: string }
+      - { name: description, label: "Short business description", type: text }
+      - { name: aboutIntro, label: "Business introduction", type: text }
+      - { name: serviceAreaText, label: "Service area sentence", type: string }
+      - name: serviceAreas
+        label: "Service areas"
+        type: object
+        list: true
+        fields:
+          - { name: name, label: "Area", type: string }
+          - { name: note, label: "Note", type: string }
+      - { name: appointmentText, label: "Appointment wording", type: string }
+      - { name: showHours, label: "Show opening hours", type: boolean }
+      - name: hours
+        label: "Opening hours"
+        type: object
+        list: true
+        fields:
+          - { name: days, label: "Days", type: string }
+          - { name: time, label: "Hours", type: string }
+      - { name: instagram, label: "Instagram link", type: string }
+      - { name: facebook, label: "Facebook link", type: string }
+      - { name: bookingUrl, label: "Booking link (optional)", type: string }
+      - name: rating
+        label: "Google rating"
+        type: object
+        fields:
+          - { name: show, label: "Show rating", type: boolean }
+          - { name: value, label: "Rating", type: string }
+          - { name: count, label: "Number of reviews", type: number }
+          - { name: observed, label: "Date checked", type: string }
+          - { name: source, label: "Source", type: string }
+          - { name: note, label: "Note", type: string }
+
+  - name: reviews
+    label: "Customer feedback"
+    type: file
+    path: src/content/reviews.json
+    format: json
+    fields:
+      - { name: heading, label: "Heading", type: string }
+      - { name: sourceUrl, label: "Reviews link", type: string }
+      - name: items
+        label: "Quotes"
+        type: object
+        list: true
+        fields:
+          - { name: quote, label: "Exact quote", type: text }
+          - { name: theme, label: "Theme", type: string }
+          - { name: attribution, label: "Attribution", type: string }
+          - { name: visible, label: "Show on website", type: boolean, default: true }
+
+  - name: faq
+    label: "FAQ"
+    type: file
+    path: src/content/faq.json
+    format: json
+    fields:
+      - name: items
+        label: "Questions"
+        type: object
+        list: true
+        fields:
+          - { name: q, label: "Question", type: string }
+          - { name: a, label: "Answer", type: text }
+
+  # ───────────── Special Offers ─────────────
+  - name: offers
+    label: "Special Offers"
+    type: file
+    path: src/content/announcements.json
+    format: json
+    fields:
+      - name: items
+        label: "Announcements"
+        type: object
+        list: true
+        fields:
+          - { name: title, label: "Announcement", type: string }
+          - { name: description, label: "Description", type: string }
+          - { name: visible, label: "Show on website", type: boolean }
+          - { name: expires, label: "Hide after (optional)", type: date, description: "Leave empty to keep showing." }

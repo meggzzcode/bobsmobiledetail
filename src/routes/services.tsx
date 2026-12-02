@@ -1,0 +1,113 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { capabilities, services } from "@/content";
+import { btn } from "@/components/site/btn";
+import { Arrow } from "@/components/site/Arrow";
+import { Bubbles } from "@/components/site/Bubbles";
+import { SectionHead } from "@/components/site/Section";
+import { FinalCTA, ServicePanel } from "@/components/site/blocks";
+import { pageHead } from "@/components/site/seo";
+
+export const Route = createFileRoute("/services")({
+  head: () => pageHead("Services", "Exterior Shine, Thorough Clean and Interior Refresh — mobile detailing services with personalized quotes in Paulding and Cobb counties, GA.", "/services"),
+  component: ServicesPage,
+});
+
+const CONCERNS = [
+  { id: "pet-hair", t: "Pet hair", b: "Embedded hair on seats, carpets and cargo areas." },
+  { id: "stains", t: "Stains and spills", b: "Drinks, food and everyday marks on fabric and carpet." },
+  { id: "stains", t: "Family-vehicle mess", b: "Crumbs, car seats and the back-seat buildup of busy weeks." },
+  { id: "everyday", t: "Everyday dirt", b: "Dust, mud and the general wear of daily driving." },
+  { id: "both", t: "Trucks and larger SUVs", b: "Bigger cabins and exteriors that need more time and attention." },
+];
+
+function ServicesPage() {
+  return (
+    <>
+      <section className="relative overflow-hidden bg-ink text-white">
+        <Bubbles className="absolute right-4 top-6 size-32 opacity-70 sm:right-16" />
+        <div className="wrap py-14 lg:py-20">
+          <p className="eyebrow text-teal">Our detailing services</p>
+          <h1 className="h-display mt-4 max-w-3xl">Find the right clean.</h1>
+          <p className="mt-5 max-w-xl text-lg text-mist">Every vehicle is different. Explore Bob's detailing services and tell us what needs the most attention.</p>
+          <nav aria-label="Services on this page" className="mt-8 flex flex-wrap gap-2">
+            {services.map((s) => (
+              <a key={s.id} href={`#${s.id}`} className="inline-flex min-h-11 max-w-full items-center rounded-full border border-line-dark px-4 text-sm font-medium text-white hover:border-teal hover:text-teal">
+                {s.name}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </section>
+
+      <section className="bg-paper section-y">
+        <div className="wrap space-y-20 lg:space-y-28">
+          {services.map((s, i) => (
+            <ServicePanel key={s.id} s={s} index={i} layout="row" />
+          ))}
+        </div>
+      </section>
+
+      <section className="border-y border-line-light bg-white section-y" aria-labelledby="cmp-h">
+        <div className="wrap">
+          <SectionHead id="cmp-h" eyebrow="Compare" title="What each service focuses on." />
+          <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-line-light bg-line-light md:grid-cols-3">
+            {services.map((s) => (
+              <div key={s.id} className="min-w-0 bg-white p-6">
+                <p className="font-display text-2xl font-bold text-ink">{s.name}</p>
+                <p className="eyebrow mt-3 text-teal-deep">Focus</p>
+                <p className="mt-1 text-ink">{s.focus}</p>
+                <p className="eyebrow mt-4 text-teal-deep">Best for</p>
+                <p className="mt-1 text-slate/80">{s.bestFor}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-16 grid gap-10 lg:grid-cols-2">
+            <div>
+              <h3 className="text-[2rem] font-bold text-ink">Examples of available detailing work</h3>
+              <p className="mt-3 text-slate/80">Bob will confirm which services and inclusions are appropriate for your vehicle.</p>
+            </div>
+            <ul className="grid gap-x-8 sm:grid-cols-2">
+              {capabilities.map((c) => (
+                <li key={c} className="flex gap-3 border-b border-line-light py-3 text-ink">
+                  <span className="mt-2 size-2 shrink-0 rounded-full bg-teal" aria-hidden="true" /> {c}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-ink section-y text-white" aria-labelledby="price-h">
+        <div className="wrap grid gap-10 lg:grid-cols-2 lg:items-center">
+          <SectionHead id="price-h" eyebrow="Pricing" title="A quote tailored to your vehicle." tone="dark">
+            Tell Bob what you drive, your location and what needs attention. Discuss the appropriate service, pricing and availability before confirming an appointment.
+          </SectionHead>
+          <div className="rounded-lg border border-line-dark bg-surface p-7">
+            <p className="font-display text-3xl font-bold">Three quick questions.</p>
+            <p className="mt-2 text-mist">Vehicle type, what needs attention, and your city or ZIP. No account required.</p>
+            <Link to="/request-quote" className={btn({ variant: "teal", className: "mt-6" })}>Get my quote <Arrow /></Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-paper section-y" aria-labelledby="concern-h">
+        <div className="wrap">
+          <SectionHead id="concern-h" eyebrow="What needs attention?" title="Start with the mess you're dealing with." />
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {CONCERNS.map((c) => (
+              <li key={c.t}>
+                <Link to="/request-quote" search={{ concern: c.id }} className="group flex h-full flex-col rounded-lg border border-line-light bg-white p-5 transition-colors hover:border-ink">
+                  <span className="font-display text-2xl font-bold text-ink">{c.t}</span>
+                  <span className="mt-2 grow text-sm text-slate/80">{c.b}</span>
+                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-teal-deep">Ask about this <Arrow /></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <FinalCTA title="Not sure where to start?" body="Tell us about your vehicle and Bob can help you choose." cta="Help me choose" search={{ concern: "unsure" }} />
+    </>
+  );
+}

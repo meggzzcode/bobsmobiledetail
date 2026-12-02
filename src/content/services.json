@@ -1,0 +1,57 @@
+{
+  "services": [
+    {
+      "id": "exterior-shine",
+      "name": "Exterior Shine",
+      "visible": true,
+      "order": 1,
+      "tagline": "Bring back that clean, cared-for exterior.",
+      "description": "A hand wash and exterior-focused clean designed to bring back a fresh, cared-for appearance.",
+      "bestFor": "Vehicles needing exterior attention.",
+      "focus": "Exterior",
+      "image": "/demo-assets/foam-truck.webp",
+      "imageAlt": "A pickup truck covered in foam during a driveway hand wash",
+      "inclusions": [],
+      "priceMode": "quote",
+      "price": ""
+    },
+    {
+      "id": "thorough-clean",
+      "name": "Thorough Clean",
+      "visible": true,
+      "order": 2,
+      "tagline": "Extra attention for built-up dirt and hard-to-reach areas.",
+      "description": "Detailed cleaning for vehicles with built-up interior dirt and areas that require extra attention.",
+      "bestFor": "Family vehicles, everyday buildup and harder-to-reach areas.",
+      "focus": "Interior with extra attention",
+      "image": "/demo-assets/family-backseat.webp",
+      "imageAlt": "Vacuuming between the back seats of a family vehicle",
+      "inclusions": [],
+      "priceMode": "quote",
+      "price": ""
+    },
+    {
+      "id": "interior-refresh",
+      "name": "Interior Refresh",
+      "visible": true,
+      "order": 3,
+      "tagline": "A cleaner, more comfortable everyday drive.",
+      "description": "Interior-focused care for a cleaner and more comfortable everyday drive.",
+      "bestFor": "Customers looking to refresh their vehicle's cabin.",
+      "focus": "Interior",
+      "image": "/demo-assets/interior-refresh.webp",
+      "imageAlt": "Wiping down the dashboard and console of an SUV",
+      "inclusions": [],
+      "priceMode": "quote",
+      "price": ""
+    }
+  ],
+  "capabilities": [
+    "Two-step foam wash and towel dry",
+    "Cleaning cup holders, air-conditioning vents and button crevices",
+    "Thorough interior vacuuming",
+    "Wheel cleaning and tire shine",
+    "Hand wax",
+    "Leather cleaning and conditioning"
+  ]
+}

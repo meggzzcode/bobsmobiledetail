@@ -1,0 +1,29 @@
+{
+  "audiences": [
+    { "title": "Residential communities", "body": "Neighborhoods with driveways or attached garages where residents could book a detail at home." },
+    { "title": "Apartment communities", "body": "Properties exploring a resident amenity, where suitable work areas and permission can be agreed." },
+    { "title": "Local workplaces and businesses", "body": "Employers interested in offering convenient car care while people are at work." }
+  ],
+  "benefits": [
+    "Convenient access to vehicle care",
+    "Appointments arranged in advance",
+    "A potential additional resident or employee amenity",
+    "Direct communication with Bob"
+  ],
+  "steps": [
+    { "title": "Discuss the location", "body": "Review property rules, access and practical service requirements." },
+    { "title": "Agree on a trial arrangement", "body": "Discuss timing, suitable work areas, potential participation and pricing responsibilities." },
+    { "title": "Share the opportunity", "body": "Provide approved promotional information that residents or employees can use to contact Bob." },
+    { "title": "Arrange appointments", "body": "Bob confirms individual appointments and determines whether a future service day makes sense." }
+  ],
+  "faq": [
+    { "q": "What properties are suitable?", "a": "Communities with driveways or attached garages, and properties with a suitable, permitted work area, may be a good fit. Each location would be reviewed individually." },
+    { "q": "How would customers arrange a detail?", "a": "Residents or employees would contact Bob directly to request a quote and confirm an individual appointment." },
+    { "q": "What parking and access are required?", "a": "Space around the vehicle and safe access are needed. Exact requirements would be discussed and agreed for each location." },
+    { "q": "How would a trial day be organized?", "a": "A trial would start with a conversation about the location, timing and how the opportunity is shared, followed by individually booked appointments." },
+    { "q": "Can this become a recurring arrangement?", "a": "Possibly. After a trial, Bob and the property can decide together whether future service days make sense." },
+    { "q": "What has to be agreed first?", "a": "Insurance, vendor approval, water, electricity, wastewater handling, property permission and other operational requirements must be agreed before any service day." }
+  ],
+  "propertyTypes": ["Residential community / HOA", "Apartment community", "Workplace / office", "Local business", "Other"],
+  "arrangements": ["One trial service day", "Occasional service days", "Not sure yet — let's talk"]
+}

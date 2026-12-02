@@ -1,0 +1,13 @@
+{
+  "intro": "Explore example detailing photography and the gallery experience prepared for Bob's business.",
+  "items": [
+    { "image": "/demo-assets/hero-foam-suv.webp", "alt": "SUV covered in foam during a driveway hand wash", "caption": "Foam wash in the driveway", "category": "exteriors", "service": "exterior-shine", "featured": true, "visible": true, "illustrative": true },
+    { "image": "/demo-assets/pet-hair-seat.webp", "alt": "Lifting embedded dog hair from a fabric back seat", "caption": "Pet hair lifted from fabric seats", "category": "interiors", "service": "thorough-clean", "featured": true, "visible": true, "illustrative": true },
+    { "image": "/demo-assets/truck-driveway.webp", "alt": "Clean blue pickup truck parked in a driveway", "caption": "A clean finish on an everyday truck", "category": "trucks-suvs", "service": "exterior-shine", "featured": true, "visible": true, "illustrative": true },
+    { "image": "/demo-assets/interior-refresh.webp", "alt": "Wiping the dashboard and center console", "caption": "Dashboard and console wipe-down", "category": "interiors", "service": "interior-refresh", "featured": false, "visible": true, "illustrative": true },
+    { "image": "/demo-assets/wheel-detail.webp", "alt": "Brushing an SUV wheel and tire with foam", "caption": "Wheels and tires", "category": "exteriors", "service": "exterior-shine", "featured": false, "visible": true, "illustrative": true },
+    { "image": "/demo-assets/family-backseat.webp", "alt": "Vacuuming between the back seats of a family vehicle", "caption": "Crumbs from the back-seat crevices", "category": "interiors", "service": "thorough-clean", "featured": false, "visible": true, "illustrative": true },
+    { "image": "/demo-assets/foam-truck.webp", "alt": "White pickup truck in foam during a hand wash", "caption": "Foam wash on a full-size truck", "category": "trucks-suvs", "service": "exterior-shine", "featured": false, "visible": true, "illustrative": true },
+    { "image": "/demo-assets/carpet-after.webp", "alt": "Freshly vacuumed driver-side floor mat", "caption": "Fresh floor mats", "category": "interiors", "service": "interior-refresh", "featured": false, "visible": true, "illustrative": true }
+  ]
+}

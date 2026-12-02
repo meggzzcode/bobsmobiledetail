@@ -1,0 +1,6 @@
+{
+  "items": [
+    { "title": "Floor mats and carpet", "before": "/demo-assets/carpet-before.webp", "beforeAlt": "Driver floor mat covered in red clay, crumbs and leaves", "after": "/demo-assets/carpet-after.webp", "afterAlt": "The same floor mat freshly vacuumed and clean", "service": "interior-refresh", "visible": true, "illustrative": true },
+    { "title": "Back-seat upholstery", "before": "/demo-assets/seat-before.webp", "beforeAlt": "Back seat with pet hair, crumbs and a drink stain", "after": "/demo-assets/seat-after.webp", "afterAlt": "The same back seat cleaned", "service": "thorough-clean", "visible": true, "illustrative": true }
+  ]
+}

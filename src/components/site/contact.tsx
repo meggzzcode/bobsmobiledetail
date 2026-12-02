@@ -1,0 +1,72 @@
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DEMO_MODE } from "@/config/demo";
+import { business } from "@/content";
+
+export type ContactKind = "call" | "text" | "email";
+
+interface Preview {
+  kind: ContactKind;
+  body?: string;
+}
+
+const Ctx = createContext<(p: Preview) => void>(() => {});
+
+export function hrefFor(kind: ContactKind, body?: string) {
+  if (kind === "call") return `tel:${business.phoneE164}`;
+  if (kind === "text") return `sms:${business.phoneE164}${body ? `?&body=${encodeURIComponent(body)}` : ""}`;
+  return `mailto:${business.email}`;
+}
+
+const TITLES: Record<ContactKind, string> = {
+  call: "Call Bob",
+  text: "Text Bob",
+  email: "Email Bob",
+};
+
+export function ContactProvider({ children }: { children: ReactNode }) {
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const open = useCallback((p: Preview) => setPreview(p), []);
+  return (
+    <Ctx.Provider value={open}>
+      {children}
+      <Dialog open={preview !== null} onOpenChange={(o) => !o && setPreview(null)}>
+        <DialogContent className="max-w-md border-line-light bg-white">
+          {preview && (
+            <>
+              <p className="eyebrow text-teal-deep">Demonstration preview</p>
+              <DialogTitle className="font-display text-3xl font-bold text-ink">{TITLES[preview.kind]}</DialogTitle>
+              <DialogDescription className="text-slate/80">
+                On the live website, this button would open your phone's {preview.kind === "call" ? "dialer" : preview.kind === "text" ? "messages app" : "email app"}. In this private demonstration nothing is opened or sent.
+              </DialogDescription>
+              <div className="rounded-md border border-line-light bg-paper p-4">
+                <p className="text-sm text-slate/70">{preview.kind === "email" ? "Email" : preview.kind === "call" ? "Phone" : "Text to"}</p>
+                <p className="font-display text-2xl font-bold text-ink">{preview.kind === "email" ? business.email : business.phoneDisplay}</p>
+                {preview.body && (
+                  <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap rounded border border-line-light bg-white p-3 font-sans text-sm text-slate">{preview.body}</pre>
+                )}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </Ctx.Provider>
+  );
+}
+
+/** A contact action that respects demonstration mode everywhere it is used. */
+export function ContactAction({ kind, body, className, children, ariaLabel }: { kind: ContactKind; body?: string; className?: string; children: ReactNode; ariaLabel?: string }) {
+  const open = useContext(Ctx);
+  if (!DEMO_MODE) {
+    return (
+      <a href={hrefFor(kind, body)} className={className} aria-label={ariaLabel}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <button type="button" className={className} aria-label={ariaLabel} aria-haspopup="dialog" onClick={() => open(body ? { kind, body } : { kind })}>
+      {children}
+    </button>
+  );
+}

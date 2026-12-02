@@ -1,0 +1,40 @@
+{
+  "name": "Bob's Mobile Detail Service",
+  "logoWording": "Bob's Mobile Detail",
+  "logo": "",
+  "logoAlt": "Bob's Mobile Detail logo",
+  "tagline": "Life gets messy. Your car doesn't have to.",
+  "positioning": "Professional mobile detailing that comes to you.",
+  "description": "Independent, appointment-based mobile car detailing serving Paulding and Cobb counties and surrounding areas in Georgia.",
+  "phoneDisplay": "(770) 546-4494",
+  "phoneE164": "+17705464494",
+  "email": "bobsmobiledetailservice@gmail.com",
+  "instagram": "https://www.instagram.com/bobsmobiledetailservice/",
+  "facebook": "https://www.facebook.com/profile.php?id=100083330889193",
+  "bookingUrl": "",
+  "serviceAreaText": "Serving Paulding and Cobb counties and surrounding areas in Georgia.",
+  "serviceAreas": [
+    { "name": "Paulding County", "note": "Dallas, Hiram and nearby communities" },
+    { "name": "Cobb County", "note": "Nearby Cobb County communities" }
+  ],
+  "appointmentText": "By appointment. Contact Bob to confirm availability.",
+  "showHours": false,
+  "hours": [
+    { "days": "Monday – Saturday", "time": "8 AM – 6 PM" },
+    { "days": "Sunday", "time": "Closed" }
+  ],
+  "rating": {
+    "show": true,
+    "value": "4.8",
+    "count": 19,
+    "observed": "December 2, 2026",
+    "source": "Google",
+    "note": "Most available reviews are from three to four years ago."
+  },
+  "aboutIntro": "From everyday vehicle messes to more detailed interior and exterior care, Bob's approach is centered on convenient mobile service and attention to the areas that matter to customers.",
+  "aboutImage": "/demo-assets/interior-refresh.webp",
+  "heroImage": "/demo-assets/hero-foam-suv.webp",
+  "heroImageAlt": "A family SUV covered in foam during a hand wash in a residential driveway",
+  "partnershipImage": "/demo-assets/community-driveways.webp",
+  "meetBob": { "show": false, "heading": "Meet Bob", "body": "", "image": "" }
+}
