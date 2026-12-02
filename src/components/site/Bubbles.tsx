@@ -13,11 +13,11 @@ export function Bubbles({ className = "" }: { className?: string }) {
       fill="none"
       className={`pointer-events-none absolute select-none ${className}`}
     >
-      <g stroke="var(--teal)" strokeWidth="1.25" vectorEffect="non-scaling-stroke">
-        <circle cx="44" cy="70" r="28" strokeOpacity="0.22" />
-        <circle cx="88" cy="38" r="14" strokeOpacity="0.18" />
-        <circle cx="94" cy="86" r="7" strokeOpacity="0.14" />
-        <circle cx="62" cy="22" r="4" strokeOpacity="0.12" />
+      <g stroke="var(--teal)" strokeWidth="1.5" vectorEffect="non-scaling-stroke">
+        <circle cx="44" cy="70" r="28" strokeOpacity="0.25" />
+        <circle cx="88" cy="38" r="14" strokeOpacity="0.22" />
+        <circle cx="94" cy="86" r="7" strokeOpacity="0.2" />
+        <circle cx="62" cy="22" r="4" strokeOpacity="0.18" />
       </g>
     </svg>
   );

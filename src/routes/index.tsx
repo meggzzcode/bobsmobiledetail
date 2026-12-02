@@ -33,9 +33,9 @@ function Home() {
     <>
       {/* Hero */}
       <section className="relative overflow-hidden bg-ink text-white">
-        <Bubbles className="-bottom-16 -left-16 hidden size-44 2xl:block" />
         <div className="wrap grid gap-8 pt-8 pb-10 lg:grid-cols-[45fr_55fr] lg:items-center lg:gap-12 lg:py-16">
           <div className="relative min-w-0 lg:py-6">
+            <Bubbles className="-bottom-24 -left-6 hidden size-28 lg:block" />
                         <p className="eyebrow text-teal">Mobile car detailing · Paulding &amp; Cobb County, GA</p>
             <h1 className="mt-4 text-[clamp(2.35rem,1.1rem+3.9vw,4.4rem)] font-extrabold">
               Life gets messy.
