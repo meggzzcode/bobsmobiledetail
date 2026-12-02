@@ -154,6 +154,9 @@ export function buildQuoteEmail(q: QuoteState, to: string, windows: TimeWindow[]
 }
 
 export interface PartnerState {
+  name: string;
+  phone: string;
+  email: string;
   org: string;
   location: string;
   type: string;
@@ -163,24 +166,34 @@ export interface PartnerState {
 }
 
 export function validatePartner(p: PartnerState) {
-  const e: Partial<Record<"org" | "location" | "type", string>> = {};
+  const e: Partial<Record<"name" | "phone" | "email" | "org" | "location" | "type", string>> = {};
+  if (!p.name.trim()) e.name = "Enter your name.";
+  if (!p.phone.trim()) e.phone = "Enter your phone number.";
+  else if (!isValidPhone(p.phone)) e.phone = "Enter a 10-digit phone number, e.g. (770) 555-0123.";
+  if (!p.email.trim()) e.email = "Enter your email address.";
+  else if (!isValidEmail(p.email)) e.email = "Enter an email address like name@example.com.";
   if (!p.org.trim()) e.org = "Enter the community or business name.";
   if (!p.location.trim()) e.location = "Enter the city or location.";
   if (!p.type.trim()) e.type = "Choose the type of property.";
   return e;
 }
 
-export function buildPartnerMessage(p: PartnerState): string {
-  const lines = ["Hi Bob! I'd like to explore an on-site mobile detailing arrangement.", ""];
+/** Structured partnership email for Bob; only populated fields appear. */
+export function buildPartnerEmail(p: PartnerState, to: string): QuoteEmail {
+  const lines = ["NEW PARTNERSHIP INQUIRY", "", "CONTACT"];
   const add = (label: string, v: string) => {
     if (v.trim()) lines.push(`${label}: ${v.trim()}`);
   };
+  add("Name", p.name);
+  add("Phone", p.phone);
+  add("Email", p.email);
+  lines.push("", "PROPERTY");
   add("Community or business", p.org);
   add("Location", p.location);
   add("Type of property", p.type);
   add("Preferred arrangement", p.arrangement);
   add("Timeframe", p.timeframe);
   add("Notes", p.notes);
-  lines.push("", "Could we set up a time to talk about what might work?");
-  return lines.join("\n");
+  lines.push("", "NEXT ACTION", "Contact them to discuss what an on-site arrangement could look like.");
+  return { to, replyTo: p.email.trim(), subject: `New partnership inquiry — ${p.org.trim()} | ${p.type.trim()}`, body: lines.join("\n") };
 }

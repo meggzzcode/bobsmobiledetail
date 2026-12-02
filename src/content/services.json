@@ -1,4 +1,5 @@
 {
+  "priceNote": "Estimated starting prices. Your final price depends on vehicle size and condition — Bob confirms it before your appointment.",
   "services": [
     {
       "id": "exterior-shine",
@@ -12,8 +13,8 @@
       "image": "/demo-assets/foam-truck.webp",
       "imageAlt": "A pickup truck covered in foam during a driveway hand wash",
       "inclusions": [],
-      "priceMode": "quote",
-      "price": ""
+      "priceMode": "starting",
+      "price": "$75"
     },
     {
       "id": "thorough-clean",
@@ -27,8 +28,8 @@
       "image": "/demo-assets/family-backseat.webp",
       "imageAlt": "Vacuuming between the back seats of a family vehicle",
       "inclusions": [],
-      "priceMode": "quote",
-      "price": ""
+      "priceMode": "starting",
+      "price": "$175"
     },
     {
       "id": "interior-refresh",
@@ -42,8 +43,8 @@
       "image": "/demo-assets/interior-refresh.webp",
       "imageAlt": "Wiping down the dashboard and console of an SUV",
       "inclusions": [],
-      "priceMode": "quote",
-      "price": ""
+      "priceMode": "starting",
+      "price": "$125"
     }
   ],
   "capabilities": [

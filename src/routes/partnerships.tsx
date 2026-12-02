@@ -2,10 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Building2, Home, Briefcase, Check } from "lucide-react";
 import { business, partnerships } from "@/content";
-import { buildPartnerMessage, validatePartner, type PartnerState } from "@/features/quote/message";
+import { buildPartnerEmail, validatePartner, type PartnerState } from "@/features/quote/message";
+import { quoteSubmitter } from "@/features/quote/submit";
+import { DEMO_MODE } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
-import { CopyButton } from "@/components/site/CopyBox";
 import { ContactAction } from "@/components/site/contact";
 import { Photo } from "@/components/site/Photo";
 import { SectionHead } from "@/components/site/Section";
@@ -18,23 +19,27 @@ export const Route = createFileRoute("/partnerships")({
 });
 
 const ICONS = [Home, Building2, Briefcase];
-const EMPTY: PartnerState = { org: "", location: "", type: "", arrangement: "", timeframe: "", notes: "" };
+const EMPTY: PartnerState = { name: "", phone: "", email: "", org: "", location: "", type: "", arrangement: "", timeframe: "", notes: "" };
 const field = "mt-1.5 block min-h-12 w-full rounded-md border border-line-dark bg-ink px-3 text-base text-white placeholder:text-mist/60 focus:border-teal";
 
 function PartnershipsPage() {
   const [p, setP] = useState<PartnerState>(EMPTY);
   const [errors, setErrors] = useState<ReturnType<typeof validatePartner>>({});
-  const [ready, setReady] = useState(false);
-  const set = (k: keyof PartnerState) => (e: { target: { value: string } }) => { setP((v) => ({ ...v, [k]: e.target.value })); setReady(false); };
-  const message = buildPartnerMessage(p);
+  const [status, setStatus] = useState<"idle" | "sending" | "failed" | "done">("idle");
+  const set = (k: keyof PartnerState) => (e: { target: { value: string } }) => { setP((v) => ({ ...v, [k]: e.target.value })); if (status === "failed") setStatus("idle"); };
 
-  function prepare(e: React.FormEvent) {
+  async function send(e: React.FormEvent) {
     e.preventDefault();
+    if (status === "sending") return;
     const errs = validatePartner(p);
     setErrors(errs);
     const first = Object.keys(errs)[0];
-    if (first) { document.getElementById(`p-${first}`)?.focus(); setReady(false); return; }
-    setReady(true);
+    if (first) { document.getElementById(`p-${first}`)?.focus(); return; }
+    setStatus("sending");
+    const res = await quoteSubmitter.submit(buildPartnerEmail(p, business.email));
+    if (!res.ok) { setStatus("failed"); return; }
+    setP(EMPTY);
+    setStatus("done");
   }
 
   return (
@@ -102,9 +107,26 @@ function PartnershipsPage() {
         <div className="wrap relative grid gap-10 lg:grid-cols-[1fr_1fr]">
           <div className="min-w-0">
             <SectionHead id="inq-h" eyebrow="Partnership inquiry" title="Let's explore what could work for your community." tone="dark">
-              Fill in a few details to prepare a message you can send to Bob. Nothing is sent automatically.
+              Share a few details and Bob will be in touch to talk about what could work.
             </SectionHead>
-            <form noValidate onSubmit={prepare} className="mt-8 grid gap-5">
+            <form noValidate onSubmit={send} className="mt-8 grid gap-5">
+              <div className="grid gap-5 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="p-name" className="font-semibold">Your name</label>
+                  <input id="p-name" value={p.name} onChange={set("name")} autoComplete="name" maxLength={80} className={field} aria-invalid={!!errors.name} aria-describedby={errors.name ? "p-name-err" : undefined} />
+                  {errors.name && <p id="p-name-err" className="mt-1.5 text-sm font-semibold text-pink">⚠ {errors.name}</p>}
+                </div>
+                <div>
+                  <label htmlFor="p-phone" className="font-semibold">Phone</label>
+                  <input id="p-phone" type="tel" inputMode="tel" value={p.phone} onChange={set("phone")} autoComplete="tel" maxLength={20} className={field} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? "p-phone-err" : undefined} />
+                  {errors.phone && <p id="p-phone-err" className="mt-1.5 text-sm font-semibold text-pink">⚠ {errors.phone}</p>}
+                </div>
+                <div>
+                  <label htmlFor="p-email" className="font-semibold">Email</label>
+                  <input id="p-email" type="email" inputMode="email" value={p.email} onChange={set("email")} autoComplete="email" autoCapitalize="off" spellCheck={false} maxLength={254} className={field} aria-invalid={!!errors.email} aria-describedby={errors.email ? "p-email-err" : undefined} />
+                  {errors.email && <p id="p-email-err" className="mt-1.5 text-sm font-semibold text-pink">⚠ {errors.email}</p>}
+                </div>
+              </div>
               <div>
                 <label htmlFor="p-org" className="font-semibold">Community or business name</label>
                 <input id="p-org" value={p.org} onChange={set("org")} className={field} aria-invalid={!!errors.org} aria-describedby={errors.org ? "p-org-err" : undefined} />
@@ -140,22 +162,28 @@ function PartnershipsPage() {
                 <label htmlFor="p-notes" className="font-semibold">Notes <span className="font-normal text-mist">(optional)</span></label>
                 <textarea id="p-notes" value={p.notes} onChange={set("notes")} rows={3} className={`${field} py-3`} />
               </div>
-              <button type="submit" className={btn({ variant: "teal", size: "lg", className: "sm:justify-self-start" })}>Prepare partnership inquiry <Arrow /></button>
+              {status === "failed" && <p role="alert" className="font-semibold text-pink">We couldn't send your inquiry. Please try again, or call or text Bob directly.</p>}
+              <button type="submit" disabled={status === "sending"} className={btn({ variant: "teal", size: "lg", className: "sm:justify-self-start" })}>{status === "sending" ? "Sending…" : "Send partnership inquiry"} {status !== "sending" && <Arrow />}</button>
             </form>
           </div>
           <div className="min-w-0 lg:pt-28">
             <div className="rounded-lg border border-line-dark bg-surface p-6 lg:sticky lg:top-28">
-              <p className="eyebrow text-teal">Message preview</p>
-              <pre className="mt-3 whitespace-pre-wrap font-sans text-[0.95rem] text-white" aria-live="polite">{message}</pre>
-              {ready ? (
-                <div className="mt-6 space-y-3 border-t border-line-dark pt-6">
-                  <p className="font-semibold text-teal" role="status">Your inquiry is ready to copy. Nothing has been sent.</p>
-                  <CopyButton text={message} label="Copy partnership inquiry" />
-                  <ContactAction kind="email" body={message} className={btn({ variant: "outlineDark", className: "w-full" })}>Email Bob — demonstration preview</ContactAction>
-                  <button type="button" onClick={() => { setP(EMPTY); setReady(false); setErrors({}); }} className="w-full py-2 text-sm text-mist underline underline-offset-4 hover:text-white">Start over</button>
+              {status === "done" ? (
+                <div role="status">
+                  <Check className="size-8 text-teal" aria-hidden="true" />
+                  <p className="mt-3 font-display text-3xl font-bold">{DEMO_MODE ? "Your inquiry is ready." : "Thanks! Your inquiry has been received."}</p>
+                  <p className="mt-2 text-mist">{DEMO_MODE ? "This is a website demonstration. Your information has not been sent." : "Bob will contact you to talk about what could work."}</p>
+                  <button type="button" onClick={() => { setStatus("idle"); setErrors({}); }} className="mt-5 py-2 text-sm text-mist underline underline-offset-4 hover:text-white">Send another inquiry</button>
                 </div>
               ) : (
-                <p className="mt-6 border-t border-line-dark pt-6 text-sm text-mist">Complete the required fields and choose “Prepare partnership inquiry”.</p>
+                <>
+                  <p className="eyebrow text-teal">What happens next</p>
+                  <ol className="mt-3 space-y-2 text-mist">
+                    <li><strong className="text-white">1.</strong> Send your inquiry using this form.</li>
+                    <li><strong className="text-white">2.</strong> Bob reviews your property and what you have in mind.</li>
+                    <li><strong className="text-white">3.</strong> He contacts you to talk through options.</li>
+                  </ol>
+                </>
               )}
             </div>
           </div>

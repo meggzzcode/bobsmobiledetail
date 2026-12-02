@@ -82,6 +82,7 @@ content:
     path: src/content/services.json
     format: json
     fields:
+      - { name: priceNote, label: "Note shown under prices", type: text }
       - name: services
         label: "Services"
         type: object

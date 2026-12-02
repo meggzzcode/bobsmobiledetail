@@ -58,6 +58,7 @@ export const reviews = {
   items: reviewsJson.items.filter((r) => r.visible && r.quote.trim()),
 };
 export const capabilities = servicesJson.capabilities;
+export const priceNote = servicesJson.priceNote;
 export const galleryIntro = galleryJson.intro;
 
 export function filterServices(list: Service[]): Service[] {

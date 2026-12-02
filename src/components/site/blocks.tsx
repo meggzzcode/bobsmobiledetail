@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { Star } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { business, priceLabel, reviews, type Comparison, type Service } from "@/content";
+import { business, priceLabel, priceNote, reviews, type Comparison, type Service } from "@/content";
 import { DEMO_MODE, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
@@ -83,6 +83,7 @@ export function ServicePanel({ s, index, layout = "tile" }: { s: Service; index:
             <div>
               <dt className="eyebrow text-slate/60">Pricing</dt>
               <dd className="mt-1 font-semibold text-ink">{priceLabel(s)}</dd>
+              {s.priceMode !== "quote" && priceNote && <dd className="mt-1 text-sm text-slate/70">{priceNote}</dd>}
             </div>
           </dl>
           {s.inclusions.length > 0 && (
@@ -108,7 +109,7 @@ export function ServicePanel({ s, index, layout = "tile" }: { s: Service; index:
         <p className="eyebrow text-teal-deep">{String(index + 1).padStart(2, "0")} · {s.focus}</p>
         <h3 className="mt-2 text-[2rem] font-bold text-ink">{s.name}</h3>
         <p className="mt-2 text-slate/80">{s.tagline}</p>
-        <p className="mt-3 text-sm font-semibold text-ink">{priceLabel(s)}</p>
+        <p className="mt-3 text-sm font-semibold text-ink">{priceLabel(s)}{s.priceMode !== "quote" && <span className="font-normal text-slate/70"> · estimate</span>}</p>
         <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5">
           <Link to="/request-quote" search={{ service: s.id }} className={btn({ variant: "ink", size: "sm" })}>
             Get a quote <Arrow />
