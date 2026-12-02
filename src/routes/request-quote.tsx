@@ -16,7 +16,8 @@ import {
   type QuoteField,
   type QuoteState,
 } from "@/features/quote/message";
-import { quoteSubmitter } from "@/features/quote/submit";
+import { inquirySubmitter, newSubmissionId, toQuoteInput } from "@/features/inquiry/submit";
+import { Turnstile } from "@/components/site/Turnstile";
 import { recordQuoteDemo } from "@/features/manager/from-website";
 import { DEMO_MODE } from "@/config/demo";
 import { btn } from "@/components/site/btn";
@@ -159,6 +160,11 @@ function QuotePage() {
   const [submitted, setSubmitted] = useState<QuoteState | null>(null);
   const [demoInquiryId, setDemoInquiryId] = useState<string | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
+  // One id per request: a retry re-sends the same id, so the server never stores duplicates.
+  const submissionId = useRef(newSubmissionId());
+  const [token, setToken] = useState("");
+  const [tokenResets, setTokenResets] = useState(0);
+  const [reference, setReference] = useState<string | undefined>(undefined);
 
   // Apply selections passed from other pages (service / concern).
   useEffect(() => {
@@ -205,12 +211,16 @@ function QuotePage() {
   async function send() {
     if (status.kind === "sending") return; // duplicate-submission guard
     setStatus({ kind: "sending" });
-    const res = await quoteSubmitter.submit(buildQuoteEmail(q, business.email, windows));
+    const res = await inquirySubmitter.submit(toQuoteInput(q, submissionId.current), token);
     if (!res.ok) {
       setStatus({ kind: "failed" });
+      setToken("");
+      setTokenResets((n) => n + 1); // Turnstile tokens are single-use
       return;
     }
     setDoneMode(res.mode);
+    setReference(res.mode === "live" ? res.reference : undefined);
+    submissionId.current = newSubmissionId();
     // Demo only: show the request in the Business Manager inbox (with fictional contact details).
     if (res.mode === "demo") setDemoInquiryId(recordQuoteDemo(q, windows).id);
     setSubmitted(q);
@@ -670,6 +680,9 @@ function QuotePage() {
                 goTop();
               }}
               onSend={send}
+              onToken={setToken}
+              tokenResets={tokenResets}
+              needsToken={!DEMO_MODE && !token}
             />
           )}
 
@@ -678,6 +691,7 @@ function QuotePage() {
               q={submitted}
               mode={doneMode}
               inquiryId={demoInquiryId}
+              reference={reference}
               onNew={() => {
                 reset();
                 goTop();
@@ -695,11 +709,17 @@ function ReviewStage({
   status,
   onEdit,
   onSend,
+  onToken,
+  tokenResets,
+  needsToken,
 }: {
   q: QuoteState;
   status: Status;
   onEdit: () => void;
   onSend: () => void;
+  onToken: (t: string) => void;
+  tokenResets: number;
+  needsToken: boolean;
 }) {
   const rows = quoteSummary(q, windows);
   const email = buildQuoteEmail(q, business.email, windows);
@@ -733,11 +753,12 @@ function ReviewStage({
           {quoteContent.failureMessage}
         </p>
       )}
+      <Turnstile onToken={onToken} resetKey={tokenResets} />
       <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
         <button
           type="button"
           onClick={onSend}
-          disabled={sending}
+          disabled={sending || needsToken}
           aria-busy={sending}
           className={btn({ variant: "teal", size: "lg" })}
         >
@@ -782,11 +803,13 @@ function DoneStage({
   q,
   mode,
   inquiryId,
+  reference,
   onNew,
 }: {
   q: QuoteState;
   mode: "demo" | "live";
   inquiryId: string | null;
+  reference?: string | undefined;
   onNew: () => void;
 }) {
   const demo = mode === "demo";
@@ -824,6 +847,12 @@ function DoneStage({
       <p className="mt-3 text-lg text-mist">
         {demo ? quoteContent.demoBody : quoteContent.successBody}
       </p>
+      {reference && (
+        <p className="mt-3 text-mist">
+          Your reference: <span className="font-semibold text-white">{reference}</span>. Keep it if
+          you contact Bob about this request.
+        </p>
+      )}
       {demo && (
         <p className="mt-3 text-mist">
           On the live website, this request will be delivered to Bob, and he'll contact you to

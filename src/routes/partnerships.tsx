@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Building2, Home, Briefcase, Check } from "lucide-react";
 import { business, partnerships } from "@/content";
-import { buildPartnerEmail, validatePartner, type PartnerState } from "@/features/quote/message";
-import { quoteSubmitter } from "@/features/quote/submit";
+import { validatePartner, type PartnerState } from "@/features/quote/message";
+import { inquirySubmitter, newSubmissionId, toPartnerInput } from "@/features/inquiry/submit";
+import { Turnstile } from "@/components/site/Turnstile";
 import { recordPartnerDemo } from "@/features/manager/from-website";
 import { DEMO_MODE } from "@/config/demo";
 import { btn } from "@/components/site/btn";
@@ -45,6 +46,10 @@ function PartnershipsPage() {
   const [errors, setErrors] = useState<ReturnType<typeof validatePartner>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "failed" | "done">("idle");
   const [demoId, setDemoId] = useState<string | null>(null);
+  const submissionId = useRef(newSubmissionId());
+  const [token, setToken] = useState("");
+  const [tokenResets, setTokenResets] = useState(0);
+  const [reference, setReference] = useState<string | undefined>(undefined);
   const set = (k: keyof PartnerState) => (e: { target: { value: string } }) => {
     setP((v) => ({ ...v, [k]: e.target.value }));
     if (status === "failed") setStatus("idle");
@@ -61,11 +66,15 @@ function PartnershipsPage() {
       return;
     }
     setStatus("sending");
-    const res = await quoteSubmitter.submit(buildPartnerEmail(p, business.email));
+    const res = await inquirySubmitter.submit(toPartnerInput(p, submissionId.current), token);
     if (!res.ok) {
       setStatus("failed");
+      setToken("");
+      setTokenResets((n) => n + 1);
       return;
     }
+    setReference(res.mode === "live" ? res.reference : undefined);
+    submissionId.current = newSubmissionId();
     if (res.mode === "demo") setDemoId(recordPartnerDemo(p).id);
     setP(EMPTY);
     setStatus("done");
@@ -366,9 +375,10 @@ function PartnershipsPage() {
                   We couldn't send your inquiry. Please try again, or call or text Bob directly.
                 </p>
               )}
+              <Turnstile onToken={setToken} resetKey={tokenResets} />
               <button
                 type="submit"
-                disabled={status === "sending"}
+                disabled={status === "sending" || (!DEMO_MODE && !token)}
                 className={btn({ variant: "teal", size: "lg", className: "sm:justify-self-start" })}
               >
                 {status === "sending" ? "Sending…" : "Send partnership inquiry"}{" "}
@@ -391,6 +401,11 @@ function PartnershipsPage() {
                       ? "This is a website demonstration. Your information has not been sent."
                       : "Bob will contact you to talk about what could work."}
                   </p>
+                  {reference && (
+                    <p className="mt-2 text-mist">
+                      Your reference: <span className="font-semibold text-white">{reference}</span>
+                    </p>
+                  )}
                   {DEMO_MODE && demoId && (
                     <p className="mt-4 text-sm text-mist">
                       Demonstration:{" "}
