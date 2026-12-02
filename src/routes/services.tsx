@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { capabilities, services } from "@/content";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
-import { Bubbles } from "@/components/site/Bubbles";
 import { SectionHead } from "@/components/site/Section";
 import { FinalCTA, ServicePanel } from "@/components/site/blocks";
 import { pageHead } from "@/components/site/seo";
@@ -24,7 +23,6 @@ function ServicesPage() {
   return (
     <>
       <section className="relative overflow-hidden bg-ink text-white">
-        <Bubbles className="right-[4%] top-1/2 hidden size-44 -translate-y-1/2 xl:block" />
         <div className="wrap py-14 lg:py-20">
           <p className="eyebrow text-teal">Our detailing services</p>
           <h1 className="h-display mt-4 max-w-3xl">Find the right clean.</h1>

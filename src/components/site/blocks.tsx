@@ -6,7 +6,6 @@ import { business, priceLabel, reviews, type Comparison, type Service } from "@/
 import { DEMO_MODE, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
-import { Bubbles } from "./Bubbles";
 import { ContactAction } from "./contact";
 import { Photo } from "./Photo";
 import { SectionHead } from "./Section";
@@ -14,8 +13,6 @@ import { SectionHead } from "./Section";
 export function FinalCTA({ title = "Ready for a cleaner ride?", body = "Tell us a little about your vehicle and take the first step toward your next detail.", cta = "Get my quote", search }: { title?: string; body?: string; cta?: string; search?: Record<string, string> }) {
   return (
     <section className="relative overflow-hidden bg-ink section-y text-white">
-      <Bubbles className="-bottom-12 -left-12 hidden size-44 md:block" />
-      <Bubbles className="-right-10 -top-10 hidden size-28 rotate-90 lg:block" />
       <div className="wrap relative text-center">
         <h2 className="h-section mx-auto max-w-3xl">{title}</h2>
         <p className="mx-auto mt-4 max-w-xl text-lg text-mist">{body}</p>

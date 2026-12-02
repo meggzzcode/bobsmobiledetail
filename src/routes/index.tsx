@@ -3,7 +3,6 @@ import { MapPin, ShieldCheck, Truck, CalendarCheck } from "lucide-react";
 import { business, comparisons, faq, gallery, services } from "@/content";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
-import { Bubbles } from "@/components/site/Bubbles";
 import { ContactAction } from "@/components/site/contact";
 import { Photo } from "@/components/site/Photo";
 import { SectionHead } from "@/components/site/Section";
@@ -35,7 +34,6 @@ function Home() {
       <section className="relative overflow-hidden bg-ink text-white">
         <div className="wrap grid gap-8 pt-8 pb-10 lg:grid-cols-[45fr_55fr] lg:items-center lg:gap-12 lg:py-16">
           <div className="relative min-w-0 lg:py-6">
-            <Bubbles className="-bottom-24 -left-6 hidden size-28 lg:block" />
                         <p className="eyebrow text-teal">Mobile car detailing · Paulding &amp; Cobb County, GA</p>
             <h1 className="mt-4 text-[clamp(2.35rem,1.1rem+3.9vw,4.4rem)] font-extrabold">
               Life gets messy.

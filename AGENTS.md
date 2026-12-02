@@ -39,4 +39,3 @@ use the editor.
 - Services are referenced by stable `id`; hidden or unknown ids must fall back gracefully.
 - Quote requests go through the replaceable `quoteSubmitter` (`src/features/quote/submit.ts`); keep the network-free demo submitter until real email delivery is approved and tested — the customer is only ever Reply-To, never the sender.
 - Quote personal details stay in component state only: no browser storage, URL params or analytics.
-- `Bubbles` decorations sit at section edges in an overflow-hidden parent, hidden below the width where they'd touch content; no filled pink circles.

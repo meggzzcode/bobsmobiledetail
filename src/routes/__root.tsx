@@ -15,13 +15,11 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ContactProvider } from "@/components/site/contact";
 import { DemoNotice, Footer, Header, MobileBar } from "@/components/site/Shell";
 import { btn } from "@/components/site/btn";
-import { Bubbles } from "@/components/site/Bubbles";
 import { DEMO_MODE } from "@/config/demo";
 
 function NotFoundComponent() {
   return (
     <section className="relative overflow-hidden bg-ink section-y text-white">
-      <Bubbles className="-right-10 -top-10 hidden size-36 lg:block" />
       <div className="wrap relative max-w-3xl py-10 text-center">
         <p className="eyebrow text-teal">Page not found</p>
         <h1 className="h-display mt-4">Looks like we missed a spot.</h1>

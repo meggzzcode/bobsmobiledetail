@@ -8,7 +8,6 @@ import { Logo } from "./Logo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
 import { ContactAction } from "./contact";
-import { Bubbles } from "./Bubbles";
 
 const NAV = [
   { to: "/", label: "Home" },
@@ -140,7 +139,6 @@ export function MobileBar() {
 export function Footer() {
   return (
     <footer className="relative overflow-hidden bg-ink-2 text-mist">
-      <Bubbles className="-right-16 -top-16 hidden size-36 lg:block" />
       <div className="wrap grid gap-10 py-16 md:grid-cols-[1.3fr_1fr_1fr]">
         <div>
           <Logo size="lg" />
