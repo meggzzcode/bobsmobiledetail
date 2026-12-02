@@ -26,9 +26,15 @@ function NotFoundComponent() {
         <h1 className="h-display mt-4">Looks like we missed a spot.</h1>
         <p className="mt-4 text-lg text-mist">The page you're looking for isn't here.</p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link to="/" className={btn({ variant: "teal" })}>Return home</Link>
-          <Link to="/services" className={btn({ variant: "outlineDark" })}>Explore services</Link>
-          <Link to="/request-quote" className={btn({ variant: "outlineDark" })}>Get a quote</Link>
+          <Link to="/" className={btn({ variant: "teal" })}>
+            Return home
+          </Link>
+          <Link to="/services" className={btn({ variant: "outlineDark" })}>
+            Explore services
+          </Link>
+          <Link to="/request-quote" className={btn({ variant: "outlineDark" })}>
+            Get a quote
+          </Link>
         </div>
       </div>
     </section>
@@ -82,9 +88,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Bob's Mobile Detail Service — Mobile Car Detailing in Paulding & Cobb County, GA" },
-      { name: "description", content: "Professional mobile car detailing that comes to you, serving Paulding and Cobb counties in Georgia." },
+      {
+        name: "description",
+        content:
+          "Professional mobile car detailing that comes to you, serving Paulding and Cobb counties in Georgia.",
+      },
       { property: "og:title", content: "Bob's Mobile Detail Service" },
-      { property: "og:description", content: "Professional mobile car detailing that comes to you, serving Paulding and Cobb counties in Georgia." },
+      {
+        property: "og:description",
+        content:
+          "Professional mobile car detailing that comes to you, serving Paulding and Cobb counties in Georgia.",
+      },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Bob's Mobile Detail Service" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -137,7 +151,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <ContactProvider>
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-teal focus:px-4 focus:py-3 focus:font-semibold focus:text-ink">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-teal focus:px-4 focus:py-3 focus:font-semibold focus:text-ink"
+        >
           Skip to content
         </a>
         <DemoNotice />
@@ -147,7 +164,10 @@ function RootComponent() {
           <Outlet />
         </main>
         <Footer />
-        <div className="h-[calc(4.5rem+env(safe-area-inset-bottom))] bg-ink-2 lg:hidden" aria-hidden="true" />
+        <div
+          className="h-[calc(4.5rem+env(safe-area-inset-bottom))] bg-ink-2 lg:hidden"
+          aria-hidden="true"
+        />
         <MobileBar />
       </ContactProvider>
     </QueryClientProvider>

@@ -1,5 +1,10 @@
 import { CONCERNS, VEHICLES } from "@/features/quote/options";
-import { formatPreferredDate, type PartnerState, type QuoteState, type TimeWindow } from "@/features/quote/message";
+import {
+  formatPreferredDate,
+  type PartnerState,
+  type QuoteState,
+  type TimeWindow,
+} from "@/features/quote/message";
 import { addInquiry } from "./store";
 import type { NewInquiry } from "./types";
 
@@ -18,7 +23,9 @@ export function quoteToInquiry(q: QuoteState, windows: TimeWindow[]): NewInquiry
     name: "Website demo customer",
     ...DEMO_CONTACT,
     location: q.location.trim(),
-    notes: q.notes.trim() ? "The customer added notes (hidden in the demo to protect privacy)." : "",
+    notes: q.notes.trim()
+      ? "The customer added notes (hidden in the demo to protect privacy)."
+      : "",
     vehicle: VEHICLES.find((v) => v.id === q.vehicle)?.label ?? "",
     makeModel: q.makeModel.trim(),
     concern: CONCERNS.find((c) => c.id === q.concern)?.label ?? "",
@@ -47,5 +54,6 @@ export function partnerToInquiry(p: PartnerState): NewInquiry {
   };
 }
 
-export const recordQuoteDemo = (q: QuoteState, windows: TimeWindow[]) => addInquiry(quoteToInquiry(q, windows));
+export const recordQuoteDemo = (q: QuoteState, windows: TimeWindow[]) =>
+  addInquiry(quoteToInquiry(q, windows));
 export const recordPartnerDemo = (p: PartnerState) => addInquiry(partnerToInquiry(p));

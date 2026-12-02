@@ -27,7 +27,9 @@ function InquiriesPage() {
   const list = all.filter((i) => matchesFilter(i.status, filter));
   return (
     <div className="space-y-5">
-      <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">Customer inquiries</h1>
+      <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">
+        Customer inquiries
+      </h1>
       <nav aria-label="Filter inquiries" className="-mx-4 overflow-x-auto px-4">
         <ul className="flex gap-2">
           {FILTERS.map((f) => {
@@ -49,9 +51,17 @@ function InquiriesPage() {
         </ul>
       </nav>
       {list.length ? (
-        <ul className="space-y-2">{list.map((i) => <li key={i.id}><InquiryRow i={i} /></li>)}</ul>
+        <ul className="space-y-2">
+          {list.map((i) => (
+            <li key={i.id}>
+              <InquiryRow i={i} />
+            </li>
+          ))}
+        </ul>
       ) : (
-        <p className="rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate/80">{EMPTY[filter]}</p>
+        <p className="rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate/80">
+          {EMPTY[filter]}
+        </p>
       )}
     </div>
   );

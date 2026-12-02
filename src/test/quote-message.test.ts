@@ -1,13 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_QUOTE, buildQuoteEmail, isValidEmail, isValidPhone, quoteSummary, todayInGeorgia, validateQuote } from "@/features/quote/message";
+import {
+  EMPTY_QUOTE,
+  buildQuoteEmail,
+  isValidEmail,
+  isValidPhone,
+  quoteSummary,
+  todayInGeorgia,
+  validateQuote,
+} from "@/features/quote/message";
 import { filterServices, priceLabel, getService, quoteContent } from "@/content";
 
 const W = quoteContent.timeWindows;
-const BASE = { ...EMPTY_QUOTE, vehicle: "suv", concern: "pet-hair", location: "Hiram, GA", firstName: "Jamie", phone: "(770) 555-0123", email: "jamie@example.com" };
+const BASE = {
+  ...EMPTY_QUOTE,
+  vehicle: "suv",
+  concern: "pet-hair",
+  location: "Hiram, GA",
+  firstName: "Jamie",
+  phone: "(770) 555-0123",
+  email: "jamie@example.com",
+};
 
 describe("quote validation", () => {
   it("requires vehicle, concern, location, first name, phone and email", () => {
-    expect(Object.keys(validateQuote(EMPTY_QUOTE, "2026-12-02")).sort()).toEqual(["concern", "email", "firstName", "location", "phone", "vehicle"]);
+    expect(Object.keys(validateQuote(EMPTY_QUOTE, "2026-12-02")).sort()).toEqual([
+      "concern",
+      "email",
+      "firstName",
+      "location",
+      "phone",
+      "vehicle",
+    ]);
   });
   it("accepts a request with no appointment preference or additional details", () => {
     expect(validateQuote(BASE, "2026-12-02")).toEqual({});
@@ -31,25 +54,52 @@ describe("quote validation", () => {
 describe("quote summary and email", () => {
   it("omits blank optional fields", () => {
     const labels = quoteSummary(BASE, W).map((r) => r[0]);
-    expect(labels).toEqual(["Name", "Phone", "Email", "Vehicle type", "Main cleaning concern", "City or ZIP code"]);
+    expect(labels).toEqual([
+      "Name",
+      "Phone",
+      "Email",
+      "Vehicle type",
+      "Main cleaning concern",
+      "City or ZIP code",
+    ]);
   });
   it("builds Bob's email with the customer as reply-to and appointment preferences", () => {
-    const e = buildQuoteEmail({ ...BASE, date: "2026-12-05", time: "morning", service: "Interior Refresh" }, "bobsmobiledetailservice@gmail.com", W);
+    const e = buildQuoteEmail(
+      { ...BASE, date: "2026-12-05", time: "morning", service: "Interior Refresh" },
+      "bobsmobiledetailservice@gmail.com",
+      W,
+    );
     expect(e.to).toBe("bobsmobiledetailservice@gmail.com");
     expect(e.replyTo).toBe("jamie@example.com");
     expect(e.subject).toBe("New detailing quote request — Jamie | SUV / Crossover");
     expect(e.body).toContain("Preferred date: Saturday, December 5, 2026");
     expect(e.body).toContain("Preferred time: Morning — 8 AM to 12 PM");
     expect(e.body).toContain("Preferred service: Interior Refresh");
-    expect(e.body).not.toMatch(/undefined|Make and model|Notes:|ADDITIONAL INFORMATION|Flexible dates/);
+    expect(e.body).not.toMatch(
+      /undefined|Make and model|Notes:|ADDITIONAL INFORMATION|Flexible dates/,
+    );
   });
 });
 
 describe("services content", () => {
-
   it("hides invisible services", () => {
-    const base = { name: "X", order: 1, tagline: "", description: "", bestFor: "", focus: "", image: "", imageAlt: "", inclusions: [], priceMode: "quote", price: "" };
-    const out = filterServices([{ ...base, id: "a", visible: false }, { ...base, id: "b", visible: true }]);
+    const base = {
+      name: "X",
+      order: 1,
+      tagline: "",
+      description: "",
+      bestFor: "",
+      focus: "",
+      image: "",
+      imageAlt: "",
+      inclusions: [],
+      priceMode: "quote",
+      price: "",
+    };
+    const out = filterServices([
+      { ...base, id: "a", visible: false },
+      { ...base, id: "b", visible: true },
+    ]);
     expect(out.map((s) => s.id)).toEqual(["b"]);
   });
   it("never shows a placeholder price", () => {
@@ -71,7 +121,9 @@ describe("business manager demo journey", () => {
   it("a website quote becomes a New inquiry at the top of the inbox with fictional contact details", () => {
     resetManager();
     const before = inquirySource.list().length;
-    const inq = addInquiry(quoteToInquiry({ ...BASE, date: "2026-12-12", time: "morning", notes: "gate code 1234" }, W));
+    const inq = addInquiry(
+      quoteToInquiry({ ...BASE, date: "2026-12-12", time: "morning", notes: "gate code 1234" }, W),
+    );
     const list = inquirySource.list();
     expect(list.length).toBe(before + 1);
     expect(list[0]?.id).toBe(inq.id);

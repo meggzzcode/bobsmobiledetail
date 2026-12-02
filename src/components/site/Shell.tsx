@@ -1,7 +1,13 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, Phone, MessageSquare, X, Instagram, Facebook, Mail } from "lucide-react";
-import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetClose } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetDescription,
+  SheetClose,
+} from "@/components/ui/sheet";
 import { DEMO_MODE, DEMO_NOTICE } from "@/config/demo";
 import { business, activeAnnouncement } from "@/content";
 import { Logo } from "./Logo";
@@ -22,7 +28,9 @@ export function DemoNotice() {
   return (
     <>
       {DEMO_MODE && (
-        <div className="bg-pink-deep px-4 py-1.5 text-center text-xs font-medium text-white">{DEMO_NOTICE}</div>
+        <div className="bg-pink-deep px-4 py-1.5 text-center text-xs font-medium text-white">
+          {DEMO_NOTICE}
+        </div>
       )}
       {ann && (
         <div className="bg-teal px-4 py-2 text-center text-sm font-semibold text-ink">
@@ -58,11 +66,17 @@ export function Header() {
           </ul>
         </nav>
         <div className="flex items-center gap-3">
-          <ContactAction kind="call" className="hidden items-center gap-2 rounded-sm px-2 py-2 text-sm font-semibold text-white hover:text-teal xl:inline-flex">
+          <ContactAction
+            kind="call"
+            className="hidden items-center gap-2 rounded-sm px-2 py-2 text-sm font-semibold text-white hover:text-teal xl:inline-flex"
+          >
             <Phone className="size-4 text-teal" aria-hidden="true" />
             {business.phoneDisplay}
           </ContactAction>
-          <Link to="/request-quote" className={btn({ variant: "teal", size: "sm", className: "hidden sm:inline-flex" })}>
+          <Link
+            to="/request-quote"
+            className={btn({ variant: "teal", size: "sm", className: "hidden sm:inline-flex" })}
+          >
             Get My Quote <Arrow />
           </Link>
           <button
@@ -77,10 +91,16 @@ export function Header() {
         </div>
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-full max-w-sm border-line-dark bg-ink p-0 text-white [&>button]:hidden">
+        <SheetContent
+          side="right"
+          className="w-full max-w-sm border-line-dark bg-ink p-0 text-white [&>button]:hidden"
+        >
           <div className="flex h-[4.5rem] items-center justify-between border-b border-line-dark px-5">
             <Logo />
-            <SheetClose className="grid size-12 place-items-center rounded-md border border-line-dark" aria-label="Close menu">
+            <SheetClose
+              className="grid size-12 place-items-center rounded-md border border-line-dark"
+              aria-label="Close menu"
+            >
               <X className="size-5" aria-hidden="true" />
             </SheetClose>
           </div>
@@ -101,7 +121,11 @@ export function Header() {
                 </li>
               ))}
             </ul>
-            <Link to="/request-quote" onClick={() => setOpen(false)} className={btn({ variant: "teal", size: "lg", className: "mt-6 w-full" })}>
+            <Link
+              to="/request-quote"
+              onClick={() => setOpen(false)}
+              className={btn({ variant: "teal", size: "lg", className: "mt-6 w-full" })}
+            >
               Get My Quote <Arrow />
             </Link>
             <p className="mt-6 text-sm text-mist">{business.serviceAreaText}</p>
@@ -122,10 +146,16 @@ export function MobileBar() {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="grid grid-cols-[1fr_1fr_1.6fr] gap-2 px-3 py-2.5">
-        <ContactAction kind="call" className="flex min-h-12 items-center justify-center gap-1.5 rounded-md border border-line-dark text-sm font-semibold text-white">
+        <ContactAction
+          kind="call"
+          className="flex min-h-12 items-center justify-center gap-1.5 rounded-md border border-line-dark text-sm font-semibold text-white"
+        >
           <Phone className="size-4 text-teal" aria-hidden="true" /> Call
         </ContactAction>
-        <ContactAction kind="text" className="flex min-h-12 items-center justify-center gap-1.5 rounded-md border border-line-dark text-sm font-semibold text-white">
+        <ContactAction
+          kind="text"
+          className="flex min-h-12 items-center justify-center gap-1.5 rounded-md border border-line-dark text-sm font-semibold text-white"
+        >
           <MessageSquare className="size-4 text-teal" aria-hidden="true" /> Text
         </ContactAction>
         <Link to="/request-quote" className={btn({ variant: "teal", className: "px-3" })}>
@@ -148,9 +178,15 @@ export function Footer() {
         <nav aria-label="Footer">
           <p className="eyebrow mb-4 text-white">Explore</p>
           <ul className="space-y-2">
-            {[...NAV, { to: "/request-quote", label: "Request a Quote" } as const, { to: "/privacy", label: "Privacy" } as const].map((n) => (
+            {[
+              ...NAV,
+              { to: "/request-quote", label: "Request a Quote" } as const,
+              { to: "/privacy", label: "Privacy" } as const,
+            ].map((n) => (
               <li key={n.to}>
-                <Link to={n.to} className="inline-block py-1 hover:text-teal">{n.label}</Link>
+                <Link to={n.to} className="inline-block py-1 hover:text-teal">
+                  {n.label}
+                </Link>
               </li>
             ))}
           </ul>
@@ -159,20 +195,38 @@ export function Footer() {
           <p className="eyebrow mb-4 text-white">Contact</p>
           <ul className="space-y-3">
             <li>
-              <ContactAction kind="call" className="inline-flex items-center gap-2 py-1 text-left font-semibold text-white hover:text-teal">
+              <ContactAction
+                kind="call"
+                className="inline-flex items-center gap-2 py-1 text-left font-semibold text-white hover:text-teal"
+              >
                 <Phone className="size-4 text-teal" aria-hidden="true" /> {business.phoneDisplay}
               </ContactAction>
             </li>
             <li>
-              <ContactAction kind="email" className="inline-flex items-center gap-2 py-1 text-left break-all hover:text-teal">
+              <ContactAction
+                kind="email"
+                className="inline-flex items-center gap-2 py-1 text-left break-all hover:text-teal"
+              >
                 <Mail className="size-4 shrink-0 text-teal" aria-hidden="true" /> {business.email}
               </ContactAction>
             </li>
             <li className="flex gap-3 pt-1">
-              <a href={business.instagram} target="_blank" rel="noopener noreferrer" className="grid size-11 place-items-center rounded-md border border-line-dark hover:border-teal hover:text-teal" aria-label="Bob's on Instagram (opens in a new tab)">
+              <a
+                href={business.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="grid size-11 place-items-center rounded-md border border-line-dark hover:border-teal hover:text-teal"
+                aria-label="Bob's on Instagram (opens in a new tab)"
+              >
                 <Instagram className="size-5" aria-hidden="true" />
               </a>
-              <a href={business.facebook} target="_blank" rel="noopener noreferrer" className="grid size-11 place-items-center rounded-md border border-line-dark hover:border-teal hover:text-teal" aria-label="Bob's on Facebook (opens in a new tab)">
+              <a
+                href={business.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="grid size-11 place-items-center rounded-md border border-line-dark hover:border-teal hover:text-teal"
+                aria-label="Bob's on Facebook (opens in a new tab)"
+              >
                 <Facebook className="size-5" aria-hidden="true" />
               </a>
             </li>
@@ -182,7 +236,9 @@ export function Footer() {
       </div>
       <div className="border-t border-line-dark">
         <div className="wrap flex flex-col gap-2 py-6 text-xs sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} {business.name}. All rights reserved.</p>
+          <p>
+            © {new Date().getFullYear()} {business.name}. All rights reserved.
+          </p>
           {DEMO_MODE && <p>{DEMO_NOTICE}</p>}
         </div>
       </div>

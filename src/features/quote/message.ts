@@ -38,7 +38,8 @@ export const EMPTY_QUOTE: QuoteState = {
   recurring: false,
 };
 
-export type QuoteField = "vehicle" | "concern" | "location" | "firstName" | "phone" | "email" | "date";
+export type QuoteField =
+  "vehicle" | "concern" | "location" | "firstName" | "phone" | "email" | "date";
 export type QuoteErrors = Partial<Record<QuoteField, string>>;
 export type TimeWindow = { id: string; label: string; range: string };
 
@@ -46,7 +47,12 @@ export const GEORGIA_TZ = "America/New_York";
 
 /** Today's date (YYYY-MM-DD) in Georgia, regardless of the visitor's own time zone. */
 export function todayInGeorgia(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: GEORGIA_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: GEORGIA_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
 }
 
 export function isoToLocalDate(iso: string): Date | undefined {
@@ -62,12 +68,19 @@ export function localDateToIso(d: Date): string {
 
 export function formatPreferredDate(iso: string): string {
   const d = isoToLocalDate(iso);
-  return d ? d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "";
+  return d
+    ? d.toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "";
 }
 
 /** Accepts common US formats; requires 10 digits (or 11 starting with 1). */
 export function isValidPhone(v: string): boolean {
-  if (!/^[\d\s()+.\-]+$/.test(v.trim())) return false;
+  if (!/^[\d\s()+.-]+$/.test(v.trim())) return false;
   const digits = v.replace(/\D/g, "");
   return digits.length === 10 || (digits.length === 11 && digits.startsWith("1"));
 }
@@ -79,14 +92,16 @@ export function isValidEmail(v: string): boolean {
 export function validateQuote(q: QuoteState, today: string = todayInGeorgia()): QuoteErrors {
   const e: QuoteErrors = {};
   if (!VEHICLES.some((v) => v.id === q.vehicle)) e.vehicle = "Choose your vehicle type.";
-  if (!CONCERNS.some((c) => c.id === q.concern)) e.concern = "Choose what needs the most attention.";
+  if (!CONCERNS.some((c) => c.id === q.concern))
+    e.concern = "Choose what needs the most attention.";
   if (!q.location.trim()) e.location = "Enter your city or ZIP code.";
   if (!q.firstName.trim()) e.firstName = "Enter your first name.";
   if (!q.phone.trim()) e.phone = "Enter your phone number.";
   else if (!isValidPhone(q.phone)) e.phone = "Enter a 10-digit phone number, e.g. (770) 555-0123.";
   if (!q.email.trim()) e.email = "Enter your email address.";
   else if (!isValidEmail(q.email)) e.email = "Enter an email address like name@example.com.";
-  if (q.date && (!isoToLocalDate(q.date) || q.date < today)) e.date = "Choose today or a future date.";
+  if (q.date && (!isoToLocalDate(q.date) || q.date < today))
+    e.date = "Choose today or a future date.";
   return e;
 }
 
@@ -137,11 +152,28 @@ export function buildQuoteEmail(q: QuoteState, to: string, windows: TimeWindow[]
   const lines = [
     "NEW DETAILING QUOTE REQUEST",
     "",
-    ...section("CUSTOMER INFORMATION", [["Name", q.firstName], ["Phone", q.phone], ["Email", q.email]]),
-    ...section("VEHICLE INFORMATION", [["Vehicle type", vehicle], ["Make and model", q.makeModel], ["Main cleaning concern", concern], ["Preferred service", q.service], ["Vehicle condition", q.condition]]),
+    ...section("CUSTOMER INFORMATION", [
+      ["Name", q.firstName],
+      ["Phone", q.phone],
+      ["Email", q.email],
+    ]),
+    ...section("VEHICLE INFORMATION", [
+      ["Vehicle type", vehicle],
+      ["Make and model", q.makeModel],
+      ["Main cleaning concern", concern],
+      ["Preferred service", q.service],
+      ["Vehicle condition", q.condition],
+    ]),
     ...section("SERVICE LOCATION", [["City or ZIP code", q.location]]),
-    ...section("APPOINTMENT PREFERENCE", [["Preferred date", formatPreferredDate(q.date)], ["Preferred time", timeLabel(q.time, windows)], ["Flexible dates", q.flexibleDates ? "Yes" : ""]]),
-    ...section("ADDITIONAL INFORMATION", [["Recurring service interest", q.recurring ? "Yes" : ""], ["Notes", q.notes]]),
+    ...section("APPOINTMENT PREFERENCE", [
+      ["Preferred date", formatPreferredDate(q.date)],
+      ["Preferred time", timeLabel(q.time, windows)],
+      ["Flexible dates", q.flexibleDates ? "Yes" : ""],
+    ]),
+    ...section("ADDITIONAL INFORMATION", [
+      ["Recurring service interest", q.recurring ? "Yes" : ""],
+      ["Notes", q.notes],
+    ]),
     "NEXT ACTION",
     "Contact the customer to confirm the service, pricing, availability and appointment.",
   ];
@@ -195,6 +227,15 @@ export function buildPartnerEmail(p: PartnerState, to: string): QuoteEmail {
   add("Timeframe", p.timeframe);
   add("Estimated interest", p.interest);
   add("Notes", p.notes);
-  lines.push("", "NEXT ACTION", "Contact them to discuss what an on-site arrangement could look like.");
-  return { to, replyTo: p.email.trim(), subject: `New partnership inquiry — ${p.org.trim()}${p.type.trim() ? ` | ${p.type.trim()}` : ""}`, body: lines.join("\n") };
+  lines.push(
+    "",
+    "NEXT ACTION",
+    "Contact them to discuss what an on-site arrangement could look like.",
+  );
+  return {
+    to,
+    replyTo: p.email.trim(),
+    subject: `New partnership inquiry — ${p.org.trim()}${p.type.trim() ? ` | ${p.type.trim()}` : ""}`,
+    body: lines.join("\n"),
+  };
 }

@@ -16,7 +16,12 @@ export const Route = createFileRoute("/our-work")({
     const c = search["category"];
     return typeof c === "string" && c ? { category: c } : {};
   },
-  head: () => pageHead("Our Work", "Interior and exterior detailing photography and before-and-after examples.", "/our-work"),
+  head: () =>
+    pageHead(
+      "Our Work",
+      "Interior and exterior detailing photography and before-and-after examples.",
+      "/our-work",
+    ),
   component: WorkPage,
 });
 
@@ -28,7 +33,8 @@ function WorkPage() {
   const [open, setOpen] = useState<number | null>(null);
   const current = open !== null ? items[open] : undefined;
   const svc = current ? getService(current.service) : undefined;
-  const step = (d: number) => setOpen((i) => (i === null ? i : (i + d + items.length) % items.length));
+  const step = (d: number) =>
+    setOpen((i) => (i === null ? i : (i + d + items.length) % items.length));
 
   return (
     <>
@@ -37,15 +43,24 @@ function WorkPage() {
           <p className="eyebrow text-teal">Our work</p>
           <h1 className="h-display mt-4">See the difference.</h1>
           <p className="mt-5 max-w-xl text-lg text-mist">{galleryIntro}</p>
-          {DEMO_MODE && <p className="mt-3 text-sm text-pink">Photos marked "{SAMPLE_LABEL}" are illustrative; the rest are Bob's real work.</p>}
+          {DEMO_MODE && (
+            <p className="mt-3 text-sm text-pink">
+              Photos marked "{SAMPLE_LABEL}" are illustrative; the rest are Bob's real work.
+            </p>
+          )}
         </div>
       </section>
 
       <section className="bg-paper section-y" aria-labelledby="gallery-h">
         <div className="wrap">
-          <h2 id="gallery-h" className="sr-only">Gallery</h2>
+          <h2 id="gallery-h" className="sr-only">
+            Gallery
+          </h2>
           {gallery.length === 0 ? (
-            <p className="text-lg text-slate/80">New photos are on the way. In the meantime, request a quote and Bob can share examples.</p>
+            <p className="text-lg text-slate/80">
+              New photos are on the way. In the meantime, request a quote and Bob can share
+              examples.
+            </p>
           ) : (
             <>
               {cats.length > 1 && (
@@ -67,10 +82,28 @@ function WorkPage() {
               )}
               <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((g, i) => (
-                  <li key={g.image} className={i === 0 && !active ? "sm:col-span-2 lg:row-span-2" : ""}>
-                    <button type="button" onClick={() => setOpen(i)} className="group relative block size-full overflow-hidden rounded-lg text-left" aria-label={`View larger: ${g.caption}`}>
-                      <Photo src={g.image} alt={g.alt} sample={g.illustrative} ratio={i === 0 && !active ? "4 / 3" : "3 / 2"} className="h-full" imgClassName="transition-transform duration-500 group-hover:scale-[1.03]" tagClassName="top-2 left-2" />
-                      <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-ink/85 to-transparent p-4 pt-10 font-medium text-white">{g.caption}</span>
+                  <li
+                    key={g.image}
+                    className={i === 0 && !active ? "sm:col-span-2 lg:row-span-2" : ""}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpen(i)}
+                      className="group relative block size-full overflow-hidden rounded-lg text-left"
+                      aria-label={`View larger: ${g.caption}`}
+                    >
+                      <Photo
+                        src={g.image}
+                        alt={g.alt}
+                        sample={g.illustrative}
+                        ratio={i === 0 && !active ? "4 / 3" : "3 / 2"}
+                        className="h-full"
+                        imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
+                        tagClassName="top-2 left-2"
+                      />
+                      <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-ink/85 to-transparent p-4 pt-10 font-medium text-white">
+                        {g.caption}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -81,22 +114,56 @@ function WorkPage() {
       </section>
 
       <Dialog open={current !== undefined} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent className="max-w-5xl border-line-dark bg-ink p-3 text-white sm:p-4 [&>button]:text-white" onKeyDown={(e) => { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); }}>
+        <DialogContent
+          className="max-w-5xl border-line-dark bg-ink p-3 text-white sm:p-4 [&>button]:text-white"
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") step(1);
+            if (e.key === "ArrowLeft") step(-1);
+          }}
+        >
           {current && (
             <>
               <DialogTitle className="sr-only">{current.caption}</DialogTitle>
               <DialogDescription className="sr-only">{current.alt}</DialogDescription>
-              <Photo src={current.image} alt={current.alt} sample={current.illustrative} ratio="3 / 2" className="rounded-md" />
+              <Photo
+                src={current.image}
+                alt={current.alt}
+                sample={current.illustrative}
+                ratio="3 / 2"
+                className="rounded-md"
+              />
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <p className="font-display text-2xl font-bold">{current.caption}</p>
-                  <p className="text-sm text-mist">{(open ?? 0) + 1} of {items.length}</p>
+                  <p className="text-sm text-mist">
+                    {(open ?? 0) + 1} of {items.length}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => step(-1)} className="grid size-12 place-items-center rounded-md border border-line-dark hover:border-teal" aria-label="Previous photo"><ChevronLeft aria-hidden="true" /></button>
-                  <button type="button" onClick={() => step(1)} className="grid size-12 place-items-center rounded-md border border-line-dark hover:border-teal" aria-label="Next photo"><ChevronRight aria-hidden="true" /></button>
+                  <button
+                    type="button"
+                    onClick={() => step(-1)}
+                    className="grid size-12 place-items-center rounded-md border border-line-dark hover:border-teal"
+                    aria-label="Previous photo"
+                  >
+                    <ChevronLeft aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => step(1)}
+                    className="grid size-12 place-items-center rounded-md border border-line-dark hover:border-teal"
+                    aria-label="Next photo"
+                  >
+                    <ChevronRight aria-hidden="true" />
+                  </button>
                   {svc && (
-                    <Link to="/request-quote" search={{ service: svc.id }} className={btn({ variant: "teal", size: "sm", className: "min-h-12" })}>Quote for {svc.name} <Arrow /></Link>
+                    <Link
+                      to="/request-quote"
+                      search={{ service: svc.id }}
+                      className={btn({ variant: "teal", size: "sm", className: "min-h-12" })}
+                    >
+                      Quote for {svc.name} <Arrow />
+                    </Link>
                   )}
                 </div>
               </div>
@@ -108,15 +175,24 @@ function WorkPage() {
       {comparisons.length > 0 && (
         <section className="border-t border-line-light bg-white section-y" aria-labelledby="ba-h">
           <div className="wrap">
-            <SectionHead id="ba-h" eyebrow="Before & after" title="From everyday mess to a fresh start." />
+            <SectionHead
+              id="ba-h"
+              eyebrow="Before & after"
+              title="From everyday mess to a fresh start."
+            />
             <div className="mt-10 grid gap-12 lg:grid-cols-2">
-              {comparisons.map((c) => <BeforeAfter key={c.title} c={c} />)}
+              {comparisons.map((c) => (
+                <BeforeAfter key={c.title} c={c} />
+              ))}
             </div>
           </div>
         </section>
       )}
 
-      <FinalCTA title="Want this kind of attention for your vehicle?" body="Get a personalized quote." />
+      <FinalCTA
+        title="Want this kind of attention for your vehicle?"
+        body="Get a personalized quote."
+      />
     </>
   );
 }

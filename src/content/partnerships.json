@@ -119,9 +119,5 @@
     "Local business",
     "Other"
   ],
-  "arrangements": [
-    "One service day",
-    "Occasional service days",
-    "Not sure yet — let's talk"
-  ]
+  "arrangements": ["One service day", "Occasional service days", "Not sure yet — let's talk"]
 }

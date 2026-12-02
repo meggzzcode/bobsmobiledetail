@@ -27,7 +27,11 @@ export function endpointSubmitter(endpoint: string): QuoteSubmitter {
         const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ subject: payload.subject, message: payload.body, replyTo: payload.replyTo }),
+          body: JSON.stringify({
+            subject: payload.subject,
+            message: payload.body,
+            replyTo: payload.replyTo,
+          }),
         });
         return res.ok ? { ok: true, mode: "live" } : { ok: false, error: `status ${res.status}` };
       } catch {

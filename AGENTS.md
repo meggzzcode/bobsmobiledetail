@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,9 +28,11 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Project rules
+
 - Static-only: no server functions, server routes, Lovable Cloud or databases; every public route is listed in `vite.config.ts` `pages` and prerendered (client must deploy `dist/client` to Cloudflare Pages independently).
 - Router uses `trailingSlash: "preserve"` — prerender requests `/path/`; other settings cause a redirect loop and skip pages.
 - All editable copy/data lives in `src/content/*.json`, mirrored by `.pages.yml` (Pages CMS); never hardcode business facts in components — keep the two in sync when adding fields.

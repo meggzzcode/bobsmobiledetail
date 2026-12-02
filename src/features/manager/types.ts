@@ -13,7 +13,14 @@ export const STATUS_LABELS: Record<InquiryStatus, string> = {
   completed: "Completed",
   closed: "Closed",
 };
-export const STATUS_ORDER: InquiryStatus[] = ["new", "contacted", "quoted", "agreed", "completed", "closed"];
+export const STATUS_ORDER: InquiryStatus[] = [
+  "new",
+  "contacted",
+  "quoted",
+  "agreed",
+  "completed",
+  "closed",
+];
 
 export const FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "all", label: "All" },

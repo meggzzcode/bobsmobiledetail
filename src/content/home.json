@@ -3,9 +3,18 @@
     "eyebrow": "How it works",
     "heading": "Car care made simple.",
     "steps": [
-      { "title": "Tell us about your vehicle", "body": "Share what you drive, what needs attention and where you are located." },
-      { "title": "Request your personalized quote", "body": "Provide your contact details and, if you have one, a preferred appointment date and time." },
-      { "title": "Confirm your detail with Bob", "body": "Bob will contact you to discuss pricing, availability and the details of your appointment." }
+      {
+        "title": "Tell us about your vehicle",
+        "body": "Share what you drive, what needs attention and where you are located."
+      },
+      {
+        "title": "Request your personalized quote",
+        "body": "Provide your contact details and, if you have one, a preferred appointment date and time."
+      },
+      {
+        "title": "Confirm your detail with Bob",
+        "body": "Bob will contact you to discuss pricing, availability and the details of your appointment."
+      }
     ],
     "notice": "Your quote request is not a confirmed appointment.",
     "cta": "Request my quote"

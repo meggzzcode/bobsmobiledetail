@@ -9,7 +9,12 @@ import { FinalCTA, RatingBadge } from "@/components/site/blocks";
 import { pageHead } from "@/components/site/seo";
 
 export const Route = createFileRoute("/about")({
-  head: () => pageHead("About & Service Areas", "Appointment-based mobile car care across Paulding and Cobb counties and surrounding areas in Georgia.", "/about"),
+  head: () =>
+    pageHead(
+      "About & Service Areas",
+      "Appointment-based mobile car care across Paulding and Cobb counties and surrounding areas in Georgia.",
+      "/about",
+    ),
   component: AboutPage,
 });
 
@@ -31,11 +36,19 @@ function AboutPage() {
             <p className="eyebrow text-teal">About &amp; service areas</p>
             <h1 className="h-display mt-4">Your local mobile detailing service.</h1>
             <p className="mt-5 max-w-xl text-lg text-mist">
-              {business.name} provides appointment-based mobile car care across Paulding and Cobb counties and surrounding areas in Georgia.
+              {business.name} provides appointment-based mobile car care across Paulding and Cobb
+              counties and surrounding areas in Georgia.
             </p>
-            <div className="mt-6"><RatingBadge /></div>
+            <div className="mt-6">
+              <RatingBadge />
+            </div>
           </div>
-          <Photo src={business.aboutImage} alt="White Wagoneer after a detail by Bob" ratio="4 / 3" className="rounded-lg" />
+          <Photo
+            src={business.aboutImage}
+            alt="White Wagoneer after a detail by Bob"
+            ratio="4 / 3"
+            className="rounded-lg"
+          />
         </div>
       </section>
 
@@ -44,7 +57,10 @@ function AboutPage() {
           <SectionHead eyebrow="Our approach" title="Car care with a personal touch." />
           <div className="space-y-4 text-lg text-slate/85">
             <p>{business.aboutIntro}</p>
-            <p>Historical customer feedback highlights thorough cleaning, pet hair, stains and positive service experiences.</p>
+            <p>
+              Historical customer feedback highlights thorough cleaning, pet hair, stains and
+              positive service experiences.
+            </p>
             {business.meetBob.show && business.meetBob.body && (
               <div className="mt-8 rounded-lg border border-line-light bg-white p-6">
                 <h3 className="text-3xl font-bold text-ink">{business.meetBob.heading}</h3>
@@ -58,15 +74,24 @@ function AboutPage() {
       <section className="border-t border-line-light bg-white section-y" aria-labelledby="areas-h">
         <div className="wrap">
           <SectionHead id="areas-h" eyebrow="Service areas" title="We come to you.">
-            Nearby? Send your city or ZIP code to confirm whether mobile service is available in your area.
+            Nearby? Send your city or ZIP code to confirm whether mobile service is available in
+            your area.
           </SectionHead>
           <ul className="mt-10 grid gap-4 md:grid-cols-2">
             {business.serviceAreas.map((a) => (
-              <li key={a.name} className="relative overflow-hidden rounded-lg bg-ink p-8 text-white">
+              <li
+                key={a.name}
+                className="relative overflow-hidden rounded-lg bg-ink p-8 text-white"
+              >
                 <MapPin className="size-7 text-teal" aria-hidden="true" />
-                <p className="mt-4 font-display text-[2.6rem] font-extrabold leading-none">{a.name}</p>
+                <p className="mt-4 font-display text-[2.6rem] font-extrabold leading-none">
+                  {a.name}
+                </p>
                 <p className="mt-2 text-mist">Georgia · and surrounding areas</p>
-                <span className="absolute -right-6 -bottom-6 size-28 rounded-full border border-teal/30" aria-hidden="true" />
+                <span
+                  className="absolute -right-6 -bottom-6 size-28 rounded-full border border-teal/30"
+                  aria-hidden="true"
+                />
               </li>
             ))}
           </ul>
@@ -80,17 +105,32 @@ function AboutPage() {
             {business.showHours ? (
               <dl className="mt-6 space-y-1">
                 {business.hours.map((h) => (
-                  <div key={h.days} className="flex justify-between gap-4 border-b border-line-light py-2"><dt>{h.days}</dt><dd className="font-semibold text-ink">{h.time}</dd></div>
+                  <div
+                    key={h.days}
+                    className="flex justify-between gap-4 border-b border-line-light py-2"
+                  >
+                    <dt>{h.days}</dt>
+                    <dd className="font-semibold text-ink">{h.time}</dd>
+                  </div>
                 ))}
               </dl>
             ) : (
               <p className="mt-6 font-semibold text-ink">{business.appointmentText}</p>
             )}
-            <Link to="/request-quote" search={{ focus: "location" }} className={btn({ variant: "ink", className: "mt-6" })}>Check my location <Arrow /></Link>
+            <Link
+              to="/request-quote"
+              search={{ focus: "location" }}
+              className={btn({ variant: "ink", className: "mt-6" })}
+            >
+              Check my location <Arrow />
+            </Link>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">
             {PRACTICAL.map((p) => (
-              <li key={p} className="flex gap-3 rounded-lg border border-line-light bg-white p-5 text-ink">
+              <li
+                key={p}
+                className="flex gap-3 rounded-lg border border-line-light bg-white p-5 text-ink"
+              >
                 <Check className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" /> {p}
               </li>
             ))}

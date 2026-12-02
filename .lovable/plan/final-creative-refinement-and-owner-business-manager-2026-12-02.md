@@ -3,6 +3,7 @@
 One coordinated pass over the existing site, plus a new owner-only Business Manager demo. Nothing is rebuilt from scratch; demo mode, static hosting and editable content files stay as they are.
 
 ## Decisions carried over
+
 - Bubbles stay removed (you asked for that earlier; the document allows removing them).
 - "Starting at" prices stay ($75 / $125 / $175, marked as estimates). The document says "no demonstration prices", but your later request to show them wins until Bob's real prices arrive.
 - Text wordmark stays; the mascot logo remains switchable from the content manager.
@@ -11,6 +12,7 @@ One coordinated pass over the existing site, plus a new owner-only Business Mana
 ## Public website
 
 **Homepage**
+
 - Hero: shorten the tall desktop photo so the headline dominates; on phones, put the headline, one line of explanation and "Get my quote" before the photo.
 - Replace "Call or text" with separate Call and Text buttons.
 - Lighter trust strip: rating with its date, mobile service, local area, by appointment.
@@ -30,6 +32,7 @@ One coordinated pass over the existing site, plus a new owner-only Business Mana
 **About & Areas**: warmer local wording without invented history; a marked space for Bob's photo and introduction; appointment details easy to find.
 
 **Partnerships**
+
 - Hero: "A cleaner ride. A better community experience." plus the new supporting copy.
 - Three benefits exactly as written; the four steps updated to the "residents or employees" wording.
 - FAQ adds vendor requirements, work areas, wastewater, scheduling and recurring arrangements.
@@ -38,17 +41,20 @@ One coordinated pass over the existing site, plus a new owner-only Business Mana
 **Shared**: header, footer and mobile contact bar checked for the current-page highlight, separate Call and Text, and no link to the owner area. Spacing, buttons and image corners made consistent.
 
 ## Quote form
+
 - Keep the four sections and the calendar. Add Morning / Afternoon / Late afternoon / Flexible choices, a way to clear the date and time, the "preferred details" notice, and a recurring-service option that starts unticked.
 - Make "Request my quote" the main button. Show states for submitting, failed with retry, and success.
 - Confirmation: "Your quote request is ready." / "This is a website demonstration. Your request has not been sent." with a short summary and Return home. The real-site wording is prepared but hidden while demo mode is on.
 - Keep the photo suggestions short.
 
 ## Owner Business Manager (new, demo only)
+
 An app-style area at `/manager`, not linked from the public site. It shows a banner saying it is a demo and not protected, uses only fictional sample inquiries, and is marked noindex.
 
 ```text
 Home | Inquiries | Website | More
 ```
+
 - **Home**: "BOB'S / BUSINESS MANAGER" header with a bell icon, counts of new and awaiting-follow-up inquiries, recent inquiries, View all, and shortcuts.
 - **Inquiries**: All / New / Awaiting follow-up / Closed filters; quote and partnership requests look different; empty state.
 - **Inquiry detail**: every field; Call, Text and Email open the existing demo preview; a status picker (New → Closed) and private notes that live only on screen.
@@ -56,6 +62,7 @@ Home | Inquiries | Website | More
 - **More**: growth toolkit cards (labelled "coming later"), notification preview and pretend settings (no real permission request), and a five-step setup/help guide.
 
 ## Connected demo journey
+
 - Sending a quote or partnership inquiry while in demo mode adds a sample inquiry to the top of the owner inbox. It is marked New, raises the Home count, opens its own detail page and shows a pop-up "New detailing quote request" notice inside the Business Manager.
 - Contact details in that copy are swapped for fictional ones; vehicle, service, location and appointment preferences are kept. Nothing is saved to the browser or sent anywhere, and a page reload clears it.
 - Status changes and notes stay consistent while moving between owner screens during the visit.
@@ -63,9 +70,11 @@ Home | Inquiries | Website | More
 - Website tab leads with a big "Edit my website" button (shows a demo notice; no editor connected yet).
 
 ## Checks
+
 Every page and owner screen at 320, 375, 390, 430, 768, 1024, 1440 and 1920 px, plus every journey listed in section 28. Then the final report with screenshots.
 
 ## Technical details
+
 - New routes `src/routes/manager.tsx` (layout with bottom tabs) plus `manager.index`, `manager.inquiries.index`, `manager.inquiries.$id`, `manager.website` and `manager.more`. All prerendered via `vite.config.ts` `pages`; detail pages for each sample id. Owner pages get `noindex`.
 - An in-memory store `src/features/manager/store.ts` (useSyncExternalStore, no browser storage) holds sample inquiries, statuses, notes and notifications; the demo submitter calls `addDemoInquiry()` with fictional contact details. Sample data in `src/features/manager/sample-inquiries.ts`, typed by an `Inquiry` interface (a union of quote and partnership) behind an `inquirySource` function that later becomes the real data fetch. Status and notes live in React state only.
 - New content fields (how-it-works steps, teaser, confirmation copy, time windows, partnership benefits/FAQ/form options) go in `src/content/*.json` and are mirrored in `.pages.yml`.

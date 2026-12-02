@@ -28,7 +28,9 @@ export default defineConfig({
       { path: "/manager/inquiries" },
       { path: "/manager/website" },
       { path: "/manager/more" },
-      ...["q-1042", "q-1041", "p-207", "q-1039", "q-1033"].map((id) => ({ path: `/manager/inquiries/${id}` })),
+      ...["q-1042", "q-1041", "p-207", "q-1039", "q-1033"].map((id) => ({
+        path: `/manager/inquiries/${id}`,
+      })),
     ],
     prerender: { enabled: true, autoStaticPathsDiscovery: false },
   },

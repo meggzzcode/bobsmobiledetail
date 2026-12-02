@@ -8,5 +8,6 @@
  */
 export const DEMO_MODE = true;
 
-export const DEMO_NOTICE = "Private website demonstration — illustrative content and functionality.";
+export const DEMO_NOTICE =
+  "Private website demonstration — illustrative content and functionality.";
 export const SAMPLE_LABEL = "Sample imagery for website demonstration";

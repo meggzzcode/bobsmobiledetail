@@ -36,32 +36,94 @@ export const Route = createFileRoute("/request-quote")({
     if (typeof s["focus"] === "string") out.focus = s["focus"];
     return out;
   },
-  head: () => pageHead("Request a Quote", "Tell Bob about your vehicle and how to reach you. He'll follow up with pricing and availability.", "/request-quote"),
+  head: () =>
+    pageHead(
+      "Request a Quote",
+      "Tell Bob about your vehicle and how to reach you. He'll follow up with pricing and availability.",
+      "/request-quote",
+    ),
   component: QuotePage,
 });
 
 const windows = quoteContent.timeWindows;
-const ORDER: QuoteField[] = ["vehicle", "concern", "location", "firstName", "phone", "email", "date"];
+const ORDER: QuoteField[] = [
+  "vehicle",
+  "concern",
+  "location",
+  "firstName",
+  "phone",
+  "email",
+  "date",
+];
 const FOCUS_ID: Record<QuoteField, string> = {
-  vehicle: "vehicle-0", concern: "concern-0", location: "q-location", firstName: "q-first", phone: "q-phone", email: "q-email", date: "q-date",
+  vehicle: "vehicle-0",
+  concern: "concern-0",
+  location: "q-location",
+  firstName: "q-first",
+  phone: "q-phone",
+  email: "q-email",
+  date: "q-date",
 };
 
-function Choice({ id, name, value, label, sub, checked, onChange }: { id?: string; name: string; value: string; label: string; sub?: string; checked: boolean; onChange: (v: string) => void }) {
+function Choice({
+  id,
+  name,
+  value,
+  label,
+  sub,
+  checked,
+  onChange,
+}: {
+  id?: string;
+  name: string;
+  value: string;
+  label: string;
+  sub?: string;
+  checked: boolean;
+  onChange: (v: string) => void;
+}) {
   return (
-    <label className={`relative flex min-h-14 cursor-pointer items-center gap-2.5 rounded-md border-2 px-3 py-3 text-[0.95rem] leading-snug font-medium transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal sm:gap-3 sm:px-4 ${checked ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink hover:border-ink/50"}`}>
-      <input id={id} type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)} className="sr-only" />
-      <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${checked ? "border-teal" : "border-ink/30"}`}>
+    <label
+      className={`relative flex min-h-14 cursor-pointer items-center gap-2.5 rounded-md border-2 px-3 py-3 text-[0.95rem] leading-snug font-medium transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal sm:gap-3 sm:px-4 ${checked ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink hover:border-ink/50"}`}
+    >
+      <input
+        id={id}
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={() => onChange(value)}
+        className="sr-only"
+      />
+      <span
+        aria-hidden="true"
+        className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${checked ? "border-teal" : "border-ink/30"}`}
+      >
         {checked && <span className="size-2.5 rounded-full bg-teal" />}
       </span>
       <span className="min-w-0">
         {label}
-        {sub && <span className={`block text-sm font-normal ${checked ? "text-mist" : "text-slate/70"}`}>{sub}</span>}
+        {sub && (
+          <span className={`block text-sm font-normal ${checked ? "text-mist" : "text-slate/70"}`}>
+            {sub}
+          </span>
+        )}
       </span>
     </label>
   );
 }
 
-function StepHead({ n, title, optional, children }: { n: string; title: string; optional?: boolean; children?: ReactNode }) {
+function StepHead({
+  n,
+  title,
+  optional,
+  children,
+}: {
+  n: string;
+  title: string;
+  optional?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <div>
       <h2 className="flex flex-wrap items-baseline gap-x-3 font-display text-[1.9rem] font-bold leading-tight text-ink">
@@ -74,7 +136,11 @@ function StepHead({ n, title, optional, children }: { n: string; title: string; 
 }
 
 function FieldError({ id, msg }: { id: string; msg?: string | undefined }) {
-  return msg ? <p id={id} className="mt-2 font-semibold text-destructive">⚠ {msg}</p> : null;
+  return msg ? (
+    <p id={id} className="mt-2 font-semibold text-destructive">
+      ⚠ {msg}
+    </p>
+  ) : null;
 }
 
 type Stage = "form" | "review" | "done";
@@ -97,16 +163,30 @@ function QuotePage() {
   // Apply selections passed from other pages (service / concern).
   useEffect(() => {
     const svc = getService(search.service);
-    setQ((s) => ({ ...s, ...(svc ? { service: svc.name } : {}), ...(isConcern(search.concern) ? { concern: search.concern } : {}) }));
-    if (search.focus === "location") window.setTimeout(() => document.getElementById("q-location")?.focus(), 50);
+    setQ((s) => ({
+      ...s,
+      ...(svc ? { service: svc.name } : {}),
+      ...(isConcern(search.concern) ? { concern: search.concern } : {}),
+    }));
+    if (search.focus === "location")
+      window.setTimeout(() => document.getElementById("q-location")?.focus(), 50);
   }, [search.service, search.concern, search.focus]);
 
   const update = <K extends keyof QuoteState>(k: K, v: QuoteState[K]) => {
     setQ((s) => ({ ...s, [k]: v }));
-    if (k in errors) setErrors((e) => { const n = { ...e }; delete n[k as QuoteField]; return n; });
+    if (k in errors)
+      setErrors((e) => {
+        const n = { ...e };
+        delete n[k as QuoteField];
+        return n;
+      });
   };
 
-  const goTop = () => window.setTimeout(() => { topRef.current?.scrollIntoView({ block: "start" }); topRef.current?.focus({ preventScroll: true }); }, 0);
+  const goTop = () =>
+    window.setTimeout(() => {
+      topRef.current?.scrollIntoView({ block: "start" });
+      topRef.current?.focus({ preventScroll: true });
+    }, 0);
 
   function review(e: React.FormEvent) {
     e.preventDefault();
@@ -126,7 +206,10 @@ function QuotePage() {
     if (status.kind === "sending") return; // duplicate-submission guard
     setStatus({ kind: "sending" });
     const res = await quoteSubmitter.submit(buildQuoteEmail(q, business.email, windows));
-    if (!res.ok) { setStatus({ kind: "failed" }); return; }
+    if (!res.ok) {
+      setStatus({ kind: "failed" });
+      return;
+    }
     setDoneMode(res.mode);
     // Demo only: show the request in the Business Manager inbox (with fictional contact details).
     if (res.mode === "demo") setDemoInquiryId(recordQuoteDemo(q, windows).id);
@@ -150,18 +233,27 @@ function QuotePage() {
   const today = todayInGeorgia();
   const todayDate = isoToLocalDate(today) ?? new Date();
   const selectedDate = isoToLocalDate(q.date);
-  const input = "mt-1.5 block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink";
+  const input =
+    "mt-1.5 block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink";
   const err = (k: QuoteField) => (errors[k] ? "border-destructive" : "");
-  const describe = (hint: string | null, k: QuoteField) => [hint, errors[k] ? `err-${k}` : null].filter(Boolean).join(" ") || undefined;
+  const describe = (hint: string | null, k: QuoteField) =>
+    [hint, errors[k] ? `err-${k}` : null].filter(Boolean).join(" ") || undefined;
 
   return (
     <>
       <section className="bg-ink text-white">
         <div className="wrap py-10 lg:py-14">
           <p className="eyebrow text-teal">Your detail starts here</p>
-          <h1 className="mt-3 text-[clamp(2.3rem,1.4rem+3.5vw,4.25rem)] font-extrabold">Get a personalized quote.</h1>
-          <p className="mt-3 max-w-xl text-lg text-mist">Tell Bob about your vehicle and how to reach you. He'll follow up with pricing and availability.</p>
-          <p className="mt-2 text-sm font-medium text-teal">No website account required · About two minutes</p>
+          <h1 className="mt-3 text-[clamp(2.3rem,1.4rem+3.5vw,4.25rem)] font-extrabold">
+            Get a personalized quote.
+          </h1>
+          <p className="mt-3 max-w-xl text-lg text-mist">
+            Tell Bob about your vehicle and how to reach you. He'll follow up with pricing and
+            availability.
+          </p>
+          <p className="mt-2 text-sm font-medium text-teal">
+            No website account required · About two minutes
+          </p>
         </div>
       </section>
 
@@ -172,62 +264,173 @@ function QuotePage() {
               <form noValidate onSubmit={review} className="min-w-0 space-y-12">
                 {/* A — Vehicle */}
                 <section aria-labelledby="sec-a" className="space-y-7">
-                  <p id="sec-a" className="eyebrow text-teal-deep">A · Your vehicle</p>
+                  <p id="sec-a" className="eyebrow text-teal-deep">
+                    A · Your vehicle
+                  </p>
                   <fieldset aria-describedby={errors.vehicle ? "err-vehicle" : undefined}>
-                    <legend className="font-display text-[1.6rem] font-bold text-ink">What do you drive?</legend>
+                    <legend className="font-display text-[1.6rem] font-bold text-ink">
+                      What do you drive?
+                    </legend>
                     <FieldError id="err-vehicle" msg={errors.vehicle} />
                     <div className="mt-3 grid grid-cols-2 gap-2">
-                      {VEHICLES.map((v, i) => <Choice key={v.id} id={`vehicle-${i}`} name="vehicle" value={v.id} label={v.label} checked={q.vehicle === v.id} onChange={(x) => update("vehicle", x)} />)}
+                      {VEHICLES.map((v, i) => (
+                        <Choice
+                          key={v.id}
+                          id={`vehicle-${i}`}
+                          name="vehicle"
+                          value={v.id}
+                          label={v.label}
+                          checked={q.vehicle === v.id}
+                          onChange={(x) => update("vehicle", x)}
+                        />
+                      ))}
                     </div>
                   </fieldset>
                   <fieldset aria-describedby={errors.concern ? "err-concern" : undefined}>
-                    <legend className="font-display text-[1.6rem] font-bold text-ink">What needs the most attention?</legend>
+                    <legend className="font-display text-[1.6rem] font-bold text-ink">
+                      What needs the most attention?
+                    </legend>
                     <FieldError id="err-concern" msg={errors.concern} />
                     <div className="mt-3 grid grid-cols-2 gap-2">
-                      {CONCERNS.map((c, i) => <Choice key={c.id} id={`concern-${i}`} name="concern" value={c.id} label={c.label} checked={q.concern === c.id} onChange={(x) => update("concern", x)} />)}
+                      {CONCERNS.map((c, i) => (
+                        <Choice
+                          key={c.id}
+                          id={`concern-${i}`}
+                          name="concern"
+                          value={c.id}
+                          label={c.label}
+                          checked={q.concern === c.id}
+                          onChange={(x) => update("concern", x)}
+                        />
+                      ))}
                     </div>
                   </fieldset>
                   <div>
-                    <label htmlFor="q-location" className="font-display text-[1.6rem] font-bold text-ink">Where is the vehicle?</label>
-                    <p id="loc-hint" className="text-slate/70">City or ZIP code only — no street address needed.</p>
-                    <input id="q-location" value={q.location} onChange={(e) => update("location", e.target.value)} placeholder="e.g. Hiram, GA or 30141" autoComplete="address-level2" maxLength={80} aria-invalid={!!errors.location} aria-describedby={describe("loc-hint", "location")} className={`${input} max-w-md ${err("location")}`} />
+                    <label
+                      htmlFor="q-location"
+                      className="font-display text-[1.6rem] font-bold text-ink"
+                    >
+                      Where is the vehicle?
+                    </label>
+                    <p id="loc-hint" className="text-slate/70">
+                      City or ZIP code only — no street address needed.
+                    </p>
+                    <input
+                      id="q-location"
+                      value={q.location}
+                      onChange={(e) => update("location", e.target.value)}
+                      placeholder="e.g. Hiram, GA or 30141"
+                      autoComplete="address-level2"
+                      maxLength={80}
+                      aria-invalid={!!errors.location}
+                      aria-describedby={describe("loc-hint", "location")}
+                      className={`${input} max-w-md ${err("location")}`}
+                    />
                     <FieldError id="err-location" msg={errors.location} />
                   </div>
                 </section>
 
                 {/* B — Contact */}
-                <section aria-labelledby="sec-b" className="space-y-4 border-t border-line-light pt-10">
-                  <p id="sec-b" className="eyebrow text-teal-deep">B · Your contact information</p>
-                  <p id="contact-note" className="text-slate/80">{quoteContent.contactNote}</p>
+                <section
+                  aria-labelledby="sec-b"
+                  className="space-y-4 border-t border-line-light pt-10"
+                >
+                  <p id="sec-b" className="eyebrow text-teal-deep">
+                    B · Your contact information
+                  </p>
+                  <p id="contact-note" className="text-slate/80">
+                    {quoteContent.contactNote}
+                  </p>
                   <div className="grid gap-5 sm:grid-cols-2">
                     <div className="sm:col-span-2 sm:max-w-sm">
-                      <label htmlFor="q-first" className="font-medium text-ink">First name</label>
-                      <input id="q-first" value={q.firstName} onChange={(e) => update("firstName", e.target.value)} autoComplete="given-name" autoCapitalize="words" maxLength={60} aria-invalid={!!errors.firstName} aria-describedby={describe(null, "firstName")} className={`${input} ${err("firstName")}`} />
+                      <label htmlFor="q-first" className="font-medium text-ink">
+                        First name
+                      </label>
+                      <input
+                        id="q-first"
+                        value={q.firstName}
+                        onChange={(e) => update("firstName", e.target.value)}
+                        autoComplete="given-name"
+                        autoCapitalize="words"
+                        maxLength={60}
+                        aria-invalid={!!errors.firstName}
+                        aria-describedby={describe(null, "firstName")}
+                        className={`${input} ${err("firstName")}`}
+                      />
                       <FieldError id="err-firstName" msg={errors.firstName} />
                     </div>
                     <div>
-                      <label htmlFor="q-phone" className="font-medium text-ink">Phone number</label>
-                      <input id="q-phone" type="tel" inputMode="tel" value={q.phone} onChange={(e) => update("phone", e.target.value)} autoComplete="tel" placeholder="(770) 555-0123" maxLength={20} aria-invalid={!!errors.phone} aria-describedby={describe("contact-note", "phone")} className={`${input} ${err("phone")}`} />
+                      <label htmlFor="q-phone" className="font-medium text-ink">
+                        Phone number
+                      </label>
+                      <input
+                        id="q-phone"
+                        type="tel"
+                        inputMode="tel"
+                        value={q.phone}
+                        onChange={(e) => update("phone", e.target.value)}
+                        autoComplete="tel"
+                        placeholder="(770) 555-0123"
+                        maxLength={20}
+                        aria-invalid={!!errors.phone}
+                        aria-describedby={describe("contact-note", "phone")}
+                        className={`${input} ${err("phone")}`}
+                      />
                       <FieldError id="err-phone" msg={errors.phone} />
                     </div>
                     <div>
-                      <label htmlFor="q-email" className="font-medium text-ink">Email address</label>
-                      <input id="q-email" type="email" inputMode="email" value={q.email} onChange={(e) => update("email", e.target.value)} autoComplete="email" autoCapitalize="off" spellCheck={false} placeholder="name@example.com" maxLength={254} aria-invalid={!!errors.email} aria-describedby={describe("contact-note", "email")} className={`${input} ${err("email")}`} />
+                      <label htmlFor="q-email" className="font-medium text-ink">
+                        Email address
+                      </label>
+                      <input
+                        id="q-email"
+                        type="email"
+                        inputMode="email"
+                        value={q.email}
+                        onChange={(e) => update("email", e.target.value)}
+                        autoComplete="email"
+                        autoCapitalize="off"
+                        spellCheck={false}
+                        placeholder="name@example.com"
+                        maxLength={254}
+                        aria-invalid={!!errors.email}
+                        aria-describedby={describe("contact-note", "email")}
+                        className={`${input} ${err("email")}`}
+                      />
                       <FieldError id="err-email" msg={errors.email} />
                     </div>
                   </div>
                 </section>
 
                 {/* C — Appointment preference */}
-                <section aria-labelledby="sec-c" className="space-y-5 border-t border-line-light pt-10">
-                  <p id="sec-c" className="eyebrow text-teal-deep">C · Preferred appointment <span className="ml-1 font-sans text-xs font-medium normal-case tracking-normal text-slate/70">Optional</span></p>
+                <section
+                  aria-labelledby="sec-c"
+                  className="space-y-5 border-t border-line-light pt-10"
+                >
+                  <p id="sec-c" className="eyebrow text-teal-deep">
+                    C · Preferred appointment{" "}
+                    <span className="ml-1 font-sans text-xs font-medium normal-case tracking-normal text-slate/70">
+                      Optional
+                    </span>
+                  </p>
                   <div>
-                    <p id="date-label" className="font-medium text-ink">Preferred date</p>
+                    <p id="date-label" className="font-medium text-ink">
+                      Preferred date
+                    </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <Popover open={calOpen} onOpenChange={setCalOpen}>
                         <PopoverTrigger asChild>
-                          <button id="q-date" type="button" aria-labelledby="date-label q-date" aria-invalid={!!errors.date} className={`flex min-h-12 w-full items-center gap-3 rounded-md border-2 bg-white px-3 text-left text-base sm:w-auto sm:min-w-72 ${errors.date ? "border-destructive" : "border-line-light"} ${q.date ? "text-ink" : "text-slate/60"}`}>
-                            <CalendarDays className="size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+                          <button
+                            id="q-date"
+                            type="button"
+                            aria-labelledby="date-label q-date"
+                            aria-invalid={!!errors.date}
+                            className={`flex min-h-12 w-full items-center gap-3 rounded-md border-2 bg-white px-3 text-left text-base sm:w-auto sm:min-w-72 ${errors.date ? "border-destructive" : "border-line-light"} ${q.date ? "text-ink" : "text-slate/60"}`}
+                          >
+                            <CalendarDays
+                              className="size-5 shrink-0 text-teal-deep"
+                              aria-hidden="true"
+                            />
                             {q.date ? formatPreferredDate(q.date) : "Choose a date"}
                           </button>
                         </PopoverTrigger>
@@ -236,7 +439,10 @@ function QuotePage() {
                             mode="single"
                             selected={selectedDate}
                             defaultMonth={selectedDate ?? todayDate}
-                            onSelect={(d) => { update("date", d ? localDateToIso(d) : ""); if (d) setCalOpen(false); }}
+                            onSelect={(d) => {
+                              update("date", d ? localDateToIso(d) : "");
+                              if (d) setCalOpen(false);
+                            }}
                             disabled={{ before: todayDate }}
                             startMonth={todayDate}
                             autoFocus
@@ -245,14 +451,23 @@ function QuotePage() {
                         </PopoverContent>
                       </Popover>
                       {q.date && (
-                        <button type="button" onClick={() => update("date", "")} className="inline-flex min-h-12 items-center gap-1.5 px-2 text-sm font-medium text-slate/80 underline underline-offset-4 hover:text-ink">
+                        <button
+                          type="button"
+                          onClick={() => update("date", "")}
+                          className="inline-flex min-h-12 items-center gap-1.5 px-2 text-sm font-medium text-slate/80 underline underline-offset-4 hover:text-ink"
+                        >
                           <X className="size-4" aria-hidden="true" /> Clear date
                         </button>
                       )}
                     </div>
                     <FieldError id="err-date" msg={errors.date} />
                     <label className="mt-3 flex min-h-12 items-center gap-3 text-ink">
-                      <input type="checkbox" checked={q.flexibleDates} onChange={(e) => update("flexibleDates", e.target.checked)} className="size-5 accent-[var(--ink)]" />
+                      <input
+                        type="checkbox"
+                        checked={q.flexibleDates}
+                        onChange={(e) => update("flexibleDates", e.target.checked)}
+                        className="size-5 accent-[var(--ink)]"
+                      />
                       I'm flexible on dates
                     </label>
                   </div>
@@ -260,10 +475,24 @@ function QuotePage() {
                     <legend className="font-medium text-ink">Preferred time</legend>
                     <p className="text-sm text-slate/70">{quoteContent.timeWindowsNote}</p>
                     <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {windows.map((w) => <Choice key={w.id} name="time" value={w.id} label={w.label} sub={w.range} checked={q.time === w.id} onChange={(x) => update("time", x)} />)}
+                      {windows.map((w) => (
+                        <Choice
+                          key={w.id}
+                          name="time"
+                          value={w.id}
+                          label={w.label}
+                          sub={w.range}
+                          checked={q.time === w.id}
+                          onChange={(x) => update("time", x)}
+                        />
+                      ))}
                     </div>
                     {q.time && (
-                      <button type="button" onClick={() => update("time", "")} className="mt-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-medium text-slate/80 underline underline-offset-4 hover:text-ink">
+                      <button
+                        type="button"
+                        onClick={() => update("time", "")}
+                        className="mt-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-medium text-slate/80 underline underline-offset-4 hover:text-ink"
+                      >
                         <X className="size-4" aria-hidden="true" /> Clear time
                       </button>
                     )}
@@ -276,40 +505,103 @@ function QuotePage() {
 
                 {/* D — Additional details */}
                 <section aria-labelledby="sec-d" className="border-t border-line-light pt-10">
-                  <p id="sec-d" className="sr-only">D · Additional details (optional)</p>
+                  <p id="sec-d" className="sr-only">
+                    D · Additional details (optional)
+                  </p>
                   <div className="rounded-lg border border-line-light bg-white">
-                    <button type="button" onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} aria-controls="more-details" className="flex min-h-16 w-full items-center justify-between gap-3 px-5 text-left">
+                    <button
+                      type="button"
+                      onClick={() => setMoreOpen((o) => !o)}
+                      aria-expanded={moreOpen}
+                      aria-controls="more-details"
+                      className="flex min-h-16 w-full items-center justify-between gap-3 px-5 text-left"
+                    >
                       <span className="min-w-0">
                         <span className="eyebrow text-teal-deep">D · Additional details</span>
                         <span className="ml-2 text-sm text-slate/70">Optional</span>
-                        {!moreOpen && q.service && <span className="mt-0.5 block text-sm text-slate">Preferred service: <strong className="text-ink">{q.service}</strong></span>}
+                        {!moreOpen && q.service && (
+                          <span className="mt-0.5 block text-sm text-slate">
+                            Preferred service: <strong className="text-ink">{q.service}</strong>
+                          </span>
+                        )}
                       </span>
-                      <ChevronDown className={`size-5 shrink-0 transition-transform ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                      <ChevronDown
+                        className={`size-5 shrink-0 transition-transform ${moreOpen ? "rotate-180" : ""}`}
+                        aria-hidden="true"
+                      />
                     </button>
                     {moreOpen && (
-                      <div id="more-details" className="grid gap-5 border-t border-line-light p-5 sm:grid-cols-2">
-                        <p className="text-sm text-slate/70 sm:col-span-2">Everything here is optional — skip it if you like.</p>
+                      <div
+                        id="more-details"
+                        className="grid gap-5 border-t border-line-light p-5 sm:grid-cols-2"
+                      >
+                        <p className="text-sm text-slate/70 sm:col-span-2">
+                          Everything here is optional — skip it if you like.
+                        </p>
                         <div>
-                          <label htmlFor="q-make" className="font-medium text-ink">Vehicle make and model</label>
-                          <input id="q-make" value={q.makeModel} onChange={(e) => update("makeModel", e.target.value)} placeholder="e.g. Honda Pilot" maxLength={80} className={input} />
+                          <label htmlFor="q-make" className="font-medium text-ink">
+                            Vehicle make and model
+                          </label>
+                          <input
+                            id="q-make"
+                            value={q.makeModel}
+                            onChange={(e) => update("makeModel", e.target.value)}
+                            placeholder="e.g. Honda Pilot"
+                            maxLength={80}
+                            className={input}
+                          />
                         </div>
                         <div>
-                          <label htmlFor="q-service" className="font-medium text-ink">Preferred service</label>
-                          <select id="q-service" value={q.service} onChange={(e) => update("service", e.target.value)} className={input}>
+                          <label htmlFor="q-service" className="font-medium text-ink">
+                            Preferred service
+                          </label>
+                          <select
+                            id="q-service"
+                            value={q.service}
+                            onChange={(e) => update("service", e.target.value)}
+                            className={input}
+                          >
                             <option value="">Not sure yet</option>
-                            {services.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
+                            {services.map((s) => (
+                              <option key={s.id} value={s.name}>
+                                {s.name}
+                              </option>
+                            ))}
                           </select>
                         </div>
                         <div className="sm:col-span-2">
-                          <label htmlFor="q-cond" className="font-medium text-ink">Vehicle condition</label>
-                          <input id="q-cond" value={q.condition} onChange={(e) => update("condition", e.target.value)} placeholder="e.g. lots of dog hair in the back" maxLength={200} className={input} />
+                          <label htmlFor="q-cond" className="font-medium text-ink">
+                            Vehicle condition
+                          </label>
+                          <input
+                            id="q-cond"
+                            value={q.condition}
+                            onChange={(e) => update("condition", e.target.value)}
+                            placeholder="e.g. lots of dog hair in the back"
+                            maxLength={200}
+                            className={input}
+                          />
                         </div>
                         <div className="sm:col-span-2">
-                          <label htmlFor="q-notes" className="font-medium text-ink">Additional notes</label>
-                          <textarea id="q-notes" value={q.notes} onChange={(e) => update("notes", e.target.value)} rows={3} maxLength={1000} className={`${input} py-3`} />
+                          <label htmlFor="q-notes" className="font-medium text-ink">
+                            Additional notes
+                          </label>
+                          <textarea
+                            id="q-notes"
+                            value={q.notes}
+                            onChange={(e) => update("notes", e.target.value)}
+                            rows={3}
+                            maxLength={1000}
+                            className={`${input} py-3`}
+                          />
                         </div>
                         <label className="flex min-h-12 items-center gap-3 text-ink sm:col-span-2">
-                          <input type="checkbox" checked={q.recurring} onChange={(e) => update("recurring", e.target.checked)} className="size-5 accent-[var(--ink)]" />
+                          <input
+                            type="checkbox"
+                            checked={q.recurring}
+                            onChange={(e) => update("recurring", e.target.checked)}
+                            className="size-5 accent-[var(--ink)]"
+                          />
                           I'm interested in recurring service
                         </label>
                       </div>
@@ -318,8 +610,16 @@ function QuotePage() {
                 </section>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <button type="submit" className={btn({ variant: "ink", size: "lg" })}>Review my request <Arrow /></button>
-                  <button type="button" onClick={reset} className="min-h-12 px-2 text-sm font-medium text-slate/70 underline underline-offset-4 hover:text-ink">Start over</button>
+                  <button type="submit" className={btn({ variant: "ink", size: "lg" })}>
+                    Review my request <Arrow />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={reset}
+                    className="min-h-12 px-2 text-sm font-medium text-slate/70 underline underline-offset-4 hover:text-ink"
+                  >
+                    Start over
+                  </button>
                 </div>
               </form>
 
@@ -328,15 +628,31 @@ function QuotePage() {
                   <div className="rounded-lg bg-ink p-6 text-white sm:p-7">
                     <p className="eyebrow text-teal">How it works</p>
                     <ol className="mt-4 space-y-3 text-mist">
-                      <li><strong className="text-white">1.</strong> Tell Bob about your vehicle and how to reach you.</li>
-                      <li><strong className="text-white">2.</strong> Review your details, then choose “Request my quote”.</li>
-                      <li><strong className="text-white">3.</strong> Bob contacts you to confirm pricing and availability.</li>
+                      <li>
+                        <strong className="text-white">1.</strong> Tell Bob about your vehicle and
+                        how to reach you.
+                      </li>
+                      <li>
+                        <strong className="text-white">2.</strong> Review your details, then choose
+                        “Request my quote”.
+                      </li>
+                      <li>
+                        <strong className="text-white">3.</strong> Bob contacts you to confirm
+                        pricing and availability.
+                      </li>
                     </ol>
                   </div>
                   <div className="rounded-lg border border-line-light bg-white p-6">
-                    <p className="flex items-center gap-2 font-display text-2xl font-bold text-ink"><Camera className="size-5 text-teal-deep" aria-hidden="true" /> Helpful photos</p>
+                    <p className="flex items-center gap-2 font-display text-2xl font-bold text-ink">
+                      <Camera className="size-5 text-teal-deep" aria-hidden="true" /> Helpful photos
+                    </p>
                     <ul className="mt-3 space-y-1.5" aria-live="polite">
-                      {tips.map((t) => <li key={t} className="flex gap-2 text-slate"><span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-teal-deep" />{t}</li>)}
+                      {tips.map((t) => (
+                        <li key={t} className="flex gap-2 text-slate">
+                          <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-teal-deep" />
+                          {t}
+                        </li>
+                      ))}
                     </ul>
                     <p className="mt-3 text-sm text-slate/70">{quoteContent.photoFollowUp}</p>
                   </div>
@@ -346,11 +662,27 @@ function QuotePage() {
           )}
 
           {stage === "review" && (
-            <ReviewStage q={q} status={status} onEdit={() => { setStage("form"); goTop(); }} onSend={send} />
+            <ReviewStage
+              q={q}
+              status={status}
+              onEdit={() => {
+                setStage("form");
+                goTop();
+              }}
+              onSend={send}
+            />
           )}
 
           {stage === "done" && submitted && (
-            <DoneStage q={submitted} mode={doneMode} inquiryId={demoInquiryId} onNew={() => { reset(); goTop(); }} />
+            <DoneStage
+              q={submitted}
+              mode={doneMode}
+              inquiryId={demoInquiryId}
+              onNew={() => {
+                reset();
+                goTop();
+              }}
+            />
           )}
         </div>
       </section>
@@ -358,17 +690,32 @@ function QuotePage() {
   );
 }
 
-function ReviewStage({ q, status, onEdit, onSend }: { q: QuoteState; status: Status; onEdit: () => void; onSend: () => void }) {
+function ReviewStage({
+  q,
+  status,
+  onEdit,
+  onSend,
+}: {
+  q: QuoteState;
+  status: Status;
+  onEdit: () => void;
+  onSend: () => void;
+}) {
   const rows = quoteSummary(q, windows);
   const email = buildQuoteEmail(q, business.email, windows);
   const sending = status.kind === "sending";
   return (
     <div className="mx-auto max-w-3xl">
       <p className="eyebrow text-teal-deep">Review your request</p>
-      <h2 className="mt-2 font-display text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-bold text-ink">Does everything look right?</h2>
+      <h2 className="mt-2 font-display text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-bold text-ink">
+        Does everything look right?
+      </h2>
       <dl className="mt-6 divide-y divide-line-light rounded-lg border border-line-light bg-white">
         {rows.map(([label, value]) => (
-          <div key={label} className="grid gap-1 px-5 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
+          <div
+            key={label}
+            className="grid gap-1 px-5 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4"
+          >
             <dt className="text-sm font-medium text-slate/70">{label}</dt>
             <dd className="min-w-0 break-words whitespace-pre-wrap text-ink">{value}</dd>
           </div>
@@ -379,27 +726,51 @@ function ReviewStage({ q, status, onEdit, onSend }: { q: QuoteState; status: Sta
         <span>{quoteContent.appointmentNotice}</span>
       </p>
       {status.kind === "failed" && (
-        <p role="alert" className="mt-5 rounded-md border-2 border-destructive bg-white p-4 font-medium text-destructive">{quoteContent.failureMessage}</p>
+        <p
+          role="alert"
+          className="mt-5 rounded-md border-2 border-destructive bg-white p-4 font-medium text-destructive"
+        >
+          {quoteContent.failureMessage}
+        </p>
       )}
       <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <button type="button" onClick={onSend} disabled={sending} aria-busy={sending} className={btn({ variant: "teal", size: "lg" })}>
-          {sending ? "Sending…" : status.kind === "failed" ? "Try again" : "Request my quote"} {!sending && <Arrow />}
+        <button
+          type="button"
+          onClick={onSend}
+          disabled={sending}
+          aria-busy={sending}
+          className={btn({ variant: "teal", size: "lg" })}
+        >
+          {sending ? "Sending…" : status.kind === "failed" ? "Try again" : "Request my quote"}{" "}
+          {!sending && <Arrow />}
         </button>
-        <button type="button" onClick={onEdit} disabled={sending} className={btn({ variant: "outlineLight", size: "lg" })}>
+        <button
+          type="button"
+          onClick={onEdit}
+          disabled={sending}
+          className={btn({ variant: "outlineLight", size: "lg" })}
+        >
           <Pencil className="size-4" aria-hidden="true" /> Edit my details
         </button>
       </div>
       {DEMO_MODE && (
         <details className="mt-8 rounded-lg border border-dashed border-line-light bg-white">
-          <summary className="flex min-h-12 cursor-pointer items-center px-5 text-sm font-semibold text-ink">Demonstration: preview the email Bob would receive</summary>
+          <summary className="flex min-h-12 cursor-pointer items-center px-5 text-sm font-semibold text-ink">
+            Demonstration: preview the email Bob would receive
+          </summary>
           <div className="border-t border-line-light p-5 text-sm">
             <p className="text-slate/70">Nothing is sent in this demonstration.</p>
             <dl className="mt-3 grid gap-1 sm:grid-cols-[6rem_minmax(0,1fr)]">
-              <dt className="font-medium text-slate/70">To</dt><dd className="break-all text-ink">{email.to}</dd>
-              <dt className="font-medium text-slate/70">Reply-To</dt><dd className="break-all text-ink">{email.replyTo}</dd>
-              <dt className="font-medium text-slate/70">Subject</dt><dd className="break-words text-ink">{email.subject}</dd>
+              <dt className="font-medium text-slate/70">To</dt>
+              <dd className="break-all text-ink">{email.to}</dd>
+              <dt className="font-medium text-slate/70">Reply-To</dt>
+              <dd className="break-all text-ink">{email.replyTo}</dd>
+              <dt className="font-medium text-slate/70">Subject</dt>
+              <dd className="break-words text-ink">{email.subject}</dd>
             </dl>
-            <pre className="mt-4 overflow-x-auto whitespace-pre-wrap rounded-md bg-paper p-4 font-mono text-[0.82rem] leading-relaxed text-ink">{email.body}</pre>
+            <pre className="mt-4 overflow-x-auto whitespace-pre-wrap rounded-md bg-paper p-4 font-mono text-[0.82rem] leading-relaxed text-ink">
+              {email.body}
+            </pre>
           </div>
         </details>
       )}
@@ -407,27 +778,64 @@ function ReviewStage({ q, status, onEdit, onSend }: { q: QuoteState; status: Sta
   );
 }
 
-function DoneStage({ q, mode, inquiryId, onNew }: { q: QuoteState; mode: "demo" | "live"; inquiryId: string | null; onNew: () => void }) {
+function DoneStage({
+  q,
+  mode,
+  inquiryId,
+  onNew,
+}: {
+  q: QuoteState;
+  mode: "demo" | "live";
+  inquiryId: string | null;
+  onNew: () => void;
+}) {
   const demo = mode === "demo";
   const date = formatPreferredDate(q.date);
   const time = windows.find((w) => w.id === q.time);
-  const summary: [string, string][] = ([
-    ["Vehicle", [VEHICLES.find((v) => v.id === q.vehicle)?.label, q.makeModel.trim()].filter(Boolean).join(" · ")],
-    ["Service or concern", q.service || CONCERNS.find((c) => c.id === q.concern)?.label || ""],
-    ["Location", q.location.trim()],
-  ] as [string, string][]).filter(([, v]) => v);
-  const pref = [date, time ? `${time.label} (${time.range})` : "", q.flexibleDates ? "flexible on dates" : ""].filter(Boolean).join(" · ");
+  const summary: [string, string][] = (
+    [
+      [
+        "Vehicle",
+        [VEHICLES.find((v) => v.id === q.vehicle)?.label, q.makeModel.trim()]
+          .filter(Boolean)
+          .join(" · "),
+      ],
+      ["Service or concern", q.service || CONCERNS.find((c) => c.id === q.concern)?.label || ""],
+      ["Location", q.location.trim()],
+    ] as [string, string][]
+  ).filter(([, v]) => v);
+  const pref = [
+    date,
+    time ? `${time.label} (${time.range})` : "",
+    q.flexibleDates ? "flexible on dates" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div className="mx-auto max-w-2xl rounded-lg bg-ink p-7 text-white sm:p-10" role="status">
-      <span className="grid size-12 place-items-center rounded-full border-2 border-teal text-teal"><Check className="size-6" aria-hidden="true" /></span>
+      <span className="grid size-12 place-items-center rounded-full border-2 border-teal text-teal">
+        <Check className="size-6" aria-hidden="true" />
+      </span>
       <h2 className="mt-5 font-display text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-bold">
-        {demo ? quoteContent.demoHeading : quoteContent.successHeading.replace("{firstName}", q.firstName.trim())}
+        {demo
+          ? quoteContent.demoHeading
+          : quoteContent.successHeading.replace("{firstName}", q.firstName.trim())}
       </h2>
-      <p className="mt-3 text-lg text-mist">{demo ? quoteContent.demoBody : quoteContent.successBody}</p>
-      {demo && <p className="mt-3 text-mist">On the live website, this request will be delivered to Bob, and he'll contact you to discuss pricing and availability.</p>}
+      <p className="mt-3 text-lg text-mist">
+        {demo ? quoteContent.demoBody : quoteContent.successBody}
+      </p>
+      {demo && (
+        <p className="mt-3 text-mist">
+          On the live website, this request will be delivered to Bob, and he'll contact you to
+          discuss pricing and availability.
+        </p>
+      )}
       <dl className="mt-6 grid gap-x-6 gap-y-3 border-t border-line-dark pt-5 sm:grid-cols-3">
         {summary.map(([l, v]) => (
-          <div key={l} className="min-w-0"><dt className="eyebrow text-teal">{l}</dt><dd className="mt-1 break-words text-white">{v}</dd></div>
+          <div key={l} className="min-w-0">
+            <dt className="eyebrow text-teal">{l}</dt>
+            <dd className="mt-1 break-words text-white">{v}</dd>
+          </div>
         ))}
       </dl>
       {pref && (
@@ -438,15 +846,41 @@ function DoneStage({ q, mode, inquiryId, onNew }: { q: QuoteState; mode: "demo" 
         </div>
       )}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Link to="/" className={btn({ variant: "teal", size: "lg" })}>Return Home <Arrow /></Link>
-        <button type="button" onClick={onNew} className={btn({ variant: "outlineDark", size: "lg" })}>Start a new request</button>
+        <Link to="/" className={btn({ variant: "teal", size: "lg" })}>
+          Return Home <Arrow />
+        </Link>
+        <button
+          type="button"
+          onClick={onNew}
+          className={btn({ variant: "outlineDark", size: "lg" })}
+        >
+          Start a new request
+        </button>
       </div>
       {demo && inquiryId && (
         <p className="mt-6 rounded-md border border-dashed border-line-dark p-4 text-sm text-mist">
-          Demonstration: <Link to="/manager/inquiries/$id" params={{ id: inquiryId }} className="font-semibold text-teal underline underline-offset-4">see how Bob receives this request</Link> in his Business Manager (shown with fictional contact details).
+          Demonstration:{" "}
+          <Link
+            to="/manager/inquiries/$id"
+            params={{ id: inquiryId }}
+            className="font-semibold text-teal underline underline-offset-4"
+          >
+            see how Bob receives this request
+          </Link>{" "}
+          in his Business Manager (shown with fictional contact details).
         </p>
       )}
-      <p className="mt-6 text-sm text-mist">Prefer to talk? <ContactAction kind="call" className="font-semibold text-teal underline underline-offset-4">Call</ContactAction> or <ContactAction kind="text" className="font-semibold text-teal underline underline-offset-4">text</ContactAction> {business.phoneDisplay}.</p>
+      <p className="mt-6 text-sm text-mist">
+        Prefer to talk?{" "}
+        <ContactAction kind="call" className="font-semibold text-teal underline underline-offset-4">
+          Call
+        </ContactAction>{" "}
+        or{" "}
+        <ContactAction kind="text" className="font-semibold text-teal underline underline-offset-4">
+          text
+        </ContactAction>{" "}
+        {business.phoneDisplay}.
+      </p>
     </div>
   );
 }

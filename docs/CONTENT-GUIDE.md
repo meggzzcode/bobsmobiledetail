@@ -9,6 +9,7 @@
 3. Click **Save**. The live site updates in about a minute.
 
 Tips
+
 - Uploaded photos go to the Media library automatically; no code changes are needed.
 - Landscape or portrait photos both work — the site crops them neatly.
 - Before & after: only shown when both photos are present. Use the same vehicle and angle.

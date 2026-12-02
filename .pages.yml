@@ -13,9 +13,24 @@ content:
     path: src/content/business.json
     format: json
     fields:
-      - { name: logo, label: "Business logo", type: image, description: "Leave empty to show the text logo. A wide (landscape) logo works best." }
-      - { name: logoAlt, label: "Logo description", type: string, description: "Describes the logo for screen readers." }
-      - { name: heroImage, label: "Homepage photo", type: image, description: "Large photo at the top of the homepage. Landscape or portrait both work." }
+      - {
+          name: logo,
+          label: "Business logo",
+          type: image,
+          description: "Leave empty to show the text logo. A wide (landscape) logo works best.",
+        }
+      - {
+          name: logoAlt,
+          label: "Logo description",
+          type: string,
+          description: "Describes the logo for screen readers.",
+        }
+      - {
+          name: heroImage,
+          label: "Homepage photo",
+          type: image,
+          description: "Large photo at the top of the homepage. Landscape or portrait both work.",
+        }
       - { name: heroImageAlt, label: "Homepage photo description", type: string }
       - { name: aboutImage, label: "About page photo", type: image }
       - { name: partnershipImage, label: "Partnerships photo", type: image }
@@ -41,19 +56,46 @@ content:
         list: true
         fields:
           - { name: image, label: "Photo", type: image, required: true }
-          - { name: alt, label: "Photo description", type: string, description: "What the photo shows, for screen readers." }
+          - {
+              name: alt,
+              label: "Photo description",
+              type: string,
+              description: "What the photo shows, for screen readers.",
+            }
           - { name: caption, label: "Caption", type: string }
           - name: category
             label: "Category"
             type: select
-            options: { values: [ { value: interiors, label: Interiors }, { value: exteriors, label: Exteriors }, { value: trucks-suvs, label: "Trucks & SUVs" } ] }
+            options:
+              {
+                values:
+                  [
+                    { value: interiors, label: Interiors },
+                    { value: exteriors, label: Exteriors },
+                    { value: trucks-suvs, label: "Trucks & SUVs" },
+                  ],
+              }
           - name: service
             label: "Related service"
             type: select
-            options: { values: [ { value: "", label: None }, { value: exterior-shine, label: "Exterior Shine" }, { value: thorough-clean, label: "Thorough Clean" }, { value: interior-refresh, label: "Interior Refresh" } ] }
+            options:
+              {
+                values:
+                  [
+                    { value: "", label: None },
+                    { value: exterior-shine, label: "Exterior Shine" },
+                    { value: thorough-clean, label: "Thorough Clean" },
+                    { value: interior-refresh, label: "Interior Refresh" },
+                  ],
+              }
           - { name: featured, label: "Show on homepage", type: boolean }
           - { name: visible, label: "Show on website", type: boolean, default: true }
-          - { name: illustrative, label: "Sample photo (not Bob's real work)", type: boolean, description: "Turn off for your own approved photos." }
+          - {
+              name: illustrative,
+              label: "Sample photo (not Bob's real work)",
+              type: boolean,
+              description: "Turn off for your own approved photos.",
+            }
 
   - name: comparisons
     label: "Before & after photos"
@@ -69,7 +111,12 @@ content:
           - { name: title, label: "Title", type: string }
           - { name: before, label: "Before photo", type: image }
           - { name: beforeAlt, label: "Before photo description", type: string }
-          - { name: after, label: "After photo", type: image, description: "Use the same vehicle and angle as the before photo." }
+          - {
+              name: after,
+              label: "After photo",
+              type: image,
+              description: "Use the same vehicle and angle as the before photo.",
+            }
           - { name: afterAlt, label: "After photo description", type: string }
           - { name: service, label: "Related service", type: string, hidden: true }
           - { name: visible, label: "Show on website", type: boolean, default: true }
@@ -88,7 +135,13 @@ content:
         type: object
         list: true
         fields:
-          - { name: id, label: "Link name", type: string, hidden: true, description: "Permanent internal name. Don't change after launch." }
+          - {
+              name: id,
+              label: "Link name",
+              type: string,
+              hidden: true,
+              description: "Permanent internal name. Don't change after launch.",
+            }
           - { name: name, label: "Service name", type: string, required: true }
           - { name: visible, label: "Show on website", type: boolean, default: true }
           - { name: order, label: "Display order", type: number, description: "1 shows first." }
@@ -102,8 +155,21 @@ content:
           - name: priceMode
             label: "How to show the price"
             type: select
-            options: { values: [ { value: quote, label: "Request a quote (no price)" }, { value: starting, label: "Starting at…" }, { value: fixed, label: "Fixed price" } ] }
-          - { name: price, label: "Price", type: string, description: "For example $120. Ignored when 'Request a quote' is chosen." }
+            options:
+              {
+                values:
+                  [
+                    { value: quote, label: "Request a quote (no price)" },
+                    { value: starting, label: "Starting at…" },
+                    { value: fixed, label: "Fixed price" },
+                  ],
+              }
+          - {
+              name: price,
+              label: "Price",
+              type: string,
+              description: "For example $120. Ignored when 'Request a quote' is chosen.",
+            }
       - { name: capabilities, label: "Examples of detailing work", type: string, list: true }
 
   # ───────────── Quote Form ─────────────
@@ -127,7 +193,12 @@ content:
       - { name: photoFollowUp, label: "Photo suggestion note", type: string }
       - { name: demoHeading, label: "Demo confirmation heading", type: string }
       - { name: demoBody, label: "Demo confirmation text", type: string }
-      - { name: successHeading, label: "Confirmation heading (live site)", type: string, description: "{firstName} is replaced with the customer's first name." }
+      - {
+          name: successHeading,
+          label: "Confirmation heading (live site)",
+          type: string,
+          description: "{firstName} is replaced with the customer's first name.",
+        }
       - { name: successBody, label: "Confirmation text (live site)", type: text }
       - { name: failureMessage, label: "Message if sending fails (live site)", type: text }
 
@@ -139,8 +210,18 @@ content:
     format: json
     fields:
       - { name: name, label: "Business name", type: string }
-      - { name: phoneDisplay, label: "Phone (as shown)", type: string, description: "e.g. (770) 546-4494" }
-      - { name: phoneE164, label: "Phone for buttons", type: string, description: "Same number as +1 followed by 10 digits, e.g. +17705464494" }
+      - {
+          name: phoneDisplay,
+          label: "Phone (as shown)",
+          type: string,
+          description: "e.g. (770) 546-4494",
+        }
+      - {
+          name: phoneE164,
+          label: "Phone for buttons",
+          type: string,
+          description: "Same number as +1 followed by 10 digits, e.g. +17705464494",
+        }
       - { name: email, label: "Email", type: string }
       - { name: description, label: "Short business description", type: text }
       - { name: aboutIntro, label: "Business introduction", type: text }
@@ -298,7 +379,12 @@ content:
           - { name: title, label: "Announcement", type: string }
           - { name: description, label: "Description", type: string }
           - { name: visible, label: "Show on website", type: boolean }
-          - { name: expires, label: "Hide after (optional)", type: date, description: "Leave empty to keep showing." }
+          - {
+              name: expires,
+              label: "Hide after (optional)",
+              type: date,
+              description: "Leave empty to keep showing.",
+            }
 
   # ───────────── Homepage wording ─────────────
   - name: home

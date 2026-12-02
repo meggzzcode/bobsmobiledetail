@@ -22,17 +22,31 @@ function ManagerLayout() {
   return (
     <div className="min-h-dvh bg-paper">
       <div className="bg-pink-deep px-4 py-1.5 text-center text-xs font-medium text-white">
-        Business Manager demonstration — sample data only. This page is not protected and nothing is saved.
+        Business Manager demonstration — sample data only. This page is not protected and nothing is
+        saved.
       </div>
       <header className="sticky top-0 z-30 bg-ink text-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4">
           <Link to="/manager" className="leading-none" aria-label="Business Manager home">
-            <span className="block font-display text-2xl font-extrabold tracking-wide text-teal">BOB'S</span>
-            <span className="block font-display text-[0.7rem] font-bold tracking-[0.2em] text-pink">BUSINESS MANAGER</span>
+            <span className="block font-display text-2xl font-extrabold tracking-wide text-teal">
+              BOB'S
+            </span>
+            <span className="block font-display text-[0.7rem] font-bold tracking-[0.2em] text-pink">
+              BUSINESS MANAGER
+            </span>
           </Link>
-          <Link to="/manager/more" hash="notifications" className="relative grid size-12 place-items-center rounded-md border border-line-dark" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+          <Link
+            to="/manager/more"
+            hash="notifications"
+            className="relative grid size-12 place-items-center rounded-md border border-line-dark"
+            aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+          >
             <Bell className="size-5" aria-hidden="true" />
-            {unread > 0 && <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-teal px-1 text-xs font-bold text-ink">{unread}</span>}
+            {unread > 0 && (
+              <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-teal px-1 text-xs font-bold text-ink">
+                {unread}
+              </span>
+            )}
           </Link>
         </div>
       </header>
@@ -44,22 +58,39 @@ function ManagerLayout() {
             <div className="min-w-0">
               <p className="font-semibold">{toast.title}</p>
               <p className="text-sm text-mist">{toast.body}</p>
-              <Link to="/manager/inquiries/$id" params={{ id: toast.inquiryId }} onClick={() => markRead(toast.inquiryId)} className="mt-2 inline-flex min-h-10 items-center font-semibold text-teal underline underline-offset-4">
+              <Link
+                to="/manager/inquiries/$id"
+                params={{ id: toast.inquiryId }}
+                onClick={() => markRead(toast.inquiryId)}
+                className="mt-2 inline-flex min-h-10 items-center font-semibold text-teal underline underline-offset-4"
+              >
                 Review the details
               </Link>
             </div>
-            <button type="button" onClick={dismissToast} className="grid size-10 place-items-center rounded-md text-mist hover:text-white" aria-label="Dismiss notification">
+            <button
+              type="button"
+              onClick={dismissToast}
+              className="grid size-10 place-items-center rounded-md text-mist hover:text-white"
+              aria-label="Dismiss notification"
+            >
               <X className="size-4" aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
-      <main id="main" className="mx-auto max-w-3xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6">
+      <main
+        id="main"
+        className="mx-auto max-w-3xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6"
+      >
         <Outlet />
       </main>
 
-      <nav aria-label="Business Manager" className="fixed inset-x-0 bottom-0 z-30 border-t border-line-dark bg-ink" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <nav
+        aria-label="Business Manager"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line-dark bg-ink"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
         <ul className="mx-auto grid max-w-3xl grid-cols-4">
           {TABS.map((t) => (
             <li key={t.to}>
@@ -70,7 +101,9 @@ function ManagerLayout() {
               >
                 <t.icon className="size-5" aria-hidden="true" />
                 {t.label}
-                {t.label === "Inquiries" && newCount > 0 && <span className="sr-only">, {newCount} new</span>}
+                {t.label === "Inquiries" && newCount > 0 && (
+                  <span className="sr-only">, {newCount} new</span>
+                )}
               </Link>
             </li>
           ))}

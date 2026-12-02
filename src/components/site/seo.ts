@@ -2,7 +2,10 @@ import { DEMO_MODE } from "@/config/demo";
 import { business } from "@/content";
 
 export function pageHead(title: string, description: string, path: string) {
-  const full = path === "/" ? `${business.name} — Mobile Car Detailing in Paulding & Cobb County, GA` : `${title} — ${business.name}`;
+  const full =
+    path === "/"
+      ? `${business.name} — Mobile Car Detailing in Paulding & Cobb County, GA`
+      : `${title} — ${business.name}`;
   return {
     meta: [
       { title: full },

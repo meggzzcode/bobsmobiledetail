@@ -9,7 +9,10 @@ export function managerHead(title: string) {
   return {
     meta: [
       { title: t },
-      { name: "description", content: "Demonstration of the owner Business Manager for Bob's Mobile Detail Service." },
+      {
+        name: "description",
+        content: "Demonstration of the owner Business Manager for Bob's Mobile Detail Service.",
+      },
       { property: "og:title", content: t },
       { property: "og:description", content: "Demonstration of the owner Business Manager." },
       { property: "og:type", content: "website" },
@@ -22,7 +25,13 @@ export function managerHead(title: string) {
 export function formatWhen(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return d.toLocaleString("en-US", {
+    timeZone: "America/New_York",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 const TONE: Record<InquiryStatus, string> = {
@@ -36,7 +45,9 @@ const TONE: Record<InquiryStatus, string> = {
 
 export function StatusBadge({ status }: { status: InquiryStatus }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TONE[status]}`}>
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TONE[status]}`}
+    >
       {status === "new" && <span aria-hidden="true" className="size-1.5 rounded-full bg-ink" />}
       {STATUS_LABELS[status]}
     </span>
@@ -46,7 +57,9 @@ export function StatusBadge({ status }: { status: InquiryStatus }) {
 export function KindTag({ kind }: { kind: Inquiry["kind"] }) {
   const Icon = kind === "quote" ? Car : Briefcase;
   return (
-    <span className={`inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider ${kind === "quote" ? "text-teal-deep" : "text-pink-deep"}`}>
+    <span
+      className={`inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider ${kind === "quote" ? "text-teal-deep" : "text-pink-deep"}`}
+    >
       <Icon className="size-3.5" aria-hidden="true" />
       {kind === "quote" ? "Quote request" : "Partnership"}
     </span>
@@ -57,12 +70,16 @@ export function inquiryTitle(i: Inquiry) {
   return i.kind === "quote" ? i.name : i.org || i.name;
 }
 export function inquirySubtitle(i: Inquiry) {
-  if (i.kind === "quote") return [i.makeModel || i.vehicle, i.service || i.concern].filter(Boolean).join(" · ");
+  if (i.kind === "quote")
+    return [i.makeModel || i.vehicle, i.service || i.concern].filter(Boolean).join(" · ");
   return [i.propertyType, i.location].filter(Boolean).join(" · ");
 }
 
 export function InquiryRow({ i }: { i: Inquiry }) {
-  const pref = i.kind === "quote" ? [i.preferredDate, i.preferredTime.split(" — ")[0]].filter(Boolean).join(", ") : i.timeframe;
+  const pref =
+    i.kind === "quote"
+      ? [i.preferredDate, i.preferredTime.split(" — ")[0]].filter(Boolean).join(", ")
+      : i.timeframe;
   return (
     <Link
       to="/manager/inquiries/$id"
@@ -74,17 +91,31 @@ export function InquiryRow({ i }: { i: Inquiry }) {
           <KindTag kind={i.kind} />
           <span className="text-xs text-slate/70">{formatWhen(i.receivedAt)}</span>
         </span>
-        <span className="mt-1 block truncate font-display text-[1.45rem] font-bold leading-tight text-ink">{inquiryTitle(i)}</span>
+        <span className="mt-1 block truncate font-display text-[1.45rem] font-bold leading-tight text-ink">
+          {inquiryTitle(i)}
+        </span>
         <span className="block truncate text-sm text-slate/80">{inquirySubtitle(i)}</span>
-        {pref && <span className="mt-0.5 block truncate text-sm text-slate/70">Prefers: {pref}</span>}
-        <span className="mt-2 block"><StatusBadge status={i.status} /></span>
+        {pref && (
+          <span className="mt-0.5 block truncate text-sm text-slate/70">Prefers: {pref}</span>
+        )}
+        <span className="mt-2 block">
+          <StatusBadge status={i.status} />
+        </span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-slate/50" aria-hidden="true" />
     </Link>
   );
 }
 
-export function Panel({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+export function Panel({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between gap-3">
@@ -97,5 +128,9 @@ export function Panel({ title, children, action }: { title: string; children: Re
 }
 
 export function DemoPill({ children = "Demo" }: { children?: ReactNode }) {
-  return <span className="inline-flex shrink-0 items-center rounded-full border border-dashed border-pink-deep/50 px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wider text-pink-deep">{children}</span>;
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-full border border-dashed border-pink-deep/50 px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wider text-pink-deep">
+      {children}
+    </span>
+  );
 }

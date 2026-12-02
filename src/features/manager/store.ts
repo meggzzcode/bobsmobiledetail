@@ -34,7 +34,11 @@ function subscribe(l: () => void) {
 }
 
 export function useManager<T>(select: (s: ManagerState) => T): T {
-  return useSyncExternalStore(subscribe, () => select(state), () => select(initial));
+  return useSyncExternalStore(
+    subscribe,
+    () => select(state),
+    () => select(initial),
+  );
 }
 
 export const inquirySource = {
@@ -53,7 +57,10 @@ export function addInquiry(inq: NewInquiry, now: Date = new Date()): Inquiry {
     id: `n-demo-${seq}`,
     inquiryId: id,
     title: inq.kind === "quote" ? "New detailing quote request" : "New partnership inquiry",
-    body: inq.kind === "quote" ? "A new customer inquiry is waiting. Tap to review the details." : "A community or business would like to talk. Tap to review the details.",
+    body:
+      inq.kind === "quote"
+        ? "A new customer inquiry is waiting. Tap to review the details."
+        : "A community or business would like to talk. Tap to review the details.",
     at: full.receivedAt,
     read: false,
   };
@@ -75,7 +82,9 @@ export function setNote(id: string, note: string) {
 export function markRead(inquiryId: string) {
   set({
     ...state,
-    notifications: state.notifications.map((n) => (n.inquiryId === inquiryId ? { ...n, read: true } : n)),
+    notifications: state.notifications.map((n) =>
+      n.inquiryId === inquiryId ? { ...n, read: true } : n,
+    ),
     toast: state.toast?.inquiryId === inquiryId ? null : state.toast,
   });
 }
