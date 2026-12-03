@@ -36,6 +36,23 @@ export function matchesFilter(status: InquiryStatus, f: InquiryFilter): boolean 
   return status === "contacted" || status === "quoted" || status === "agreed";
 }
 
+/** Optional record of the work actually done (owner-entered after completion). */
+export interface Completion {
+  service: string;
+  /** Amount actually charged, in cents. */
+  amountCents: number | null;
+  /** YYYY-MM-DD or "". */
+  completedOn: string;
+  notes: string;
+}
+
+export type KindFilter = "all" | "quote" | "partnership";
+export const KIND_FILTERS: { id: KindFilter; label: string }[] = [
+  { id: "all", label: "All types" },
+  { id: "quote", label: "Quotes" },
+  { id: "partnership", label: "Partnerships" },
+];
+
 interface InquiryBase {
   id: string;
   /** ISO timestamp the inquiry was received. */
@@ -50,6 +67,8 @@ interface InquiryBase {
   notes: string;
   /** "sample" = fictional seed record; "website-demo" = created by a demo submission this visit. */
   origin: "sample" | "website-demo" | "live";
+  /** Service completion details, when the owner recorded them. */
+  completion?: Completion | null;
 }
 
 export interface QuoteInquiry extends InquiryBase {

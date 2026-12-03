@@ -146,6 +146,72 @@ const ok = (c, m) => {
     "new filter no longer lists the contacted inquiry (empty state shown)",
   );
 
+  // 2b. Search, returning customer, completion details, export, delete (second inquiry, same phone/email)
+  const second = await ctx.request.post("/api/inquiries", {
+    headers: { origin: base, "content-type": "application/json" },
+    data: {
+      turnstileToken: "tok",
+      inquiry: {
+        kind: "quote",
+        submissionId: "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+        firstName: "Riley",
+        phone: "+1 770 555 0100",
+        email: "SAM@example.com",
+        vehicle: "car",
+        concern: "interior",
+        location: "Hiram, GA",
+      },
+    },
+  });
+  ok(second.status() === 201, "second inquiry stored (same phone/email, different format)");
+  await page.goto("/manager/inquiries/");
+  await page.getByText("Riley").first().waitFor();
+  await page.fill("#inq-search", "770.555.0100");
+  await page.getByText(/2 results for/).waitFor({ timeout: 8000 });
+  ok(true, "phone search matches both records regardless of format; result count shown");
+  await page.fill("#inq-search", "riley");
+  await page.getByText(/1 result for/).waitFor({ timeout: 8000 });
+  ok((await page.getByText("Sam", { exact: true }).count()) === 0, "name search narrows the list");
+  await page.fill("#inq-search", "nobody-here");
+  await page.getByText(/No inquiries match that search/).waitFor({ timeout: 8000 });
+  ok(true, "empty search result explained");
+  await page.fill("#inq-search", "");
+  await page.getByText("Riley").first().click();
+  await page.waitForURL(/\/manager\/inquiry\/?\?id=Q-/);
+  await page.getByRole("heading", { name: "Riley" }).waitFor();
+  await page.getByRole("heading", { name: "Possible returning customer" }).waitFor();
+  ok(
+    (await page.getByText(/may be the same customer/).count()) >= 1 &&
+      (await page.getByText("Matched on: same phone, same email").count()) === 1,
+    "possible returning customer shown with cautious wording",
+  );
+  await page.locator("label:has(#status-completed)").click();
+  await page.locator("#c-amount").waitFor();
+  await page.fill("#c-service", "Full interior detail");
+  await page.fill("#c-amount", "125.5");
+  await page.getByRole("button", { name: "Save details" }).click();
+  await page.getByText("Saved.").waitFor();
+  await page.reload();
+  await page.getByRole("heading", { name: "Riley" }).waitFor();
+  ok(await page.getByText("$125.50").first().isVisible(), "completion details persisted");
+  await page.goto("/manager/more/");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: /Download all records/ }).click(),
+  ]);
+  const csv = require("node:fs").readFileSync(await download.path(), "utf8");
+  ok(
+    /^﻿?"Reference"/.test(csv) && csv.includes("Full interior detail") && csv.includes("125.50"),
+    "CSV export downloads with service history",
+  );
+  await page.goto("/manager/inquiries/");
+  await page.getByText("Riley").first().click();
+  await page.getByRole("button", { name: /Delete this inquiry/ }).click();
+  await page.getByRole("button", { name: /Yes, delete it/ }).click();
+  await page.waitForURL(/\/manager\/inquiries\/?$/);
+  await page.getByText("Sam").first().waitFor();
+  ok((await page.getByText("Riley").count()) === 0, "deleted inquiry is gone after confirmation");
+
   // 3. PWA: manifest, service worker scope, offline behaviour, no private data cached
   await page.goto("/manager/");
   const manifest = await page.evaluate(async () => {

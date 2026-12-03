@@ -1,0 +1,119 @@
+/**
+ * In-memory search / returning-customer matching / export for the DEMO store. Mirrors the
+ * Worker's SQL behavior (worker/src/inquiries.ts) using the same shared normalizers.
+ */
+import {
+  normalizeEmail,
+  normalizeOrg,
+  normalizePhone,
+  searchGroups,
+  type SearchGroup,
+} from "@/shared/normalize";
+import { formatAmount, type ExportRecord } from "@/shared/csv";
+import type { MatchReason } from "@/shared/inquiry";
+import { matchesFilter, type Inquiry, type InquiryFilter, type KindFilter } from "./types";
+
+export const PAGE_SIZE = 25;
+
+export interface SearchPage {
+  inquiries: Inquiry[];
+  total: number;
+  hasMore: boolean;
+  counts: Record<InquiryFilter, number>;
+}
+
+const orgOf = (i: Inquiry) => (i.kind === "partnership" ? normalizeOrg(i.org) : "");
+
+function matchesGroup(i: Inquiry, g: SearchGroup): boolean {
+  return (
+    i.name.toLowerCase().includes(g.text) ||
+    normalizeEmail(i.email).includes(g.text) ||
+    i.id.toLowerCase().includes(g.text) ||
+    orgOf(i).includes(g.text) ||
+    (g.phone !== null && normalizePhone(i.phone).includes(g.phone))
+  );
+}
+
+export function matchesSearch(i: Inquiry, q: string): boolean {
+  return searchGroups(q).every((g) => matchesGroup(i, g));
+}
+
+const byNewest = (a: Inquiry, b: Inquiry) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt);
+
+export function searchLocal(
+  all: Inquiry[],
+  p: { q: string; filter: InquiryFilter; kind: KindFilter },
+  limit = PAGE_SIZE,
+  offset = 0,
+): SearchPage {
+  const base = all
+    .filter((i) => p.kind === "all" || i.kind === p.kind)
+    .filter((i) => matchesSearch(i, p.q))
+    .sort(byNewest);
+  const count = (f: InquiryFilter) => base.filter((i) => matchesFilter(i.status, f)).length;
+  const counts = {
+    all: base.length,
+    new: count("new"),
+    "follow-up": count("follow-up"),
+    closed: count("closed"),
+  };
+  const matching = base.filter((i) => matchesFilter(i.status, p.filter));
+  const inquiries = matching.slice(offset, offset + limit);
+  return {
+    inquiries,
+    total: matching.length,
+    hasMore: offset + inquiries.length < matching.length,
+    counts,
+  };
+}
+
+export interface HistoryMatch {
+  inquiry: Inquiry;
+  matchedBy: MatchReason[];
+}
+
+/** Other inquiries with the same normalized phone or email (or, for partnerships, organization). Never name-only. */
+export function findHistoryLocal(all: Inquiry[], me: Inquiry): HistoryMatch[] {
+  const phone = normalizePhone(me.phone);
+  const email = normalizeEmail(me.email);
+  const org = orgOf(me);
+  return all
+    .filter((o) => o.id !== me.id)
+    .map((o) => {
+      const matchedBy: MatchReason[] = [];
+      if (phone && normalizePhone(o.phone) === phone) matchedBy.push("phone");
+      if (email && normalizeEmail(o.email) === email) matchedBy.push("email");
+      if (org && orgOf(o) === org) matchedBy.push("organization");
+      return { inquiry: o, matchedBy };
+    })
+    .filter((m) => m.matchedBy.length > 0)
+    .sort((a, b) => byNewest(a.inquiry, b.inquiry))
+    .slice(0, 20);
+}
+
+export function toExportRecord(i: Inquiry): ExportRecord {
+  const q = i.kind === "quote" ? i : null;
+  return {
+    reference: i.id,
+    type: i.kind === "quote" ? "Quote request" : "Partnership",
+    status: i.status,
+    received: i.receivedAt,
+    updated: i.receivedAt,
+    name: i.name,
+    organization: i.kind === "partnership" ? i.org : "",
+    phone: i.phone,
+    email: i.email,
+    location: i.location,
+    vehicle: q?.vehicle ?? "",
+    makeModel: q?.makeModel ?? "",
+    requestedService: q ? q.service : i.kind === "partnership" ? i.interest : "",
+    concern: q?.concern ?? "",
+    preferredDate: q?.preferredDate ?? "",
+    customerNotes: i.notes,
+    ownerNotes: i.note,
+    completedService: i.completion?.service ?? "",
+    amountCharged: formatAmount(i.completion?.amountCents ?? null),
+    completedOn: i.completion?.completedOn ?? "",
+    completionNotes: i.completion?.notes ?? "",
+  };
+}

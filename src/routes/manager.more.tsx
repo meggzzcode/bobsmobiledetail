@@ -13,6 +13,8 @@ import { DemoPill, Panel, formatWhen, managerHead } from "@/components/manager/u
 import { btn } from "@/components/site/btn";
 import { DEMO_MODE } from "@/config/demo";
 import { signOut, usePush } from "@/features/manager/pwa";
+import { useRetention } from "@/features/manager/source";
+import { ExportButton } from "@/components/manager/ExportButton";
 
 export const Route = createFileRoute("/manager/more")({
   head: () => managerHead("More"),
@@ -136,12 +138,50 @@ function LivePush() {
   );
 }
 
+/** Customer records: export, deletion and how long records are kept. */
+function RecordsPanel() {
+  const retention = useRetention();
+  const keep = DEMO_MODE
+    ? "How long finished inquiries are kept is a setting chosen with you before launch."
+    : retention === null
+      ? ""
+      : retention.mode === "indefinite"
+        ? "Finished inquiries are kept until you delete them."
+        : `Completed and closed inquiries are deleted automatically after ${retention.days} days.`;
+  return (
+    <Panel title="Customer records" action={DEMO_MODE ? <DemoPill /> : undefined}>
+      <div className="space-y-4 rounded-lg border border-line-light bg-white p-4">
+        <div className="space-y-2">
+          <h3 className="font-semibold text-ink">Download a copy</h3>
+          <p className="text-sm text-slate/75">
+            A spreadsheet (CSV) of every inquiry, with your private notes and any service details
+            you recorded. It contains customer details, so keep it private.
+          </p>
+          <ExportButton />
+        </div>
+        <div className="space-y-1 border-t border-line-light pt-4">
+          <h3 className="font-semibold text-ink">Delete a customer's record</h3>
+          <p className="text-sm text-slate/75">
+            Open the inquiry and tap <strong>Delete this inquiry</strong>. You are asked to confirm
+            first, and it cannot be undone.
+          </p>
+        </div>
+        {keep && <p className="border-t border-line-light pt-4 text-sm text-slate/75">{keep}</p>}
+      </div>
+    </Panel>
+  );
+}
+
 function MorePage() {
   const notifications = useManager((s) => s.notifications);
   const settings = useManager((s) => s.settings);
   return (
     <div className="space-y-10">
       <h1 className="font-display text-[2.1rem] font-extrabold leading-none text-ink">More</h1>
+
+      <div id="records" className="scroll-mt-24">
+        <RecordsPanel />
+      </div>
 
       <div id="notifications" className="scroll-mt-24 space-y-5">
         <Panel title="Notifications" action={DEMO_MODE ? <DemoPill /> : undefined}>

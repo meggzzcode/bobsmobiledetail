@@ -2,14 +2,19 @@ import { submissionEnvelopeSchema } from "../../src/shared/inquiry";
 import { authenticateOwner, authenticateViewer } from "./auth";
 import { fail, HttpError, json, originAllowed, readJson } from "./http";
 import {
-  deleteInquiry,
+  audit,
+  deleteInquiryAudited,
+  exportCsv,
+  findHistory,
   getInquiry,
   listInquiries,
   parseInquiry,
   patchInquiry,
   purgeExpired,
   removeSubscription,
+  retentionPolicy,
   saveSubscription,
+  searchInquiries,
   storeInquiry,
   summary,
 } from "./inquiries";
@@ -112,12 +117,53 @@ async function owner(
   )
     return fail(403, "origin", "Request not allowed.");
 
-  if (path === "/api/owner/me" && method === "GET") return json({ ok: true, email: me.email });
+  if (path === "/api/owner/me" && method === "GET")
+    return json({ ok: true, email: me.email, retention: retentionPolicy(env) });
+  if (path === "/api/owner/export.csv" && method === "GET") {
+    // A cross-site page must not be able to trigger a customer-data download.
+    if (req.headers.get("sec-fetch-site") === "cross-site")
+      return fail(403, "origin", "Request not allowed.");
+    const { csv, rows } = await exportCsv(env);
+    await audit(env, "export_csv", "", `${rows} rows`);
+    return new Response(csv, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="bobs-inquiries-${new Date().toISOString().slice(0, 10)}.csv"`,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+      },
+    });
+  }
   if (path === "/api/owner/summary" && method === "GET")
     return json({ ok: true, ...(await summary(env)) });
   if (path === "/api/owner/inquiries" && method === "GET") {
     const f = url.searchParams.get("filter");
-    return json({ ok: true, inquiries: await listInquiries(env, f && f !== "all" ? f : null) });
+    const filter = f && f !== "all" ? f : null;
+    const sp = url.searchParams;
+    if (sp.has("q") || sp.has("limit") || sp.has("offset") || sp.has("kind")) {
+      const num = (k: string, d: number) => {
+        const n = Number(sp.get(k));
+        return sp.has(k) && Number.isFinite(n) ? n : d;
+      };
+      const r = await searchInquiries(env, {
+        filter,
+        kind: sp.get("kind"),
+        q: sp.get("q"),
+        limit: num("limit", 25),
+        offset: num("offset", 0),
+      });
+      return json({ ok: true, ...r });
+    }
+    return json({ ok: true, inquiries: await listInquiries(env, filter) });
+  }
+  const h = /^\/api\/owner\/inquiries\/([^/]+)\/history$/.exec(path);
+  if (h && method === "GET") {
+    const id = decodeURIComponent(h[1]!);
+    if (!REF.test(id)) return fail(404, "not_found", "Not found.");
+    const matches = await findHistory(env, id);
+    return matches ? json({ ok: true, matches }) : fail(404, "not_found", "Not found.");
   }
   const m = /^\/api\/owner\/inquiries\/([^/]+)$/.exec(path);
   if (m) {
@@ -133,7 +179,7 @@ async function owner(
       return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
     }
     if (method === "DELETE")
-      return (await deleteInquiry(env, id))
+      return (await deleteInquiryAudited(env, id))
         ? json({ ok: true })
         : fail(404, "not_found", "Not found.");
   }
