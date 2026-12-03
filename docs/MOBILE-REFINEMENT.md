@@ -36,3 +36,13 @@ At 1440 the home, services and partnerships sections match the original to withi
 
 ## Cowork coordination
 Workers Builds IS connected (by Cowork): pushing the engineering branch redeploys staging automatically. Apply any needed migration first (see `docs/MIGRATION-HANDOFF.md`).
+
+## Quote section order (confirmed intentional)
+
+The request-quote form is grouped, in this order, on desktop AND phones: **Vehicle, Service & condition, Location, Appointment, Contact, Additional details** (A to F; `e2e/mobile-flow.cjs` asserts `sec-a`..`sec-f`). Vehicle and service come first because they decide what Bob can quote; location comes before the date because availability depends on where he is travelling; the date is a preference only and optional; contact details come last so the visitor has already invested in the request; everything else is optional and collapsed. Appointment and Contact swapped relative to the original single-page form on purpose, and the same order is used on desktop so the two layouts never disagree.
+
+## Final screenshots and checks
+
+Screenshots (demo build, small JPEGs) are in `docs/mobile-refinement/final/`: phone (390) public pages, quote calendar sheet and confirmation, Manager home / inquiries / detail / More / Growth, and desktop (1440) Manager home / inquiries / detail plus public home and partnerships.
+
+Our Work at 390px, image transfer (brotli static server, Playwright response sizes, all 20 images scrolled into view): before the mobile refinement 1,415 KB, after it 479 KB, current branch 479 KB (page total 1,744 KB, 811 KB, 822 KB; the +11 KB is JavaScript from the merged Manager/outbound work, not images). The `/uploads/work` photos are already 225 to 372 px wide and 7 to 34 KB each, so no further variants were generated.

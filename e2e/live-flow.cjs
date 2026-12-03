@@ -763,11 +763,11 @@ const ok = (c, m) => {
       },
       notes: bad ? ["Database check failed."] : [],
     });
-    let healthCalls = 0;
+    let badHealth = false;
     await op.route("**/api/owner/health", (route) =>
       route.fulfill({
         contentType: "application/json",
-        body: JSON.stringify(report(++healthCalls > 1)),
+        body: JSON.stringify(report(badHealth)),
       }),
     );
     await op.goto("/manager/more/");
@@ -811,6 +811,7 @@ const ok = (c, m) => {
         /does not mean valid|not that it is correct/.test(await hc.innerText()),
       "health: good report in plain words, with the 'set is not proof' note",
     );
+    badHealth = true;
     await op.getByRole("button", { name: /Check again/ }).click();
     await hc.getByText("Something needs attention").waitFor();
     ok(
@@ -915,7 +916,7 @@ const ok = (c, m) => {
     await gp.waitForURL(/\/manager\/growth\/?$/);
     await gp.getByRole("heading", { name: "Grow my business" }).waitFor();
     await gp.getByRole("button", { name: "Create partnership record" }).first().click();
-    await gp.waitForURL(/\/manager\/inquiry\/?\?id=P-/);
+    await gp.waitForURL(/\/manager\/inquiry\/?\?id=PM?-/);
     await gp.getByTestId("stage-badge").first().waitFor();
     ok(
       (await gp.getByTestId("stage-badge").first().innerText()) === "Prospect identified" &&
