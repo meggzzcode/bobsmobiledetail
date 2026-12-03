@@ -516,7 +516,10 @@ export async function patchInquiry(
     if (d.deleteNote !== undefined) log = log.filter((e) => e.at !== d.deleteNote);
     if (d.addNote !== undefined) {
       if (log.length >= MAX_LOG_ENTRIES) return "invalid";
-      log.push({ at: now.toISOString(), text: d.addNote });
+      // `at` doubles as the note's key for deletion, so keep it unique even for notes added in the same millisecond.
+      let t = now.getTime();
+      while (log.some((e) => e.at === new Date(t).toISOString())) t += 1;
+      log.push({ at: new Date(t).toISOString(), text: d.addNote });
     }
     set("partner_log", JSON.stringify(log));
   }

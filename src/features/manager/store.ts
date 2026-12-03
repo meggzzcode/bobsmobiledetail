@@ -200,7 +200,9 @@ export function patchLocal(id: string, d: OwnerPatch, now: Date = new Date()): "
     if (d.deleteNote !== undefined) log = log.filter((e) => e.at !== d.deleteNote);
     if (d.addNote !== undefined) {
       if (log.length >= MAX_LOG_ENTRIES) return "invalid";
-      log = [...log, { at: now.toISOString(), text: d.addNote }];
+      let t = now.getTime();
+      while (log.some((e) => e.at === new Date(t).toISOString())) t += 1;
+      log = [...log, { at: new Date(t).toISOString(), text: d.addNote }];
     }
     x.log = log;
     if (d.serviceDays !== undefined)
