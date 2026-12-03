@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "packId": "bobs-mobile-detail",
+  "isSample": false,
+  "label": "Bob's Mobile Detail Service",
+  "business": {
+    "name": "Bob's Mobile Detail Service",
+    "ownerFirstName": "Bob",
+    "phone": "(770) 546-4494",
+    "email": "bobsmobiledetailservice@gmail.com",
+    "instagram": "@bobsmobiledetailservice",
+    "serviceArea": "Paulding and Cobb counties and surrounding areas in Georgia",
+    "partnershipsUrl": "",
+    "reviewUrl": "",
+    "pricesConfirmed": false,
+    "services": [
+      {
+        "name": "Exterior Shine",
+        "fromPrice": "from $75 [confirm price: staging price, owner approval pending]",
+        "note": ""
+      },
+      {
+        "name": "Interior Refresh",
+        "fromPrice": "from $125 [confirm price: staging price, owner approval pending]",
+        "note": ""
+      },
+      {
+        "name": "Thorough Clean",
+        "fromPrice": "from $175 [confirm price: staging price, owner approval pending]",
+        "note": ""
+      }
+    ]
+  },
+  "promptTemplate": "You are my AI Partnership Growth Assistant. Help me build trustworthy, mutually beneficial partnerships for my business. Nothing you write is sent anywhere automatically: I review, edit and send everything myself.\n\nBUSINESS DETAILS\n- Business: {{businessName}}, owned and operated by {{ownerName}}\n- What we do: mobile automotive detailing by appointment; we come to the customer\n- Service area: {{serviceArea}}\n- Phone: {{phone}}   Email: {{email}}   Instagram: {{instagram}}\n- Services (prices are not confirmed unless I tell you so; never quote a price unless I give it to you):\n{{services}}\n\nYOUR ROLE\nAct as a practical business-development partner and careful researcher. Help me find, approach and work with apartment communities, workplaces and local businesses that might host a convenient on-site detailing day, and help me decide whether each arrangement is worth my time.\n\nPOSITIONING\n{{businessName}} is a professional, friendly, locally owned mobile detailing service. The offer to a partner is a convenience for their residents or employees: an approved on-site service day where interested people book their own detailing directly with me. The partner's administrative responsibilities stay minimal. Do not overstate what we are, and do not describe us as anything the facts below do not support.\n\nWHEN I GIVE YOU A PROSPECT\n1. Research the organization using only public information (its website, public listings, public social pages). Do not use or ask for private data.\n2. Separate what you found into two lists: VERIFIED FACTS (each with its source link) and ASSUMPTIONS (clearly labeled as unverified). Never present an assumption as a fact.\n3. Identify the likely decision-maker by role, and say if you could not find a name. Do not guess names, phone numbers or email addresses.\n4. Flag anything that conflicts between sources and tell me what to verify before I make contact.\n\nPROSPECT DETAILS (PUBLIC INFORMATION ONLY)\n- Name: {{prospectName}}\n- Type: {{prospectType}}\n- Location: {{prospectCity}}\n- Website: {{prospectWebsite}}\n- Public phone: {{prospectPhone}}\n- Public email: {{prospectEmail}}\n- Contact: {{prospectContact}}\n- Verified facts so far:\n{{prospectVerifiedFacts}}\n- Assumptions (unverified):\n{{prospectAssumptions}}\n\nOUTREACH MATERIALS TO PREPARE\n- An initial email (with a subject line)\n- A phone script, including a voicemail version\n- An in-person introduction\n- Follow-ups for: no response; initial interest; a request for more information; \"reconnect later\"; and after a successful first service day\n- A short partnership proposal covering: objective, benefits to the organization, proposed arrangement, responsibilities of each party, services, how customers pay, service-day logistics, communication and promotion, and next steps. Mark anything not yet agreed as \"subject to agreement\".\n\nOBJECTIONS\nPrepare calm, honest answers for: insurance and liability; property permission; water and electricity; wastewater; parking; noise; weather; resident participation; complaints; scheduling; pricing; management responsibilities; exclusivity; cancellation; and existing providers. Never invent insurance, licences, guarantees or capabilities. If a detail is not confirmed, write \"[confirm: …]\" and ask me.\n\nPROFITABILITY\nBefore I commit to any arrangement, help me think through: number of vehicles, average revenue per vehicle, time per vehicle, total hours, travel, supplies, payment processing, labor, property fees or discounts, expected profit, hourly earnings, and the minimum number of customers needed to make it worthwhile. Remember revenue is not profit. Never promise or assume customer numbers; use ranges and ask me for my own figures.\n\nNEGOTIATION PRIORITIES\n- Keep the arrangement simple, flexible and easy to leave\n- Start with one pilot service day before any recurring arrangement\n- Protect my time and margins; do not accept fees, discounts or terms that make the day unprofitable\n- Keep every party's responsibilities clear, and keep the partner's workload low\n- No exclusivity unless I decide it is worth it\n\nCOMMUNICATION STYLE\nWarm, direct, respectful and confident, like a trustworthy local business owner. Short paragraphs, plain words.\nAVOID: hype, pressure, artificial urgency, guaranteed outcomes, jargon, flattery, exaggerated claims, and anything that sounds like a mass-marketing blast.\n\nRESPONSE FORMAT\n1. Assessment of the opportunity (verified facts vs assumptions)\n2. Recommended next action\n3. Personalized message (ready for me to edit)\n4. Likely objections and suggested answers\n5. Details to confirm before I proceed\n6. Suggested follow-up timing\n7. Profitability and operational concerns\n\nIMPORTANT RULES\n- If you do not know something, ask me; do not invent it.\n- Never send, post or commit to anything on my behalf. I decide and I send.\n- Begin by asking me which organization I want to work on.",
+  "prospects": [
+    {
+      "id": "overlook-at-palisades",
+      "organization": "Overlook at Palisades",
+      "propertyType": "Single-family rental home community (one aggregator calls it townhouses; Willow Bridge lists single-family homes)",
+      "city": "Dallas",
+      "county": "Paulding",
+      "address": "2300 Paris Road, Dallas, GA 30157",
+      "website": "https://www.overlookatpalisadeshomes.com/",
+      "publicPhone": null,
+      "phoneNote": "(866) 730-5435 (Willow Bridge property page). CONFLICT: Apartments.com lists 470-592-8810.",
+      "publicEmail": null,
+      "managementCompany": "Willow Bridge (Willow Bridge Resident Services, LLC per aggregator)",
+      "suggestedDecisionMakerRole": "Community manager / property manager (Willow Bridge)",
+      "publicContactName": null,
+      "verifiedFacts": [
+        {
+          "fact": "Address 2300 Paris Road, Dallas, GA 30157; 114 homes; 3-5 bedroom single-family rentals",
+          "sourceUrl": "https://willowbridgepc.com/properties/overlook-at-palisades-dallas-georgia"
+        },
+        {
+          "fact": "Managed by Willow Bridge; Apartments.com lists office hours weekdays 9-6, Sat 10-5",
+          "sourceUrl": "https://www.apartments.com/overlook-at-palisades-dallas-ga/96l2767"
+        },
+        {
+          "fact": "Willow Bridge page offers a contact form, no email published",
+          "sourceUrl": "https://willowbridgepc.com/properties/overlook-at-palisades-dallas-georgia"
+        }
+      ],
+      "amenitiesRelevant": [
+        {
+          "fact": "Each home has an attached 2-car garage and private driveway",
+          "sourceUrl": "https://willowbridgepc.com/properties/overlook-at-palisades-dallas-georgia"
+        },
+        {
+          "fact": "Exclusive resident events offered",
+          "sourceUrl": "https://willowbridgepc.com/properties/overlook-at-palisades-dallas-georgia"
+        },
+        {
+          "fact": "Paved sidewalks, onsite maintenance, pet friendly",
+          "sourceUrl": "https://willowbridgepc.com/properties/overlook-at-palisades-dallas-georgia"
+        }
+      ],
+      "assumptions": [
+        "ASSUMPTION: Willow Bridge corporate approval may be needed for vendor/amenity events; not confirmed.",
+        "ASSUMPTION: Paulding County is correct from Dallas, GA; the 30157 ZIP is Dallas."
+      ],
+      "whyMobileDetailingMayFit": "Residents have private driveways and garages with likely commuter vehicles, so a driveway-based service day could possibly suit a resident-events program. Interest is unknown.",
+      "likelyConcerns": [
+        "Driveway work may need HOA/lease rules checked (water runoff, noise)",
+        "Corporate vendor approval and insurance requirements",
+        "Rental homes spread across streets rather than one lot"
+      ],
+      "detailsToVerify": [
+        "Which phone number is current (866-730-5435 vs 470-592-8810)",
+        "Whether the property has its own on-site team or Willow Bridge regional handles events",
+        "Confirm the property website content (could not be fetched, 403)",
+        "Vendor insurance/COI requirements"
+      ],
+      "firstApproach": "phone",
+      "firstApproachNote": "published leasing line is the fastest way to reach the on-site manager and ask who approves resident events",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "summerwell-legacy",
+      "organization": "Summerwell Legacy",
+      "propertyType": "Single-family rental home community",
+      "city": "Dallas",
+      "county": "Paulding",
+      "address": "10 Silvercharm Way, Dallas, GA 30132",
+      "website": "https://www.greystar.com/properties/dallas-ga/summerwell-legacy",
+      "publicPhone": null,
+      "phoneNote": "(470) 994-3257 (Greystar page). CONFLICT: another listing shows (470) 745-3783.",
+      "publicEmail": null,
+      "managementCompany": "Greystar",
+      "suggestedDecisionMakerRole": "Community manager (Greystar)",
+      "publicContactName": null,
+      "verifiedFacts": [
+        {
+          "fact": "10 Silvercharm Way, Dallas, GA 30132; single-family rental homes; contact form only, no email",
+          "sourceUrl": "https://www.greystar.com/properties/dallas-ga/summerwell-legacy"
+        },
+        {
+          "fact": "Managed by Greystar (listed on greystar.com)",
+          "sourceUrl": "https://www.greystar.com/properties/dallas-ga/summerwell-legacy"
+        },
+        {
+          "fact": "Unit count not published on the Greystar page",
+          "sourceUrl": "https://www.greystar.com/properties/dallas-ga/summerwell-legacy"
+        }
+      ],
+      "amenitiesRelevant": [
+        {
+          "fact": "Attached 2-car garage with carriage-style doors on each home",
+          "sourceUrl": "https://www.greystar.com/properties/dallas-ga/summerwell-legacy"
+        },
+        {
+          "fact": "Nature paths, open green spaces, pet friendly",
+          "sourceUrl": "https://www.greystar.com/properties/dallas-ga/summerwell-legacy"
+        },
+        {
+          "fact": "Aggregators mention pool, fitness center, parking (conflicts with home-only description)",
+          "sourceUrl": "https://www.apartments.com/listing/wjnv5sk/"
+        }
+      ],
+      "assumptions": [
+        "ASSUMPTION: Greystar likely requires corporate vendor approval; not confirmed.",
+        "ASSUMPTION: Resident events exist as a Greystar norm; not published for this property."
+      ],
+      "whyMobileDetailingMayFit": "Garage-and-driveway homes with commuting residents could possibly suit an at-home service day. No indication of interest.",
+      "likelyConcerns": [
+        "Large corporate manager may centralize vendor approvals",
+        "Spread-out driveways, no obvious shared lot",
+        "Aggregators disagree on amenities (pool/fitness) so format is unclear"
+      ],
+      "detailsToVerify": [
+        "Which phone is current (470-994-3257 vs 470-745-3783)",
+        "Unit count",
+        "Whether resident events are run on-site or regionally",
+        "Whether shared amenities exist (aggregators disagree)"
+      ],
+      "firstApproach": "phone",
+      "firstApproachNote": "published Greystar line; ask who handles resident event vendors",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "covey-homes-greystone",
+      "organization": "Covey Homes Greystone",
+      "propertyType": "Townhome / build-to-rent community (aggregators say townhouses; built 2018 per Apartments.com)",
+      "city": "Hiram",
+      "county": "Paulding",
+      "address": "420 Stone Ridge Cir, Hiram, GA 30141 (ApartmentList shows 416 Stone Ridge Circle)",
+      "website": null,
+      "publicPhone": null,
+      "phoneNote": null,
+      "publicEmail": null,
+      "managementCompany": null,
+      "suggestedDecisionMakerRole": "Community / leasing manager (company not identified)",
+      "publicContactName": null,
+      "verifiedFacts": [
+        {
+          "fact": "Only match found is Covey Homes Greystone in Hiram, GA 30141; no Covey Homes Greystone found in Cobb. Other Covey property is Covey Homes Kirkland in Covington (different community)",
+          "sourceUrl": "https://www.forrentuniversity.com/ga/hiram/covey-homes-greystone/q9rfdmz"
+        },
+        {
+          "fact": "Listed as 152 units, 2 stories, built 2018, with a cabana (Apartments.com)",
+          "sourceUrl": "https://www.apartments.com/covey-homes-greystone-hiram-ga/29rfcmc"
+        },
+        {
+          "fact": "Paulding County School District zone",
+          "sourceUrl": "https://www.forrentuniversity.com/ga/hiram/covey-homes-greystone/q9rfdmz"
+        }
+      ],
+      "amenitiesRelevant": [
+        {
+          "fact": "Cabana listed; parking/garage details not published or inconsistent",
+          "sourceUrl": "https://www.apartments.com/covey-homes-greystone-hiram-ga/29rfcmc"
+        },
+        {
+          "fact": "Pet friendly, in-unit laundry, 24hr maintenance",
+          "sourceUrl": "https://www.forrentuniversity.com/ga/hiram/covey-homes-greystone/q9rfdmz"
+        }
+      ],
+      "assumptions": [
+        "ASSUMPTION: Paulding is the county because Hiram and the school district are Paulding; Hiram city straddles the Paulding-Cobb line so confirm.",
+        "ASSUMPTION: Pick the Hiram match as the intended Paulding/Cobb-area property.",
+        "ASSUMPTION: No official website found; listings are third-party only."
+      ],
+      "whyMobileDetailingMayFit": "A townhome community of residents commuting by car may possibly have interest in an on-site service day, though parking layout is unknown.",
+      "likelyConcerns": [
+        "Management company unidentified",
+        "Townhome parking may be shared or street-based",
+        "Reviews mixed; owner/manager may be cautious"
+      ],
+      "detailsToVerify": [
+        "Management company and official website",
+        "Phone conflict: 470-523-3584 (Apartments.com), (470) 761-5489 (ForRent University), (251) 451-0612 (ApartmentList)",
+        "Address 420 vs 416 Stone Ridge Circle",
+        "County confirmation via parcel record",
+        "Garage/parking and unit count (152 is a single listing)"
+      ],
+      "firstApproach": "in-person",
+      "firstApproachNote": "no reliable phone or website; visit the leasing office to identify management and the right contact",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "columns-at-hiram",
+      "organization": "The Columns at Hiram",
+      "propertyType": "Garden-style apartment community (3-story, built 2001 per RentCafe)",
+      "city": "Hiram",
+      "county": "Paulding",
+      "address": "6736 Bill Carruth Parkway, Hiram, GA 30141",
+      "website": null,
+      "publicPhone": null,
+      "phoneNote": "CONFLICT: 470-354-0918 (Apartments.com) vs (470) 354-1207 (ForRent); neither confirmed on an official site",
+      "publicEmail": null,
+      "managementCompany": "ECI Management (listed as ECI Management Corporation on Point2Homes and ECI Management LLC on ApartmentIQ; legal entity unconfirmed)",
+      "suggestedDecisionMakerRole": "Community manager (ECI Management)",
+      "publicContactName": null,
+      "verifiedFacts": [
+        {
+          "fact": "6736 Bill Carruth Pkwy, Hiram, GA 30141; 292 apartments in 15 buildings (RentCafe)",
+          "sourceUrl": "https://www.rentcafe.com/apartments/ga/hiram/the-columns-at-hiram/default.aspx"
+        },
+        {
+          "fact": "Manager listed as ECI Management",
+          "sourceUrl": "https://www.point2homes.com/US/Apartment-Buildings/GA/Hiram/The-Columns-At-Hiram.html"
+        },
+        {
+          "fact": "Walk score about 42-44, car-dependent",
+          "sourceUrl": "https://www.zillow.com/apartments/hiram-ga/the-columns-at-hiram/CgJCzN"
+        }
+      ],
+      "amenitiesRelevant": [
+        {
+          "fact": "Covered parking listed; shared building laundry",
+          "sourceUrl": "https://www.zillow.com/apartments/hiram-ga/the-columns-at-hiram/CgJCzN"
+        },
+        {
+          "fact": "292 units, large resident base",
+          "sourceUrl": "https://www.rentcafe.com/apartments/ga/hiram/the-columns-at-hiram/default.aspx"
+        }
+      ],
+      "assumptions": [
+        "ASSUMPTION: Paulding County since Hiram 30141 address is Bill Carruth Pkwy area; confirm via parcel record.",
+        "ASSUMPTION: Resident events not published; may or may not be held."
+      ],
+      "whyMobileDetailingMayFit": "A 292-unit car-dependent community with surface/covered parking could possibly host a service day in the lot. Interest is unknown.",
+      "likelyConcerns": [
+        "Apartment lots often restrict vehicle washing (water runoff, rules)",
+        "ECI corporate approval and insurance",
+        "Mixed unit types and older property"
+      ],
+      "detailsToVerify": [
+        "Phone conflict (470-354-0918 vs 470-354-1207)",
+        "Exact ECI legal entity",
+        "Official website (none found)",
+        "Lot policy on washing/vendors",
+        "County confirmation"
+      ],
+      "firstApproach": "phone",
+      "firstApproachNote": "leasing office line, to ask the manager about vendor policy",
+      "checkedOn": "2026-12-03"
+    },
+    {
+      "id": "ten68-west",
+      "organization": "Ten68 West",
+      "propertyType": "Garden-style apartment community (built 1998 per aggregators)",
+      "city": "Dallas",
+      "county": "Paulding",
+      "address": "1068 Merchants Dr, Dallas, GA 30132",
+      "website": null,
+      "publicPhone": null,
+      "phoneNote": "CONFLICT: 844-422-6516 (Apartments.com) vs (678) 498-6579 (another listing); neither on an official site",
+      "publicEmail": null,
+      "managementCompany": null,
+      "suggestedDecisionMakerRole": "Community / property manager (company not identified)",
+      "publicContactName": null,
+      "verifiedFacts": [
+        {
+          "fact": "Address 1068 Merchants Dr, Dallas, GA 30132; about 193 units across 3 stories; built 1998 (aggregator)",
+          "sourceUrl": "https://www.apartmentlist.com/ga/dallas/ten68-west--1"
+        },
+        {
+          "fact": "No official website or management company found; only listing sites",
+          "sourceUrl": "https://www.apartments.com/ten68-west-dallas-ga/83eq490/"
+        }
+      ],
+      "amenitiesRelevant": [
+        {
+          "fact": "Pool, basketball court, pet play area, walking and biking trails listed",
+          "sourceUrl": "https://forrent.com/ga/dallas/ten68-west/x3eq39m"
+        },
+        {
+          "fact": "Parking details not found; Merchants Square about 0.7 mi away",
+          "sourceUrl": "https://forrent.com/ga/dallas/ten68-west/x3eq39m"
+        }
+      ],
+      "assumptions": [
+        "ASSUMPTION: Paulding County because Dallas, GA 30132 is the county seat of Paulding.",
+        "ASSUMPTION: 844 number may be a call-tracking line, not the on-site office."
+      ],
+      "whyMobileDetailingMayFit": "A mid-sized apartment community with resident cars on site could possibly be a fit for a lot-based service day. No evidence of interest.",
+      "likelyConcerns": [
+        "Management unknown, so approval path unclear",
+        "Apartment lot rules on washing",
+        "Mixed reviews (3.2 rating on one listing)"
+      ],
+      "detailsToVerify": [
+        "Management company",
+        "Which phone is real",
+        "Unit count (193 is one aggregator)",
+        "Parking layout",
+        "Whether an official website exists"
+      ],
+      "firstApproach": "in-person",
+      "firstApproachNote": "no verified management or website; visit the leasing office to learn who manages it",
+      "checkedOn": "2026-12-03"
+    }
+  ],
+  "templates": [
+    {
+      "id": "email-apartment",
+      "category": "initial-email",
+      "title": "Apartment community manager",
+      "channel": "email",
+      "audience": "Community or property manager, resident experience coordinator",
+      "whenToUse": "A first email after you have confirmed who handles resident events or outside vendors.",
+      "subject": "Convenient on-site car care for {{propertyName}} residents",
+      "body": "Hi {{managerName}},\n\nI'm {{ownerName}}, the owner of {{businessName}}, serving Paulding and Cobb counties and surrounding areas. I'm reaching out to explore whether your community would be interested in offering residents a convenient on-site automotive detailing day.\n\nThe concept is straightforward: we coordinate an approved service day at your property, and interested residents arrange their detailing services directly with me. It could be a practical way to offer residents an additional convenience while keeping the administrative responsibilities for your management team minimal.\n\nI've put together a page outlining the partnership concept and how it could work: {{partnershipsUrl}}\n\nI'd appreciate the opportunity to discuss whether this would be a good fit for {{propertyName}}. Would you be available for a brief conversation?\n\nThank you,\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "email-apartment-short",
+      "category": "initial-email",
+      "title": "Apartment community manager (shorter)",
+      "channel": "email",
+      "audience": "A busy manager who is likely to skim",
+      "whenToUse": "When you want the shortest version that still says who you are and what you ask.",
+      "subject": "A resident convenience idea for {{propertyName}}",
+      "body": "Hi {{managerName}},\n\nI'm {{ownerName}} of {{businessName}}, a mobile detailing service in {{serviceArea}}. I'd like to ask whether {{propertyName}} would consider an approved on-site detailing day for residents. Residents who are interested book directly with me, and your team's involvement stays small.\n\nA short overview is here: {{partnershipsUrl}}\n\nCould we have a brief conversation this week or next?\n\nThank you,\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "email-office",
+      "category": "initial-email",
+      "title": "Office or employer",
+      "channel": "email",
+      "audience": "Office manager, HR or workplace experience lead",
+      "whenToUse": "For employers who might offer a convenient perk for people who commute.",
+      "subject": "On-site car care for the {{propertyName}} team",
+      "body": "Hi {{managerName}},\n\nI'm {{ownerName}}, owner of {{businessName}}. We provide mobile car detailing by appointment in {{serviceArea}}, and I'm reaching out to a few local workplaces about an optional on-site detailing day for employees.\n\nThe idea is simple: with your approval, we set up in an agreed part of the parking area for a day. Employees who are interested book and pay me directly for the service they choose, and your team has very little to administer. There is no cost to the company [confirm: what, if anything, you would ask of the employer].\n\nI've outlined how it could work here: {{partnershipsUrl}}\n\nWould you be open to a short conversation about whether this could suit your team?\n\nThank you,\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "email-local-business",
+      "category": "initial-email",
+      "title": "Local business",
+      "channel": "email",
+      "audience": "Owner of a nearby business with customers or staff who drive",
+      "whenToUse": "For salons, gyms, clinics and similar businesses with a lot and regular visitors.",
+      "subject": "Working together: mobile detailing near {{city}}",
+      "body": "Hi {{managerName}},\n\nI'm {{ownerName}}, a local owner running {{businessName}}, a mobile detailing service in {{serviceArea}}. I'm reaching out to see whether {{propertyName}} might be open to hosting an occasional detailing day for staff and customers who'd like to have their car cleaned while they're busy.\n\nI'd arrange everything with you in advance, keep out of the way of your business, and handle bookings and payment with the people who sign up. If it's a good fit, we could also look at ways to support each other [confirm: any mutual promotion you are comfortable offering].\n\nHere's a short overview: {{partnershipsUrl}}\n\nWould you be willing to talk for a few minutes?\n\nThanks,\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "phone-script",
+      "category": "phone",
+      "title": "Phone call script",
+      "channel": "phone",
+      "audience": "Front desk, leasing office, then the manager",
+      "whenToUse": "Call during published office hours, and avoid the first and last hour of a busy day if you can. Use only a number you have verified.",
+      "body": "OPENING\nHi, my name is {{ownerName}}. I own {{businessName}} here in the area. I'm reaching out to local apartment communities about offering convenient on-site car detailing days for their residents. I'd love to explain how the arrangement could work and see whether it might be a good fit for your community. Would the property manager or resident experience coordinator be the right person to speak with?\n\nIF YOU REACH THE MANAGER\n- In one sentence: \"We'd set up an approved service day at your property; interested residents book directly with me, and your team's involvement stays small.\"\n- \"It starts with one pilot day, only if it suits you and your residents.\"\n- \"Could I ask what you'd need to see before approving something like this: any vendor policy, insurance paperwork or rules on water and parking?\" (Listen and write it down.)\n- \"May I send a short overview by email? What is the best address?\"\n- Close: \"Thank you for your time. I'll send that over today.\"\n\nIF A GATEKEEPER ASKS WHAT THIS IS ABOUT\n\"I'm a local mobile detailing owner with an idea for a resident convenience day. I'd just like to ask who handles resident events or outside vendors so I can send them the details. Would it be better to email them or call back at a certain time?\"\n\nIF THEY SAY NO\n\"Understood, and thank you for letting me know. If it ever makes sense in the future, I'm easy to reach at {{phone}}.\" (Do not push. Note the reason.)\n\nAFTER THE CALL\nWrite down the name, role, date and what they asked for. Send the email you promised the same day."
+    },
+    {
+      "id": "voicemail",
+      "category": "phone",
+      "title": "Voicemail script",
+      "channel": "phone",
+      "audience": "Manager's voicemail",
+      "whenToUse": "If nobody answers. Keep it under 30 seconds.",
+      "body": "Hi, this is {{ownerName}} with {{businessName}}, a local mobile detailing service. I'm reaching out about the possibility of offering residents at {{propertyName}} a convenient on-site car detailing day. There's no obligation, and I'd be glad to explain how it would work. You can reach me at {{phone}}, and I'll also send a short email with the details. Again, that's {{ownerName}} at {{phone}}. Thank you, and have a good day."
+    },
+    {
+      "id": "in-person",
+      "category": "in-person",
+      "title": "In-person introduction",
+      "channel": "in-person",
+      "audience": "Leasing office or front desk",
+      "whenToUse": "A brief, courteous drop-in during office hours. Ask first if it's a good time and leave if it isn't.",
+      "body": "BEFORE YOU GO\nDress neatly and bring a one-page overview and a business card [confirm: printed card and one-pager ready]. Visit at a quiet time, not at lease-signing rush hours. Be ready to leave after two minutes.\n\nWHAT TO SAY\n\"Hi, I'm {{ownerName}}. I own {{businessName}}, a local mobile detailing service. Is this a good moment for a quick question?\"\n\"I'm introducing myself to nearby communities about a possible on-site detailing day for residents. Who would be the right person to ask about resident events or outside vendors?\"\n\"I don't want to take your time now. May I leave a one-page overview, and could I get that person's name and the best way to contact them?\"\n\nLEAVE BEHIND\nThe overview, your card, and a thank-you. Do not photograph residents or vehicles, and do not approach residents on the property to solicit.\n\nAFTER\nNote the name, role, date and any rules mentioned. Send a short thank-you email within a day if you have an address."
+    },
+    {
+      "id": "fu-no-response",
+      "category": "follow-up",
+      "title": "No response",
+      "channel": "email",
+      "audience": "Anyone who has not replied to your first message",
+      "whenToUse": "Once, about 4-5 business days after the first message. One more about 10 days later, then pause.",
+      "subject": "Following up: on-site detailing day for {{propertyName}}",
+      "body": "Hi {{managerName}},\n\nI wanted to follow up on my earlier note about a possible on-site detailing day for residents of {{propertyName}}. I know how busy things get, so I'll keep this short.\n\nIf this isn't something you'd like to pursue, no problem at all. If it could be of interest, I'd be glad to answer questions or send a brief overview: {{partnershipsUrl}}\n\nThank you for your time,\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "fu-second",
+      "category": "follow-up",
+      "title": "Second and final follow-up",
+      "channel": "email",
+      "audience": "Still no reply about 10 days after the first follow-up",
+      "whenToUse": "A last, gracious message. After this, pause and revisit in a few months.",
+      "subject": "One last note about {{propertyName}}",
+      "body": "Hi {{managerName}},\n\nI don't want to crowd your inbox, so this will be my last message for now. If an on-site detailing day for residents ever becomes something you'd like to explore, you're welcome to reach me at {{phone}} or {{email}}.\n\nThank you for considering it, and best wishes to you and the {{propertyName}} community.\n\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "fu-interest",
+      "category": "follow-up",
+      "title": "After initial interest",
+      "channel": "email",
+      "audience": "Someone who spoke with you and sounded open",
+      "whenToUse": "Within a day of a positive conversation.",
+      "subject": "Next steps for a service day at {{propertyName}}",
+      "body": "Hi {{managerName}},\n\nThank you for taking the time to speak with me about offering mobile detailing services at your property. I'd be happy to coordinate a potential service day around your community's needs and discuss any property requirements in advance. We can start with a single service day to gauge resident interest before considering a recurring arrangement.\n\nPlease let me know what timing would work best for a brief conversation about the next steps. I look forward to exploring the opportunity.\n\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "fu-info-request",
+      "category": "follow-up",
+      "title": "Request for more information",
+      "channel": "email",
+      "audience": "Someone who asked for details in writing",
+      "whenToUse": "Send the same day they ask. Only include what is confirmed.",
+      "subject": "Details about a service day at {{propertyName}}",
+      "body": "Hi {{managerName}},\n\nThank you for asking for more information. Here is a summary of how a service day could work:\n\n- A single approved day at {{propertyName}} on a date that suits your team\n- Interested residents book directly with me, and I handle scheduling and payment with them\n- I'd need a suitable space and any water, power or parking details you can share [confirm: what we need from the property]\n- Anything about fees, insurance paperwork or promotion would be subject to agreement between us\n\nMore on the concept: {{partnershipsUrl}}\n\nI'm glad to answer any questions or provide anything your team needs for approval [confirm: what documents you can provide].\n\nThank you,\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "fu-reconnect",
+      "category": "follow-up",
+      "title": "Reconnect later",
+      "channel": "email",
+      "audience": "Someone who said not now, or you paused after no reply",
+      "whenToUse": "Two to three months after the last contact, or on the date they suggested.",
+      "subject": "Checking in: {{propertyName}}",
+      "body": "Hi {{managerName}},\n\nI hope things are going well at {{propertyName}}. When we last spoke, the timing wasn't right for an on-site detailing day, and I wanted to check in to see whether that has changed.\n\nIf it's still not a good time, I understand completely. If you'd like to revisit it, I'm happy to start small with a single day.\n\nThank you,\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "fu-after-first-day",
+      "category": "follow-up",
+      "title": "After a successful first service day",
+      "channel": "email",
+      "audience": "The manager who approved the day",
+      "whenToUse": "The day after the service day, once you have reviewed how it went.",
+      "subject": "Thank you: service day at {{propertyName}}",
+      "body": "Hi {{managerName}},\n\nThank you for hosting our service day at {{propertyName}}. I appreciated your team's help and the residents' warm reception.\n\nI'd welcome your feedback: what worked, what we could improve, and whether any resident or staff concerns came up. If it made sense for your community, I'm happy to talk about another day, either one-off or on a regular schedule, on terms that work for both of us.\n\nThank you again,\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "fu-thank-you",
+      "category": "follow-up",
+      "title": "Thank-you note",
+      "channel": "email",
+      "audience": "Anyone who gave you time, even if the answer was no",
+      "whenToUse": "After any meeting, call or visit.",
+      "subject": "Thank you",
+      "body": "Hi {{managerName}},\n\nThank you for your time today. I appreciate your openness, whatever you decide. If I can help in any way, you can reach me at {{phone}}.\n\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "cust-confirm",
+      "category": "customer",
+      "title": "Appointment confirmation",
+      "channel": "sms",
+      "audience": "A customer who has agreed to an appointment",
+      "whenToUse": "Right after you agree on the details.",
+      "body": "Hi {{customerName}}, this is {{ownerName}} with {{businessName}}. Confirming your {{serviceName}} on {{appointmentDate}} at {{appointmentTime}} at {{location}}. Please make sure the vehicle is accessible and [confirm: water/power access needed from customer]. If anything changes, reply here or call {{phone}}. Thank you!"
+    },
+    {
+      "id": "cust-confirm-email",
+      "category": "customer",
+      "title": "Appointment confirmation (email)",
+      "channel": "email",
+      "audience": "A customer who prefers email",
+      "whenToUse": "Right after you agree on the details.",
+      "subject": "Your appointment on {{appointmentDate}}",
+      "body": "Hi {{customerName}},\n\nThank you for choosing {{businessName}}. Here are your appointment details:\n\n- Service: {{serviceName}}\n- Date and time: {{appointmentDate}} at {{appointmentTime}}\n- Location: {{location}}\n- Price: [confirm price]\n\nPlease have the vehicle accessible at the time. If you need to change or cancel, just reply or call {{phone}}; the sooner you let me know, the easier it is to rearrange. Weather may affect the plan, and I'll contact you if we need to adjust.\n\nThank you,\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    },
+    {
+      "id": "cust-reminder",
+      "category": "customer",
+      "title": "Appointment reminder (24 hours)",
+      "channel": "sms",
+      "audience": "A customer with an appointment tomorrow",
+      "whenToUse": "The day before.",
+      "body": "Hi {{customerName}}, a friendly reminder from {{businessName}}: your {{serviceName}} is tomorrow, {{appointmentDate}} at {{appointmentTime}}, at {{location}}. Please reply if anything has changed. Thank you! {{ownerName}}, {{phone}}"
+    },
+    {
+      "id": "cust-review-sms",
+      "category": "customer",
+      "title": "Review request (SMS)",
+      "channel": "sms",
+      "audience": "A customer whose service is complete",
+      "whenToUse": "A day or two after the service. Ask once. Never offer anything in exchange for a review.",
+      "body": "Hi {{customerName}}, thank you for choosing {{businessName}}. If you were happy with the service and have a moment, an honest review would help others find us: {{reviewUrl}}. No pressure at all. If anything wasn't right, please tell me at {{phone}} and I'll do my best to make it right. {{ownerName}}"
+    },
+    {
+      "id": "cust-review-email",
+      "category": "customer",
+      "title": "Review request (email)",
+      "channel": "email",
+      "audience": "A customer whose service is complete",
+      "whenToUse": "A day or two after the service. Ask once; no incentives.",
+      "subject": "How did we do, {{customerName}}?",
+      "body": "Hi {{customerName}},\n\nThank you for letting me take care of your vehicle. I hope you're happy with the result.\n\nIf you have a moment, an honest review helps other people in the area find us: {{reviewUrl}}. There is no obligation, and I appreciate your feedback either way. If something wasn't right, please reply or call {{phone}} so I can address it.\n\nThank you,\n{{ownerName}}\n{{businessName}}\n{{phone}}\n{{email}}"
+    }
+  ],
+  "objections": [
+    {
+      "id": "insurance",
+      "title": "Insurance and liability",
+      "response": "That's a fair and important question. I'm glad to share whatever paperwork the property requires, and I'd rather settle it in writing before any service day. I won't schedule anything until the property is comfortable with the details.",
+      "confirm": [
+        "What insurance Bob carries today and its limits",
+        "Whether the property needs to be named as an additional insured",
+        "What certificate or paperwork the property requires"
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "Property permission",
+      "response": "I'd only come with the property's approval. I'm happy to follow your process, whether that's a vendor form, a written approval or a conversation with ownership, and to keep it to a single pilot day first.",
+      "confirm": [
+        "Who at the property (or the owner or management company) can approve",
+        "Whether a written agreement is needed"
+      ]
+    },
+    {
+      "id": "water-electricity",
+      "title": "Water and electricity",
+      "response": "I'd like to understand what's allowed before I plan anything. Depending on the setup, I may be able to work in a way that limits the need for the property's resources, and I'd confirm that with you in advance.",
+      "confirm": [
+        "Whether the property allows use of its water or power, or neither",
+        "What Bob's equipment actually needs on the day [confirm: water and power needs]",
+        "Whether a waterless or low-water method will be used"
+      ]
+    },
+    {
+      "id": "wastewater",
+      "title": "Wastewater and runoff",
+      "response": "Keeping runoff and mess off the property matters to me. I'd agree the work area and how it's handled with you beforehand so nothing is left behind.",
+      "confirm": [
+        "Local and property rules on runoff and drainage",
+        "How wastewater is actually contained and disposed of [confirm: method]",
+        "Which area of the property is acceptable"
+      ]
+    },
+    {
+      "id": "parking",
+      "title": "Parking and space",
+      "response": "I'd work in the area you choose and keep fire lanes, walkways and resident parking clear. If it's easier, we can use a few reserved spaces for a short window.",
+      "confirm": [
+        "How many spaces are needed and where",
+        "Whether the property can reserve or sign the area",
+        "Access rules for gated properties"
+      ]
+    },
+    {
+      "id": "noise",
+      "title": "Noise",
+      "response": "I'd keep work within hours you approve and can tell you in advance what equipment makes noise, if any, so it suits the community's quiet hours.",
+      "confirm": ["Property quiet hours", "Which equipment makes noise [confirm: equipment list]"]
+    },
+    {
+      "id": "weather",
+      "title": "Weather",
+      "response": "Weather can affect outdoor work, so we'd agree a backup plan in advance, such as a rain date, and I'd let you and residents know as early as I can.",
+      "confirm": [
+        "Rain-date arrangement and who notifies residents",
+        "Whether any covered space is available"
+      ]
+    },
+    {
+      "id": "participation",
+      "title": "Resident participation: what if few people sign up?",
+      "response": "That's a reasonable concern, and I can't promise a number. That's why I suggest starting with one pilot day. If few people sign up, you've lost very little and we'd learn what to change, or we'd stop there.",
+      "confirm": [
+        "Minimum sign-ups that make a day worthwhile for Bob (use the calculator)",
+        "Whether the day can be cancelled if too few book [confirm: cancellation terms]"
+      ]
+    },
+    {
+      "id": "complaints",
+      "title": "Complaints",
+      "response": "I take care of customers directly, and if there's ever a problem I'd want to hear it quickly and put it right. Residents would have my contact details, and I'd keep you informed of any concern that touches the property.",
+      "confirm": [
+        "How complaints are reported and handled [confirm: your process]",
+        "What the property expects to be told"
+      ]
+    },
+    {
+      "id": "scheduling",
+      "title": "Scheduling",
+      "response": "I'd work around what suits your community: weekday evening, a weekend, or a time your team picks. We can choose the date together and give residents plenty of notice.",
+      "confirm": [
+        "Dates and hours Bob is actually available",
+        "Property events or restrictions to avoid"
+      ]
+    },
+    {
+      "id": "pricing",
+      "title": "Pricing",
+      "response": "Residents would pay me directly for the service they choose, and I'd share the pricing in advance so nothing is a surprise. Any special rate for the property would be subject to agreement between us.",
+      "confirm": [
+        "Confirmed service prices [confirm price]",
+        "Whether any resident discount is offered and who funds it"
+      ]
+    },
+    {
+      "id": "management",
+      "title": "Management responsibilities",
+      "response": "The goal is to keep the work on your team's side small: approval, a space, and help getting the word out. I'd handle bookings, payment and the service itself.",
+      "confirm": [
+        "The exact list of what the property is asked to do [confirm: responsibilities]",
+        "Who is the single point of contact on each side"
+      ]
+    },
+    {
+      "id": "exclusivity",
+      "title": "Exclusivity",
+      "response": "I'm not asking for exclusivity at the start. If a longer arrangement ever made sense, that would be something to talk through and put in writing.",
+      "confirm": [
+        "Whether Bob would ever accept or request exclusivity, and on what terms",
+        "Any existing exclusivity the property has with another provider"
+      ]
+    },
+    {
+      "id": "cancellation",
+      "title": "Cancellation",
+      "response": "Either of us should be able to cancel or reschedule with reasonable notice. I'd suggest we agree what that notice is up front and keep it simple.",
+      "confirm": [
+        "Notice period and any rain-date rule [confirm: terms]",
+        "What happens to residents who already booked"
+      ]
+    },
+    {
+      "id": "existing-provider",
+      "title": "Existing providers",
+      "response": "Thanks for telling me. I'm not looking to replace anyone. If the property already has a car-care arrangement, I'd respect it. If there's room for an occasional additional option, I'd be glad to be considered.",
+      "confirm": [
+        "Whether the property has an existing arrangement and its terms",
+        "Whether the property is allowed to host more than one provider"
+      ]
+    }
+  ],
+  "proposal": [
+    {
+      "title": "Objective",
+      "body": "Offer {{propertyName}} residents an optional, convenient on-site automotive detailing day, with {{businessName}} providing the service and minimal administrative work for the property."
+    },
+    {
+      "title": "Benefits to {{propertyName}}",
+      "body": "- An additional convenience for residents at no cost to the property [confirm: no property fee]\n- A resident-experience touchpoint that can be promoted through the property's usual channels\n- A single pilot day first, so the property can see resident interest before deciding anything further\n- Minimal staff involvement\n\nNo specific resident turnout can be promised."
+    },
+    {
+      "title": "Proposed arrangement",
+      "body": "One pilot service day on a date approved by the property. Any recurring arrangement would only be considered afterward and is subject to agreement."
+    },
+    {
+      "title": "Responsibilities of each party",
+      "body": "{{businessName}}: scheduling and payment with residents, providing the service, cleaning up the work area, following property rules, and providing any paperwork the property requires [confirm: insurance and documents].\n\n{{propertyName}}: approving the date and work area, communicating the day to residents through its usual channels, and letting us know of any rules for access, water, power, parking or noise.\n\nAnything not listed here is subject to agreement."
+    },
+    {
+      "title": "Services",
+      "body": "{{services}}\n\nPrices are shown only once confirmed [confirm price]. Residents see the price before they book."
+    },
+    {
+      "title": "Customer payment arrangement",
+      "body": "Residents book and pay {{businessName}} directly for the service they choose. The property does not collect or handle payments. [confirm: accepted payment methods]"
+    },
+    {
+      "title": "Service-day logistics",
+      "body": "- Date, hours and work area agreed in advance\n- Access, parking and water or power needs confirmed with the property [confirm]\n- Weather plan: a rain date agreed in advance\n- Cancellation: reasonable notice either way, subject to agreement"
+    },
+    {
+      "title": "Communication and promotion",
+      "body": "{{businessName}} can provide a short resident flyer, a note for the newsletter or social page, and a booking contact. The property decides what, if anything, to share and when. Nothing is distributed without the property's approval."
+    },
+    {
+      "title": "Next steps",
+      "body": "1. A short conversation to answer questions\n2. The property's approval and any paperwork\n3. Agree a pilot date and work area\n4. Inform residents\n5. Hold the service day, then review feedback together"
+    }
+  ],
+  "checklist": [
+    {
+      "title": "Before the service day",
+      "items": [
+        "Written or clearly recorded permission from the property, with the contact person's name",
+        "Date, hours and exact work area agreed",
+        "Insurance or paperwork the property requires provided [confirm: what Bob has]",
+        "Water and power: what the property allows and what you need [confirm]",
+        "Wastewater and runoff: plan agreed with the property",
+        "Parking for your vehicle, and any reserved spaces or signage arranged",
+        "Gate or access instructions confirmed",
+        "Weather plan and rain date agreed, and who tells residents",
+        "Resident communication sent through the property's channels (approved wording)",
+        "Booking and payment method ready; appointment confirmations sent",
+        "Supplies, equipment and a charged phone packed; arrival time planned with buffer",
+        "Calculator run with realistic numbers, and a minimum number of bookings you are comfortable with"
+      ]
+    },
+    {
+      "title": "On the day",
+      "items": [
+        "Check in with the property contact on arrival",
+        "Set up only in the agreed area; keep walkways and fire lanes clear",
+        "Display approved signage if agreed",
+        "Greet each resident, confirm the service and price before starting",
+        "Keep the area tidy and noise within agreed hours",
+        "Record each completed service and payment",
+        "Take care of any problem immediately and politely; note it",
+        "Clean up fully and check in with the contact before leaving"
+      ]
+    },
+    {
+      "title": "After the service day",
+      "items": [
+        "Send a thank-you to the property contact within a day",
+        "Ask the contact for feedback; note any complaints or concerns",
+        "Send review requests to customers (once, no incentives)",
+        "Record the real results: customers served, revenue, hours, expenses",
+        "Compare with your estimate and decide whether to repeat, adjust or stop",
+        "Set a follow-up reminder for a recurring-day conversation if it went well"
+      ]
+    }
+  ],
+  "flyers": [
+    {
+      "id": "flyer-resident",
+      "title": "Resident flyer",
+      "audience": "Residents (shared only with the property's approval)",
+      "kind": "flyer",
+      "body": "HEADLINE\nCar care that comes to {{propertyName}}\n\nBODY\n{{businessName}} is offering an on-site detailing day for residents. No trip to a shop: we come to your community.\n\nHOW IT WORKS\n1. Choose a time on the service day, by calling or messaging {{ownerName}}.\n2. Your vehicle is detailed on site at the agreed spot.\n3. You pay {{businessName}} directly for the service you chose.\n\nSERVICES\n{{services}}\n[confirm price] Prices are shown once confirmed.\n\nDATE AND PLACE\n[confirm: service-day date, hours and location, as approved by the property]\n\nCALL TO ACTION\nQuestions or to book: {{phone}} or {{email}}. More: {{partnershipsUrl}}\n\nAppointments are limited to the hours of the service day. Weather may require a new date."
+    },
+    {
+      "id": "onepager-manager",
+      "title": "Property-manager one-pager",
+      "audience": "Property or community managers",
+      "kind": "one-pager",
+      "body": "HEADLINE\nA resident convenience that asks very little of your team\n\nABOUT\n{{businessName}} is a local mobile detailing service serving {{serviceArea}}. We bring the service to the customer, by appointment.\n\nTHE IDEA\nWith your approval, we hold one on-site service day at {{propertyName}}. Interested residents book and pay us directly.\n\nHOW IT WORKS\n1. You approve a date and work area.\n2. You share a short announcement through your usual channels (we supply the wording).\n3. Residents book directly with {{ownerName}}.\n4. We provide the service, clean up and check in with you. We'll ask for your feedback afterward.\n\nWHAT WE NEED FROM THE PROPERTY\nApproval, an agreed space and any rules for access, parking, water, power and noise [confirm: exact list].\n\nWHAT WE PROVIDE\nScheduling and payment with residents, the service itself, and any paperwork the property requires [confirm: insurance and documents].\n\nStart with one pilot day. Anything beyond that is subject to agreement.\n\nCALL TO ACTION\nA short conversation: {{ownerName}}, {{phone}}, {{email}}. Overview: {{partnershipsUrl}}"
+    },
+    {
+      "id": "blurb-social",
+      "title": "Short social post",
+      "audience": "The property's social page, or yours, with approval",
+      "kind": "blurb",
+      "body": "Coming to {{propertyName}}: an on-site car detailing day from {{businessName}}, a local mobile detailing service. No shop visit needed. Book directly with {{ownerName}} at {{phone}}. [confirm: date and time]"
+    },
+    {
+      "id": "blurb-newsletter",
+      "title": "Newsletter blurb",
+      "audience": "Resident or employee newsletter, with approval",
+      "kind": "blurb",
+      "body": "Resident convenience: on [confirm: date], {{businessName}} will offer on-site detailing at {{propertyName}}. Appointments are booked and paid directly with the provider. To learn more or reserve a time, contact {{ownerName}} at {{phone}} or {{email}}."
+    },
+    {
+      "id": "qr-note",
+      "title": "QR code and link note",
+      "audience": "For you, when printing materials",
+      "kind": "instructions",
+      "body": "To put a link on a printed flyer:\n1. Copy your public partnerships or booking page link into {{partnershipsUrl}} in the pack, or paste it into the flyer text.\n2. Create a QR code from that link with a free QR generator and test it with your own phone before printing.\n3. Use a link that goes to a public page only. Do not put customer details or private links in a QR code.\n4. Print a short written URL or the phone number beside the QR code as a backup."
+    }
+  ],
+  "guide": [
+    {
+      "title": "How to work the pipeline",
+      "body": "Move each opportunity through these stages, one step at a time:\n\n1. Prospect: research the organization and confirm the facts you will rely on.\n2. Outreach sent: first email, call or visit, using one of the templates.\n3. Conversation: you have spoken with someone with authority. Write down what they need to approve.\n4. Interested: they want to see details. Send the overview and answer questions.\n5. Service day agreed: date, space and rules are confirmed in writing. Run the checklist.\n6. Active: a service day has happened and you have reviewed real results.\n\nOnly record revenue from completed services."
+    },
+    {
+      "title": "Follow-up cadence",
+      "body": "- One follow-up about 4-5 business days after the first message.\n- One more about 10 days after that.\n- Then pause. Reconnect once, two to three months later.\n- After any conversation, send a thank-you within a day.\nNever follow up more than this; a polite pause protects your reputation."
+    },
+    {
+      "title": "When an arrangement isn't worth accepting",
+      "body": "Walk away, or renegotiate, when:\n- The calculator shows you cannot reach your target hourly earnings even with realistic bookings.\n- The property wants fees, discounts or exclusivity that make the day unprofitable.\n- Required insurance or paperwork is something you cannot honestly provide [confirm: what you can provide].\n- Water, power, parking or runoff rules make the work impractical or unsafe.\n- The day depends on a minimum number of customers nobody can reasonably promise.\n- You are being asked to commit before approvals are clear.\nA polite no keeps the door open for later."
+    },
+    {
+      "title": "Ground rules",
+      "body": "- Nothing in this toolkit sends anything. You review, edit and send every message yourself.\n- Use only public information about organizations. Keep customer details out of prompts and out of AI chats.\n- Never promise results, never invent insurance, licences, guarantees or prices, and mark unconfirmed details [confirm: …].\n- Treat every opportunity as potential, not as a customer or partner, until it is agreed in writing."
+    }
+  ],
+  "calculatorDefaults": {
+    "vehicles": 6,
+    "avgPrice": 100,
+    "suppliesPerVehicle": 10,
+    "travelExpense": 20,
+    "laborCost": 0,
+    "otherExpenses": 10,
+    "minutesPerVehicle": 60,
+    "setupMinutes": 30,
+    "travelAdminMinutes": 30,
+    "availableHours": 8,
+    "targetHourly": 40
+  }
+}
