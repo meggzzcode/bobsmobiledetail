@@ -104,7 +104,16 @@ export const SHAPES = {
   },
   faq: { items: list({ q: "", a: "" }) },
   partnerships: {
-    hero: { eyebrow: "", heading: "", supporting: "", cta: "" },
+    hero: { eyebrow: "", heading: "", supporting: "" },
+    direct: {
+      eyebrow: "",
+      heading: "",
+      body: "",
+      call: "",
+      email: "",
+      noForm: "",
+      formLink: "",
+    },
     audiences: {
       eyebrow: "",
       heading: "",
@@ -121,7 +130,14 @@ export const SHAPES = {
       cta: "",
     },
     faq: { eyebrow: "", heading: "", items: list({ q: "", a: "" }) },
-    inquiry: { eyebrow: "", heading: "", body: "", nextTitle: "", nextSteps: [] },
+    inquiry: {
+      eyebrow: "",
+      heading: "",
+      body: "",
+      nextTitle: "",
+      nextSteps: [],
+      optionalNote: "",
+    },
     propertyTypes: [],
     arrangements: [],
   },

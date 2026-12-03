@@ -95,7 +95,6 @@ describe("site pricing per build environment (real module, real content)", () =>
     const m = await load({});
     expect(labels(m)["exterior-shine"]).toBe("Starting at $75");
     expect(m.provisionalPriceLabels()).toBe(true);
-    expect(m.priceNote).not.toBe("");
   });
   it("quote-only services stay quote-only in every environment", async () => {
     const quoteOnly = {

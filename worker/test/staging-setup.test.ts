@@ -30,7 +30,6 @@ describe("staging Wrangler configuration", () => {
     expect(toml).not.toMatch(/^\s*VAPID_(PUBLIC_KEY|SUBJECT)\s*=/m);
   });
   it.each([
-    ['SUBMISSIONS_ENABLED = "true"', 'SUBMISSIONS_ENABLED = "maybe"', /SUBMISSIONS_ENABLED must be/],
     ['PUSH_ENABLED = "false"', 'PUSH_ENABLED = "true"', /PUSH_ENABLED/],
     ["preview_urls = false", "preview_urls = true", /preview_urls/],
     ["run_worker_first = true", "run_worker_first = false", /run_worker_first/],
@@ -53,6 +52,13 @@ describe("staging Wrangler configuration", () => {
     ['ENVIRONMENT = "staging"', 'ENVIRONMENT = "staging"\nX = "REPLACE_ME"', /REPLACE_/],
   ])("rejects drift: %s", (from, to, msg) => {
     expect(validateStagingConfig(toml.replace(from, to)).join()).toMatch(msg);
+  });
+  it("accepts SUBMISSIONS_ENABLED true or false (authorized staging window) but rejects anything else", () => {
+    const set = (v: string) =>
+      toml.replace(/SUBMISSIONS_ENABLED = "[^"]*"/, `SUBMISSIONS_ENABLED = "${v}"`);
+    expect(validateStagingConfig(set("true"))).toEqual([]);
+    expect(validateStagingConfig(set("false"))).toEqual([]);
+    expect(validateStagingConfig(set("maybe")).join()).toMatch(/SUBMISSIONS_ENABLED must be/);
   });
   it("leaves the production Worker config closed and separate", () => {
     const prod = readFileSync("worker/wrangler.toml", "utf8");
