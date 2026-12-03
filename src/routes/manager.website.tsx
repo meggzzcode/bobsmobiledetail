@@ -39,7 +39,7 @@ const AREAS = [
 function WebsitePage() {
   const [area, setArea] = useState<string | null>(null);
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 lg:max-w-4xl">
       <h1 className="font-display text-[2.1rem] font-extrabold leading-none text-ink">
         My website
       </h1>

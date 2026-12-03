@@ -30,6 +30,13 @@ import { DEMO_MODE } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
+import { SubmitFailure } from "@/features/inquiry/SubmitFailure";
+import {
+  canRetry,
+  fieldErrorsFrom,
+  useRetryWait,
+  type FailedOutcome,
+} from "@/features/inquiry/errors";
 import { pageHead } from "@/components/site/seo";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -164,7 +171,7 @@ function FieldError({ id, msg }: { id: string; msg?: string | undefined }) {
 }
 
 type Stage = "form" | "review" | "done";
-type Status = { kind: "idle" } | { kind: "sending" } | { kind: "failed" };
+type Status = { kind: "idle" } | { kind: "sending" } | { kind: "failed"; outcome: FailedOutcome };
 
 function QuotePage() {
   const search = Route.useSearch();
@@ -237,11 +244,21 @@ function QuotePage() {
       token,
     );
     if (!res.ok) {
-      setStatus({ kind: "failed" });
+      setStatus({ kind: "failed", outcome: res });
       // The server refuses a reused id with changed details: use a fresh id for the next attempt.
       if (res.error === "conflict") submissionId.current = newSubmissionId();
       setToken("");
       setTokenResets((n) => n + 1); // Turnstile tokens are single-use
+      if (res.error === "invalid_input") {
+        // Show which answers the server refused, on the form (everything typed is kept).
+        const errs = fieldErrorsFrom(res.fields, ORDER, validateQuote(q));
+        if (Object.keys(errs).length) {
+          setErrors(errs);
+          setStage("form");
+          const first = ORDER.find((k) => errs[k]);
+          if (first) window.setTimeout(() => document.getElementById(FOCUS_ID[first])?.focus(), 50);
+        }
+      }
       return;
     }
     setDoneMode(res.mode);
@@ -725,6 +742,9 @@ function QuotePage() {
                 </button>
                 {/* Phones: the action stays within thumb reach while scrolling, and steps aside while the
                     keyboard is open so it never covers the field being edited. */}
+                {status.kind === "failed" && status.outcome.error === "invalid_input" && (
+                  <SubmitFailure outcome={status.outcome} />
+                )}
                 <div
                   className={`bleed sticky bottom-0 z-20 flex items-center gap-3 border-t border-line-light bg-paper/95 py-2.5 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none ${typing ? "max-sm:hidden" : ""}`}
                   style={{ paddingBottom: "max(0.625rem, env(safe-area-inset-bottom))" }}
@@ -846,6 +866,10 @@ function ReviewStage({
   const rows = quoteSummary(q, windows);
   const email = buildQuoteEmail(q, business.email, windows);
   const sending = status.kind === "sending";
+  const wait = useRetryWait(status.kind === "failed" ? status.outcome : null);
+  const failed = status.kind === "failed" ? status.outcome : null;
+  const closed = failed ? !canRetry(failed) : false;
+  const waiting = wait > 0;
   return (
     <div className="mx-auto max-w-3xl">
       <p className="eyebrow text-teal-deep">Review your request</p>
@@ -868,24 +892,27 @@ function ReviewStage({
         <span>{quoteContent.appointmentNotice}</span>
       </p>
       {status.kind === "failed" && (
-        <p
-          role="alert"
-          className="mt-5 rounded-md border-2 border-destructive bg-white p-4 font-medium text-destructive"
-        >
-          {quoteContent.failureMessage}
-        </p>
+        <div className="mt-5">
+          <SubmitFailure outcome={status.outcome} secondsLeft={wait} />
+        </div>
       )}
       <Turnstile onToken={onToken} resetKey={tokenResets} />
       <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
         <button
           type="button"
           onClick={onSend}
-          disabled={sending || needsToken}
+          disabled={sending || needsToken || waiting || closed}
           aria-busy={sending}
           className={btn({ variant: "teal", size: "lg" })}
         >
-          {sending ? "Sending…" : status.kind === "failed" ? "Try again" : "Request my quote"}{" "}
-          {!sending && <Arrow />}
+          {sending
+            ? "Sending…"
+            : waiting
+              ? `Try again in ${wait}s`
+              : failed
+                ? "Try again"
+                : "Request my quote"}{" "}
+          {!sending && !waiting && <Arrow />}
         </button>
         <button
           type="button"

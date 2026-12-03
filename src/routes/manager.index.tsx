@@ -4,6 +4,7 @@ import { useInquiries } from "@/features/manager/source";
 import { matchesFilter } from "@/features/manager/types";
 import { InquiryRow, LoadGate, Panel, managerHead } from "@/components/manager/ui";
 import { FollowUpsDue } from "@/components/manager/FollowUpsDue";
+import { managerBrand } from "@/config/brand";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 
@@ -16,7 +17,7 @@ const SHORTCUTS = [
   { to: "/manager/inquiries", label: "Customer inquiries", icon: Inbox },
   { to: "/manager/inquiries/new", label: "Add a lead or partner", icon: Plus },
   { to: "/manager/website", label: "Edit my website", icon: Globe },
-  { to: "/manager/more", hash: "grow", label: "Grow my business", icon: TrendingUp },
+  { to: "/manager/growth", label: "Grow my business", icon: TrendingUp },
   { to: "/manager/more", hash: "notifications", label: "Notifications", icon: Bell },
   { to: "/manager/more", hash: "help", label: "Settings & help", icon: LifeBuoy },
 ] as const;
@@ -30,72 +31,74 @@ function ManagerHome() {
     (i) => i.kind === "quote" && matchesFilter(i.status, "new"),
   ).length;
   const newPartners = newCount - newQuotes;
-  const recent = inquiries.filter((i) => !matchesFilter(i.status, "closed")).slice(0, 3);
+  const recent = inquiries.filter((i) => !matchesFilter(i.status, "finished")).slice(0, 3);
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="eyebrow text-teal-deep">Good to see you, Bob</p>
+    <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-x-10 lg:gap-y-6 lg:space-y-0">
+      <div className="lg:col-span-2">
+        <p className="eyebrow text-teal-deep">Good to see you, {managerBrand.ownerName}</p>
         <h1 className="mt-1 font-display text-[2.1rem] font-extrabold leading-none text-ink">
           Here's what needs you today.
         </h1>
       </div>
 
-      <LoadGate list={list}>
-        <div className="grid grid-cols-2 gap-3">
-          <Link
-            to="/manager/inquiries"
-            search={{ filter: "new" }}
-            className="rounded-lg bg-ink p-4 text-white"
-          >
-            <span
-              className="block font-display text-5xl leading-none font-extrabold text-teal"
-              data-testid="new-count"
+      <div className="min-w-0 space-y-6">
+        <LoadGate list={list}>
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              to="/manager/inquiries"
+              search={{ filter: "new" }}
+              className="rounded-lg bg-ink p-4 text-white"
             >
-              {newCount}
-            </span>
-            <span className="mt-1.5 block font-semibold">New quote requests</span>
-            {newPartners > 0 && (
-              <span className="mt-0.5 block text-xs text-mist">
-                {newQuotes} quote · {newPartners} partnership
+              <span
+                className="block font-display text-5xl leading-none font-extrabold text-teal"
+                data-testid="new-count"
+              >
+                {newCount}
               </span>
+              <span className="mt-1.5 block font-semibold">New quote requests</span>
+              {newPartners > 0 && (
+                <span className="mt-0.5 block text-xs text-mist">
+                  {newQuotes} quote · {newPartners} partnership
+                </span>
+              )}
+            </Link>
+            <Link
+              to="/manager/inquiries"
+              search={{ filter: "follow-up" }}
+              className="rounded-lg border border-line-light bg-white p-4"
+            >
+              <span className="block font-display text-5xl leading-none font-extrabold text-ink">
+                {followUp}
+              </span>
+              <span className="mt-1.5 block font-semibold text-ink">Awaiting follow-up</span>
+            </Link>
+          </div>
+
+          <FollowUpsDue />
+
+          <Panel title="Recent inquiries">
+            {recent.length ? (
+              <ul className="space-y-2">
+                {recent.map((i) => (
+                  <li key={i.id}>
+                    <InquiryRow i={i} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-lg border border-dashed border-line-light bg-white p-6 text-center text-slate/80">
+                You're all caught up. New requests will show here.
+              </p>
             )}
-          </Link>
-          <Link
-            to="/manager/inquiries"
-            search={{ filter: "follow-up" }}
-            className="rounded-lg border border-line-light bg-white p-4"
-          >
-            <span className="block font-display text-5xl leading-none font-extrabold text-ink">
-              {followUp}
-            </span>
-            <span className="mt-1.5 block font-semibold text-ink">Awaiting follow-up</span>
-          </Link>
-        </div>
-
-        <FollowUpsDue />
-
-        <Panel title="Recent inquiries">
-          {recent.length ? (
-            <ul className="space-y-2">
-              {recent.map((i) => (
-                <li key={i.id}>
-                  <InquiryRow i={i} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="rounded-lg border border-dashed border-line-light bg-white p-6 text-center text-slate/80">
-              You're all caught up. New requests will show here.
-            </p>
-          )}
-          <Link to="/manager/inquiries" className={btn({ variant: "ink", className: "w-full" })}>
-            View all inquiries <Arrow />
-          </Link>
-        </Panel>
-      </LoadGate>
+            <Link to="/manager/inquiries" className={btn({ variant: "ink", className: "w-full" })}>
+              View all inquiries <Arrow />
+            </Link>
+          </Panel>
+        </LoadGate>
+      </div>
 
       <Panel title="Shortcuts">
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
           {SHORTCUTS.map((s) => (
             <li key={s.label}>
               <Link

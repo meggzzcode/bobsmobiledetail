@@ -11,6 +11,7 @@ import {
   type ManualInput,
   type OwnerPatch,
 } from "@/shared/outbound";
+import { DEFAULT_RETENTION, type RetentionSettings } from "./health";
 import type { Completion, Inquiry, InquiryStatus, NewInquiry, OwnerNotification } from "./types";
 
 /**
@@ -24,6 +25,8 @@ export interface ManagerState {
   /** Notification shown as an in-app banner the next time the manager is open. */
   toast: OwnerNotification | null;
   settings: { quotes: boolean; partnerships: boolean; permission: "not-asked" | "demo-enabled" };
+  /** Demo twin of GET/PUT /api/owner/settings (fictional; reset with the demo data). */
+  retention: RetentionSettings;
 }
 
 // Sample records exist ONLY in demonstration mode; a production build never contains or renders them.
@@ -32,6 +35,7 @@ const initial: ManagerState = {
   notifications: DEMO_MODE ? SAMPLE_NOTIFICATIONS : [],
   toast: null,
   settings: { quotes: true, partnerships: true, permission: "not-asked" },
+  retention: DEFAULT_RETENTION,
 };
 
 let state: ManagerState = initial;
@@ -254,6 +258,9 @@ export function dismissToast() {
 }
 export function updateSettings(p: Partial<ManagerState["settings"]>) {
   set({ ...state, settings: { ...state.settings, ...p } });
+}
+export function setRetentionLocal(r: Pick<RetentionSettings, "mode" | "days">) {
+  set({ ...state, retention: { ...r, source: "owner" } });
 }
 export function resetManager() {
   set(initial);

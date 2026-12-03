@@ -131,7 +131,15 @@ describe("demo search", () => {
     ];
     const r = searchLocal(l, { q: "sam", filter: "new", kind: "quote" });
     expect(r.inquiries.map((i) => i.id)).toEqual(["q-1"]);
-    expect(r.counts).toEqual({ all: 2, new: 1, "follow-up": 0, closed: 1, dated: 0 });
+    expect(r.counts).toEqual({
+      all: 2,
+      new: 1,
+      "follow-up": 0,
+      completed: 1,
+      closed: 0,
+      finished: 1,
+      dated: 0,
+    });
   });
   it("paginates beyond one page", () => {
     const many = Array.from({ length: 60 }, (_, n) =>

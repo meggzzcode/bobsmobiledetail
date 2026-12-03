@@ -64,7 +64,9 @@ export function searchLocal(
     all: base.length,
     new: count("new"),
     "follow-up": count("follow-up"),
+    completed: count("completed"),
     closed: count("closed"),
+    finished: count("finished"),
     dated: count("dated"),
   };
   const matching = base

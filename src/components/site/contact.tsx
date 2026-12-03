@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DEMO_MODE } from "@/config/demo";
 import { business } from "@/content";
+import { toE164 } from "@/lib/phone";
 
 /** Only plain addresses/numbers become links; anything else gets no href (never builds mailto/tel from raw text). */
 export function safeMailto(v: string): string | null {
@@ -9,9 +10,10 @@ export function safeMailto(v: string): string | null {
     ? `mailto:${v}`
     : null;
 }
+/** tel:/sms: link in international (E.164) form, or null when the number cannot be dialled. */
 export function safePhoneHref(scheme: "tel" | "sms", v: string): string | null {
-  const digits = v.replace(/[^\d+]/g, "");
-  return /^\+?\d{10,15}$/.test(digits) ? `${scheme}:${digits}` : null;
+  const e164 = toE164(v);
+  return e164 ? `${scheme}:${e164}` : null;
 }
 
 export type ContactKind = "call" | "text" | "email";
@@ -26,9 +28,9 @@ interface Preview {
 const Ctx = createContext<(p: Preview) => void>(() => {});
 
 export function hrefFor(kind: ContactKind, body?: string) {
-  if (kind === "call") return `tel:${business.phoneE164}`;
-  if (kind === "text")
-    return `sms:${business.phoneE164}${body ? `?&body=${encodeURIComponent(body)}` : ""}`;
+  const num = toE164(business.phoneE164) ?? business.phoneE164;
+  if (kind === "call") return `tel:${num}`;
+  if (kind === "text") return `sms:${num}${body ? `?&body=${encodeURIComponent(body)}` : ""}`;
   return `mailto:${business.email}`;
 }
 

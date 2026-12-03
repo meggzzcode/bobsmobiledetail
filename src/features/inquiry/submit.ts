@@ -8,11 +8,28 @@ import {
 } from "@/shared/inquiry";
 import type { PartnerState, QuoteState } from "@/features/quote/message";
 
+/** Why a public submission was not stored. Nothing here ever reveals server configuration. */
+export type SubmitError =
+  | "invalid_input"
+  | "verification_failed"
+  | "rate_limited"
+  | "submissions_disabled"
+  | "temporarily_unavailable"
+  | "schema_outdated"
+  | "conflict"
+  | "offline"
+  | "network"
+  | "rejected";
+
 export type SubmitOutcome =
   | { ok: true; mode: "demo" | "live"; reference?: string }
   | {
       ok: false;
-      error: "network" | "rejected" | "invalid" | "spam" | "disabled" | "rate_limited" | "conflict";
+      error: SubmitError;
+      /** rate_limited: seconds to wait (from Retry-After), clamped to 1..3600. */
+      retryAfter?: number;
+      /** invalid_input: names of the fields the server refused (names only, never values). */
+      fields?: string[];
     };
 
 /**
@@ -44,7 +61,7 @@ export function liveInquirySubmitter(
           body: JSON.stringify({ turnstileToken, inquiry }),
         });
       } catch {
-        return { ok: false, error: "network" };
+        return { ok: false, error: isOffline() ? "offline" : "network" };
       }
       if (res.status === 200 || res.status === 201) {
         try {
@@ -56,13 +73,81 @@ export function liveInquirySubmitter(
         }
         return { ok: false, error: "rejected" };
       }
-      if (res.status === 422) return { ok: false, error: "invalid" };
-      if (res.status === 403) return { ok: false, error: "spam" };
-      if (res.status === 409) return { ok: false, error: "conflict" };
-      if (res.status === 429) return { ok: false, error: "rate_limited" };
-      if (res.status === 503) return { ok: false, error: "disabled" };
-      return { ok: false, error: "rejected" };
+      return classifyFailure(res.status, await readError(res), res.headers.get("Retry-After"));
     },
+  };
+}
+
+function isOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+interface ErrorBody {
+  code: string;
+  fields: string[];
+}
+async function readError(res: Response): Promise<ErrorBody> {
+  try {
+    const b = (await res.json()) as { error?: { code?: unknown; fields?: unknown } };
+    const code = typeof b.error?.code === "string" ? b.error.code : "";
+    const fields = Array.isArray(b.error?.fields)
+      ? b.error.fields.filter((f): f is string => typeof f === "string").slice(0, 20)
+      : [];
+    return { code, fields };
+  } catch {
+    return { code: "", fields: [] };
+  }
+}
+
+/** Seconds from a Retry-After header (number or HTTP date); 30 when absent or unreadable. */
+export function parseRetryAfter(v: string | null, now: number = Date.now()): number {
+  let s = Number.NaN;
+  if (v && /^\d+$/.test(v.trim())) s = Number(v.trim());
+  else if (v) s = Math.ceil((Date.parse(v) - now) / 1000);
+  if (!Number.isFinite(s)) s = 30;
+  return Math.min(3600, Math.max(1, s));
+}
+
+const CODES: Record<string, SubmitError> = {
+  invalid_input: "invalid_input",
+  invalid: "invalid_input",
+  verification_failed: "verification_failed",
+  spam_check: "verification_failed",
+  rate_limited: "rate_limited",
+  submissions_disabled: "submissions_disabled",
+  disabled: "submissions_disabled",
+  temporarily_unavailable: "temporarily_unavailable",
+  storage: "temporarily_unavailable",
+  schema_outdated: "schema_outdated",
+  conflict: "conflict",
+  submission_conflict: "conflict",
+};
+
+/** Maps the Worker's error code (or, for an older Worker, the HTTP status) to one UI error. */
+export function classifyFailure(
+  status: number,
+  body: ErrorBody,
+  retryAfter: string | null,
+): Extract<SubmitOutcome, { ok: false }> {
+  const byCode = CODES[body.code];
+  const error: SubmitError =
+    byCode ??
+    (status === 422
+      ? "invalid_input"
+      : status === 403 && body.code !== "origin"
+        ? "verification_failed"
+        : status === 409
+          ? "conflict"
+          : status === 429
+            ? "rate_limited"
+            : status === 503
+              ? "temporarily_unavailable"
+              : "rejected");
+  return {
+    ok: false,
+    error,
+    ...(error === "rate_limited" ? { retryAfter: parseRetryAfter(retryAfter) } : {}),
+    ...(error === "invalid_input" && body.fields.length ? { fields: body.fields } : {}),
   };
 }
 

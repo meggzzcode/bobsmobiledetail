@@ -54,7 +54,10 @@ describe("manager branding", () => {
     expect(s).toContain("approvedUploads.includes(business.logo)");
     expect(s).toContain("alt={business.logoAlt}");
     expect(s).toContain('aria-label="Business Manager home"');
-    expect(s).toContain("BUSINESS MANAGER");
+    // Brand strings come from one config object, not from the component.
+    expect(s).toContain("managerBrand.wordmark");
+    expect(read("src/config/brand.ts")).toContain("BUSINESS MANAGER");
+    expect(s).not.toContain("BOB'S");
   });
 
   it("generated brand module is fail-closed unless approved", () => {

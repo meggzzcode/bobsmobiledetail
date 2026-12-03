@@ -5,7 +5,12 @@
 export type InquiryStatus = "new" | "contacted" | "quoted" | "agreed" | "completed" | "closed";
 import type { LogEntry, PartnerStageId, ServiceDay } from "@/shared/outbound";
 
-export type InquiryFilter = "all" | "new" | "follow-up" | "closed" | "dated";
+/**
+ * "completed" = finished, service done. "closed" = closed WITHOUT completion (declined, no response...).
+ * "finished" = both; it is not a chip but stays valid in the page address.
+ */
+export type InquiryFilter =
+  "all" | "new" | "follow-up" | "completed" | "closed" | "finished" | "dated";
 
 export const STATUS_LABELS: Record<InquiryStatus, string> = {
   new: "New",
@@ -28,6 +33,7 @@ export const FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "new", label: "New" },
   { id: "follow-up", label: "Awaiting follow-up" },
+  { id: "completed", label: "Completed" },
   { id: "closed", label: "Closed" },
   { id: "dated", label: "Follow-ups" },
 ];
@@ -45,7 +51,9 @@ export function matchesFilter(status: InquiryStatus, f: InquiryFilter): boolean 
   if (f === "dated") return false;
   if (f === "all") return true;
   if (f === "new") return status === "new";
-  if (f === "closed") return status === "completed" || status === "closed";
+  if (f === "completed") return status === "completed";
+  if (f === "closed") return status === "closed";
+  if (f === "finished") return status === "completed" || status === "closed";
   return status === "contacted" || status === "quoted" || status === "agreed";
 }
 

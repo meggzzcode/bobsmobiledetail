@@ -4,6 +4,13 @@ import { Building2, Home, Briefcase, Check, ChevronDown, Mail, Phone } from "luc
 import { business, partnerships } from "@/content";
 import { validatePartner, type PartnerState } from "@/features/quote/message";
 import { inquirySubmitter, newSubmissionId, toPartnerInput } from "@/features/inquiry/submit";
+import { SubmitFailure } from "@/features/inquiry/SubmitFailure";
+import {
+  canRetry,
+  fieldErrorsFrom,
+  useRetryWait,
+  type FailedOutcome,
+} from "@/features/inquiry/errors";
 import { Turnstile } from "@/components/site/Turnstile";
 import { recordPartnerDemo } from "@/features/manager/from-website";
 import { DEMO_MODE } from "@/config/demo";
@@ -14,6 +21,8 @@ import { Photo } from "@/components/site/Photo";
 import { SectionHead } from "@/components/site/Section";
 import { FAQList } from "@/components/site/blocks";
 import { pageHead } from "@/components/site/seo";
+
+const FIELD_ORDER = ["name", "phone", "email", "org", "location"] as const;
 
 export const Route = createFileRoute("/partnerships")({
   head: () =>
@@ -45,6 +54,8 @@ function PartnershipsPage() {
   const [p, setP] = useState<PartnerState>(EMPTY);
   const [errors, setErrors] = useState<ReturnType<typeof validatePartner>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "failed" | "done">("idle");
+  const [failure, setFailure] = useState<FailedOutcome | null>(null);
+  const wait = useRetryWait(status === "failed" ? failure : null);
   const [demoId, setDemoId] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const submissionId = useRef(newSubmissionId());
@@ -53,7 +64,9 @@ function PartnershipsPage() {
   const [reference, setReference] = useState<string | undefined>(undefined);
   const set = (k: keyof PartnerState) => (e: { target: { value: string } }) => {
     setP((v) => ({ ...v, [k]: e.target.value }));
-    if (status === "failed") setStatus("idle");
+    // Editing clears a retryable error, but a rate-limit wait and a closed form stay in place.
+    if (status === "failed" && failure && failure.error !== "rate_limited" && canRetry(failure))
+      setStatus("idle");
   };
 
   // The confirmation sits beside (desktop) or below (phone) the form: bring it into view once sent.
@@ -76,6 +89,15 @@ function PartnershipsPage() {
     const res = await inquirySubmitter.submit(toPartnerInput(p, submissionId.current), token);
     if (!res.ok) {
       setStatus("failed");
+      setFailure(res);
+      if (res.error === "invalid_input") {
+        const errs = fieldErrorsFrom(res.fields, FIELD_ORDER, validatePartner(p));
+        const first = FIELD_ORDER.find((k) => errs[k]);
+        if (first) {
+          setErrors(errs);
+          window.setTimeout(() => document.getElementById(`p-${first}`)?.focus(), 50);
+        }
+      }
       // The server refuses a reused id with changed details: use a fresh id for the next attempt.
       if (res.error === "conflict") submissionId.current = newSubmissionId();
       setToken("");
@@ -492,19 +514,28 @@ function PartnershipsPage() {
                   />
                 </div>
               </div>
-              {status === "failed" && (
-                <p role="alert" className="font-semibold text-pink">
-                  We couldn't send your inquiry. Please try again, or call or text Bob directly.
-                </p>
+              {status === "failed" && failure && (
+                <SubmitFailure outcome={failure} secondsLeft={wait} tone="dark" />
               )}
               <Turnstile onToken={setToken} resetKey={tokenResets} />
               <button
                 type="submit"
-                disabled={status === "sending" || (!DEMO_MODE && !token)}
+                disabled={
+                  status === "sending" ||
+                  (!DEMO_MODE && !token) ||
+                  wait > 0 ||
+                  (status === "failed" && !!failure && !canRetry(failure))
+                }
                 className={btn({ variant: "teal", size: "lg", className: "sm:justify-self-start" })}
               >
-                {status === "sending" ? "Sending…" : "Send partnership inquiry"}{" "}
-                {status !== "sending" && <Arrow />}
+                {status === "sending"
+                  ? "Sending…"
+                  : wait > 0
+                    ? `Try again in ${wait}s`
+                    : status === "failed"
+                      ? "Try again"
+                      : "Send partnership inquiry"}{" "}
+                {status !== "sending" && wait === 0 && <Arrow />}
               </button>
             </form>
           </div>

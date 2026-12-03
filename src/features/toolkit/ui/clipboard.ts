@@ -1,3 +1,4 @@
+import { toE164 } from "@/lib/phone";
 /** Copies text. Uses the async Clipboard API and falls back to a hidden textarea. Never throws. */
 export async function copyText(text: string): Promise<boolean> {
   try {
@@ -32,8 +33,7 @@ export function mailtoHref(to: string, subject: string, body: string): string {
   return `mailto:${to ? encodeURIComponent(to).replace(/%40/g, "@") : ""}?${q}`;
 }
 
-/** tel: link that only opens the dialer; digits only. */
+/** tel: link (E.164) that only opens the dialer; digits only when the number is not standard. */
 export function telHref(phone: string): string {
-  const d = phone.replace(/[^\d+]/g, "");
-  return `tel:${d}`;
+  return `tel:${toE164(phone) ?? phone.replace(/[^\d+]/g, "")}`;
 }

@@ -398,83 +398,97 @@ export function InquiryDetail({ id }: { id: string }) {
         </p>
       )}
 
-      <dl className="divide-y divide-line-light rounded-lg border border-line-light bg-white">
-        {rows(i).map(([l, v]) => (
-          <div
-            key={l}
-            className="grid gap-0.5 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"
-          >
-            <dt className="text-sm font-medium text-slate/70">{l}</dt>
-            <dd className="min-w-0 break-words text-ink">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      {/* Desktop: details and status on the left, follow-up / partnership / notes on the right.
+          On phones the two stacks simply follow each other in the same order as before. */}
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
+        <div className="min-w-0 space-y-6">
+          <dl className="divide-y divide-line-light rounded-lg border border-line-light bg-white">
+            {rows(i).map(([l, v]) => (
+              <div
+                key={l}
+                className="grid gap-0.5 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"
+              >
+                <dt className="text-sm font-medium text-slate/70">{l}</dt>
+                <dd className="min-w-0 break-words text-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
 
-      <History i={i} all={src.all} />
+          <History i={i} all={src.all} />
 
-      <fieldset className="space-y-2">
-        <legend className="font-display text-[1.5rem] font-bold text-ink">Status</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {STATUS_ORDER.map((s) => (
-            <label
-              key={s}
-              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-2 text-center text-sm font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${i.status === s ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink"}`}
-            >
-              <input
-                id={`status-${s}`}
-                type="radio"
-                name="status"
-                value={s}
-                checked={i.status === s}
-                onChange={() => {
-                  actions.setStatus(i.id, s as InquiryStatus);
-                  if (s === "completed") setCompletionOpen(true);
-                }}
-                className="sr-only"
+          <fieldset className="space-y-2">
+            <legend className="font-display text-[1.5rem] font-bold text-ink">Status</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {STATUS_ORDER.map((s) => (
+                <label
+                  key={s}
+                  className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-2 text-center text-sm font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${i.status === s ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink"}`}
+                >
+                  <input
+                    id={`status-${s}`}
+                    type="radio"
+                    name="status"
+                    value={s}
+                    checked={i.status === s}
+                    onChange={() => {
+                      actions.setStatus(i.id, s as InquiryStatus);
+                      if (s === "completed") setCompletionOpen(true);
+                    }}
+                    className="sr-only"
+                  />
+                  {STATUS_LABELS[s]}
+                </label>
+              ))}
+            </div>
+            <p className="text-sm text-slate/75" data-testid="status-help">
+              {i.status === "completed"
+                ? "Completed: the service was done. Add the service details below if you like."
+                : i.status === "closed"
+                  ? "Closed: ended without a completed service (for example declined or no reply)."
+                  : "Choose Completed once the service is done, or Closed if it ended without one."}
+            </p>
+            {i.status === "completed" && (
+              <CompletionSection
+                key={i.id}
+                i={i}
+                open={completionOpen}
+                setOpen={setCompletionOpen}
+                save={async (r) => actions.setCompletion(i.id, r.value)}
               />
-              {STATUS_LABELS[s]}
-            </label>
-          ))}
+            )}
+          </fieldset>
         </div>
-        {i.status === "completed" && (
-          <CompletionSection
-            key={i.id}
-            i={i}
-            open={completionOpen}
-            setOpen={setCompletionOpen}
-            save={async (r) => actions.setCompletion(i.id, r.value)}
-          />
-        )}
-      </fieldset>
+        <div className="min-w-0 space-y-6">
+          <FollowUpEditor i={i} />
+          {i.kind === "partnership" ? <PartnerPanel i={i} /> : <ReferredBy i={i} />}
 
-      <FollowUpEditor i={i} />
-      {i.kind === "partnership" ? <PartnerPanel i={i} /> : <ReferredBy i={i} />}
-
-      <div className="space-y-2">
-        <label htmlFor="note" className="font-display text-[1.5rem] font-bold text-ink">
-          Private notes
-        </label>
-        <p id="note-hint" className="text-sm text-slate/70">
-          {DEMO_MODE
-            ? "Only you see these. In this demo they last until the page is reloaded."
-            : "Only you see these. Saved when you tap outside the box."}
-        </p>
-        <textarea
-          id="note"
-          aria-describedby="note-hint"
-          value={draft ?? i.note}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            if (DEMO_MODE) actions.setNote(i.id, e.target.value);
-          }}
-          onBlur={() => {
-            if (!DEMO_MODE && draft !== null && draft !== i.note) actions.setNote(i.id, draft);
-            setDraft(null);
-          }}
-          rows={4}
-          maxLength={1000}
-          className="block w-full rounded-md border-2 border-line-light bg-white p-3 text-base text-ink focus:border-ink"
-        />
+          <div className="space-y-2">
+            <label htmlFor="note" className="font-display text-[1.5rem] font-bold text-ink">
+              Private notes
+            </label>
+            <p id="note-hint" className="text-sm text-slate/70">
+              {DEMO_MODE
+                ? "Only you see these. In this demo they last until the page is reloaded."
+                : "Only you see these. Saved when you tap outside the box."}
+            </p>
+            <textarea
+              id="note"
+              aria-describedby="note-hint"
+              value={draft ?? i.note}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (DEMO_MODE) actions.setNote(i.id, e.target.value);
+              }}
+              onBlur={() => {
+                if (!DEMO_MODE && draft !== null && draft !== i.note) actions.setNote(i.id, draft);
+                setDraft(null);
+              }}
+              rows={4}
+              maxLength={1000}
+              className="block w-full rounded-md border-2 border-line-light bg-white p-3 text-base text-ink focus:border-ink"
+            />
+          </div>
+        </div>
       </div>
 
       <div className="space-y-3 border-t border-line-light pt-6">

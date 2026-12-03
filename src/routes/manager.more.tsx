@@ -1,58 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  BellRing,
-  CalendarCheck,
-  Handshake,
-  MapPinned,
-  MessageSquareText,
-  Printer,
-  Star,
-} from "lucide-react";
+import { BellRing, ChevronRight, TrendingUp } from "lucide-react";
 import { resetManager, updateSettings, useManager } from "@/features/manager/store";
 import { DemoPill, Panel, formatWhen, managerHead } from "@/components/manager/ui";
 import { btn } from "@/components/site/btn";
 import { DEMO_MODE } from "@/config/demo";
 import { signOut, usePush } from "@/features/manager/pwa";
-import { useRetention } from "@/features/manager/source";
+import { useRetentionSettings } from "@/features/manager/source";
+import { HealthCard, RetentionCard } from "@/components/manager/SettingsCards";
 import { ExportButton } from "@/components/manager/ExportButton";
 
 export const Route = createFileRoute("/manager/more")({
   head: () => managerHead("More"),
   component: MorePage,
 });
-
-const GROW = [
-  {
-    icon: Handshake,
-    title: "Local partnership opportunities",
-    body: "Communities and workplaces that could host a service day.",
-  },
-  {
-    icon: MessageSquareText,
-    title: "Ready-to-use introduction messages",
-    body: "Friendly first messages for property managers.",
-  },
-  {
-    icon: Printer,
-    title: "Promotional materials",
-    body: "Flyers and posts to share with residents.",
-  },
-  {
-    icon: Star,
-    title: "Customer review requests",
-    body: "A simple message asking happy customers for a review.",
-  },
-  {
-    icon: CalendarCheck,
-    title: "Appointment confirmation templates",
-    body: "Clear wording to confirm the date, time and place.",
-  },
-  {
-    icon: MapPinned,
-    title: "Find more local partners",
-    body: "Ideas for nearby places worth reaching out to.",
-  },
-];
 
 const STEPS = [
   "Open your Business Manager.",
@@ -140,10 +100,9 @@ function LivePush() {
 
 /** Customer records: export, deletion and how long records are kept. */
 function RecordsPanel() {
-  const retention = useRetention();
-  const keep = DEMO_MODE
-    ? "How long finished inquiries are kept is a setting chosen with you before launch."
-    : retention === null
+  const retention = useRetentionSettings().settings;
+  const keep =
+    retention === null
       ? ""
       : retention.mode === "indefinite"
         ? "Finished inquiries are kept until you delete them."
@@ -179,174 +138,194 @@ function MorePage() {
     <div className="space-y-10">
       <h1 className="font-display text-[2.1rem] font-extrabold leading-none text-ink">More</h1>
 
-      <div id="records" className="scroll-mt-24">
-        <RecordsPanel />
-      </div>
-
-      <div id="notifications" className="scroll-mt-24 space-y-5">
-        <Panel title="Notifications" action={DEMO_MODE ? <DemoPill /> : undefined}>
-          {!DEMO_MODE && <LivePush />}
-          {DEMO_MODE && (
-            <>
-              <div className="rounded-lg border border-line-light bg-white">
-                <p className="border-b border-line-light px-4 py-3 text-sm text-slate/70">
-                  What a notification on your phone will look like
-                </p>
-                <div className="m-4 flex gap-3 rounded-xl bg-ink p-4 text-white">
-                  <BellRing className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden="true" />
-                  <div>
-                    <p className="font-semibold">New detailing quote request</p>
-                    <p className="text-sm text-mist">
-                      A new customer inquiry is waiting. Tap to review the details.
+      <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-x-10">
+        <div className="min-w-0 space-y-10">
+          <div id="notifications" className="scroll-mt-24 space-y-5">
+            <Panel title="Notifications" action={DEMO_MODE ? <DemoPill /> : undefined}>
+              {!DEMO_MODE && <LivePush />}
+              {DEMO_MODE && (
+                <>
+                  <div className="rounded-lg border border-line-light bg-white">
+                    <p className="border-b border-line-light px-4 py-3 text-sm text-slate/70">
+                      What a notification on your phone will look like
                     </p>
+                    <div className="m-4 flex gap-3 rounded-xl bg-ink p-4 text-white">
+                      <BellRing className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden="true" />
+                      <div>
+                        <p className="font-semibold">New detailing quote request</p>
+                        <p className="text-sm text-mist">
+                          A new customer inquiry is waiting. Tap to review the details.
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-              <div className="divide-y divide-line-light rounded-lg border border-line-light bg-white">
-                <Toggle
-                  id="n-quotes"
-                  label="New customer inquiries"
-                  checked={settings.quotes}
-                  onChange={(v) => updateSettings({ quotes: v })}
-                />
-                <Toggle
-                  id="n-partners"
-                  label="New partnership inquiries"
-                  checked={settings.partnerships}
-                  onChange={(v) => updateSettings({ partnerships: v })}
-                />
-                <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-ink">
-                    Phone notifications:{" "}
-                    <strong>
-                      {settings.permission === "demo-enabled" ? "On (demo)" : "Not turned on yet"}
-                    </strong>
+                  <div className="divide-y divide-line-light rounded-lg border border-line-light bg-white">
+                    <Toggle
+                      id="n-quotes"
+                      label="New customer inquiries"
+                      checked={settings.quotes}
+                      onChange={(v) => updateSettings({ quotes: v })}
+                    />
+                    <Toggle
+                      id="n-partners"
+                      label="New partnership inquiries"
+                      checked={settings.partnerships}
+                      onChange={(v) => updateSettings({ partnerships: v })}
+                    />
+                    <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-ink">
+                        Phone notifications:{" "}
+                        <strong>
+                          {settings.permission === "demo-enabled"
+                            ? "On (demo)"
+                            : "Not turned on yet"}
+                        </strong>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => updateSettings({ permission: "demo-enabled" })}
+                        disabled={settings.permission === "demo-enabled"}
+                        className={btn({ variant: "ink", size: "sm" })}
+                      >
+                        Enable notifications
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate/70">
+                    Demonstration only: your phone isn't asked for permission and no notifications
+                    are sent.
+                  </p>
+                </>
+              )}
+              {DEMO_MODE && (
+                <>
+                  <h3 className="pt-2 font-display text-[1.4rem] font-bold text-ink">Recent</h3>
+                  {notifications.length ? (
+                    <ul className="space-y-2">
+                      {notifications.map((n) => (
+                        <li key={n.id}>
+                          <Link
+                            to="/manager/inquiries/$id"
+                            params={{ id: n.inquiryId }}
+                            className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-lg border border-line-light bg-white p-4 hover:border-ink/40"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`mt-2 size-2 rounded-full ${n.read ? "bg-line-light" : "bg-teal"}`}
+                            />
+                            <span className="min-w-0">
+                              <span className="block font-semibold text-ink">
+                                {n.title}
+                                {!n.read && (
+                                  <span className="ml-2 text-xs font-semibold text-teal-deep">
+                                    Unread
+                                  </span>
+                                )}
+                              </span>
+                              <span className="block text-sm text-slate/80">{n.body}</span>
+                              <span className="block text-xs text-slate/75">
+                                {formatWhen(n.at)}
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="rounded-lg border border-dashed border-line-light bg-white p-6 text-center text-slate/80">
+                      No notifications yet.
+                    </p>
+                  )}
+                </>
+              )}
+            </Panel>
+          </div>
+
+          <div id="grow" className="scroll-mt-24">
+            <Link
+              to="/manager/growth"
+              data-testid="growth-link"
+              className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-lg bg-ink p-4 text-white hover:bg-ink-2"
+            >
+              <span className="grid size-12 place-items-center rounded-full bg-teal/15">
+                <TrendingUp className="size-6 text-teal" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-display text-[1.5rem] font-bold leading-tight">
+                  Grow my business
+                </span>
+                <span className="block text-sm text-mist">
+                  Find local partners, copy ready-to-use messages, and turn a prospect into a
+                  record.
+                </span>
+              </span>
+              <ChevronRight className="size-5 text-teal" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+        <div className="min-w-0 space-y-10">
+          <div id="records" className="scroll-mt-24">
+            <RecordsPanel />
+          </div>
+
+          <div id="settings" className="scroll-mt-24 space-y-10">
+            <Panel title="Data retention" action={DEMO_MODE ? <DemoPill /> : undefined}>
+              <RetentionCard />
+            </Panel>
+            <div id="health" className="scroll-mt-24">
+              <Panel title="System health" action={DEMO_MODE ? <DemoPill /> : undefined}>
+                <HealthCard />
+              </Panel>
+            </div>
+          </div>
+
+          <div id="help" className="scroll-mt-24">
+            <Panel title="Settings & help">
+              <ol className="space-y-2">
+                {STEPS.map((s, i) => (
+                  <li
+                    key={s}
+                    className="flex items-center gap-4 rounded-lg border border-line-light bg-white p-4"
+                  >
+                    <span className="font-display text-3xl font-extrabold text-teal-deep">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="text-ink">{s}</span>
+                  </li>
+                ))}
+              </ol>
+              {DEMO_MODE ? (
+                <>
+                  <p className="text-sm text-slate/70">
+                    Adding to your home screen and phone notifications will be set up in the
+                    finished app.
                   </p>
                   <button
                     type="button"
-                    onClick={() => updateSettings({ permission: "demo-enabled" })}
-                    disabled={settings.permission === "demo-enabled"}
-                    className={btn({ variant: "ink", size: "sm" })}
+                    onClick={resetManager}
+                    className={btn({ variant: "outlineLight", size: "sm" })}
                   >
-                    Enable notifications
+                    Reset demo data
                   </button>
-                </div>
-              </div>
-              <p className="text-sm text-slate/70">
-                Demonstration only: your phone isn't asked for permission and no notifications are
-                sent.
-              </p>
-            </>
-          )}
-          {DEMO_MODE && (
-            <>
-              <h3 className="pt-2 font-display text-[1.4rem] font-bold text-ink">Recent</h3>
-              {notifications.length ? (
-                <ul className="space-y-2">
-                  {notifications.map((n) => (
-                    <li key={n.id}>
-                      <Link
-                        to="/manager/inquiries/$id"
-                        params={{ id: n.inquiryId }}
-                        className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-lg border border-line-light bg-white p-4 hover:border-ink/40"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`mt-2 size-2 rounded-full ${n.read ? "bg-line-light" : "bg-teal"}`}
-                        />
-                        <span className="min-w-0">
-                          <span className="block font-semibold text-ink">
-                            {n.title}
-                            {!n.read && (
-                              <span className="ml-2 text-xs font-semibold text-teal-deep">
-                                Unread
-                              </span>
-                            )}
-                          </span>
-                          <span className="block text-sm text-slate/80">{n.body}</span>
-                          <span className="block text-xs text-slate/75">{formatWhen(n.at)}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                </>
               ) : (
-                <p className="rounded-lg border border-dashed border-line-light bg-white p-6 text-center text-slate/80">
-                  No notifications yet.
-                </p>
+                <>
+                  <p className="text-sm text-slate/70">
+                    iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android:
+                    open in Chrome, tap the menu, then Install app.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={signOut}
+                    className={btn({ variant: "outlineLight", size: "sm" })}
+                  >
+                    Sign out
+                  </button>
+                </>
               )}
-            </>
-          )}
-        </Panel>
-      </div>
-
-      <div id="grow" className="scroll-mt-24">
-        <Panel title="Grow my business" action={<DemoPill>Coming later</DemoPill>}>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {GROW.map((g) => (
-              <li
-                key={g.title}
-                className="flex gap-3 rounded-lg border border-line-light bg-white p-4"
-              >
-                <g.icon className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
-                <span className="min-w-0">
-                  <span className="block font-semibold text-ink">{g.title}</span>
-                  <span className="block text-sm text-slate/80">{g.body}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-slate/70">
-            These private resources will be added in the finished app.
-          </p>
-        </Panel>
-      </div>
-
-      <div id="help" className="scroll-mt-24">
-        <Panel title="Settings & help">
-          <ol className="space-y-2">
-            {STEPS.map((s, i) => (
-              <li
-                key={s}
-                className="flex items-center gap-4 rounded-lg border border-line-light bg-white p-4"
-              >
-                <span className="font-display text-3xl font-extrabold text-teal-deep">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className="text-ink">{s}</span>
-              </li>
-            ))}
-          </ol>
-          {DEMO_MODE ? (
-            <>
-              <p className="text-sm text-slate/70">
-                Adding to your home screen and phone notifications will be set up in the finished
-                app.
-              </p>
-              <button
-                type="button"
-                onClick={resetManager}
-                className={btn({ variant: "outlineLight", size: "sm" })}
-              >
-                Reset demo data
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-slate/70">
-                iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open
-                in Chrome, tap the menu, then Install app.
-              </p>
-              <button
-                type="button"
-                onClick={signOut}
-                className={btn({ variant: "outlineLight", size: "sm" })}
-              >
-                Sign out
-              </button>
-            </>
-          )}
-        </Panel>
+            </Panel>
+          </div>
+        </div>
       </div>
     </div>
   );

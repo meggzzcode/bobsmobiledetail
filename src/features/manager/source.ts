@@ -28,9 +28,16 @@ import {
   setCompletion as demoSetCompletion,
   setNote as demoSetNote,
   setStatus as demoSetStatus,
+  setRetentionLocal as demoSetRetention,
   useManager,
 } from "./store";
 import { toCompletion } from "./completion";
+import {
+  DEMO_HEALTH,
+  type HealthReport,
+  type RetentionMode,
+  type RetentionSettings,
+} from "./health";
 import {
   findHistoryLocal,
   partnerActivityLocal,
@@ -247,7 +254,15 @@ export interface SearchView {
   loadMore: () => void;
   retry: () => void;
 }
-const NO_COUNTS = { all: 0, new: 0, "follow-up": 0, closed: 0, dated: 0 };
+const NO_COUNTS: SearchPage["counts"] = {
+  all: 0,
+  new: 0,
+  "follow-up": 0,
+  completed: 0,
+  closed: 0,
+  finished: 0,
+  dated: 0,
+};
 
 /** Server-side search + pagination in live mode; same logic in memory for the demo. */
 export function useInquirySearch(p: {
@@ -271,9 +286,14 @@ export function useInquirySearch(p: {
         inquiries: OwnerInquiryDto[];
         total: number;
         hasMore: boolean;
-        counts: SearchPage["counts"];
+        counts: Partial<SearchPage["counts"]>;
       }>(`/api/owner/inquiries?${sp}`);
-      return { ...r, inquiries: r.inquiries.map(dtoToInquiry), offset: pageParam as number };
+      return {
+        ...r,
+        counts: { ...NO_COUNTS, ...r.counts },
+        inquiries: r.inquiries.map(dtoToInquiry),
+        offset: pageParam as number,
+      };
     },
     getNextPageParam: (last) => (last.hasMore ? last.offset + last.inquiries.length : undefined),
     enabled: !DEMO_MODE,
@@ -486,17 +506,86 @@ export function useFollowUps(): InquiryList {
   };
 }
 
-/** Retention policy for display (live only; the demo has no server policy). */
-export function useRetention() {
+/** Retention setting (GET/PUT /api/owner/settings). The demo keeps a fictional copy in memory. */
+export function useRetentionSettings() {
+  const demo = useManager((s) => s.retention);
+  const qc = useQueryClient();
   const q = useQuery({
-    queryKey: ["owner", "me"],
-    queryFn: () =>
-      api<{ retention: { mode: "days" | "indefinite"; days: number } }>("/api/owner/me"),
+    queryKey: ["owner", "settings"],
+    queryFn: async () =>
+      (await api<{ retention: RetentionSettings }>("/api/owner/settings")).retention,
     enabled: !DEMO_MODE,
     retry: retryRule,
     gcTime: 60_000,
   });
-  return q.data?.retention ?? null;
+  const m = useMutation({
+    mutationFn: async (v: { mode: RetentionMode; days: number }) =>
+      (
+        await api<{ retention: RetentionSettings }>("/api/owner/settings", {
+          method: "PUT",
+          body: JSON.stringify({
+            retentionMode: v.mode,
+            ...(v.mode === "days" ? { retentionDays: v.days } : {}),
+          }),
+        })
+      ).retention,
+    onSuccess: (r) => {
+      qc.setQueryData(["owner", "settings"], r);
+      void qc.invalidateQueries({ queryKey: ["owner", "health"] });
+    },
+  });
+  const save = async (v: { mode: RetentionMode; days: number }) => {
+    if (DEMO_MODE) return demoSetRetention(v);
+    await m.mutateAsync(v);
+  };
+  if (DEMO_MODE)
+    return {
+      state: "ready" as LoadState,
+      settings: demo as RetentionSettings | null,
+      authExpired: false,
+      retry: () => {},
+      save,
+      saving: false,
+    };
+  return {
+    state: (q.isError ? "error" : q.data ? "ready" : "loading") as LoadState,
+    settings: q.data ?? null,
+    authExpired: q.error instanceof AuthError,
+    retry: () => void q.refetch(),
+    save,
+    saving: m.isPending,
+  };
+}
+
+/** System health report (GET /api/owner/health). Fetched on open and on demand, never cached long. */
+export function useHealth() {
+  const demoRetention = useManager((s) => s.retention);
+  const q = useQuery({
+    queryKey: ["owner", "health"],
+    queryFn: () => api<HealthReport>("/api/owner/health"),
+    enabled: !DEMO_MODE,
+    retry: retryRule,
+    gcTime: 0,
+    staleTime: 0,
+  });
+  if (DEMO_MODE)
+    return {
+      state: "ready" as LoadState,
+      report: {
+        ...DEMO_HEALTH,
+        checks: { ...DEMO_HEALTH.checks, retention: demoRetention },
+      } as HealthReport | null,
+      authExpired: false,
+      refresh: () => {},
+      refreshing: false,
+    };
+  return {
+    state: (q.isError ? "error" : q.data ? "ready" : "loading") as LoadState,
+    report: q.data ?? null,
+    authExpired: q.error instanceof AuthError,
+    refresh: () => void q.refetch(),
+    refreshing: q.isFetching,
+  };
 }
 
 function saveFile(data: Blob | string, name: string) {

@@ -136,11 +136,19 @@ describe("business manager demo journey", () => {
     expect(inq.location).toContain("hidden in the demo");
     if (inq.kind === "quote") expect(inq.preferredDate).toContain("December 12");
   });
+  it("keeps Completed and Closed (not completed) separate; finished is both", () => {
+    expect(matchesFilter("completed", "completed")).toBe(true);
+    expect(matchesFilter("closed", "completed")).toBe(false);
+    expect(matchesFilter("closed", "closed")).toBe(true);
+    expect(matchesFilter("completed", "closed")).toBe(false);
+    expect(matchesFilter("completed", "finished")).toBe(true);
+    expect(matchesFilter("closed", "finished")).toBe(true);
+    expect(matchesFilter("quoted", "finished")).toBe(false);
+  });
   it("groups statuses into New, Awaiting follow-up and Closed", () => {
     expect(matchesFilter("new", "new")).toBe(true);
     expect(matchesFilter("quoted", "follow-up")).toBe(true);
     expect(matchesFilter("agreed", "follow-up")).toBe(true);
-    expect(matchesFilter("completed", "closed")).toBe(true);
     expect(matchesFilter("new", "closed")).toBe(false);
   });
 });

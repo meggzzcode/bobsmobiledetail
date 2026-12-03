@@ -139,7 +139,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
   }
 
   return (
-    <form noValidate onSubmit={submit} className="space-y-5" aria-label="Add a record">
+    <form noValidate onSubmit={submit} className="space-y-5 lg:max-w-2xl" aria-label="Add a record">
       <Link
         to="/manager/inquiries"
         className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink"

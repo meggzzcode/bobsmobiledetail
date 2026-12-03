@@ -3,9 +3,11 @@ import {
   demoInquirySubmitter,
   inquirySubmitter,
   liveInquirySubmitter,
+  parseRetryAfter,
   toPartnerInput,
   toQuoteInput,
 } from "@/features/inquiry/submit";
+import { SUBMIT_MESSAGES, submitErrorMessage } from "@/features/inquiry/errors";
 import { EMPTY_QUOTE } from "@/features/quote/message";
 import { inquirySchema } from "@/shared/inquiry";
 
@@ -69,17 +71,76 @@ describe("submitters", () => {
     });
     expect((await s(reply(201, {}))).ok).toBe(false); // no proof of storage
     expect((await s(reply(200, "garbage"))).ok).toBe(false);
-    expect(await s(reply(503))).toEqual({ ok: false, error: "disabled" });
-    expect(await s(reply(429))).toEqual({ ok: false, error: "rate_limited" });
+    // Legacy Worker replies (status only / old codes) still map to the right message.
+    expect(await s(reply(503))).toEqual({ ok: false, error: "temporarily_unavailable" });
+    expect(await s(reply(503, { ok: false, error: { code: "disabled" } }))).toEqual({
+      ok: false,
+      error: "submissions_disabled",
+    });
     expect(await s(reply(409))).toEqual({ ok: false, error: "conflict" });
-    expect(await s(reply(403))).toEqual({ ok: false, error: "spam" });
-    expect(await s(reply(422))).toEqual({ ok: false, error: "invalid" });
+    expect(await s(reply(403))).toEqual({ ok: false, error: "verification_failed" });
     expect(await s(reply(500))).toEqual({ ok: false, error: "rejected" });
     expect(
       await s((async () => {
-        throw new Error("offline");
+        throw new Error("down");
       }) as unknown as typeof fetch),
     ).toEqual({ ok: false, error: "network" });
+  });
+  const err = (status: number, code: string, extra: object = {}, headers: HeadersInit = {}) =>
+    (async () =>
+      new Response(JSON.stringify({ ok: false, error: { code, message: "x", ...extra } }), {
+        status,
+        headers,
+      })) as unknown as typeof fetch;
+  it("live: maps every documented error code", async () => {
+    const s = (f: typeof fetch) => liveInquirySubmitter("", f).submit(toQuoteInput(Q, ID), "tok");
+    const codes = [
+      ["verification_failed", 403],
+      ["submissions_disabled", 503],
+      ["temporarily_unavailable", 503],
+      ["schema_outdated", 503],
+      ["conflict", 409],
+    ] as const;
+    for (const [code, status] of codes)
+      expect(await s(err(status, code))).toEqual({ ok: false, error: code });
+    expect(await s(err(422, "invalid_input", { fields: ["phone", "email"] }))).toEqual({
+      ok: false,
+      error: "invalid_input",
+      fields: ["phone", "email"],
+    });
+    expect(await s(err(429, "rate_limited", {}, { "Retry-After": "42" }))).toEqual({
+      ok: false,
+      error: "rate_limited",
+      retryAfter: 42,
+    });
+  });
+  it("reads Retry-After as seconds or a date, bounded", () => {
+    expect(parseRetryAfter("15")).toBe(15);
+    expect(parseRetryAfter(null)).toBe(30);
+    expect(parseRetryAfter("0")).toBe(1);
+    expect(parseRetryAfter("999999")).toBe(3600);
+    const now = Date.parse("2026-01-01T00:00:00Z");
+    expect(parseRetryAfter("Thu, 01 Jan 2026 00:00:20 GMT", now)).toBe(20);
+    expect(parseRetryAfter("nonsense")).toBe(30);
+  });
+  it("live: offline is told apart from a failed fetch", async () => {
+    const boom = (async () => {
+      throw new TypeError("Failed to fetch");
+    }) as unknown as typeof fetch;
+    const s = () => liveInquirySubmitter("", boom).submit(toQuoteInput(Q, ID), "tok");
+    const nav = vi.spyOn(navigator, "onLine", "get");
+    nav.mockReturnValue(false);
+    expect(await s()).toEqual({ ok: false, error: "offline" });
+    nav.mockReturnValue(true);
+    expect(await s()).toEqual({ ok: false, error: "network" });
+    nav.mockRestore();
+  });
+  it("never puts server detail or configuration in a visitor message", () => {
+    for (const m of Object.values(SUBMIT_MESSAGES))
+      expect(m).not.toMatch(/secret|key|token|turnstile|worker|database|d1|vapid|env/i);
+    expect(submitErrorMessage({ ok: false, error: "rate_limited", retryAfter: 12 })).toContain(
+      "12 seconds",
+    );
   });
   it("live: a retry carries the same submissionId", async () => {
     const bodies: string[] = [];

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { Bell, Home, Inbox, Globe, Menu, X } from "lucide-react";
+import { Bell, Home, Inbox, Globe, Menu, Plus, TrendingUp, X } from "lucide-react";
 import { dismissToast, markRead, useManager } from "@/features/manager/store";
 import { useInquiries } from "@/features/manager/source";
 import { managerHead } from "@/components/manager/ui";
@@ -7,16 +7,17 @@ import { DEMO_MODE, STAGING } from "@/config/demo";
 import { registerManagerSw } from "@/features/manager/pwa";
 import { useEffect, useState } from "react";
 import { approvedUploads, business } from "@/content";
+import { managerBrand } from "@/config/brand";
 
 export const Route = createFileRoute("/manager")({
   head: () => {
-    const h = managerHead("Business Manager");
+    const h = managerHead(managerBrand.productName);
     return {
       ...h,
       meta: [
         ...h.meta,
         { name: "apple-mobile-web-app-capable", content: "yes" },
-        { name: "apple-mobile-web-app-title", content: "Business Manager" },
+        { name: "apple-mobile-web-app-title", content: managerBrand.productName },
         { name: "theme-color", content: "#0B0F14" },
       ],
       links: [
@@ -86,7 +87,7 @@ function ManagerLayout() {
         </div>
       )}
       <header className="sticky top-0 z-30 bg-ink text-white">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4 lg:max-w-6xl lg:px-8">
           <Link
             to="/manager"
             className="flex min-w-0 items-center gap-2 leading-none"
@@ -100,16 +101,16 @@ function ManagerLayout() {
                   className="h-9 w-auto max-w-[110px] object-contain"
                 />
                 <span className="truncate font-display text-[0.7rem] font-bold uppercase tracking-[0.14em] text-teal">
-                  Business Manager
+                  {managerBrand.productName}
                 </span>
               </>
             ) : (
               <span className="block">
                 <span className="block font-display text-2xl font-extrabold tracking-wide text-teal">
-                  BOB'S
+                  {managerBrand.wordmark.top}
                 </span>
                 <span className="block font-display text-[0.7rem] font-bold tracking-[0.2em] text-pink">
-                  BUSINESS MANAGER
+                  {managerBrand.wordmark.bottom}
                 </span>
               </span>
             )}
@@ -131,7 +132,7 @@ function ManagerLayout() {
       </header>
 
       {toast && (
-        <div role="status" className="mx-auto max-w-3xl px-4 pt-4">
+        <div role="status" className="mx-auto max-w-3xl px-4 pt-4 lg:max-w-6xl lg:px-8">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 rounded-lg border-l-4 border-teal bg-ink p-4 text-white shadow-lg">
             <Bell className="mt-0.5 size-5 text-teal" aria-hidden="true" />
             <div className="min-w-0">
@@ -158,16 +159,74 @@ function ManagerLayout() {
         </div>
       )}
 
-      <main
-        id="main"
-        className="mx-auto max-w-3xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5"
-      >
-        <Outlet />
-      </main>
+      {/* Phones: one column with the bottom tab bar. Desktop (lg+): a left sidebar with the same four
+          destinations and a wider content area. */}
+      <div className="mx-auto max-w-3xl lg:grid lg:max-w-6xl lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10 lg:px-8">
+        <nav
+          aria-label="Manager sections"
+          className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] self-start py-6 lg:block"
+        >
+          <ul className="space-y-1">
+            {TABS.map((t) => (
+              <li key={t.to}>
+                <Link
+                  to={t.to}
+                  activeOptions={{ exact: t.exact }}
+                  className="group flex min-h-12 items-center gap-3 rounded-lg px-3 font-semibold text-slate hover:bg-ink/5 data-[status=active]:bg-ink data-[status=active]:text-white"
+                >
+                  <t.icon
+                    className="size-5 text-slate/70 group-data-[status=active]:text-teal"
+                    aria-hidden="true"
+                  />
+                  <span className="flex-1">{t.label}</span>
+                  {t.label === "Inquiries" && newCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="grid min-w-5 place-items-center rounded-full bg-pink px-1.5 text-xs leading-5 font-bold text-white"
+                    >
+                      {newCount}
+                    </span>
+                  )}
+                  {t.label === "Inquiries" && newCount > 0 && (
+                    <span className="sr-only">, {newCount} new</span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 mb-1 px-3 text-xs font-semibold tracking-wider text-slate/70 uppercase">
+            Quick links
+          </p>
+          <ul className="space-y-1">
+            <li>
+              <Link
+                to="/manager/inquiries/new"
+                className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate hover:bg-ink/5"
+              >
+                <Plus className="size-4 text-teal-deep" aria-hidden="true" /> Add a lead or partner
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/manager/growth"
+                className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate hover:bg-ink/5"
+              >
+                <TrendingUp className="size-4 text-teal-deep" aria-hidden="true" /> Grow my business
+              </Link>
+            </li>
+          </ul>
+        </nav>
+        <main
+          id="main"
+          className="min-w-0 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:px-0 lg:pb-12 lg:pt-8"
+        >
+          <Outlet />
+        </main>
+      </div>
 
       <nav
         aria-label="Business Manager"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line-dark bg-ink"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line-dark bg-ink lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <ul className="mx-auto grid max-w-3xl grid-cols-4">

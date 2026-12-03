@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { DEMO_MODE } from "@/config/demo";
-import { Briefcase, CalendarClock, Car, ChevronRight } from "lucide-react";
+import { managerBrand } from "@/config/brand";
+import { Briefcase, CalendarClock, Car, Check, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { STATUS_LABELS, type Inquiry, type InquiryStatus } from "@/features/manager/types";
 import { effectiveStage, followUpBucket, isOpenStatus, stageLabel } from "@/shared/outbound";
@@ -8,14 +9,14 @@ import { todayInGeorgia } from "@/shared/inquiry";
 
 /** Owner pages are never indexed, whatever the site's demo setting. */
 export function managerHead(title: string) {
-  const t = `${title} — Bob's Business Manager${DEMO_MODE ? " (demo)" : ""}`;
+  const t = `${title} — ${managerBrand.titleOwner} ${managerBrand.productName}${DEMO_MODE ? " (demo)" : ""}`;
   return {
     meta: [
       { title: t },
       {
         name: "description",
         content: DEMO_MODE
-          ? "Demonstration of the owner Business Manager for Bob's Mobile Detail Service."
+          ? `Demonstration of the owner ${managerBrand.productName} for ${managerBrand.businessName}.`
           : "Private owner app.",
       },
       { property: "og:title", content: t },
@@ -47,7 +48,7 @@ const TONE: Record<InquiryStatus, string> = {
   contacted: "bg-white text-ink border-ink/30",
   quoted: "bg-white text-ink border-ink/30",
   agreed: "bg-white text-teal-deep border-teal-deep",
-  completed: "bg-secondary text-slate/80 border-transparent",
+  completed: "bg-teal/15 text-teal-deep border-teal-deep/40",
   closed: "bg-secondary text-slate/80 border-transparent",
 };
 
@@ -57,6 +58,7 @@ export function StatusBadge({ status }: { status: InquiryStatus }) {
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TONE[status]}`}
     >
       {status === "new" && <span aria-hidden="true" className="size-1.5 rounded-full bg-ink" />}
+      {status === "completed" && <Check className="size-3.5" aria-hidden="true" />}
       {STATUS_LABELS[status]}
     </span>
   );
