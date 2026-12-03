@@ -40,7 +40,8 @@
   ],
   "meetBob": {
     "show": false,
-    "heading": "Meet Bob"
+    "heading": "Meet Bob",
+    "body": ""
   },
   "instagram": "https://www.instagram.com/bobsmobiledetailservice/",
   "facebook": "https://www.facebook.com/profile.php?id=100083330889193",
@@ -51,5 +52,6 @@
     "observed": "December 2, 2026",
     "source": "Google",
     "note": "Most available reviews are from three to four years ago."
-  }
+  },
+  "bookingUrl": ""
 }
