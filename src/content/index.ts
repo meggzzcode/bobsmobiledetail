@@ -1,18 +1,38 @@
-import { PRIVATE_PREVIEW } from "@/config/demo";
+import { APP_ENV, PRIVATE_PREVIEW, STAGING_SHOW_PRICES, type AppEnv } from "@/config/demo";
+import { resolvePricePolicy } from "../../scripts/app-env.mjs";
 import { todayInGeorgia } from "@/shared/inquiry";
-import businessJson from "./business.json";
-import photosJson from "./photos.json";
+import businessRaw from "./business.json";
+import photosRaw from "./photos.json";
 import { normalizePhone } from "../../scripts/phone.mjs";
-import servicesJson from "./services.json";
-import galleryJson from "./gallery.json";
-import comparisonsJson from "./comparisons.json";
-import reviewsJson from "./reviews.json";
-import announcementsJson from "./announcements.json";
-import faqJson from "./faq.json";
-import partnershipsJson from "./partnerships.json";
-import mediaJson from "./media.json";
-import quoteJson from "./quote.json";
-import homeJson from "./home.json";
+import { fillFile } from "../../scripts/content-shapes.mjs";
+import servicesRaw from "./services.json";
+import galleryRaw from "./gallery.json";
+import comparisonsRaw from "./comparisons.json";
+import reviewsRaw from "./reviews.json";
+import announcementsRaw from "./announcements.json";
+import faqRaw from "./faq.json";
+import partnershipsRaw from "./partnerships.json";
+import mediaRaw from "./media.json";
+import quoteRaw from "./quote.json";
+import homeRaw from "./home.json";
+
+/**
+ * Pages CMS omits empty values on save, so every file is laid over its safe defaults
+ * (scripts/content-shapes.mjs) before use: a missing text is "", a missing switch is off/hidden,
+ * a missing list is empty. Nothing below can crash on an absent optional field.
+ */
+const businessJson = fillFile("business", businessRaw);
+const photosJson = fillFile("photos", photosRaw);
+const servicesJson = fillFile("services", servicesRaw);
+const galleryJson = fillFile("gallery", galleryRaw);
+const comparisonsJson = fillFile("comparisons", comparisonsRaw);
+const reviewsJson = fillFile("reviews", reviewsRaw);
+const announcementsJson = fillFile("announcements", announcementsRaw);
+const faqJson = fillFile("faq", faqRaw);
+const partnershipsJson = fillFile("partnerships", partnershipsRaw);
+const mediaJson = fillFile("media", mediaRaw);
+const quoteJson = fillFile("quote", quoteRaw);
+const homeJson = fillFile("home", homeRaw);
 
 export type PriceMode = "quote" | "starting" | "fixed";
 
@@ -140,27 +160,45 @@ export function getService(
 /** Owner switch: only true once Bob has confirmed his real prices. Provisional prices never reach production. */
 export const pricesConfirmed: boolean = servicesJson.pricesConfirmed === true;
 
-/** True when prices may be shown at all (demo shows labelled provisional prices; production needs confirmation). */
+/**
+ * True when prices may be shown at all in this build. Production needs the owner's approval
+ * (`pricesConfirmed`); staging has its own display flag (VITE_STAGING_SHOW_PRICES, resolved in
+ * scripts/app-env.mjs) that is ignored in production; demo shows the sample prices.
+ */
 export function pricesVisible(
-  demo: boolean = PRIVATE_PREVIEW,
+  env: AppEnv = APP_ENV,
   confirmed: boolean = pricesConfirmed,
-) {
-  return demo || confirmed;
+  stagingShowPrices: boolean = STAGING_SHOW_PRICES,
+): boolean {
+  return resolvePricePolicy(env, { pricesConfirmed: confirmed, stagingShowPrices }).show;
 }
 
-/** The provisional-price disclaimer: shown only while provisional prices are visible (demo, unconfirmed). */
-export const priceNote = PRIVATE_PREVIEW && !pricesConfirmed ? servicesJson.priceNote : "";
+/** True only where unapproved prices carry provisional wording (the private demo). Never staging/production. */
+export function provisionalPriceLabels(
+  env: AppEnv = APP_ENV,
+  confirmed: boolean = pricesConfirmed,
+  stagingShowPrices: boolean = STAGING_SHOW_PRICES,
+): boolean {
+  return resolvePricePolicy(env, { pricesConfirmed: confirmed, stagingShowPrices })
+    .provisionalLabels;
+}
+
+/** The owner's provisional-price note: shown only where provisional wording applies (unconfirmed demo). */
+export const priceNote = provisionalPriceLabels() ? servicesJson.priceNote : "";
+
+/** What every non-price (or hidden-price) service shows. */
+export const QUOTE_PRICE_LABEL = "Request a personalized quote";
 
 /** Human price text. Never returns a placeholder; falls back to quote wording. */
 export function priceLabel(
   s: Pick<Service, "priceMode" | "price">,
   show: boolean = pricesVisible(),
 ): string {
-  if (!show) return "Request a personalized quote";
+  if (!show) return QUOTE_PRICE_LABEL;
   const p = s.price.trim();
   if (s.priceMode === "fixed" && p) return p;
   if (s.priceMode === "starting" && p) return `Starting at ${p}`;
-  return "Request a personalized quote";
+  return QUOTE_PRICE_LABEL;
 }
 
 /**

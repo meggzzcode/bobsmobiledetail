@@ -102,7 +102,7 @@ function ServicesPage() {
               </div>
             ))}
           </div>
-          <p className="mt-4 text-sm text-slate/70">{priceNote}</p>
+          {priceNote && <p className="mt-4 text-sm text-slate/70">{priceNote}</p>}
           <div className="mt-8 grid gap-6 sm:mt-16 sm:gap-10 lg:grid-cols-2">
             <div>
               <h3 className="text-[1.6rem] font-bold text-ink sm:text-[2rem]">

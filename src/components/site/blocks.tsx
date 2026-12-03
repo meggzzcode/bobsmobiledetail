@@ -7,7 +7,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { business, priceLabel, priceNote, pricesConfirmed, reviews, type Comparison, type Service } from "@/content";
+import {
+  business,
+  priceLabel,
+  priceNote,
+  provisionalPriceLabels,
+  QUOTE_PRICE_LABEL,
+  reviews,
+  type Comparison,
+  type Service,
+} from "@/content";
 import { ILLUSTRATIVE_LABEL, PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
@@ -95,7 +104,7 @@ export function FAQList({
 
 export function RatingBadge({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const r = business.rating;
-  if (!r.show) return null;
+  if (!r.show || !r.value) return null;
   return (
     <div className="flex items-center gap-3">
       <div className="flex" aria-hidden="true">
@@ -150,7 +159,7 @@ export function ServicePanel({
         </p>
         <p className="mt-2 text-sm font-semibold text-ink sm:mt-3">
           {priceLabel(s)}
-          {s.priceMode !== "quote" && !pricesConfirmed && (
+          {provisionalPriceLabels() && priceLabel(s) !== QUOTE_PRICE_LABEL && (
             <span className="font-normal text-slate/70"> · estimate</span>
           )}
         </p>
@@ -289,7 +298,7 @@ export function Reviews({ tone = "dark" }: { tone?: "dark" | "light" }) {
             title={reviews.heading}
             tone={tone}
           />
-          {r.show && (
+          {r.show && r.value && (
             <div className={`mt-5 border-l-2 border-teal pl-4 sm:mt-8 sm:pl-5`}>
               <p className="font-display text-5xl font-extrabold text-teal sm:text-6xl">
                 {r.value}

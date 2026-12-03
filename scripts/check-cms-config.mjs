@@ -2,9 +2,13 @@
  * Validates .pages.yml (Pages CMS) against the real content files. Used by the unit test and the setup script.
  * Errors: invalid YAML, missing/duplicate content files, a configured field that does not exist in the file
  * (the CMS would add a stray key), duplicate field names, two entries editing the same file.
+ * Pages CMS omits empty optional values when it saves, so a configured field may be ABSENT from a content
+ * file provided it is not `required` and is a known key in scripts/content-shapes.mjs (which also lists its
+ * safe default). A name that is in neither the file nor the shape (a typo) is still an error.
  * Warnings (returned, not fatal): content keys no CMS field edits.
  */
 import yaml from "js-yaml";
+import { SHAPES, listItemShape } from "./content-shapes.mjs";
 
 export function validateCmsConfig(text, readJson) {
   const errors = [];
@@ -22,7 +26,7 @@ export function validateCmsConfig(text, readJson) {
     return { errors: [".pages.yml has no `content` list"], warnings };
   const names = new Set();
   const paths = new Map();
-  const walk = (fields, data, where) => {
+  const walk = (fields, data, where, shape) => {
     if (!Array.isArray(fields)) return void errors.push(`${where}: \`fields\` must be a list`);
     const seen = new Set();
     for (const f of fields) {
@@ -32,16 +36,28 @@ export function validateCmsConfig(text, readJson) {
       }
       if (seen.has(f.name)) errors.push(`${where}: duplicate field "${f.name}"`);
       seen.add(f.name);
-      if (!data || typeof data !== "object" || !(f.name in data)) {
-        errors.push(`${where}.${f.name} does not exist in the content file`);
-        continue;
+      const present = !!data && typeof data === "object" && f.name in data;
+      const known = !!shape && typeof shape === "object" && f.name in shape;
+      if (!present) {
+        if (!known) {
+          errors.push(`${where}.${f.name} does not exist in the content file`);
+          continue;
+        }
+        if (f.required)
+          errors.push(`${where}.${f.name} is required but missing from the content file`);
       }
       if (f.type === "object") {
-        const v = data[f.name];
-        const sample = f.list ? (Array.isArray(v) ? v[0] : undefined) : v;
-        if (sample) walk(f.fields, sample, `${where}.${f.name}`);
-        else if (!Array.isArray(f.fields))
-          errors.push(`${where}.${f.name}: object without \`fields\``);
+        const v = present ? data[f.name] : undefined;
+        let sample;
+        let childShape = shape?.[f.name];
+        if (f.list) {
+          sample = Array.isArray(v)
+            ? Object.assign({}, ...v.filter((i) => i && typeof i === "object"))
+            : undefined;
+          childShape = listItemShape(childShape);
+        } else sample = v;
+        if (!Array.isArray(f.fields)) errors.push(`${where}.${f.name}: object without \`fields\``);
+        else walk(f.fields, sample ?? {}, `${where}.${f.name}`, childShape);
       }
     }
     for (const k of Object.keys(data ?? {}))
@@ -72,7 +88,7 @@ export function validateCmsConfig(text, readJson) {
       errors.push(`${e.name}: ${e.path} is missing or not valid JSON`);
       continue;
     }
-    walk(e.fields, data, e.name);
+    walk(e.fields, data, e.name, SHAPES[e.path.replace(/^.*\//, "").replace(/\.json$/, "")]);
   }
   return { errors, warnings, config: cfg };
 }
