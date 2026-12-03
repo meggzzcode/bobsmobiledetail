@@ -1,8 +1,3 @@
 {
-  "items": [
-    {
-      "visible": false,
-      "expires": "2026-12-03"
-    }
-  ]
+  "items": [{ "title": "", "description": "", "visible": false, "expires": "" }]
 }

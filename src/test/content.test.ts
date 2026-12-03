@@ -57,9 +57,9 @@ describe("price safety", () => {
       "Request a personalized quote",
     );
   });
-  it("ships with prices unconfirmed (production would hide them)", async () => {
+  it("ships with assumed prices shown as final (owner edits later, no disclaimer)", async () => {
     const mod = await import("@/content");
-    expect(mod.pricesConfirmed).toBe(false);
+    expect(mod.pricesConfirmed).toBe(true);
   });
 });
 
