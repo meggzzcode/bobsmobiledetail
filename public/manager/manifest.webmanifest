@@ -1,7 +1,7 @@
 {
-  "name": "Bob's Business Manager",
+  "name": "Bob's Mobile Detail — Business Manager",
   "short_name": "Business Manager",
-  "description": "Private owner app for Bob's Mobile Detail Service: customer inquiries and website editing.",
+  "description": "Private owner app for Bob's Mobile Detail: customer inquiries and website editing.",
   "id": "/manager/",
   "start_url": "/manager/",
   "scope": "/manager/",

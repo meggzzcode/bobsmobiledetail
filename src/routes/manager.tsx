@@ -6,6 +6,7 @@ import { managerHead } from "@/components/manager/ui";
 import { DEMO_MODE, STAGING } from "@/config/demo";
 import { registerManagerSw } from "@/features/manager/pwa";
 import { useEffect, useState } from "react";
+import { approvedUploads, business } from "@/content";
 
 export const Route = createFileRoute("/manager")({
   head: () => {
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/manager")({
       meta: [
         ...h.meta,
         { name: "apple-mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-title", content: "Business Manager" },
         { name: "theme-color", content: "#0B0F14" },
       ],
       links: [
@@ -79,13 +81,32 @@ function ManagerLayout() {
       )}
       <header className="sticky top-0 z-30 bg-ink text-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4">
-          <Link to="/manager" className="leading-none" aria-label="Business Manager home">
-            <span className="block font-display text-2xl font-extrabold tracking-wide text-teal">
-              BOB'S
-            </span>
-            <span className="block font-display text-[0.7rem] font-bold tracking-[0.2em] text-pink">
-              BUSINESS MANAGER
-            </span>
+          <Link
+            to="/manager"
+            className="flex min-w-0 items-center gap-2 leading-none"
+            aria-label="Business Manager home"
+          >
+            {business.logo && approvedUploads.includes(business.logo) ? (
+              <>
+                <img
+                  src={business.logo}
+                  alt={business.logoAlt}
+                  className="h-9 w-auto max-w-[110px] object-contain"
+                />
+                <span className="truncate font-display text-[0.7rem] font-bold uppercase tracking-[0.14em] text-teal">
+                  Business Manager
+                </span>
+              </>
+            ) : (
+              <span className="block">
+                <span className="block font-display text-2xl font-extrabold tracking-wide text-teal">
+                  BOB'S
+                </span>
+                <span className="block font-display text-[0.7rem] font-bold tracking-[0.2em] text-pink">
+                  BUSINESS MANAGER
+                </span>
+              </span>
+            )}
           </Link>
           <Link
             to="/manager/more"
