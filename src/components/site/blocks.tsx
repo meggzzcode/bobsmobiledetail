@@ -218,7 +218,7 @@ function ServiceRow({ s, index }: { s: Service; index: number }) {
         <div className="flex items-center justify-between gap-3 max-md:col-span-2 md:hidden">
           <p className="text-sm font-semibold text-ink">
             {priceLabel(s)}
-            {s.priceMode !== "quote" && !pricesConfirmed && (
+            {provisionalPriceLabels() && priceLabel(s) !== QUOTE_PRICE_LABEL && (
               <span className="font-normal text-slate/70"> · estimate</span>
             )}
           </p>

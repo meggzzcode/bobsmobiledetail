@@ -27,3 +27,13 @@ Layout references (competitor screenshots) were used for layout cues only; no co
 `public/uploads/work/*.webp` — Bob's own job photos, supplied as Facebook/Instagram screenshots (low resolution, ~300px). Replace with original phone files when available.
 
 **Status: none approved.** `media.json` `approvedUploads` is empty, so none of these render. Before approval the owner must check each photo for license plates, house numbers, faces or other personal details, and confirm resolution is adequate for full-width display (these are low resolution).
+
+## Business Manager branding (derived from the logo)
+
+The Manager header, staging sign-in page and PWA icons use `public/uploads/bobs-mobile-detail-logo.webp` ONLY once it is approved; until then they show the text wordmark and the committed generic icons. Derived icons (`public/manager/icons/*.png`, made by `scripts/make-manager-icons.py`) are NOT committed from this logo yet. Approval status above is unchanged.
+
+After the owner approves the logo in writing:
+
+1. Add `"/uploads/bobs-mobile-detail-logo.webp"` to `approvedUploads` in `src/content/media.json`, and update the "NOT approved" line above.
+2. Run `python3 scripts/make-manager-icons.py` (needs Pillow), commit the four PNGs, and record them here as "derived from the approved logo, scaled (source is ~391x200, so large icons are soft)".
+3. `npm run build:staging` regenerates `worker/src/brand.generated.ts` and copies the logo for the sign-in page.

@@ -18,6 +18,7 @@ import {
   type Role,
 } from "./staging-auth";
 import type { Env } from "./types";
+import { LOGIN_LOGO } from "./brand.generated";
 
 const SEC: Record<string, string> = {
   "cache-control": "private, no-store",
@@ -35,16 +36,25 @@ const text = (s: number, body: string, extra: Record<string, string> = {}) =>
 const safeNext = (n: string | null) =>
   n && /^\/(?!\/|staging)[\w\-./?=&%]*$/.test(n) && !n.includes("\\") ? n : "/";
 
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Sign-in HTML. `logo` is a same-origin path baked in at build time (null = text wordmark only). */
+export function loginHtml(msg = "", next = "/", logo: string | null = LOGIN_LOGO): string {
+  const mark = logo
+    ? `<img class="logo" src="${esc(logo)}" alt="Bob's Mobile Detail logo" width="195" height="100">`
+    : "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Staging sign-in</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#0b0f14;color:#fff;font:16px system-ui,sans-serif}main{width:min(92vw,380px)}h1{font-size:1.4rem}p{color:#c9d3dc;font-size:.9rem}input,button{width:100%;box-sizing:border-box;min-height:48px;font:inherit;border-radius:6px;border:1px solid #3a4652;padding:0 12px;margin-top:12px}input{background:#151c24;color:#fff}button{background:#22c3c3;color:#0b0f14;font-weight:700;border:0;cursor:pointer}.e{color:#ffb4b4}.logo{display:block;width:auto;height:72px;max-width:100%;margin:0 auto 16px}</style></head><body><main>${mark}<h1>Bob's Mobile Detail — staging</h1><p>Restricted testers only. Use fictional details.</p><form method="post" action="/staging/login"><label for="k">Access key</label><input id="k" name="password" type="password" autocomplete="current-password" required maxlength="256"><input type="hidden" name="next" value="${esc(next)}">${msg ? `<p class="e" role="alert">${esc(msg)}</p>` : ""}<button type="submit">Sign in</button></form></main></body></html>`;
+}
+
 function loginPage(msg = "", next = "/", status = 200, extra: Record<string, string> = {}) {
-  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Staging sign-in</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#0b0f14;color:#fff;font:16px system-ui,sans-serif}main{width:min(92vw,380px)}h1{font-size:1.4rem}p{color:#c9d3dc;font-size:.9rem}input,button{width:100%;box-sizing:border-box;min-height:48px;font:inherit;border-radius:6px;border:1px solid #3a4652;padding:0 12px;margin-top:12px}input{background:#151c24;color:#fff}button{background:#22c3c3;color:#0b0f14;font-weight:700;border:0;cursor:pointer}.e{color:#ffb4b4}</style></head><body><main><h1>Bob's Mobile Detail — staging</h1><p>Restricted testers only. Use fictional details.</p><form method="post" action="/staging/login"><label for="k">Access key</label><input id="k" name="password" type="password" autocomplete="current-password" required maxlength="256"><input type="hidden" name="next" value="${esc(next)}">${msg ? `<p class="e" role="alert">${esc(msg)}</p>` : ""}<button type="submit">Sign in</button></form></main></body></html>`;
+  const html = loginHtml(msg, next);
   return new Response(html, {
     status,
     headers: {
       ...SEC,
       "content-type": "text/html; charset=utf-8",
       "content-security-policy":
-        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+        "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
       ...extra,
     },
   });
