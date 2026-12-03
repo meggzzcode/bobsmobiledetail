@@ -1,8 +1,8 @@
 {
   "items": [
     {
-      "title": "TEST ONLY - fictional announcement",
-      "visible": true
+      "visible": false,
+      "expires": "2026-12-03"
     }
   ]
 }
