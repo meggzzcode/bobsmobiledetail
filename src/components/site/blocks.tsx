@@ -7,7 +7,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { business, priceLabel, priceNote, reviews, type Comparison, type Service } from "@/content";
+import { business, priceLabel, priceNote, pricesConfirmed, reviews, type Comparison, type Service } from "@/content";
 import { ILLUSTRATIVE_LABEL, PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
@@ -150,7 +150,7 @@ export function ServicePanel({
         </p>
         <p className="mt-2 text-sm font-semibold text-ink sm:mt-3">
           {priceLabel(s)}
-          {s.priceMode !== "quote" && (
+          {s.priceMode !== "quote" && !pricesConfirmed && (
             <span className="font-normal text-slate/70"> · estimate</span>
           )}
         </p>
@@ -209,7 +209,7 @@ function ServiceRow({ s, index }: { s: Service; index: number }) {
         <div className="flex items-center justify-between gap-3 max-md:col-span-2 md:hidden">
           <p className="text-sm font-semibold text-ink">
             {priceLabel(s)}
-            {s.priceMode !== "quote" && (
+            {s.priceMode !== "quote" && !pricesConfirmed && (
               <span className="font-normal text-slate/70"> · estimate</span>
             )}
           </p>
