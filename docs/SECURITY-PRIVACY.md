@@ -13,3 +13,12 @@ Device loss: remove the device's push subscription by signing out in the app, re
 - Deletion is permanent, needs a confirm step, Origin check and `X-Requested-With`; an audit row (reference, kind/status, time; no personal data) is kept. Export returns `Cache-Control: no-store`, `Content-Disposition: attachment`, refuses `Sec-Fetch-Site: cross-site`, neutralizes spreadsheet formulas (cells starting `= + - @`, tab, CR or LF get a leading `'`), omits internal ids/tokens, and is audited. The downloaded file contains customer data: the owner must store it privately.
 - Retention: default is unchanged (finished inquiries deleted after `RETENTION_DAYS`). `RETENTION_MODE=indefinite` keeps inquiries until manually deleted and requires the owner's written approval; the privacy page wording must match the chosen policy. Sessions and rate-limit rows are always purged.
 - Not verified: real D1/Access, the migration against real D1, any penetration test.
+
+## Outbound leads and partnerships (implemented locally, not deployed)
+
+- Owner-added records use `POST /api/owner/inquiries`: owner authentication plus Origin and `X-Requested-With: manager` checks. There is no Turnstile (the caller is the signed-in owner) and the public `/api/inquiries` endpoint is unchanged and cannot create owner-origin records. Validation is shared with the site but relaxed (a name or an organization is enough). Reviewers and signed-out callers get 401.
+- Audit rows for creating a record or changing a quote-link code hold the opaque reference and a non-personal note only; no names, phones, emails or notes.
+- The quote link carries an opaque random code (`?ref=`), not a partnership name or id. The Worker resolves it server-side; unknown or revoked codes are ignored silently and nothing about the partnership is echoed to the visitor. The page reads `ref` once into component state, never writes it to browser storage, and there is no analytics. Anyone holding a link can attribute a request to that partnership, so revoke or regenerate a link if it is shared widely by mistake.
+- Customer details typed into the Add form stay in component state only. Demo mode keeps everything in memory with fictional data.
+- Partnership follow-ups are reminders on the owner's screen only: nothing is sent automatically.
+- Not verified: real D1, Access, the migration against real D1, any penetration test.

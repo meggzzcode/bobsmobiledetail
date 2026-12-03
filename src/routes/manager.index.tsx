@@ -14,7 +14,7 @@ export const Route = createFileRoute("/manager/")({
 
 const SHORTCUTS = [
   { to: "/manager/inquiries", label: "Customer inquiries", icon: Inbox },
-  { to: "/manager/add", label: "Add a lead or partner", icon: Plus },
+  { to: "/manager/inquiries/new", label: "Add a lead or partner", icon: Plus },
   { to: "/manager/website", label: "Edit my website", icon: Globe },
   { to: "/manager/more", hash: "grow", label: "Grow my business", icon: TrendingUp },
   { to: "/manager/more", hash: "notifications", label: "Notifications", icon: Bell },

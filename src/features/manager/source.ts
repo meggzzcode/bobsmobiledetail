@@ -362,10 +362,11 @@ export function useInquiryActions() {
     /** Generate (or replace) / revoke a partnership's public quote-link code. */
     linkCode: async (id: string, action: "generate" | "revoke") => {
       if (DEMO_MODE) return demoSetLinkCode(id, action);
-      await api(`/api/owner/inquiries/${encodeURIComponent(id)}/link-code`, {
-        method: action === "generate" ? "POST" : "DELETE",
-      });
-      refresh();
+      const r = await api<{ inquiry: OwnerInquiryDto }>(
+        `/api/owner/inquiries/${encodeURIComponent(id)}/link-code`,
+        { method: action === "generate" ? "POST" : "DELETE" },
+      );
+      refresh(r.inquiry);
     },
     remove: async (id: string) => {
       if (DEMO_MODE) return demoRemove(id);

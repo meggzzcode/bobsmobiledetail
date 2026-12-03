@@ -182,7 +182,7 @@ const ok = (c, m) => {
   await page.getByRole("heading", { name: "Possible returning customer" }).waitFor();
   ok(
     (await page.getByText(/may be the same customer/).count()) >= 1 &&
-      (await page.getByText("Matched on: same phone, same email").count()) === 1,
+      (await page.getByText("Possible match: same phone number, same email address").count()) === 1,
     "possible returning customer shown with cautious wording",
   );
   await page.locator("label:has(#status-completed)").click();
@@ -211,6 +211,318 @@ const ok = (c, m) => {
   await page.waitForURL(/\/manager\/inquiries\/?$/);
   await page.getByText("Sam").first().waitFor();
   ok((await page.getByText("Riley").count()) === 0, "deleted inquiry is gone after confirmation");
+
+  // 2c. Outbound: owner adds records by hand, stages, follow-ups, attribution, partner quote link
+  const todayGA = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const noOrigin = await ctx.request.post("/api/owner/inquiries", {
+    headers: { "content-type": "application/json", "x-requested-with": "manager" },
+    data: { kind: "quote", submissionId: "11111111-2222-4333-8444-555555555555", name: "X" },
+  });
+  ok(noOrigin.status() === 403, "owner create without a same-origin header is refused");
+  const crossSite = await ctx.request.post("/api/owner/inquiries", {
+    headers: {
+      "content-type": "application/json",
+      "x-requested-with": "manager",
+      origin: "https://evil.example",
+    },
+    data: { kind: "quote", submissionId: "11111111-2222-4333-8444-555555555556", name: "X" },
+  });
+  ok(crossSite.status() === 403, "owner create from another site is refused");
+
+  await page.goto("/manager/inquiries/");
+  await page.getByTestId("add-record").click();
+  await page.waitForURL(/\/manager\/inquiries\/new\/?$/);
+  await page.getByRole("button", { name: "Save customer" }).click();
+  await page.getByText("Enter a name or an organization.").first().waitFor();
+  ok(true, "empty manual form asks for a name or organization");
+  await page.fill("#add-name", "Walkup Wendy");
+  await page.fill("#add-phone", "(678) 555-0199");
+  await page.fill("#add-vehicle", "2018 Subaru Outback");
+  await page.selectOption("#add-leadSource", "walk-up");
+  await page.fill("#add-followUpDate", todayGA);
+  await page.fill("#add-note", "Met at the farmers market");
+  await page.getByRole("button", { name: "Save customer" }).click();
+  await page.waitForURL(/\/manager\/inquiry\/?\?id=QM-[A-Z0-9]{8}/);
+  await page.getByRole("heading", { name: "Walkup Wendy" }).waitFor();
+  ok(
+    (await page.getByTestId("origin-chip").first().textContent()) === "Added by you",
+    "manual customer is labelled Added by you",
+  );
+  ok(
+    (await page.getByText("Walk-up / flyer").count()) >= 1 &&
+      (await page.getByText("2018 Subaru Outback").count()) >= 1,
+    "lead source and vehicle shown on the customer",
+  );
+  ok(
+    (await page.locator('a[href^="mailto:"]').count()) === 0 &&
+      (await page.locator('a[href^="tel:"]').count()) === 1,
+    "no dead email action for a record without an email",
+  );
+  const wendyUrl = page.url();
+
+  await page.goto("/manager/inquiries/new/?kind=partnership");
+  await page.fill("#add-org", "Maple Court Apartments");
+  await page.fill("#add-name", "Casey Manager");
+  await page.fill("#add-phone", "(404) 555-0123");
+  await page.selectOption("#add-leadSource", "referral");
+  await page.fill("#add-followUpDate", todayGA);
+  await page.getByRole("button", { name: "Save partnership" }).click();
+  await page.waitForURL(/\/manager\/inquiry\/?\?id=PM-[A-Z0-9]{8}/);
+  const partnerUrl = page.url();
+  await page.getByRole("heading", { name: "Maple Court Apartments", level: 1 }).waitFor();
+  ok(
+    (await page.getByTestId("stage-badge").first().textContent()) === "Prospect identified",
+    "manual partnership starts at Prospect identified",
+  );
+
+  // stage chips, notes, arrangements, service days persist across a reload
+  await page.locator("label:has(input[name=stage][value=interested])").click();
+  await page.waitForTimeout(400);
+  await page.fill("#agreed", "One Saturday per quarter in lot B");
+  await page.locator("#conv-note").click();
+  await page.fill("#conv-note", "Spoke with the property manager");
+  await page.getByRole("button", { name: "Add note" }).click();
+  await page.getByTestId("conv-log").waitFor();
+  await page.fill("#day-date", "2026-01-15");
+  await page.fill("#day-note", "Trial day");
+  await page.getByRole("button", { name: "Add service day" }).click();
+  await page.getByTestId("service-days").waitFor();
+  await page.reload();
+  await page.getByRole("heading", { name: "Maple Court Apartments", level: 1 }).waitFor();
+  ok(
+    (await page.getByTestId("stage-badge").first().textContent()) === "Interested" &&
+      (await page.locator("input[name=stage][value=interested]").isChecked()),
+    "partnership stage persisted",
+  );
+  ok(
+    (await page.locator("#agreed").inputValue()) === "One Saturday per quarter in lot B" &&
+      (await page.getByTestId("conv-log").getByText("Spoke with the property manager").count()) ===
+        1 &&
+      (await page.getByTestId("service-days").getByText("Trial day").count()) === 1,
+    "arrangements, dated conversation note and previous service day persisted",
+  );
+  ok(
+    (await page.getByTestId("followup-tag").first().getAttribute("data-bucket")) === "today",
+    "follow-up due today is flagged on the record",
+  );
+
+  // partner quote link: create, copy, the link carries only a random code
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Create quote link" }).click();
+  await page.locator("#qlink").waitFor();
+  const linkValue = await page.locator("#qlink").inputValue();
+  const code = linkValue.match(
+    /^https:\/\/example\.test\/request-quote\/\?ref=([A-HJ-KM-NP-Z2-9]{10})$/,
+  )?.[1];
+  ok(!!code, `quote link is absolute (site address) and carries a 10-character code: ${linkValue}`);
+  ok(!/Maple|Casey|PM-/i.test(linkValue), "the link carries no partner name, contact or reference");
+  await page.getByRole("button", { name: "Copy quote link" }).click();
+  await page.getByText(/^Copied\./).waitFor();
+  ok(
+    (await page.evaluate(() => navigator.clipboard.readText())) === linkValue,
+    "Copy quote link puts the link on the clipboard",
+  );
+
+  // public customer arrives through the partner link (Turnstile still required)
+  // The abuse throttle allows 5 submissions per address per 10 minutes: give each test submission its own.
+  let ipSeq = 0;
+  await page.route("**/api/inquiries", (route) =>
+    route.continue({
+      headers: { ...route.request().headers(), "cf-connecting-ip": `10.9.0.${++ipSeq}` },
+    }),
+  );
+  const submitQuote = async (path, first, email) => {
+    await page.goto(path);
+    await page
+      .getByLabel(/SUV/)
+      .check({ force: true })
+      .catch(async () => page.getByText("SUV / Crossover").click());
+    await page.getByText("Pet hair", { exact: true }).first().click();
+    await page.fill("#q-location", "Dallas, GA");
+    await page.fill("#q-first", first);
+    await page.fill("#q-phone", "(770) 555-0166");
+    await page.fill("#q-email", email);
+    await page.locator("#q-email").blur();
+    await page
+      .getByRole("button", { name: /review/i })
+      .first()
+      .click();
+    const send2 = page.getByRole("button", { name: /Request my quote/ });
+    await send2.waitFor();
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll("button")].some(
+        (b) => /Request my quote/.test(b.textContent) && !b.disabled,
+      ),
+    );
+    const [req, resp] = await Promise.all([
+      page.waitForRequest((r) => r.url().endsWith("/api/inquiries") && r.method() === "POST"),
+      page.waitForResponse(
+        (r) => r.url().endsWith("/api/inquiries") && r.request().method() === "POST",
+      ),
+      send2.click(),
+    ]);
+    await page.getByText(/has been received/i).waitFor();
+    return { body: JSON.parse(req.postData()), reply: await resp.json() };
+  };
+  const viaLink = await submitQuote(
+    `/request-quote/?ref=${code}`,
+    "Pat Partnerlink",
+    "pat.link@example.com",
+  );
+  ok(viaLink.body.inquiry.partnerRef === code, "the public form sends the code as partnerRef");
+  ok(
+    Object.keys(viaLink.reply).sort().join() === "ok,reference" &&
+      !/Maple|Casey|PM-/.test(JSON.stringify(viaLink.reply)) &&
+      !(await page.content()).match(/Maple Court|Casey Manager/),
+    "public reply and page reveal nothing about the partner",
+  );
+  const stor = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+  ok(!stor.includes(code), "the code is not kept in browser storage");
+  const plain = await submitQuote(
+    "/request-quote/?ref=ABCDEFGHJK",
+    "Una Unknown",
+    "una@example.com",
+  );
+  ok(plain.reply.ok === true, "an unknown code is accepted silently (no error, no link)");
+  const noRef = await submitQuote(
+    "/request-quote/?ref=not-a-code!",
+    "Ned Noref",
+    "ned@example.com",
+  );
+  ok(noRef.body.inquiry.partnerRef === undefined, "a malformed code is dropped before sending");
+
+  // attribution shown both ways, revenue only from completed actual amounts
+  await page.goto(partnerUrl);
+  await page.getByTestId("stat-customers").waitFor();
+  ok(
+    (await page.getByTestId("stat-customers").textContent()) === "1" &&
+      (await page.getByTestId("stat-completed").textContent()) === "0" &&
+      (await page.getByTestId("stat-revenue").textContent()) === "$0.00",
+    "partnership shows 1 customer, 0 completed, $0.00 revenue (nothing completed yet)",
+  );
+  await page.goto("/manager/inquiries/");
+  await page.getByText("Pat Partnerlink").first().click();
+  await page.getByRole("heading", { name: "Pat Partnerlink" }).waitFor();
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#referred-by")?.selectedOptions[0]?.textContent ===
+      "Maple Court Apartments",
+  );
+  ok(true, "customer from the partner link shows Referred by Maple Court Apartments");
+  await page.locator("label:has(#status-completed)").click();
+  await page.locator("#c-amount").waitFor();
+  await page.fill("#c-amount", "200");
+  await page.getByRole("button", { name: "Save details" }).click();
+  await page.getByText("Saved.").waitFor();
+  // manual link / unlink from the picker on another customer
+  await page.goto(wendyUrl);
+  await page.getByRole("heading", { name: "Walkup Wendy" }).waitFor();
+  await page.selectOption("#referred-by", { label: "Maple Court Apartments" });
+  await page.waitForTimeout(500);
+  await page.locator("label:has(#status-quoted)").click();
+  await page.waitForTimeout(400);
+  await page.goto(partnerUrl);
+  await page.getByTestId("stat-customers").waitFor();
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="stat-customers"]')?.textContent === "2",
+  );
+  ok(
+    (await page.getByTestId("stat-completed").textContent()) === "1" &&
+      (await page.getByTestId("stat-revenue").textContent()) === "$200.00",
+    "2 customers, 1 completed, revenue $200.00 (the quoted one adds nothing)",
+  );
+  await page.goto(wendyUrl);
+  await page.selectOption("#referred-by", "");
+  await page.waitForTimeout(500);
+  await page.goto(partnerUrl);
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="stat-customers"]')?.textContent === "1",
+  );
+  ok(true, "unlinking removes the customer from the partnership");
+
+  // revoke: the old link stops tagging
+  await page.getByRole("button", { name: "Turn off" }).click();
+  await page.getByRole("button", { name: "Yes", exact: true }).click();
+  await page.getByRole("button", { name: "Create quote link" }).waitFor();
+  const revoked = await submitQuote(
+    `/request-quote/?ref=${code}`,
+    "Ravi Revoked",
+    "ravi@example.com",
+  );
+  ok(revoked.reply.ok === true, "a revoked link still lets the customer send a quote");
+  await page.goto(partnerUrl);
+  await page.getByTestId("stat-customers").waitFor();
+  ok(
+    (await page.getByTestId("stat-customers").textContent()) === "1",
+    "a revoked link no longer tags customers",
+  );
+
+  // Home: follow-ups due; Inquiries: follow-up and source filters; search; CSV
+  await page.goto("/manager/");
+  await page.getByTestId("followups-due").waitFor();
+  ok(
+    (await page.getByTestId("followups-due").locator('section[data-bucket="today"]').count()) ===
+      1 &&
+      (await page.getByTestId("followups-due").getByText("Maple Court Apartments").count()) === 1 &&
+      (await page.getByTestId("followups-due").getByText("Walkup Wendy").count()) === 1,
+    "Home lists today's follow-ups",
+  );
+  await page.goto("/manager/inquiries/?filter=dated");
+  await page.getByText("Maple Court Apartments").first().waitFor();
+  ok(
+    (await page.getByText("Pat Partnerlink").count()) === 0,
+    "Follow-ups filter lists only records with a follow-up date",
+  );
+  await page.goto("/manager/inquiries/?origin=manual");
+  await page.getByText("Walkup Wendy").first().waitFor();
+  ok(
+    (await page.getByText("Pat Partnerlink").count()) === 0 &&
+      (await page.getByText("Sam", { exact: true }).count()) === 0,
+    "Added by you filter hides website inquiries",
+  );
+  await page.goto("/manager/inquiries/?origin=website");
+  await page.getByText("Pat Partnerlink").first().waitFor();
+  ok((await page.getByText("Walkup Wendy").count()) === 0, "Website filter hides your own records");
+  await page.goto("/manager/inquiries/");
+  await page.fill("#inq-search", "404.555.0123");
+  await page.getByText(/1 result for/).waitFor({ timeout: 8000 });
+  ok(
+    (await page.getByText("Maple Court Apartments").count()) >= 1,
+    "partnership found by phone in any format",
+  );
+  await page.fill("#inq-search", "maple court");
+  await page.getByText(/1 result for/).waitFor({ timeout: 8000 });
+  await page.fill("#inq-search", "");
+  await page.goto("/manager/more/");
+  const [dl2] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: /Download all records/ }).click(),
+  ]);
+  const csv2 = require("node:fs").readFileSync(await dl2.path(), "utf8");
+  ok(
+    csv2.includes('"Added by"') &&
+      csv2.includes('"Owner (added manually)"') &&
+      csv2.includes('"Website form"') &&
+      csv2.includes('"Partnership stage"') &&
+      /"QM-[A-Z0-9]{8}"/.test(csv2) &&
+      !csv2.includes(code),
+    "CSV has origin / source / follow-up / stage columns and no link codes",
+  );
+  await page.goto("/manager/inquiries/");
+  await page.getByText("Maple Court Apartments").first().click();
+  await page.getByRole("button", { name: /Delete this inquiry/ }).click();
+  await page.getByRole("button", { name: /Yes, delete it/ }).click();
+  await page.waitForURL(/\/manager\/inquiries\/?$/);
+  await page.getByText("Pat Partnerlink").first().waitFor();
+  ok(
+    (await page.getByText("Pat Partnerlink").count()) >= 1,
+    "deleting the partnership keeps its customers",
+  );
 
   // 3. PWA: manifest, service worker scope, offline behaviour, no private data cached
   await page.goto("/manager/");

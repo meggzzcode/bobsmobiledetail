@@ -80,7 +80,7 @@ function InquiriesPage() {
           Inquiries
         </h1>
         <Link
-          to="/manager/add"
+          to="/manager/inquiries/new"
           search={kind === "partnership" ? { kind } : {}}
           data-testid="add-record"
           className={btn({ variant: "ink", size: "sm", className: "shrink-0" })}
