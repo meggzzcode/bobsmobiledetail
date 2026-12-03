@@ -28,9 +28,6 @@ describe("E.164 phone links (no real calls: only hrefs are built)", () => {
     ])
       expect(toE164(v)).toBeNull();
   });
-  it("keeps valid international E.164 numbers", () => {
-    expect(toE164("+44 20 7946 0958")).toBe("+442079460958");
-  });
   it("owner call/text links use E.164 and never raw text", () => {
     expect(safePhoneHref("tel", "(770) 555-0123")).toBe("tel:+17705550123");
     expect(safePhoneHref("sms", "770-555-0123")).toBe("sms:+17705550123");

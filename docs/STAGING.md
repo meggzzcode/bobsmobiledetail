@@ -54,9 +54,17 @@ The script verifies repo/branch, Node and pinned Wrangler (`4.170.0`), Cloudflar
 
 New widget "Bob staging", hostname `bobs-detail-staging.<sub>.workers.dev` only. Site key → build variable; secret → Worker secret (entered in the dashboard/CLI, never in chat or files).
 
-## Automatic deployment (Workers Builds — not connected yet)
+## Automatic deployment (Workers Builds — connected by Cowork)
 
-Connect **only after** the protected first deploy. Settings: repo `meggzzcode/bobsmobiledetail`; production branch `claude/bobs-detail-website-engineering-ag2ue4`; root `/`; build `npm ci && npm run build:staging`; deploy `npx wrangler@4.170.0 deploy -c worker/wrangler.staging.toml`; build variable `NODE_VERSION=22` only; **non-production branch builds off**. Runtime secrets persist (deploys are additive; `[secrets].required` fails a deploy lacking them). `main` cannot deploy to this Worker (branch selected; no other config). UNCONFIRMED: whether connecting triggers an immediate build, and whether the dashboard accepts a non-`main` production branch. An unexpected build is still an authenticated staging deploy. Free plan: 3,000 build min/month.
+**Status: connected.** Cowork connected Workers Builds after the protected first deploy; it deploys commits pushed to the engineering branch (`claude/bobs-detail-website-engineering-ag2ue4`) to the staging Worker automatically, with no manual step. Consequences:
+
+- **Every push to that branch changes staging.** Treat a push as a deployment. Do not push work-in-progress, and never push a Worker that needs a newer database schema before the migration is applied (see `docs/MIGRATION-HANDOFF.md`: schema first, code second; the Worker's schema guard turns a mistake into a temporary 503, not data loss).
+- A CMS commit (Pages CMS saves to the same branch) also rebuilds and redeploys staging. That is how content edits become visible.
+- Pushing to `main` or any other branch does not deploy this Worker (non-production branch builds are off).
+- Runtime secrets and variables set in the dashboard persist across builds; `[secrets].required` makes a deploy fail rather than ship without them. Free plan: 3,000 build minutes per month, so avoid pointless pushes.
+- To roll back: Workers & Pages > `bobs-detail-staging` > Deployments > pick the previous version.
+
+Original connection settings (for reference or to reconnect). Settings: repo `meggzzcode/bobsmobiledetail`; production branch `claude/bobs-detail-website-engineering-ag2ue4`; root `/`; build `npm ci && npm run build:staging`; deploy `npx wrangler@4.170.0 deploy -c worker/wrangler.staging.toml`; build variable `NODE_VERSION=22` only; **non-production branch builds off**. Runtime secrets persist (deploys are additive; `[secrets].required` fails a deploy lacking them). `main` cannot deploy to this Worker (branch selected; no other config). UNCONFIRMED: whether connecting triggers an immediate build, and whether the dashboard accepts a non-`main` production branch. An unexpected build is still an authenticated staging deploy. Free plan: 3,000 build min/month.
 
 ## Pages CMS corrections
 
@@ -68,7 +76,22 @@ Editor URL configured through `VITE_CMS_URL` (Edit my website opens it). Busines
 
 ## Remaining account-side steps
 
-Run `npm run setup:staging`; connect Workers Builds; then (owner authorization only) flip the two gates. **Concerns:** staging has a static shared key per role (no individual accounts, no MFA) — adequate for a handful of fictional-data testers, not for production; every tester request counts toward 100k/day.
+Run `npm run setup:staging` when keys or secrets need to be (re)created (Workers Builds is already connected); then (owner authorization only) flip the two gates. **Concerns:** staging has a static shared key per role (no individual accounts, no MFA) — adequate for a handful of fictional-data testers, not for production; every tester request counts toward 100k/day.
+
+## Rotating the staging access keys (browser-only procedure)
+
+Rotation ends every existing session and invalidates the old keys. How it works: a session row stores `key_tag`, the first 12 characters of the role's key hash (`OWNER_KEY_HASH` / `REVIEWER_KEY_HASH`); `getSession` re-checks it on every request, so changing a hash revokes that role's sessions immediately, and changing `SESSION_SECRET` changes both hashes (the hashes are HMACs under it). Tested in `worker/test/staging-auth.test.ts` (one role) and `worker/test/hardening.test.ts` (full rotation: old cookies dead, old keys refused, new key works).
+
+Staging keys are separate from production authentication by construction: staging uses `AUTH_MODE="session"` with these three secrets; production uses Cloudflare Access and does not read them (a staging cookie is useless against a production Worker, tested), and `worker/wrangler.toml` does not mention them. Never reuse a staging key anywhere else.
+
+Generate new keys **privately on a trusted computer** (the same secure process the setup script uses; nothing is printed to a shared screen or sent anywhere):
+
+1. Run `npm run setup:staging`. When it says the access keys already exist it asks **"Rotate them (signs everyone out)? [y/N]"**: answer `y`. It generates a new `SESSION_SECRET`, `OWNER_KEY_HASH`, `REVIEWER_KEY_HASH`, `RATE_SALT` and the two new keys with WebCrypto, saves the two raw keys to `~/.bobs-staging/staging-access-keys-<date>.txt` (mode 0600, outside the repository; only the path is printed), and uploads the hashes with the next protected deploy (`--secrets-file`, removed afterwards).
+2. Copy BOTH new keys into the password manager, then delete that file.
+3. Give each tester only their role's new key. Old keys now return "That key is not valid".
+4. Optional clean-up of dead sessions (they already cannot be used): D1 console on `bobs-detail-db-staging`: `DELETE FROM sessions;`
+
+If you cannot run the script, rotate by hand: generate two random 32-byte values as the new keys and a new random `SESSION_SECRET` with a trusted tool, compute `HMAC-SHA256(SESSION_SECRET, key)` in hex for each key (`node scripts/generate-staging-credentials.mjs` does exactly this and prints to the terminal only), then in the Cloudflare dashboard > Workers & Pages > `bobs-detail-staging` > Settings > Variables and Secrets, replace the secrets `SESSION_SECRET`, `OWNER_KEY_HASH`, `REVIEWER_KEY_HASH` (and `RATE_SALT`) and deploy. Never paste a key or secret into chat, a ticket or the repository.
 
 ## Moving to the registered domain
 

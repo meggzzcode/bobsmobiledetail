@@ -10,8 +10,13 @@ export function json(body: unknown, status = 200, extra: Record<string, string> 
 }
 
 /** Safe, generic error body: never echoes input, stack traces or internal details. */
-export function fail(status: number, code: string, message: string): Response {
-  return json({ ok: false, error: { code, message } }, status);
+export function fail(
+  status: number,
+  code: string,
+  message: string,
+  extra: Record<string, string> = {},
+): Response {
+  return json({ ok: false, error: { code, message } }, status, extra);
 }
 
 export class HttpError extends Error {

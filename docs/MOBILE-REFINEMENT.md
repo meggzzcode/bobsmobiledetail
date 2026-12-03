@@ -35,4 +35,4 @@ At 1440 the home, services and partnerships sections match the original to withi
 `npx vitest run`, `tsc`, ESLint, `e2e/live-flow.cjs` (live mode, real Worker + in-memory D1) and the new `e2e/mobile-flow.cjs` (first-screen CTA at 320-430, overflow 320-768, menu, bar behaviour, forms, calendar sheet, gallery viewer, Manager). axe found no violations after fixes.
 
 ## Cowork coordination
-Workers Builds is not connected, so pushing this branch does not redeploy staging. Redeploy it deliberately.
+Workers Builds IS connected (by Cowork): pushing the engineering branch redeploys staging automatically. Apply any needed migration first (see `docs/MIGRATION-HANDOFF.md`).

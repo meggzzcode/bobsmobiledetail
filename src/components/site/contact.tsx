@@ -12,7 +12,7 @@ export function safeMailto(v: string): string | null {
 }
 /** tel:/sms: link in international (E.164) form, or null when the number cannot be dialled. */
 export function safePhoneHref(scheme: "tel" | "sms", v: string): string | null {
-  const e164 = toE164(v);
+  const e164 = /^[\d\s().+-]+$/.test(v) ? toE164(v) : null; // any letter or symbol: no link
   return e164 ? `${scheme}:${e164}` : null;
 }
 

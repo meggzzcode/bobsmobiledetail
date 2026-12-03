@@ -175,7 +175,15 @@ describe("owner search", () => {
     raw().exec(`update inquiries set status='completed' where id='${b}'`);
     const r = await getJson("/api/owner/inquiries?q=sam&filter=new&kind=quote&limit=25");
     expect(ids(r)).toEqual([a]);
-    expect(r.counts).toEqual({ all: 2, new: 1, "follow-up": 0, closed: 1, dated: 0 });
+    expect(r.counts).toEqual({
+      all: 2,
+      new: 1,
+      "follow-up": 0,
+      completed: 1,
+      closed: 0,
+      finished: 1,
+      dated: 0,
+    });
     const all = await getJson("/api/owner/inquiries?q=sam&limit=25");
     expect(all.total).toBe(3);
     expect(all.counts.all).toBe(3);

@@ -37,3 +37,10 @@ dist-ssr
 secrets.json
 .staging-secrets*
 access-keys*.txt
+
+# Generated key material and owner secrets must never be committed (scripts/generate-vapid.mjs prints to the terminal only)
+vapid*
+*.jwk
+*private-jwk*
+*-secrets.txt
+*.pem

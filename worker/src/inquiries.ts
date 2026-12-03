@@ -36,6 +36,7 @@ import {
   normalizePhone,
   searchGroups,
 } from "../../src/shared/normalize";
+import { effectiveRetention, envRetention } from "./settings";
 import type { Env } from "./types";
 
 /** Website records: Q-/P-XXXXXXXX. Owner-added records: QM-/PM-XXXXXXXX (see REF_RE). */
@@ -247,7 +248,10 @@ function toDto(r: Row): OwnerInquiryDto {
 const FILTER_STATUSES: Record<string, string[]> = {
   new: ["new"],
   "follow-up": ["contacted", "quoted", "agreed"],
-  closed: ["completed", "closed"],
+  completed: ["completed"],
+  /** Status "closed" ONLY. (Previously "closed" meant completed + closed; that meaning is now "finished".) */
+  closed: ["closed"],
+  finished: ["completed", "closed"],
 };
 
 export async function listInquiries(env: Env, filter: string | null): Promise<OwnerInquiryDto[]> {
@@ -283,7 +287,11 @@ export interface SearchResult {
     all: number;
     new: number;
     "follow-up": number;
+    completed: number;
+    /** Status "closed" only. */
     closed: number;
+    /** completed + closed (the old meaning of "closed"). */
+    finished: number;
     /** Open records that have a follow-up date. */
     dated: number;
   };
@@ -345,7 +353,9 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
     all: sum(Object.keys(by)),
     new: sum(FILTER_STATUSES["new"]!),
     "follow-up": sum(FILTER_STATUSES["follow-up"]!),
+    completed: sum(FILTER_STATUSES["completed"]!),
     closed: sum(FILTER_STATUSES["closed"]!),
+    finished: sum(FILTER_STATUSES["finished"]!),
     dated: datedRow?.n ?? 0,
   };
   const dated = o.filter === "dated";
@@ -437,7 +447,10 @@ export async function summary(env: Env) {
   return {
     new: n("new"),
     followUp: n("contacted") + n("quoted") + n("agreed"),
+    /** Legacy meaning kept for old callers: completed + closed (same as `finished`). */
     closed: n("completed") + n("closed"),
+    completed: n("completed"),
+    finished: n("completed") + n("closed"),
     total: Object.values(by).reduce((a, b) => a + b, 0),
   };
 }
@@ -675,7 +688,8 @@ export async function partnerActivity(env: Env, id: string): Promise<PartnerActi
 /** Audit rows hold no customer data: only action, opaque reference and a non-personal note. */
 export async function audit(
   env: Env,
-  action: "delete_inquiry" | "export_csv" | "create_inquiry" | "partner_link_code",
+  action:
+    "delete_inquiry" | "export_csv" | "create_inquiry" | "partner_link_code" | "update_settings",
   ref: string,
   detail: string,
   now: Date = new Date(),
@@ -756,12 +770,9 @@ export async function removeSubscription(env: Env, endpoint: unknown): Promise<v
 }
 
 export type RetentionMode = "days" | "indefinite";
-/** Retention policy. "days" (default, and the fallback for any unknown value) keeps today's behavior. */
+/** Retention policy from the ENVIRONMENT only (the default while the owner has saved no setting). */
 export function retentionPolicy(env: Env): { mode: RetentionMode; days: number } {
-  return {
-    mode: env.RETENTION_MODE === "indefinite" ? "indefinite" : "days",
-    days: Math.max(30, Number(env.RETENTION_DAYS ?? "365") || 365),
-  };
+  return envRetention(env);
 }
 
 /**
@@ -771,7 +782,7 @@ export function retentionPolicy(env: Env): { mode: RetentionMode; days: number }
  *  - Always, in every mode: expired login sessions and stale rate-limit rows.
  */
 export async function purgeExpired(env: Env, now: Date = new Date()): Promise<void> {
-  const { mode, days } = retentionPolicy(env);
+  const { mode, days } = await effectiveRetention(env);
   if (mode === "days") {
     const cutoff = new Date(now.getTime() - days * 86_400_000).toISOString();
     const old = await env.DB.prepare(

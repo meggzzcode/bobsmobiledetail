@@ -1,0 +1,75 @@
+/** Owner settings, health and filter types shared by the Worker and the Business Manager. */
+import { z } from "zod";
+
+export type RetentionModeId = "days" | "indefinite";
+export const RETENTION_DAYS_MIN = 30;
+export const RETENTION_DAYS_MAX = 3650;
+export const RETENTION_DAYS_DEFAULT = 365;
+
+export interface RetentionSettingsDto {
+  mode: RetentionModeId;
+  /** Days kept (completed/closed records) in "days" mode; informational when mode is "indefinite". */
+  days: number;
+  /** "owner" = saved by the owner in the Business Manager; "env" = the Worker's environment default. */
+  source: "env" | "owner";
+}
+
+/** GET /api/owner/settings -> `{ ok: true, retention }`. */
+export interface SettingsDto {
+  retention: RetentionSettingsDto;
+}
+
+/** PUT /api/owner/settings body. `retentionDays` is required in "days" mode unless a value is already in force. */
+export interface SettingsUpdate {
+  retentionMode: RetentionModeId;
+  retentionDays?: number;
+}
+
+/** GET /api/owner/health. Never carries a secret value, length or fragment. */
+export interface HealthDto {
+  ok: true;
+  checks: {
+    database: "ok" | "error";
+    schema: { version: number; required: number; ok: boolean };
+    turnstileSecret: "configured" | "missing";
+    turnstileVerify: "not-tested" | "last-ok" | "last-failed";
+    /** Class (never a token) and time of the last verification, or null when none has happened. */
+    turnstileLast: { class: string; at: string } | null;
+    submissionsEnabled: boolean;
+    pushEnabled: boolean;
+    pushConfigured: { vapidPublic: boolean; vapidPrivate: boolean; subject: boolean };
+    authMode: string;
+    retention: RetentionSettingsDto;
+  };
+  /** Plain-language caveats, e.g. that "configured" does not prove a secret is valid. */
+  notes: string[];
+}
+
+/**
+ * Status filters understood by GET /api/owner/inquiries?filter=...
+ *   all        every record (same as no filter)
+ *   new        status new
+ *   follow-up  contacted + quoted + agreed
+ *   completed  status completed
+ *   closed     status closed ONLY (previously "closed" also included completed)
+ *   finished   completed + closed  (the OLD meaning of "closed"; use for backward compatibility)
+ *   dated      open records that have a follow-up date
+ */
+export const INQUIRY_FILTER_IDS = [
+  "all",
+  "new",
+  "follow-up",
+  "completed",
+  "closed",
+  "finished",
+  "dated",
+] as const;
+export type InquiryFilterId = (typeof INQUIRY_FILTER_IDS)[number];
+
+/** PUT /api/owner/settings body. Unknown keys are refused. */
+export const settingsUpdateSchema = z
+  .object({
+    retentionMode: z.enum(["days", "indefinite"]),
+    retentionDays: z.number().int().min(RETENTION_DAYS_MIN).max(RETENTION_DAYS_MAX).optional(),
+  })
+  .strict();

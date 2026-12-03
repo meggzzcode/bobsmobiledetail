@@ -84,16 +84,21 @@ function isOffline(): boolean {
 
 interface ErrorBody {
   code: string;
+  /** Worker detail for temporarily_unavailable: "schema_outdated" | "database_unavailable". */
+  reason?: string;
   fields: string[];
 }
 async function readError(res: Response): Promise<ErrorBody> {
   try {
-    const b = (await res.json()) as { error?: { code?: unknown; fields?: unknown } };
+    const b = (await res.json()) as {
+      error?: { code?: unknown; reason?: unknown; fields?: unknown };
+    };
     const code = typeof b.error?.code === "string" ? b.error.code : "";
+    const reason = typeof b.error?.reason === "string" ? b.error.reason : undefined;
     const fields = Array.isArray(b.error?.fields)
       ? b.error.fields.filter((f): f is string => typeof f === "string").slice(0, 20)
       : [];
-    return { code, fields };
+    return { code, ...(reason ? { reason } : {}), fields };
   } catch {
     return { code: "", fields: [] };
   }
@@ -129,10 +134,13 @@ export function classifyFailure(
   body: ErrorBody,
   retryAfter: string | null,
 ): Extract<SubmitOutcome, { ok: false }> {
-  const byCode = CODES[body.code];
+  const byCode =
+    body.code === "temporarily_unavailable" && body.reason === "schema_outdated"
+      ? "schema_outdated"
+      : CODES[body.code];
   const error: SubmitError =
     byCode ??
-    (status === 422
+    (status === 422 || status === 400
       ? "invalid_input"
       : status === 403 && body.code !== "origin"
         ? "verification_failed"
