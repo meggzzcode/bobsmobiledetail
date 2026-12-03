@@ -1,3 +1,8 @@
 {
-  "items": [{ "title": "", "description": "", "visible": false, "expires": "" }]
+  "items": [
+    {
+      "title": "TEST ONLY - fictional announcement",
+      "visible": true
+    }
+  ]
 }
