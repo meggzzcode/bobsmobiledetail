@@ -13,6 +13,7 @@ import {
 import { InquiryRow, LoadGate, managerHead } from "@/components/manager/ui";
 import { ExportButton } from "@/components/manager/ExportButton";
 import { btn } from "@/components/site/btn";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 type Search = { filter?: InquiryFilter; kind?: KindFilter; origin?: OriginFilter };
 
@@ -55,7 +56,11 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 function InquiriesPage() {
-  const { filter = "all", kind = "all", origin = "all" } = Route.useSearch();
+  // The prerendered page has no query string: use defaults until hydrated so the first client render
+  // matches the static HTML (a shared ?filter= link would otherwise cause a hydration mismatch).
+  const hydrated = useHydrated();
+  const search = Route.useSearch();
+  const { filter = "all", kind = "all", origin = "all" } = hydrated ? search : {};
   /** Chip links keep the other filters and change one. */
   const searchFor = (
     p: Partial<{ filter: InquiryFilter; kind: KindFilter; origin: OriginFilter }>,
@@ -166,7 +171,7 @@ function InquiriesPage() {
                     to="/manager/inquiries"
                     search={searchFor({ kind: k.id })}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-medium ${active ? "border-teal-deep bg-teal-deep/10 text-teal-deep" : "border-line-light bg-white text-slate"}`}
+                    className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm font-medium ${active ? "border-teal-deep bg-teal-deep/10 text-teal-deep" : "border-line-light bg-white text-slate"}`}
                   >
                     {k.label}
                   </Link>
@@ -185,7 +190,7 @@ function InquiriesPage() {
                     to="/manager/inquiries"
                     search={searchFor({ origin: o.id })}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-medium ${active ? "border-teal-deep bg-teal-deep/10 text-teal-deep" : "border-line-light bg-white text-slate"}`}
+                    className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm font-medium ${active ? "border-teal-deep bg-teal-deep/10 text-teal-deep" : "border-line-light bg-white text-slate"}`}
                   >
                     {o.label}
                   </Link>

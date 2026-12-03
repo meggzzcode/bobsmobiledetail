@@ -472,6 +472,277 @@ const inView = (page, sel) =>
     await m.context().close();
   }
 
+  // ---- 9. Owner functions added later: Growth toolkit, settings, health, Completed vs Closed, desktop shell (demo)
+  const smallTargets = (page) =>
+    page.evaluate(() => {
+      const out = [];
+      const sel =
+        "main button, main input:not([type=radio]):not([type=checkbox]):not([type=hidden]), main select, main textarea, main summary, main [role=tab], main a[class*='rounded'], main label:has(input[type=radio]), main label:has(input[type=checkbox])";
+      document.querySelectorAll(sel).forEach((e) => {
+        const r = e.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0 || getComputedStyle(e).visibility === "hidden") return;
+        if (r.height < 43.5)
+          out.push(
+            `${(e.id || e.textContent || e.tagName).trim().slice(0, 28)}:${Math.round(r.height)}`,
+          );
+      });
+      return out;
+    });
+  {
+    const pages = [
+      "/manager/",
+      "/manager/more/",
+      "/manager/growth/",
+      "/manager/inquiries/new/",
+      "/manager/inquiries/?filter=completed",
+      "/manager/inquiries/?filter=closed",
+      "/manager/inquiries/q-1033/",
+      "/manager/inquiries/p-188/",
+    ];
+    for (const [w, h] of [
+      [320, 640],
+      [375, 667],
+      [390, 844],
+      [430, 932],
+    ]) {
+      const p = await newPage(browser, w, h);
+      const bad = [];
+      const small = [];
+      for (const path of pages) {
+        await p.goto(path);
+        await p.waitForLoadState("networkidle");
+        if (!(await noOverflow(p))) bad.push(path);
+        if ((await p.locator("[data-mobilebar]").count()) !== 0) bad.push(`${path} sticky bar`);
+        const s = await smallTargets(p);
+        if (s.length) small.push(`${path} -> ${s.join(", ")}`);
+      }
+      ok(
+        bad.length === 0,
+        `${w}px: manager pages have no horizontal overflow and no sticky customer bar ${bad.join(" ")}`,
+      );
+      ok(small.length === 0, `${w}px: manager controls are 44px or taller ${small.join(" | ")}`);
+      await p.context().close();
+    }
+  }
+
+  {
+    const m = await newPage(browser);
+    const tab = (name) =>
+      m.getByRole("navigation", { name: "Business Manager" }).getByRole("link", { name });
+    // More: Notifications first, then a prominent Grow link (no 5th tab)
+    await m.goto("/manager/more/");
+    const yNotes = (await m.locator("#notifications").boundingBox()).y;
+    const yGrow = (await m.getByTestId("growth-link").boundingBox()).y;
+    ok(yNotes < yGrow, "more: Notifications block comes before the Grow my business link");
+    ok((await m.getByText("Coming later").count()) === 0, "more: no 'Coming later' placeholder");
+    ok(
+      (await m.getByRole("navigation", { name: "Business Manager" }).getByRole("link").count()) ===
+        4,
+      "still four manager tabs (Growth is not a fifth tab)",
+    );
+    // Retention card
+    const card = m.getByTestId("retention-card");
+    await card.waitFor();
+    ok(
+      /365 days/.test(await m.getByTestId("retention-source").innerText()),
+      "retention: shows the current setting",
+    );
+    await m.fill("input[type=number]", "10");
+    ok(
+      await m.getByRole("button", { name: "Save retention setting" }).isDisabled(),
+      "retention: days below 30 cannot be saved",
+    );
+    await m.fill("input[type=number]", "90");
+    await m.getByRole("button", { name: "Save retention setting" }).click();
+    await m.getByText("Saved. This now applies").waitFor();
+    ok(
+      /90 days/.test(await m.getByTestId("retention-source").innerText()),
+      "retention: saved days shown, source is the owner",
+    );
+    await m.locator("label:has(input[value=indefinite])").click();
+    ok(
+      await m.getByRole("button", { name: "Save retention setting" }).isDisabled(),
+      "retention: indefinite needs the approval tick",
+    );
+    ok(
+      await m.getByText(/stay stored until you delete each record yourself/).isVisible(),
+      "retention: indefinite warning is shown",
+    );
+    await m.getByLabel(/I approve keeping customer history indefinitely/).check();
+    await m.getByRole("button", { name: "Save retention setting" }).click();
+    await m.getByText("Saved. This now applies").waitFor();
+    ok(
+      /kept indefinitely/.test(await m.getByTestId("retention-source").innerText()),
+      "retention: indefinite saved",
+    );
+    // Health card
+    const health = m.getByTestId("health-card");
+    await health.scrollIntoViewIfNeeded();
+    ok(
+      (await health.locator("li[data-testid^=health-]").count()) >= 7 &&
+        (await health.innerText()).includes("does not mean valid"),
+      "health: every check listed in plain words, 'set' is not presented as valid",
+    );
+    await m.getByRole("button", { name: /Check again/ }).click();
+    ok(await noOverflow(m), "more with settings: no horizontal overflow");
+
+    // Growth link -> toolkit -> convert to a manual partnership record
+    await m.getByTestId("growth-link").click();
+    await m.waitForURL(/\/manager\/growth\/?$/);
+    await m.getByRole("heading", { name: "Grow my business" }).waitFor();
+    ok(
+      /sample pack/i.test(await m.locator("main").innerText()),
+      "growth: demo shows the fictional sample pack only",
+    );
+    await m.getByRole("button", { name: "Create partnership record" }).first().click();
+    await m.waitForURL(/inquiries\/pm-demo-\d+/);
+    ok(
+      (await m.getByTestId("origin-chip").first().innerText()) === "Added by you" &&
+        (await m.getByTestId("stage-badge").first().innerText()) === "Prospect identified",
+      "growth: convert creates a manual partnership at Prospect identified and opens it",
+    );
+    ok(
+      /Not yet contacted/.test(await m.locator("#note").inputValue()),
+      "growth: record note carries public facts and 'not yet contacted'",
+    );
+    ok(await noOverflow(m), "converted record: no horizontal overflow");
+    await tab("More").click();
+    await m.getByTestId("growth-link").waitFor();
+    // Home also links to Growth
+    await tab("Home").click();
+    ok(
+      (await m.getByRole("link", { name: "Grow my business" }).count()) >= 1,
+      "home: Grow my business shortcut",
+    );
+    await m.context().close();
+  }
+
+  {
+    const m = await newPage(browser);
+    await m.goto("/manager/inquiries/");
+    const chip = (name) =>
+      m.getByRole("navigation", { name: "Filter inquiries" }).getByRole("link", { name });
+    ok(
+      /Completed\s*2/.test(await chip(/^Completed/).innerText()),
+      "filters: Completed chip counts 2",
+    );
+    ok(
+      /Closed\s*1/.test(await chip(/^Closed/).innerText()),
+      "filters: Closed chip counts 1 (separate from Completed)",
+    );
+    const rows = () => m.locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])");
+    await chip(/^Completed/).click();
+    await m.waitForURL(/filter=completed/);
+    ok((await rows().count()) === 2, "filters: Completed lists 2 records");
+    const t1 = (await rows().allInnerTexts()).join("\n");
+    ok(
+      !/\bClosed\b/.test(t1) && /Completed/.test(t1),
+      "filters: Completed rows are badged Completed, never Closed",
+    );
+    await chip(/^Closed/).click();
+    await m.waitForURL(/filter=closed/);
+    ok((await rows().count()) === 1, "filters: Closed lists 1 record");
+    ok(
+      /Closed/.test(await rows().first().innerText()) &&
+        !/Completed/.test(await rows().first().innerText()),
+      "filters: Closed row is badged Closed",
+    );
+    await m.goto("/manager/inquiries/?filter=finished");
+    ok(
+      (await rows().count()) === 3,
+      "filters: old/shared ?filter=finished shows completed and closed together",
+    );
+    ok(
+      await m.getByRole("link", { name: /Completed and closed/ }).isVisible(),
+      "filters: the combined view is labelled",
+    );
+    // detail labels
+    await m.goto("/manager/inquiries/p-188/");
+    ok(
+      /ended without a completed service/i.test(await m.getByTestId("status-help").innerText()),
+      "detail: Closed explained as not completed",
+    );
+    await m.goto("/manager/inquiries/q-1033/");
+    ok(
+      /service was done/i.test(await m.getByTestId("status-help").innerText()),
+      "detail: Completed explained as service done",
+    );
+    await m.context().close();
+  }
+
+  {
+    // Keyboard open on a phone: the Save action can always be scrolled above the tab bar.
+    const m = await newPage(browser, 390, 844);
+    await m.goto("/manager/inquiries/new/");
+    await m.setViewportSize({ width: 390, height: 400 });
+    await m.locator("#add-note").focus();
+    const save = m.getByRole("button", { name: /^Save/ });
+    await m.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const sb = await save.boundingBox();
+    const nb = await m.getByRole("navigation", { name: "Business Manager" }).boundingBox();
+    ok(
+      !!sb && !!nb && sb.y + sb.height <= nb.y,
+      "keyboard: Save is reachable above the tab bar with a short viewport",
+    );
+    await m.context().close();
+  }
+
+  {
+    // Desktop shell: sidebar, wide content, two-column layouts; phones unchanged above.
+    for (const w of [1024, 1280, 1440]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, baseURL: base });
+      const d = await ctx.newPage();
+      d.on("pageerror", (e) => errors.push(`${d.url()} ${e.message.slice(0, 80)}`));
+      await d.goto("/manager/");
+      await d.waitForLoadState("networkidle");
+      const side = d.getByRole("navigation", { name: "Manager sections" });
+      ok(
+        (await side.isVisible()) &&
+          (await side.getByRole("link").count()) >= 4 &&
+          !(await d.getByRole("navigation", { name: "Business Manager" }).isVisible()),
+        `${w}px: sidebar shown, phone tab bar hidden`,
+      );
+      const mb = await d.locator("main").boundingBox();
+      ok(
+        mb.width >= 800 || w < 1280,
+        `${w}px: manager content uses the width (${Math.round(mb.width)}px of ${w})`,
+      );
+      for (const path of [
+        "/manager/",
+        "/manager/inquiries/",
+        "/manager/inquiries/q-1042/",
+        "/manager/more/",
+        "/manager/growth/",
+        "/manager/inquiries/new/",
+        "/manager/website/",
+      ]) {
+        await d.goto(path);
+        await d.waitForLoadState("networkidle");
+        if (!(await noOverflow(d))) ok(false, `${w}px: overflow on ${path}`);
+      }
+      ok(true, `${w}px: no horizontal overflow on 7 manager pages`);
+      if (w === 1440) {
+        await d.goto("/manager/inquiries/");
+        const r = d.locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])");
+        const a = await r.nth(0).boundingBox();
+        const b = await r.nth(1).boundingBox();
+        ok(
+          Math.abs(a.y - b.y) < 4 && b.x > a.x + a.width - 2,
+          "1440px: inquiry rows sit in two columns",
+        );
+        await d.goto("/manager/inquiries/q-1042/");
+        const dl = await d.locator("dl").first().boundingBox();
+        const st = await d.locator("fieldset").first().boundingBox();
+        const fu = await d.locator("main").getByText("Private notes").boundingBox();
+        ok(fu.x > dl.x + dl.width / 2, "1440px: detail puts notes in the right-hand column");
+        ok(st.x < fu.x, "1440px: status stays with the details on the left");
+        await d.goto("/");
+        ok(await noOverflow(d), "1440px: public home still has no overflow");
+      }
+      await ctx.close();
+    }
+  }
+
   await browser.close();
   console.log(errors.length ? `PAGE ERRORS:\n${errors.join("\n")}` : "no page errors");
   console.log(failures || errors.length ? "FAILURES" : "ALL PASSED");

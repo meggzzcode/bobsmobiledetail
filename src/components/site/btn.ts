@@ -12,7 +12,7 @@ const base = cva(
         outlineLight: "border border-ink/25 text-ink hover:border-ink hover:bg-ink/5",
         link: "min-h-0 px-0 text-ink underline-offset-4 hover:underline",
       },
-      size: { md: "", lg: "min-h-14 px-7 text-base", sm: "min-h-10 px-4 text-sm" },
+      size: { md: "", lg: "min-h-14 px-7 text-base", sm: "min-h-11 px-4 text-sm" },
     },
     defaultVariants: { variant: "teal", size: "md" },
   },

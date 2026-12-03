@@ -142,7 +142,7 @@ function ManagerLayout() {
                 to="/manager/inquiries/$id"
                 params={{ id: toast.inquiryId }}
                 onClick={() => markRead(toast.inquiryId)}
-                className="mt-2 inline-flex min-h-10 items-center font-semibold text-teal underline underline-offset-4"
+                className="mt-2 inline-flex min-h-11 items-center font-semibold text-teal underline underline-offset-4"
               >
                 Review the details
               </Link>
