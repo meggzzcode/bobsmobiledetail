@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Bell, Globe, Inbox, LifeBuoy, TrendingUp } from "lucide-react";
+import { Bell, Globe, Inbox, LifeBuoy, Plus, TrendingUp } from "lucide-react";
 import { useInquiries } from "@/features/manager/source";
 import { matchesFilter } from "@/features/manager/types";
 import { InquiryRow, LoadGate, Panel, managerHead } from "@/components/manager/ui";
+import { FollowUpsDue } from "@/components/manager/FollowUpsDue";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/manager/")({
 
 const SHORTCUTS = [
   { to: "/manager/inquiries", label: "Customer inquiries", icon: Inbox },
+  { to: "/manager/inquiries/new", label: "Add a lead or partner", icon: Plus },
   { to: "/manager/website", label: "Edit my website", icon: Globe },
   { to: "/manager/more", hash: "grow", label: "Grow my business", icon: TrendingUp },
   { to: "/manager/more", hash: "notifications", label: "Notifications", icon: Bell },
@@ -69,6 +71,8 @@ function ManagerHome() {
             <span className="mt-1.5 block font-semibold text-ink">Awaiting follow-up</span>
           </Link>
         </div>
+
+        <FollowUpsDue />
 
         <Panel title="Recent inquiries">
           {recent.length ? (

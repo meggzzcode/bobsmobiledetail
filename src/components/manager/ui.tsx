@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { DEMO_MODE } from "@/config/demo";
-import { Briefcase, Car, ChevronRight } from "lucide-react";
+import { Briefcase, CalendarClock, Car, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { STATUS_LABELS, type Inquiry, type InquiryStatus } from "@/features/manager/types";
+import { effectiveStage, followUpBucket, isOpenStatus, stageLabel } from "@/shared/outbound";
+import { todayInGeorgia } from "@/shared/inquiry";
 
 /** Owner pages are never indexed, whatever the site's demo setting. */
 export function managerHead(title: string) {
@@ -72,12 +74,77 @@ export function KindTag({ kind }: { kind: Inquiry["kind"] }) {
   );
 }
 
+/** "Added by you" (owner-created) or "Website" (submitted through the public form). */
+export function OriginChip({ i }: { i: Pick<Inquiry, "addedBy"> }) {
+  const manual = i.addedBy === "manual";
+  return (
+    <span
+      data-testid="origin-chip"
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold ${manual ? "border-ink bg-ink text-white" : "border-line-light bg-white text-slate/80"}`}
+    >
+      {manual ? "Added by you" : "Website"}
+    </span>
+  );
+}
+
+/** Partnership pipeline stage (the stored stage, or the displayed default). */
+export function StageBadge({ i }: { i: Inquiry }) {
+  if (i.kind !== "partnership") return null;
+  return (
+    <span
+      data-testid="stage-badge"
+      className="inline-flex items-center rounded-full border border-pink-deep/40 bg-white px-2.5 py-0.5 text-xs font-semibold text-pink-deep"
+    >
+      {stageLabel(effectiveStage(i.extras?.stage ?? null, i.status))}
+    </span>
+  );
+}
+
+const DAY = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+/** "Dec 5, 2026" from YYYY-MM-DD (no timezone drift). */
+export function formatDay(ymd: string): string {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? ymd : DAY.format(d);
+}
+
+/** "Follow up Dec 5", "Follow up today" or "Overdue since Dec 1". Finished records show nothing. */
+export function FollowUpTag({ i }: { i: Pick<Inquiry, "followUpDate" | "status"> }) {
+  if (!i.followUpDate || !isOpenStatus(i.status)) return null;
+  const b = followUpBucket(i.followUpDate, todayInGeorgia());
+  const tone =
+    b === "overdue" ? "text-destructive" : b === "today" ? "text-teal-deep" : "text-slate/80";
+  const text =
+    b === "today"
+      ? "Follow up today"
+      : b === "overdue"
+        ? `Overdue since ${formatDay(i.followUpDate)}`
+        : `Follow up ${formatDay(i.followUpDate)}`;
+  return (
+    <span
+      data-testid="followup-tag"
+      data-bucket={b}
+      className={`inline-flex items-center gap-1 text-sm font-semibold ${tone}`}
+    >
+      <CalendarClock className="size-4" aria-hidden="true" />
+      {text}
+    </span>
+  );
+}
+
 export function inquiryTitle(i: Inquiry) {
-  return i.kind === "quote" ? i.name : i.org || i.name;
+  const t = i.kind === "quote" ? i.name || i.org : i.org || i.name;
+  return t || "Unnamed record";
 }
 export function inquirySubtitle(i: Inquiry) {
   if (i.kind === "quote")
-    return [i.makeModel || i.vehicle, i.service || i.concern].filter(Boolean).join(" · ");
+    return [i.makeModel || i.vehicle, i.service || i.concern, i.name ? i.org : ""]
+      .filter(Boolean)
+      .join(" · ");
   return [i.propertyType, i.location].filter(Boolean).join(" · ");
 }
 
@@ -92,8 +159,9 @@ export function InquiryRow({ i }: { i: Inquiry }) {
   const body = (
     <>
       <span className="min-w-0">
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <KindTag kind={i.kind} />
+          <OriginChip i={i} />
           <span className="text-xs text-slate/70">{formatWhen(i.receivedAt)}</span>
         </span>
         <span
@@ -105,9 +173,15 @@ export function InquiryRow({ i }: { i: Inquiry }) {
         {pref && (
           <span className="mt-0.5 block truncate text-sm text-slate/70">Prefers: {pref}</span>
         )}
-        <span className="mt-1.5 block">
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           <StatusBadge status={i.status} />
+          <StageBadge i={i} />
         </span>
+        {i.followUpDate && isOpenStatus(i.status) && (
+          <span className="mt-1 block">
+            <FollowUpTag i={i} />
+          </span>
+        )}
       </span>
       <ChevronRight className="size-5 shrink-0 text-slate/75" aria-hidden="true" />
     </>

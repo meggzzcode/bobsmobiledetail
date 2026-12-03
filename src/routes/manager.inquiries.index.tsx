@@ -1,18 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { useInquirySearch } from "@/features/manager/source";
 import {
   FILTERS,
   KIND_FILTERS,
+  ORIGIN_FILTERS,
   type InquiryFilter,
   type KindFilter,
+  type OriginFilter,
 } from "@/features/manager/types";
 import { InquiryRow, LoadGate, managerHead } from "@/components/manager/ui";
 import { ExportButton } from "@/components/manager/ExportButton";
 import { btn } from "@/components/site/btn";
 
-type Search = { filter?: InquiryFilter; kind?: KindFilter };
+type Search = { filter?: InquiryFilter; kind?: KindFilter; origin?: OriginFilter };
 
 export const Route = createFileRoute("/manager/inquiries/")({
   validateSearch: (s: Record<string, unknown>): Search => {
@@ -21,6 +23,8 @@ export const Route = createFileRoute("/manager/inquiries/")({
     if (FILTERS.some((x) => x.id === f && f !== "all")) out.filter = f as InquiryFilter;
     const k = s["kind"];
     if (KIND_FILTERS.some((x) => x.id === k && k !== "all")) out.kind = k as KindFilter;
+    const o = s["origin"];
+    if (ORIGIN_FILTERS.some((x) => x.id === o && o !== "all")) out.origin = o as OriginFilter;
     return out;
   },
   head: () => managerHead("Inquiries"),
@@ -28,10 +32,11 @@ export const Route = createFileRoute("/manager/inquiries/")({
 });
 
 const EMPTY: Record<InquiryFilter, string> = {
-  all: "No inquiries yet. When a customer or business contacts you through the website, it shows up here.",
+  all: "No inquiries yet. When a customer or business contacts you through the website, it shows up here. You can also add your own with the Add button.",
   new: "No new inquiries right now. You're all caught up.",
   "follow-up": "Nothing is waiting on a follow-up.",
   closed: "No closed inquiries yet.",
+  dated: "No follow-ups are scheduled. Open any record and pick a follow-up date.",
 };
 
 /** Search text waits for a short pause in typing before it is used. */
@@ -45,12 +50,23 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 function InquiriesPage() {
-  const { filter = "all", kind = "all" } = Route.useSearch();
+  const { filter = "all", kind = "all", origin = "all" } = Route.useSearch();
+  /** Chip links keep the other filters and change one. */
+  const searchFor = (
+    p: Partial<{ filter: InquiryFilter; kind: KindFilter; origin: OriginFilter }>,
+  ) => {
+    const v = { filter, kind, origin, ...p };
+    return {
+      ...(v.filter === "all" ? {} : { filter: v.filter }),
+      ...(v.kind === "all" ? {} : { kind: v.kind }),
+      ...(v.origin === "all" ? {} : { origin: v.origin }),
+    };
+  };
   // The search text lives in component state only: customer names/numbers never go into the URL.
   const [text, setText] = useState("");
   const q = useDebounced(text.trim(), 300);
   const searching = q.length > 0;
-  const source = useInquirySearch({ q, filter, kind });
+  const source = useInquirySearch({ q, filter, kind, origin });
   const settling = text.trim() !== q;
   const resultLine = searching
     ? `${source.total} ${source.total === 1 ? "result" : "results"} for “${q}”`
@@ -59,13 +75,23 @@ function InquiriesPage() {
       : "";
   return (
     <div className="space-y-5">
-      <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">
-        Customer inquiries
-      </h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">
+          Inquiries
+        </h1>
+        <Link
+          to="/manager/inquiries/new"
+          search={kind === "partnership" ? { kind } : {}}
+          data-testid="add-record"
+          className={btn({ variant: "ink", size: "sm", className: "shrink-0" })}
+        >
+          <Plus className="size-4" aria-hidden="true" /> Add
+        </Link>
+      </div>
       <div className="sticky top-14 z-20 -mx-4 space-y-2 bg-paper px-4 py-2">
         <div className="space-y-1.5">
           <label htmlFor="inq-search" className="text-sm font-medium text-slate/80">
-            Search by name, phone, email or reference
+            Search by name, organization, phone, email or reference
           </label>
           <div className="relative">
             <Search
@@ -83,7 +109,7 @@ function InquiriesPage() {
               maxLength={80}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Name, phone, email or reference"
+              placeholder="Name, organization, phone, email…"
               className="block min-h-12 w-full rounded-md border-2 border-line-light bg-white pl-10 pr-11 text-base text-ink placeholder:text-slate/55 focus:border-ink"
             />
             {text && (
@@ -106,10 +132,7 @@ function InquiriesPage() {
                 <li key={f.id} className="shrink-0">
                   <Link
                     to="/manager/inquiries"
-                    search={{
-                      ...(f.id === "all" ? {} : { filter: f.id }),
-                      ...(kind === "all" ? {} : { kind }),
-                    }}
+                    search={searchFor({ filter: f.id })}
                     aria-current={active ? "page" : undefined}
                     className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold ${active ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink"}`}
                   >
@@ -131,14 +154,30 @@ function InquiriesPage() {
                 <li key={k.id} className="shrink-0">
                   <Link
                     to="/manager/inquiries"
-                    search={{
-                      ...(filter === "all" ? {} : { filter }),
-                      ...(k.id === "all" ? {} : { kind: k.id }),
-                    }}
+                    search={searchFor({ kind: k.id })}
                     aria-current={active ? "page" : undefined}
                     className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-medium ${active ? "border-teal-deep bg-teal-deep/10 text-teal-deep" : "border-line-light bg-white text-slate"}`}
                   >
                     {k.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <nav aria-label="Filter by source" className="-mx-4 overflow-x-auto px-4">
+          <ul className="flex gap-2">
+            {ORIGIN_FILTERS.map((o) => {
+              const active = o.id === origin;
+              return (
+                <li key={o.id} className="shrink-0">
+                  <Link
+                    to="/manager/inquiries"
+                    search={searchFor({ origin: o.id })}
+                    aria-current={active ? "page" : undefined}
+                    className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-medium ${active ? "border-teal-deep bg-teal-deep/10 text-teal-deep" : "border-line-light bg-white text-slate"}`}
+                  >
+                    {o.label}
                   </Link>
                 </li>
               );
@@ -176,8 +215,8 @@ function InquiriesPage() {
           <p className="rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate/80">
             {searching
               ? "No inquiries match that search. Try part of a name, a phone number, an email or a reference starting with Q- or P-."
-              : kind !== "all"
-                ? "No inquiries of this type here yet."
+              : kind !== "all" || origin !== "all"
+                ? "Nothing here yet for these filters."
                 : EMPTY[filter]}
           </p>
         )}

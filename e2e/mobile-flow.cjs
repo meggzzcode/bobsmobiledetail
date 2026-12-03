@@ -67,6 +67,7 @@ const inView = (page, sel) =>
       "/privacy/",
       "/manager/",
       "/manager/inquiries/",
+      "/manager/inquiries/new/",
       "/manager/website/",
       "/manager/more/",
     ];
@@ -206,6 +207,7 @@ const inView = (page, sel) =>
       await d.waitFor();
       const r = await d.locator("table, [role=grid]").first().boundingBox();
       await p.keyboard.press("Escape");
+      await p.getByRole("dialog").waitFor({ state: "hidden" });
       return r;
     })();
     ok(!!cal && cal.x >= 0 && cal.x + cal.width <= 390, "calendar fits within the screen width");
@@ -287,6 +289,7 @@ const inView = (page, sel) =>
     await swipe(120);
     ok((await counter()) !== c2, "swipe right shows the previous photo");
     await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({ state: "hidden" });
     await dlg.waitFor({ state: "hidden" });
     ok(true, "lightbox closes");
     await p.context().close();
@@ -306,12 +309,19 @@ const inView = (page, sel) =>
       "public customer bar is not rendered in the manager",
     );
     await p.goto("/manager/inquiries/");
-    const all = await p.locator("main ul li a[href*='/manager/inquiries/']").count();
+    const all = await p
+      .locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
+      .count();
     await p.getByRole("link", { name: "Partnerships" }).click();
     await p.waitForTimeout(200);
-    const parts = await p.locator("main ul li a[href*='/manager/inquiries/']").count();
+    const parts = await p
+      .locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
+      .count();
     ok(parts > 0 && parts < all, `type filter narrows the list (${all} → ${parts})`);
-    await p.locator("main ul li a[href*='/manager/inquiries/']").first().click();
+    await p
+      .locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
+      .first()
+      .click();
     await p.waitForURL(/inquiries\/.+/);
     await p.locator("label:has(#status-contacted)").click();
     ok(await p.locator("#status-contacted").isChecked(), "status chip selects");
@@ -321,6 +331,145 @@ const inView = (page, sel) =>
     );
     ok(await noOverflow(p), "inquiry detail has no overflow");
     await p.context().close();
+  }
+
+  // ---- 8. Call-first partnerships page and owner outbound tools (demo store, client-side navigation only)
+  {
+    const p = await newPage(browser);
+    await p.goto("/partnerships/");
+    const callBtn = p.getByRole("button", { name: /Call Bob/ }).first();
+    const emailBtn = p.getByRole("button", { name: /Email Bob/ }).first();
+    const cb = await callBtn.boundingBox();
+    const eb = await emailBtn.boundingBox();
+    ok(
+      !!cb && !!eb && cb.y + cb.height <= 844 - 60 && eb.y + eb.height <= 844 - 60,
+      "partnerships: Call and Email are on the first screen",
+    );
+    ok(cb.height >= 48 && eb.height >= 48, "partnerships: Call/Email are full-size touch targets");
+    ok(
+      await p.getByText("No form required.").first().isVisible(),
+      "partnerships: 'No form required' shown at the top",
+    );
+    await callBtn.click();
+    await p.getByRole("dialog").waitFor();
+    ok(
+      /demonstration preview/i.test(await p.getByRole("dialog").innerText()),
+      "partnerships: Call honours demo mode (preview, nothing dialled)",
+    );
+    await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({ state: "hidden" });
+    await p.locator("#inquiry").scrollIntoViewIfNeeded();
+    ok(
+      (await p.getByTestId("talk-first").isVisible()) &&
+        (await p.getByTestId("talk-first").getByRole("button").count()) === 2,
+      "partnerships: final section leads with Call and Email, form below is optional",
+    );
+    ok(
+      await p.getByText(/The form is optional/).isVisible(),
+      "partnerships: form is labelled optional",
+    );
+    ok(await noOverflow(p), "partnerships: no horizontal overflow");
+    await p.context().close();
+
+    const m = await newPage(browser);
+    const todayGA = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/New_York",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const tab = (name) =>
+      m.getByRole("navigation", { name: "Business Manager" }).getByRole("link", { name });
+    await m.goto("/manager/");
+    await tab("Inquiries").click();
+    await m.getByTestId("add-record").click();
+    await m.waitForURL(/inquiries\/new\/?$/);
+    ok(await noOverflow(m), "add form: no horizontal overflow");
+    const h = await m.locator("#add-name").boundingBox();
+    ok(
+      h.height >= 44 && h.width <= 390 - 24,
+      "add form: inputs are touch-sized and fit the screen",
+    );
+    ok(
+      (await m.getAttribute("#add-phone", "inputmode")) === "tel" &&
+        (await m.getAttribute("#add-email", "inputmode")) === "email",
+      "add form: phone/email use the right keyboard",
+    );
+    await m.locator("label:has(input[name=add-kind][value=partnership])").click();
+    await m.fill("#add-org", "Maple Court Apartments");
+    await m.fill("#add-name", "Casey Sample");
+    await m.fill("#add-phone", "(404) 555-0123");
+    await m.selectOption("#add-leadSource", "referral");
+    await m.fill("#add-followUpDate", todayGA);
+    await m.getByRole("button", { name: "Save partnership" }).click();
+    await m.waitForURL(/inquiries\/pm-demo-\d+/);
+    ok(
+      (await m.getByTestId("origin-chip").first().innerText()) === "Added by you" &&
+        (await m.getByTestId("stage-badge").first().innerText()) === "Prospect identified",
+      "demo: manual partnership saved, labelled Added by you, stage Prospect identified",
+    );
+    ok(await noOverflow(m), "partnership detail: no horizontal overflow");
+    await m.locator("label:has(input[name=stage][value=service_day_agreed])").click();
+    ok(
+      (await m.getByTestId("stage-badge").first().innerText()) === "Service day agreed" &&
+        (await m.locator("#status-agreed").isChecked()),
+      "demo: choosing Service day agreed also sets status Appointment agreed",
+    );
+    await m.getByRole("button", { name: "Create quote link" }).click();
+    const link = await m.locator("#qlink").inputValue();
+    ok(
+      /\/request-quote\/\?ref=[A-HJ-KM-NP-Z2-9]{10}$/.test(link) &&
+        (await m.getByText(/Demo only: this link is made up/).isVisible()),
+      "demo: quote link generated and clearly marked as not connected",
+    );
+    await tab("Home").click();
+    await m.getByTestId("followups-due").waitFor();
+    ok(
+      (await m.getByTestId("followups-due").getByText("Maple Court Apartments").count()) === 1,
+      "home lists today's follow-up",
+    );
+    await tab("Inquiries").click();
+    await m.getByTestId("add-record").click();
+    await m.fill("#add-name", "Walkup Wendy");
+    await m.fill("#add-vehicle", "2018 Subaru Outback");
+    await m.selectOption("#add-partnerId", { label: "Maple Court Apartments" });
+    await m.getByRole("button", { name: "Save customer" }).click();
+    await m.waitForURL(/inquiries\/qm-demo-\d+/);
+    ok(
+      (await m.locator("#referred-by").evaluate((e) => e.selectedOptions[0].textContent)) ===
+        "Maple Court Apartments",
+      "demo: customer added with a partner referral",
+    );
+    await m.locator("label:has(#status-completed)").click();
+    await m.fill("#c-amount", "150");
+    await m.getByRole("button", { name: "Save details" }).click();
+    await m.getByText("Saved.", { exact: true }).waitFor();
+    await m.getByRole("link", { name: /^Open (Maple Court Apartments|the partnership)/ }).click();
+    await m.getByTestId("stat-customers").waitFor();
+    ok(
+      (await m.getByTestId("stat-customers").innerText()) === "1" &&
+        (await m.getByTestId("stat-completed").innerText()) === "1" &&
+        (await m.getByTestId("stat-revenue").innerText()) === "$150.00",
+      "demo: partnership shows 1 customer, 1 completed, $150.00 recorded revenue",
+    );
+    await tab("Inquiries").click();
+    await m.getByRole("link", { name: "Added by you", exact: true }).click();
+    await m.waitForTimeout(200);
+    const manualRows = await m
+      .locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
+      .count();
+    ok(manualRows === 2, `demo: 'Added by you' filter shows only your two records (${manualRows})`);
+    await m
+      .getByRole("navigation", { name: "Filter by source" })
+      .getByRole("link", { name: "Website" })
+      .click();
+    await m.waitForTimeout(200);
+    ok(
+      (await m.getByText("Maple Court Apartments").count()) === 0,
+      "demo: Website filter hides owner-added records",
+    );
+    ok(await noOverflow(m), "inquiries list with filters: no horizontal overflow");
+    await m.context().close();
   }
 
   await browser.close();

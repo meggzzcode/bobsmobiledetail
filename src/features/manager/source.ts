@@ -19,7 +19,11 @@ import type {
   OwnerInquiryDto,
 } from "@/shared/inquiry";
 import { toCsv } from "@/shared/csv";
+import type { ManualInput, OwnerPatch, PartnerActivityDto } from "@/shared/outbound";
 import {
+  addManual as demoAddManual,
+  patchLocal as demoPatchLocal,
+  setLinkCodeLocal as demoSetLinkCode,
   removeInquiry as demoRemove,
   setCompletion as demoSetCompletion,
   setNote as demoSetNote,
@@ -29,13 +33,21 @@ import {
 import { toCompletion } from "./completion";
 import {
   findHistoryLocal,
+  partnerActivityLocal,
   PAGE_SIZE,
   searchLocal,
   toExportRecord,
   type HistoryMatch,
   type SearchPage,
 } from "./search";
-import type { Inquiry, InquiryFilter, InquiryStatus, KindFilter } from "./types";
+import {
+  matchesInquiryFilter,
+  type Inquiry,
+  type InquiryFilter,
+  type InquiryStatus,
+  type KindFilter,
+  type OriginFilter,
+} from "./types";
 
 export type LoadState = "loading" | "ready" | "error";
 export interface InquiryList {
@@ -64,6 +76,12 @@ export function dtoToInquiry(d: OwnerInquiryDto): Inquiry {
     notes: str(x["notes"]),
     origin: "live" as const,
     completion: d.completion,
+    addedBy: d.origin,
+    leadSource: d.leadSource,
+    leadSourceNote: d.leadSourceNote,
+    followUpDate: d.followUpDate,
+    partnerId: d.referredBy?.id ?? null,
+    partnerLabel: d.referredBy?.label ?? "",
   };
   if (d.kind === "partnership") {
     return {
@@ -74,6 +92,17 @@ export function dtoToInquiry(d: OwnerInquiryDto): Inquiry {
       arrangement: str(x["arrangement"]),
       timeframe: str(x["timeframe"]),
       interest: str(x["interest"]),
+      ...(d.partner
+        ? {
+            extras: {
+              stage: d.partner.stage,
+              agreed: d.partner.arrangement,
+              log: d.partner.log,
+              serviceDays: d.partner.serviceDays,
+              linkCode: d.partner.linkCode,
+            },
+          }
+        : {}),
     };
   }
   const w = windows.find((t) => t.id === x["time"]);
@@ -89,6 +118,7 @@ export function dtoToInquiry(d: OwnerInquiryDto): Inquiry {
     preferredTime: w ? `${w.label} — ${w.range}` : "",
     flexibleDates: x["flexibleDates"] === true,
     recurring: x["recurring"] === true,
+    org: str(x["org"]),
   };
 }
 
@@ -217,24 +247,26 @@ export interface SearchView {
   loadMore: () => void;
   retry: () => void;
 }
-const NO_COUNTS = { all: 0, new: 0, "follow-up": 0, closed: 0 };
+const NO_COUNTS = { all: 0, new: 0, "follow-up": 0, closed: 0, dated: 0 };
 
 /** Server-side search + pagination in live mode; same logic in memory for the demo. */
 export function useInquirySearch(p: {
   q: string;
   filter: InquiryFilter;
   kind: KindFilter;
+  origin?: OriginFilter;
 }): SearchView {
   const demo = useManager((s) => s.inquiries);
   const [shown, setShown] = useState(PAGE_SIZE);
   const q = useInfiniteQuery({
-    queryKey: ["owner", "search", p.q, p.filter, p.kind],
+    queryKey: ["owner", "search", p.q, p.filter, p.kind, p.origin ?? "all"],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const sp = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(pageParam) });
       if (p.q) sp.set("q", p.q);
       if (p.filter !== "all") sp.set("filter", p.filter);
       if (p.kind !== "all") sp.set("kind", p.kind);
+      if (p.origin && p.origin !== "all") sp.set("origin", p.origin);
       const r = await api<{
         inquiries: OwnerInquiryDto[];
         total: number;
@@ -283,15 +315,13 @@ export function useInquiryActions() {
     if (dto) qc.setQueryData(["owner", "inquiry", dto.id], dtoToInquiry(dto));
     void qc.invalidateQueries({ queryKey: ["owner", "search"] });
     void qc.invalidateQueries({ queryKey: ["owner", "history"] });
+    void qc.invalidateQueries({ queryKey: ["owner", "partner"] });
+    void qc.invalidateQueries({ queryKey: ["owner", "partners"] });
+    void qc.invalidateQueries({ queryKey: ["owner", "followups"] });
     void qc.invalidateQueries({ queryKey: KEY });
   };
   const patch = useMutation({
-    mutationFn: async (v: {
-      id: string;
-      status?: InquiryStatusId;
-      note?: string;
-      completion?: CompletionInput | null;
-    }) => {
+    mutationFn: async (v: { id: string } & OwnerPatch) => {
       const { id, ...body } = v;
       return (
         await api<{ inquiry: OwnerInquiryDto }>(`/api/owner/inquiries/${encodeURIComponent(id)}`, {
@@ -321,10 +351,138 @@ export function useInquiryActions() {
       if (DEMO_MODE) return demoSetCompletion(id, value ? toCompletion(value) : null);
       await patch.mutateAsync({ id, completion: value });
     },
+    /** Any owner update (follow-up date, partnership stage, notes, attribution...). Throws if refused. */
+    update: async (id: string, p: OwnerPatch) => {
+      if (DEMO_MODE) {
+        if (demoPatchLocal(id, p) === "invalid") throw new Error("invalid");
+        return;
+      }
+      await patch.mutateAsync({ id, ...p });
+    },
+    /** Generate (or replace) / revoke a partnership's public quote-link code. */
+    linkCode: async (id: string, action: "generate" | "revoke") => {
+      if (DEMO_MODE) return demoSetLinkCode(id, action);
+      const r = await api<{ inquiry: OwnerInquiryDto }>(
+        `/api/owner/inquiries/${encodeURIComponent(id)}/link-code`,
+        { method: action === "generate" ? "POST" : "DELETE" },
+      );
+      refresh(r.inquiry);
+    },
     remove: async (id: string) => {
       if (DEMO_MODE) return demoRemove(id);
       await del.mutateAsync(id);
     },
+  };
+}
+
+/** Owner adds a lead or partnership by hand. */
+export function useAddRecord() {
+  const qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: async (v: ManualInput) =>
+      (
+        await api<{ inquiry: OwnerInquiryDto }>("/api/owner/inquiries", {
+          method: "POST",
+          body: JSON.stringify(v),
+        })
+      ).inquiry,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["owner"] });
+    },
+  });
+  return {
+    saving: m.isPending,
+    add: async (v: ManualInput): Promise<Inquiry> => {
+      if (DEMO_MODE) {
+        const r = demoAddManual(v);
+        if (r === "invalid") throw new Error("invalid");
+        return r;
+      }
+      return dtoToInquiry(await m.mutateAsync(v));
+    },
+  };
+}
+
+/** Customers tied to one partnership: counts + ACTUAL recorded revenue (completed only). */
+export function usePartnerActivity(partnerId: string | undefined) {
+  const demo = useManager((s) => s.inquiries);
+  const q = useQuery({
+    queryKey: ["owner", "partner", partnerId],
+    queryFn: async () =>
+      (
+        await api<{ activity: PartnerActivityDto }>(
+          `/api/owner/inquiries/${encodeURIComponent(partnerId!)}/partner`,
+        )
+      ).activity,
+    enabled: !DEMO_MODE && !!partnerId,
+    retry: retryRule,
+    gcTime: 60_000,
+  });
+  if (DEMO_MODE)
+    return {
+      state: "ready" as LoadState,
+      activity: partnerId ? partnerActivityLocal(demo, partnerId) : null,
+    };
+  return {
+    state: (q.isError ? "error" : q.data ? "ready" : "loading") as LoadState,
+    activity: q.data ?? null,
+  };
+}
+
+export const partnerLabelOf = (i: Inquiry): string =>
+  (i.kind === "partnership" ? i.org : "") || i.name || i.id;
+
+/** Partnerships the owner can pick as "Referred by". */
+export function usePartnerOptions(): { id: string; label: string }[] {
+  const demo = useManager((s) => s.inquiries);
+  const q = useQuery({
+    queryKey: ["owner", "partners"],
+    queryFn: async () =>
+      (
+        await api<{ inquiries: OwnerInquiryDto[] }>(
+          `/api/owner/inquiries?kind=partnership&limit=100`,
+        )
+      ).inquiries.map((d) => ({ id: d.id, label: partnerLabelOf(dtoToInquiry(d)) })),
+    enabled: !DEMO_MODE,
+    retry: retryRule,
+    gcTime: 60_000,
+  });
+  if (DEMO_MODE)
+    return demo
+      .filter((i) => i.kind === "partnership")
+      .map((i) => ({ id: i.id, label: partnerLabelOf(i) }));
+  return q.data ?? [];
+}
+
+/** Open records with a follow-up date, soonest first (Manager Home, Follow-ups due). */
+export function useFollowUps(): InquiryList {
+  const demo = useManager((s) => s.inquiries);
+  const q = useQuery({
+    queryKey: ["owner", "followups"],
+    queryFn: async () =>
+      (
+        await api<{ inquiries: OwnerInquiryDto[] }>("/api/owner/inquiries?filter=dated&limit=100")
+      ).inquiries.map(dtoToInquiry),
+    enabled: !DEMO_MODE,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    gcTime: 60_000,
+    retry: retryRule,
+  });
+  if (DEMO_MODE)
+    return {
+      state: "ready",
+      authExpired: false,
+      inquiries: demo
+        .filter((i) => matchesInquiryFilter(i, "dated"))
+        .sort((a, b) => (a.followUpDate ?? "").localeCompare(b.followUpDate ?? "")),
+      retry: () => {},
+    };
+  return {
+    state: q.isError ? "error" : q.data ? "ready" : "loading",
+    authExpired: q.error instanceof AuthError,
+    inquiries: q.data ?? [],
+    retry: () => void q.refetch(),
   };
 }
 

@@ -4,6 +4,7 @@
  * by a leading single quote (spreadsheet formula / CSV injection).
  */
 import type { OwnerInquiryDto } from "./inquiry";
+import { leadSourceLabel, stageLabel } from "./outbound";
 
 export interface ExportRecord {
   reference: string;
@@ -27,6 +28,11 @@ export interface ExportRecord {
   amountCharged: string;
   completedOn: string;
   completionNotes: string;
+  addedBy: string;
+  leadSource: string;
+  followUp: string;
+  stage: string;
+  referredBy: string;
 }
 
 export const CSV_HEADERS: Record<keyof ExportRecord, string> = {
@@ -51,7 +57,21 @@ export const CSV_HEADERS: Record<keyof ExportRecord, string> = {
   amountCharged: "Amount charged (USD)",
   completedOn: "Completed on",
   completionNotes: "Completion notes",
+  addedBy: "Added by",
+  leadSource: "Lead source",
+  followUp: "Follow-up date",
+  stage: "Partnership stage",
+  referredBy: "Referred by partnership (reference)",
 };
+
+export const ADDED_BY_LABEL = {
+  website: "Website form",
+  manual: "Owner (added manually)",
+} as const;
+
+/** "Referral" or "Other: flyer at the diner". */
+export const leadSourceText = (id: string, note: string): string =>
+  [leadSourceLabel(id), note].filter(Boolean).join(": ");
 
 const FORMULA_START = /^[=+\-@\t\r\n]/;
 
@@ -96,7 +116,7 @@ export function dtoToExportRecord(d: OwnerInquiryDto): ExportRecord {
     received: d.receivedAt,
     updated: d.updatedAt,
     name: d.name,
-    organization: d.kind === "partnership" ? s(x["org"]) : "",
+    organization: s(x["org"]),
     phone: d.phone,
     email: d.email,
     location: d.location,
@@ -111,5 +131,10 @@ export function dtoToExportRecord(d: OwnerInquiryDto): ExportRecord {
     amountCharged: formatAmount(d.completion?.amountCents ?? null),
     completedOn: d.completion?.completedOn ?? "",
     completionNotes: d.completion?.notes ?? "",
+    addedBy: ADDED_BY_LABEL[d.origin],
+    leadSource: leadSourceText(d.leadSource, d.leadSourceNote),
+    followUp: d.followUpDate,
+    stage: d.partner ? stageLabel(d.partner.effectiveStage) : "",
+    referredBy: d.referredBy?.id ?? "",
   };
 }

@@ -23,6 +23,7 @@ import { Route as ManagerMoreRouteImport } from './routes/manager.more'
 import { Route as ManagerWebsiteRouteImport } from './routes/manager.website'
 import { Route as ManagerInquiriesIndexRouteImport } from './routes/manager.inquiries.index'
 import { Route as ManagerInquiriesIdRouteImport } from './routes/manager.inquiries.$id'
+import { Route as ManagerInquiriesNewRouteImport } from './routes/manager.inquiries.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +95,11 @@ const ManagerInquiriesIdRoute = ManagerInquiriesIdRouteImport.update({
   path: '/inquiries/$id',
   getParentRoute: () => ManagerRoute,
 } as any)
+const ManagerInquiriesNewRoute = ManagerInquiriesNewRouteImport.update({
+  id: '/inquiries/new',
+  path: '/inquiries/new',
+  getParentRoute: () => ManagerRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/manager/website': typeof ManagerWebsiteRoute
   '/manager/': typeof ManagerIndexRoute
   '/manager/inquiries/$id': typeof ManagerInquiriesIdRoute
+  '/manager/inquiries/new': typeof ManagerInquiriesNewRoute
   '/manager/inquiries/': typeof ManagerInquiriesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/manager/website': typeof ManagerWebsiteRoute
   '/manager': typeof ManagerIndexRoute
   '/manager/inquiries/$id': typeof ManagerInquiriesIdRoute
+  '/manager/inquiries/new': typeof ManagerInquiriesNewRoute
   '/manager/inquiries': typeof ManagerInquiriesIndexRoute
 }
 export interface FileRoutesById {
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/manager/website': typeof ManagerWebsiteRoute
   '/manager/': typeof ManagerIndexRoute
   '/manager/inquiries/$id': typeof ManagerInquiriesIdRoute
+  '/manager/inquiries/new': typeof ManagerInquiriesNewRoute
   '/manager/inquiries/': typeof ManagerInquiriesIndexRoute
 }
 export interface FileRouteTypes {
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/manager/website'
     | '/manager/'
     | '/manager/inquiries/$id'
+    | '/manager/inquiries/new'
     | '/manager/inquiries/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -174,6 +184,7 @@ export interface FileRouteTypes {
     | '/manager/website'
     | '/manager'
     | '/manager/inquiries/$id'
+    | '/manager/inquiries/new'
     | '/manager/inquiries'
   id:
     | '__root__'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/manager/website'
     | '/manager/'
     | '/manager/inquiries/$id'
+    | '/manager/inquiries/new'
     | '/manager/inquiries/'
   fileRoutesById: FileRoutesById
 }
@@ -304,6 +316,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagerInquiriesIdRouteImport
       parentRoute: typeof ManagerRoute
     }
+    '/manager/inquiries/new': {
+      id: '/manager/inquiries/new'
+      path: '/inquiries/new'
+      fullPath: '/manager/inquiries/new'
+      preLoaderRoute: typeof ManagerInquiriesNewRouteImport
+      parentRoute: typeof ManagerRoute
+    }
   }
 }
 
@@ -313,6 +332,7 @@ interface ManagerRouteChildren {
   ManagerWebsiteRoute: typeof ManagerWebsiteRoute
   ManagerIndexRoute: typeof ManagerIndexRoute
   ManagerInquiriesIdRoute: typeof ManagerInquiriesIdRoute
+  ManagerInquiriesNewRoute: typeof ManagerInquiriesNewRoute
   ManagerInquiriesIndexRoute: typeof ManagerInquiriesIndexRoute
 }
 
@@ -322,6 +342,7 @@ const ManagerRouteChildren: ManagerRouteChildren = {
   ManagerWebsiteRoute: ManagerWebsiteRoute,
   ManagerIndexRoute: ManagerIndexRoute,
   ManagerInquiriesIdRoute: ManagerInquiriesIdRoute,
+  ManagerInquiriesNewRoute: ManagerInquiriesNewRoute,
   ManagerInquiriesIndexRoute: ManagerInquiriesIndexRoute,
 }
 

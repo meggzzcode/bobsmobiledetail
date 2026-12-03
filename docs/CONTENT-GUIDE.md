@@ -28,3 +28,4 @@ Tips
 - **Phone:** one field, any US format; the site formats it and uses it for Call/Text.
 - **Adding a photo:** 1) upload it where it's used (gallery, logo, homepage); 2) add it under _Approved photos_ only if you have permission and no plate/house number/face is visible. The private demo ignores step 2; the live site needs it.
 - Quote requests are saved in the private Business Manager inbox (not emailed) once launched.
+- **Partnerships page:** the "Call or email Bob" block (Pages CMS: Partnerships > Direct contact) and the "form is optional" note are editable text. The Call and Email buttons use the business phone and email from Business details; do not add claims you cannot back up.

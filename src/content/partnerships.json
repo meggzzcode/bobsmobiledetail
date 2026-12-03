@@ -2,8 +2,16 @@
   "hero": {
     "eyebrow": "For communities & local businesses",
     "heading": "A cleaner ride. A better community experience.",
-    "supporting": "Bring convenient mobile car detailing to your residents or employees. Start with one service day and explore a recurring arrangement if it works for your community.",
-    "cta": "Let's discuss a partnership"
+    "supporting": "Bring convenient mobile car detailing to your residents or employees. Start with one service day and explore a recurring arrangement if it works for your community."
+  },
+  "direct": {
+    "eyebrow": "Prefer to talk first?",
+    "heading": "Call or email Bob. No form required.",
+    "body": "A short conversation is the easiest way to see whether a service day could work for your community.",
+    "call": "Call Bob",
+    "email": "Email Bob",
+    "noForm": "No form required.",
+    "formLink": "Or send a short inquiry"
   },
   "audiences": {
     "eyebrow": "Who it suits",
@@ -110,7 +118,8 @@
       "Send your inquiry using this form.",
       "Bob reviews your property and what you have in mind.",
       "He contacts you to talk through options and a possible date."
-    ]
+    ],
+    "optionalNote": "The form is optional. Use it only if you'd rather write things down first."
   },
   "propertyTypes": [
     "Residential community / HOA",

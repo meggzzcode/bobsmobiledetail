@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { MAX_AMOUNT_DOLLARS, MIN_COMPLETION_DATE } from "./normalize";
+import type { PartnerDto } from "./outbound";
 
 export const VEHICLE_IDS = ["car", "suv", "truck", "large-suv", "other"] as const;
 export const CONCERN_IDS = [
@@ -41,7 +42,7 @@ export function todayInGeorgia(now: Date = new Date()): string {
   }).format(now);
 }
 
-function isRealIsoDate(s: string): boolean {
+export function isRealIsoDate(s: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (!m) return false;
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
@@ -58,20 +59,15 @@ export function isValidPhone(v: string): boolean {
 // eslint-disable-next-line no-control-regex
 const NO_CONTROL = /^[^\u0000-\u001f\u007f]*$/;
 
-const line = (max: number) => z.string().trim().max(max).regex(NO_CONTROL, "No control characters");
+export const line = (max: number) =>
+  z.string().trim().max(max).regex(NO_CONTROL, "No control characters");
 const requiredLine = (max: number) => line(max).min(1);
-const para = (max: number) => z.string().trim().max(max);
+export const para = (max: number) => z.string().trim().max(max);
 
 const phone = z.string().trim().max(30).refine(isValidPhone, "Enter a 10-digit phone number");
-const email = z
-  .string()
-  .trim()
-  .max(254)
-  // Conservative charset: stays safe when placed in a mailto: link (no ?, &, spaces or separators).
-  .regex(
-    /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/,
-    "Enter a valid email address",
-  );
+/** Conservative charset: stays safe when placed in a mailto: link (no ?, &, spaces or separators). */
+export const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+const email = z.string().trim().max(254).regex(EMAIL_RE, "Enter a valid email address");
 
 /** Optional preferred date: "" or a real YYYY-MM-DD that is today-or-later in Georgia. */
 const preferredDate = z
@@ -80,6 +76,9 @@ const preferredDate = z
   .refine((s) => s === "" || isRealIsoDate(s), "Invalid date");
 
 const submissionId = z.uuid();
+
+/** Partner quote-link code: 10 characters from an alphabet without look-alikes (no I, L, O, 0, 1). */
+export const PARTNER_CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{10}$/;
 
 export const quoteSchema = z
   .object({
@@ -99,6 +98,8 @@ export const quoteSchema = z
     flexibleDates: z.boolean().default(false),
     recurring: z.boolean().default(false),
     notes: para(1500).default(""),
+    /** Optional partner quote-link code (public form only; resolved server-side, never stored as text). */
+    partnerRef: z.string().regex(PARTNER_CODE_RE, "Invalid code").optional(),
   })
   .strict();
 
@@ -177,13 +178,14 @@ export function checkCompletionDate(date: string, now: Date = new Date()): strin
   return null;
 }
 
+export const basePatchShape = {
+  status: z.enum(INQUIRY_STATUSES).optional(),
+  note: z.string().max(4000).optional(),
+  /** A details object replaces the stored details; null clears them. */
+  completion: completionSchema.nullable().optional(),
+};
 export const patchSchema = z
-  .object({
-    status: z.enum(INQUIRY_STATUSES).optional(),
-    note: z.string().max(4000).optional(),
-    /** A details object replaces the stored details; null clears them. */
-    completion: completionSchema.nullable().optional(),
-  })
+  .object(basePatchShape)
   .strict()
   .refine(
     (v) => v.status !== undefined || v.note !== undefined || v.completion !== undefined,
@@ -212,6 +214,17 @@ export interface OwnerInquiryDto {
   details: Record<string, string | boolean>;
   /** Optional service completion details (null until recorded). */
   completion: CompletionDto | null;
+  /** "website" = submitted through the public form; "manual" = added by the owner. */
+  origin: "website" | "manual";
+  /** One of LEAD_SOURCES ids, or "". */
+  leadSource: string;
+  leadSourceNote: string;
+  /** YYYY-MM-DD, or "". */
+  followUpDate: string;
+  /** Customer records only: the partnership that referred them. */
+  referredBy: { id: string; label: string } | null;
+  /** Partnership records only. */
+  partner: PartnerDto | null;
 }
 
 export interface CompletionDto {
