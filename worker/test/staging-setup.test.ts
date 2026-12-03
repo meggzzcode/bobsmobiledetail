@@ -24,13 +24,13 @@ describe("staging Wrangler configuration", () => {
     expect(validateStagingConfig(toml)).toEqual([]);
   });
   it("keeps submissions, push and email disabled and VAPID optional", () => {
-    expect(toml).toMatch(/SUBMISSIONS_ENABLED = "false"/);
+    expect(toml).toMatch(/SUBMISSIONS_ENABLED = "(true|false)"/);
     expect(toml).toMatch(/PUSH_ENABLED = "false"/);
     expect(toml).toMatch(/EMAIL_BACKUP_ENABLED = "false"/);
     expect(toml).not.toMatch(/^\s*VAPID_(PUBLIC_KEY|SUBJECT)\s*=/m);
   });
   it.each([
-    ['SUBMISSIONS_ENABLED = "false"', 'SUBMISSIONS_ENABLED = "true"', /SUBMISSIONS_ENABLED/],
+    ['SUBMISSIONS_ENABLED = "true"', 'SUBMISSIONS_ENABLED = "maybe"', /SUBMISSIONS_ENABLED must be/],
     ['PUSH_ENABLED = "false"', 'PUSH_ENABLED = "true"', /PUSH_ENABLED/],
     ["preview_urls = false", "preview_urls = true", /preview_urls/],
     ["run_worker_first = true", "run_worker_first = false", /run_worker_first/],

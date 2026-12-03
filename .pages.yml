@@ -219,12 +219,25 @@ content:
     format: json
     fields:
       - { name: name, label: "Business name", type: string }
+      - { name: logoWording, label: "Logo wording", type: string }
+      - { name: tagline, label: "Tagline (short line)", type: string }
+      - { name: positioning, label: "Positioning line", type: string }
+      - { name: areaLabel, label: "Area label (long)", type: string }
+      - { name: areaLabelShort, label: "Area label (short)", type: string }
+      - { name: serviceAreaPhrase, label: "Service area phrase", type: string }
+      - name: seo
+        label: "Search and sharing"
+        type: object
+        fields:
+          - { name: homeDescription, label: "Homepage search description", type: text }
+          - { name: shareImage, label: "Share image path", type: string }
+          - { name: shareImageAlt, label: "Share image description", type: string }
       - {
           name: phone,
           label: "Phone number",
           type: string,
           required: true,
-          pattern: { regex: '^\\(?[2-9]\\d{2}\\)?[ .-]?[2-9]\\d{2}[ .-]?\\d{4}$', message: "Enter a 10-digit US number, e.g. (770) 546-4494" },
+          pattern: { regex: '^\(?[2-9]\d{2}\)?[ .-]?[2-9]\d{2}[ .-]?\d{4}$', message: "Enter a 10-digit US number, e.g. (770) 546-4494" },
           description: "One number, any common format. The website shows it as (770) 546-4494 and uses it for the Call and Text buttons.",
         }
       - { name: email, label: "Email", type: string }
