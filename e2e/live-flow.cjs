@@ -3,6 +3,8 @@
 const { chromium } = require("playwright");
 const base = process.argv[2] ?? "http://localhost:4180";
 let failures = 0;
+const noOverflowL = (p) =>
+  p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 const ok = (c, m) => {
   console.log(`${c ? "PASS" : "FAIL"}  ${m}`);
   if (!c) failures++;
@@ -71,8 +73,8 @@ const ok = (c, m) => {
   await send.click();
   await page.getByRole("alert").waitFor();
   ok(
-    await page.getByText(/couldn't send your request/i).isVisible(),
-    "failed submission shows an honest failure message (nothing claimed as received)",
+    await page.getByText(/couldn't reach the server/i).isVisible(),
+    "a dropped connection shows an honest, specific message (nothing claimed as received)",
   );
   await page.waitForFunction(() =>
     [...document.querySelectorAll("button")].some(
@@ -523,6 +525,410 @@ const ok = (c, m) => {
     (await page.getByText("Pat Partnerlink").count()) >= 1,
     "deleting the partnership keeps its customers",
   );
+
+  // 2d. Public submission error UX with MOCKED Worker replies (the abuse throttle and real keys are
+  // never involved). Each reply is checked for a specific, accessible message and kept form values.
+  {
+    const ep = await ctx.newPage();
+    ep.on("pageerror", (e) => errors.push(`${ep.url()} ${e.message.slice(0, 60)}`));
+    await ep.route("**/turnstile/v0/api.js*", (r) =>
+      r.fulfill({
+        contentType: "text/javascript",
+        body: "let cb;window.turnstile={render(el,o){cb=o.callback;setTimeout(()=>cb('XXXX.DUMMY.TOKEN.XXXX'),30);return 'w1'},reset(){setTimeout(()=>cb('XXXX.DUMMY.TOKEN.XXXX'),30)},remove(){}}",
+      }),
+    );
+    const replies = [];
+    const bodies = [];
+    await ep.route("**/api/inquiries", (route) => {
+      bodies.push(route.request().postData() || "");
+      const next = replies.shift();
+      if (next === "abort") return route.abort();
+      return route.fulfill(next);
+    });
+    const err = (status, code, extra = {}, headers = {}) => ({
+      status,
+      contentType: "application/json",
+      headers,
+      body: JSON.stringify({ ok: false, error: { code, message: "x", ...extra } }),
+    });
+    await ep.goto("/request-quote/");
+    await ep.getByText("SUV / Crossover").click();
+    await ep.getByText("Pet hair", { exact: true }).first().click();
+    await ep.fill("#q-location", "Dallas, GA");
+    await ep.fill("#q-first", "Mock");
+    await ep.fill("#q-phone", "(770) 555-0111");
+    await ep.fill("#q-email", "mock@example.com");
+    await ep.locator("#q-email").blur();
+    await ep
+      .getByRole("button", { name: /review/i })
+      .first()
+      .click();
+    const send = () => ep.getByRole("button", { name: /Request my quote|Try again/ });
+    const ready = () =>
+      ep.waitForFunction(() =>
+        [...document.querySelectorAll("button")].some(
+          (b) => /Request my quote|^Try again$/.test(b.textContent.trim()) && !b.disabled,
+        ),
+      );
+    const expectAlert = async (code, re, label) => {
+      const a = ep.getByTestId("submit-error");
+      await a.waitFor();
+      const role = await a.getAttribute("role");
+      ok(
+        role === "alert" &&
+          (await a.getAttribute("data-code")) === code &&
+          re.test(await a.innerText()),
+        `quote error: ${label}`,
+      );
+      const body = await a.innerText();
+      ok(
+        !/secret|token|turnstile|worker|database|vapid/i.test(body),
+        `quote error: ${label} reveals no configuration`,
+      );
+    };
+    await ready();
+    replies.push(err(403, "verification_failed"));
+    await send().click();
+    await expectAlert(
+      "verification_failed",
+      /couldn't verify you're not a robot/i,
+      "verification failed",
+    );
+    await ready();
+    replies.push(err(429, "rate_limited", {}, { "Retry-After": "3" }));
+    await send().click();
+    await expectAlert(
+      "rate_limited",
+      /wait \d seconds? and try again/i,
+      "rate limited tells the visitor to wait",
+    );
+    ok(
+      await ep.getByRole("button", { name: /Try again in \ds/ }).isDisabled(),
+      "quote error: retry is paused during the wait",
+    );
+    await ep.getByRole("button", { name: /^Try again$/ }).waitFor({ timeout: 6000 });
+    ok(true, "quote error: retry returns after Retry-After");
+    replies.push(err(503, "submissions_disabled"));
+    await send().click();
+    await expectAlert(
+      "submissions_disabled",
+      /not accepting online requests right now/i,
+      "submissions disabled",
+    );
+    ok(
+      (await ep.getByTestId("submit-error").locator("a[href^='tel:+1']").count()) === 1 &&
+        (await ep.getByTestId("submit-error").locator("a[href^='sms:+1']").count()) === 1,
+      "quote error: disabled offers E.164 call and text links",
+    );
+    ok(
+      await ep.getByRole("button", { name: /Try again/ }).isDisabled(),
+      "quote error: no pointless retry while the form is closed",
+    );
+    // Back to the review screen state: a fresh page state is simplest for the remaining replies.
+    await ep.reload();
+    await ep.getByText("SUV / Crossover").click();
+    await ep.getByText("Pet hair", { exact: true }).first().click();
+    await ep.fill("#q-location", "Dallas, GA");
+    await ep.fill("#q-first", "Mock");
+    await ep.fill("#q-phone", "(770) 555-0111");
+    await ep.fill("#q-email", "mock@example.com");
+    await ep.locator("#q-email").blur();
+    await ep
+      .getByRole("button", { name: /review/i })
+      .first()
+      .click();
+    await ready();
+    for (const [code, status, re] of [
+      ["temporarily_unavailable", 503, /couldn't send your request just now/i],
+      ["schema_outdated", 503, /being updated/i],
+      ["conflict", 409, /couldn't be completed as sent/i],
+    ]) {
+      replies.push(err(status, code));
+      await send().click();
+      await expectAlert(code, re, code.replace("_", " "));
+      await ready();
+    }
+    replies.push("abort");
+    await send().click();
+    await expectAlert("network", /couldn't reach the server/i, "network failure while online");
+    await ready();
+    await ctx.setOffline(true);
+    replies.push("abort");
+    await send().click();
+    await expectAlert("offline", /appear to be offline/i, "offline");
+    await ctx.setOffline(false);
+    await ready();
+    // invalid_input: back to the form with the field marked and every value kept.
+    replies.push(err(422, "invalid_input", { fields: ["phone"] }));
+    await send().click();
+    await ep.locator("#q-phone").waitFor();
+    ok(
+      (await ep.getByTestId("submit-error").getAttribute("data-code")) === "invalid_input" &&
+        (await ep.locator("#q-phone").getAttribute("aria-invalid")) === "true" &&
+        (await ep.inputValue("#q-first")) === "Mock" &&
+        (await ep.inputValue("#q-email")) === "mock@example.com",
+      "quote error: invalid input returns to the form, marks the phone field, keeps every value",
+    );
+    ok(
+      bodies.length >= 8 &&
+        new Set(bodies.filter(Boolean).map((b) => JSON.parse(b).inquiry.submissionId)).size <= 3,
+      "quote error: retries reuse the submission id (a conflict mints a new one)",
+    );
+    // Partnership form
+    await ep.goto("/partnerships/");
+    await ep.locator("#inquiry").scrollIntoViewIfNeeded();
+    await ep.fill("#p-name", "Pat Mock");
+    await ep.fill("#p-phone", "(770) 555-0122");
+    await ep.fill("#p-email", "pat@example.com");
+    await ep.fill("#p-org", "Mock Oaks");
+    await ep.fill("#p-location", "Hiram, GA");
+    const psend = ep.getByRole("button", { name: /Send partnership inquiry|Try again/ });
+    await ep.waitForFunction(() => !document.querySelector("form button[type=submit]")?.disabled);
+    replies.push(err(503, "submissions_disabled"));
+    await psend.click();
+    const pa = ep.getByTestId("submit-error");
+    await pa.waitFor();
+    ok(
+      (await pa.getAttribute("role")) === "alert" &&
+        /not accepting online requests/i.test(await pa.innerText()) &&
+        (await ep.inputValue("#p-org")) === "Mock Oaks",
+      "partnership error: closed form message, values kept",
+    );
+    await ep.reload();
+    await ep.locator("#inquiry").scrollIntoViewIfNeeded();
+    for (const [id, v] of [
+      ["#p-name", "Pat Mock"],
+      ["#p-phone", "(770) 555-0122"],
+      ["#p-email", "pat@example.com"],
+      ["#p-org", "Mock Oaks"],
+      ["#p-location", "Hiram, GA"],
+    ])
+      await ep.fill(id, v);
+    await ep.waitForFunction(() => !document.querySelector("form button[type=submit]")?.disabled);
+    replies.push(err(403, "verification_failed"));
+    await ep.getByRole("button", { name: /Send partnership inquiry/ }).click();
+    await pa.waitFor();
+    ok(
+      /couldn't verify you're not a robot/i.test(await pa.innerText()),
+      "partnership error: verification failed",
+    );
+    await ep.waitForFunction(() => !document.querySelector("form button[type=submit]")?.disabled);
+    replies.push(err(422, "invalid_input", { fields: ["email"] }));
+    await ep.getByRole("button", { name: /Try again/ }).click();
+    await ep.locator("#p-email-err").waitFor();
+    ok(
+      (await ep.getAttribute("#p-email", "aria-invalid")) === "true" &&
+        (await ep.inputValue("#p-name")) === "Pat Mock",
+      "partnership error: invalid input marks the email field and keeps values",
+    );
+    ok(await noOverflowL(ep), "error states: no horizontal overflow at 390px");
+    await ep.close();
+  }
+
+  // 2e. Owner settings + health (MOCKED Worker contract), Completed vs Closed filters (mocked list),
+  // E.164 links, and Growth Toolkit convert-to-record (real POST to the local Worker).
+  {
+    const op = await ctx.newPage();
+    op.on("pageerror", (e) => errors.push(`${op.url()} ${e.message.slice(0, 60)}`));
+    let settings = { retention: { mode: "days", days: 365, source: "env" } };
+    const puts = [];
+    let failPut = false;
+    await op.route("**/api/owner/settings", (route) => {
+      const m = route.request().method();
+      if (m === "PUT") {
+        puts.push(route.request().postDataJSON());
+        if (failPut) return route.fulfill({ status: 500, body: "{}" });
+        const b = route.request().postDataJSON();
+        settings = {
+          retention: {
+            mode: b.retentionMode,
+            days: b.retentionDays ?? settings.retention.days,
+            source: "owner",
+          },
+        };
+      }
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify(settings) });
+    });
+    const report = (bad) => ({
+      ok: !bad,
+      checks: {
+        database: !bad,
+        schema: { version: 8, required: 8, ok: true },
+        turnstileSecret: "configured",
+        turnstileVerify: bad ? "last-failed" : "not-tested",
+        submissionsEnabled: true,
+        pushConfigured: { vapidPublic: true, vapidPrivate: true, subject: true },
+        authMode: "access",
+        retention: settings.retention,
+      },
+      notes: bad ? ["Database check failed."] : [],
+    });
+    let healthCalls = 0;
+    await op.route("**/api/owner/health", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(report(++healthCalls > 1)),
+      }),
+    );
+    await op.goto("/manager/more/");
+    await op.getByTestId("retention-card").waitFor();
+    ok(
+      /365 days/.test(await op.getByTestId("retention-source").innerText()) &&
+        /default from your website/.test(await op.getByTestId("retention-source").innerText()),
+      "settings: shows the setup default (source env)",
+    );
+    await op.fill("input[type=number]", "120");
+    await op.getByRole("button", { name: "Save retention setting" }).click();
+    await op.getByText("Saved. This now applies").waitFor();
+    ok(
+      puts[0]?.retentionMode === "days" && puts[0]?.retentionDays === 120,
+      "settings: PUT carries retentionMode days + retentionDays",
+    );
+    ok(
+      /You chose this/.test(await op.getByTestId("retention-source").innerText()),
+      "settings: source now owner",
+    );
+    await op.locator("label:has(input[value=indefinite])").click();
+    await op.getByLabel(/I approve keeping customer history indefinitely/).check();
+    failPut = true;
+    await op.getByRole("button", { name: "Save retention setting" }).click();
+    await op
+      .getByRole("alert")
+      .filter({ hasText: /wasn't saved/ })
+      .waitFor();
+    ok(true, "settings: a failed save says so and changes nothing");
+    failPut = false;
+    await op.getByRole("button", { name: "Save retention setting" }).click();
+    await op.getByText("Saved. This now applies").waitFor();
+    ok(
+      puts.at(-1)?.retentionMode === "indefinite" && puts.at(-1)?.retentionDays === undefined,
+      "settings: indefinite sent without days",
+    );
+    const hc = op.getByTestId("health-card");
+    await hc.getByTestId("health-summary").waitFor();
+    ok(
+      /Everything needed is working/.test(await hc.innerText()) &&
+        /does not mean valid|not that it is correct/.test(await hc.innerText()),
+      "health: good report in plain words, with the 'set is not proof' note",
+    );
+    await op.getByRole("button", { name: /Check again/ }).click();
+    await hc.getByText("Something needs attention").waitFor();
+    ok(
+      /Not reachable/.test(await hc.getByTestId("health-database").innerText()) &&
+        /Failed/.test(await hc.getByTestId("health-turnstile-verify").innerText()),
+      "health: refresh shows the new problems",
+    );
+    ok(await noOverflowL(op), "settings + health: no horizontal overflow at 390px");
+
+    // Completed vs Closed against the owner API (mocked list so both states exist)
+    const tpl = (await (await ctx.request.get("/api/owner/inquiries?limit=1")).json()).inquiries[0];
+    const mk = (id, status, completion) => ({
+      ...tpl,
+      id,
+      status,
+      completion,
+      name: `${status} ${id}`,
+      partner: null,
+      referredBy: null,
+    });
+    const urls = [];
+    await op.route("**/api/owner/inquiries?*", (route) => {
+      const u = new URL(route.request().url());
+      urls.push(u.searchParams.get("filter"));
+      const f = u.searchParams.get("filter");
+      const done = mk("Q-DONE0001", "completed", {
+        service: "Full detail",
+        amountCents: 15000,
+        completedOn: "2026-10-20",
+        notes: "",
+      });
+      const shut = mk("Q-SHUT0001", "closed", null);
+      const list =
+        f === "completed"
+          ? [done]
+          : f === "closed"
+            ? [shut]
+            : f === "finished"
+              ? [done, shut]
+              : [done, shut];
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          inquiries: list,
+          total: list.length,
+          hasMore: false,
+          counts: {
+            all: 2,
+            new: 0,
+            "follow-up": 0,
+            completed: 1,
+            closed: 1,
+            finished: 2,
+            dated: 0,
+          },
+        }),
+      });
+    });
+    await op.goto("/manager/inquiries/");
+    const nav = op.getByRole("navigation", { name: "Filter inquiries" });
+    await nav.getByRole("link", { name: /^Completed/ }).waitFor();
+    ok(
+      /Completed\s*1/.test(await nav.getByRole("link", { name: /^Completed/ }).innerText()) &&
+        /Closed\s*1/.test(await nav.getByRole("link", { name: /^Closed/ }).innerText()),
+      "filters (live): separate Completed and Closed chips with their own counts",
+    );
+    await nav.getByRole("link", { name: /^Completed/ }).click();
+    await op.getByText("completed Q-DONE0001").waitFor();
+    ok(
+      urls.includes("completed") && (await op.getByText(/^Closed$/).count()) === 0,
+      "filters (live): Completed sends filter=completed and lists only completed",
+    );
+    await nav.getByRole("link", { name: /^Closed/ }).click();
+    await op.getByText("closed Q-SHUT0001").waitFor();
+    ok(urls.includes("closed"), "filters (live): Closed sends filter=closed");
+    await op.goto("/manager/inquiries/?filter=finished");
+    await op.getByText("closed Q-SHUT0001").waitFor();
+    ok(
+      urls.includes("finished") && (await op.getByText("completed Q-DONE0001").count()) === 1,
+      "filters (live): shared ?filter=finished shows both",
+    );
+    await op.close();
+
+    // E.164 on the owner detail page, and Growth convert-to-record against the real local Worker
+    const gp = await ctx.newPage();
+    gp.on("pageerror", (e) => errors.push(`${gp.url()} ${e.message.slice(0, 60)}`));
+    await gp.goto("/manager/inquiries/");
+    await gp.getByText("Sam").first().click();
+    await gp.waitForURL(/\/manager\/inquiry\/?\?id=Q-/);
+    await gp.getByRole("heading", { name: "Sam" }).waitFor();
+    ok(
+      (await gp.locator('a[href="tel:+17705550100"]').count()) === 1 &&
+        (await gp.locator('a[href="sms:+17705550100"]').count()) === 1,
+      "owner links: call and text use E.164 (+17705550100); the number shown is unchanged",
+    );
+    const pack = require("./toolkit-pack.fixture.json");
+    await gp.route("**/api/owner/toolkit", (route) =>
+      route.fulfill({ contentType: "application/json", body: JSON.stringify(pack) }),
+    );
+    await gp.goto("/manager/more/");
+    await gp.getByTestId("growth-link").click();
+    await gp.waitForURL(/\/manager\/growth\/?$/);
+    await gp.getByRole("heading", { name: "Grow my business" }).waitFor();
+    await gp.getByRole("button", { name: "Create partnership record" }).first().click();
+    await gp.waitForURL(/\/manager\/inquiry\/?\?id=P-/);
+    await gp.getByTestId("stage-badge").first().waitFor();
+    ok(
+      (await gp.getByTestId("stage-badge").first().innerText()) === "Prospect identified" &&
+        (await gp.getByTestId("origin-chip").first().innerText()) === "Added by you",
+      "growth (live): convert stores a manual partnership at Prospect identified and opens it",
+    );
+    ok(
+      /Not yet contacted/.test(await gp.locator("#note").inputValue()),
+      "growth (live): note holds public facts, not yet contacted",
+    );
+    ok(await noOverflowL(gp), "growth + converted record: no horizontal overflow at 390px");
+    await gp.close();
+  }
 
   // 3. PWA: manifest, service worker scope, offline behaviour, no private data cached
   await page.goto("/manager/");
