@@ -22,9 +22,47 @@ Tips
 
 ## Safety switches
 
-- **Prices confirmed** (Services): prices stay hidden everywhere until you turn this on, even if prices are typed in.
+- **Prices confirmed** (Services): your approval to show prices on the LIVE website. Until you turn it on, the live site shows "Request a personalized quote" even if prices are typed in. The private demo and the staging site can show sample prices without it (see "Price visibility" below).
 - **Approved photos** (`media.json`): an uploaded photo shows on the live site only after its path is listed as approved. Don't approve photos with license plates, house numbers or people you haven't asked.
-- **Permanent ID** (Services) is created automatically, read-only, and never changes when you rename a service.
+- **Permanent ID** (Services) is technical and hidden; you never manage it. See "Service IDs" below.
 - **Phone:** one field, any US format; the site formats it and uses it for Call/Text.
 - **Adding a photo:** 1) upload it where it's used (gallery, logo, homepage); 2) add it under _Approved photos_ only if you have permission and no plate/house number/face is visible. The private demo ignores step 2; the live site needs it.
 - Quote requests are saved in the private Business Manager inbox (not emailed) once launched.
+
+## Service IDs
+
+Every service has a permanent ID (for example `exterior-shine`, `interior-refresh`, `thorough-clean`). Quote links (`/request-quote?service=...`), gallery and before-and-after associations and page anchors use it. Owners never type or manage IDs.
+
+- The ID field in `.pages.yml` is a hidden **string** with the pattern `^[a-z0-9][a-z0-9-]{1,63}$`, not Pages CMS's `uuid` type: the `uuid` type rejects the existing readable IDs, so saving a service would fail. Existing IDs are never changed; renaming a service keeps its ID.
+- Pages CMS cannot generate a slug. A **new** service is saved with no ID (the empty field is omitted). The site then derives one from the name (`Pet Hair Rescue` becomes `pet-hair-rescue`, `-2`, `-3` if taken) while building, and it stays the same for as long as the name does not change. To make it permanent (so a later rename cannot change it), the web helper runs `node scripts/ensure-service-ids.mjs` after a new service is added and commits the result. Any ID string is accepted by the site (readable slug, uuid, random token).
+- Hide or discontinue a service with **Show on website** off instead of deleting it. A hidden, deleted or unknown ID never breaks anything: an old quote link just opens the normal quote form, and a gallery photo or comparison that points at it stays visible without a link.
+- Quote requests store the service **name as the customer saw it** (a snapshot), not the ID, so historical inquiries are unaffected by renames, hiding or deletion.
+
+## Fields that may be empty
+
+Pages CMS removes empty values when it saves (an empty text box, empty list or empty optional date is simply missing from the JSON file). That is expected and safe:
+
+- `scripts/content-shapes.mjs` lists every key of every content file with a safe default (text `""`, number `0`, list empty, switch **off**, i.e. hidden). The site loads each file over those defaults (`src/content/index.ts`), so a missing optional field never crashes a page and never publishes something by accident.
+- Optional: announcement description and end date, booking link, social links, email, "Meet Bob" text, rating, hours, service photo, price, inclusions. Required: phone, service name, gallery photo.
+- An announcement with no **Hide after** date has no end date and the site never adds one. The field is plain text in the form `2026-12-31` (not a date picker, which can fill in today's date and hide the announcement).
+- `scripts/check-cms-config.mjs` (and `src/test/cms-config.test.ts`) accept a configured field that is absent from a file only if it is optional and known in `content-shapes.mjs`; a misspelled field name, or a missing required field, is still an error.
+- When you add a new key to a content file, add it to `content-shapes.mjs` and `.pages.yml`; `src/test/cms-serialization.test.ts` fails otherwise.
+
+## Price visibility
+
+| Build                               | Prices shown                                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Private demo (default)              | Sample prices, with "estimate" wording while unconfirmed                                                             |
+| Staging (`VITE_APP_ENV=staging`)    | Sample prices with no estimate or provisional wording; turn off with `VITE_STAGING_SHOW_PRICES=false` (staging only) |
+| Production (`VITE_DEMO_MODE=false`) | Only when **Prices confirmed** is on; otherwise "Request a personalized quote"                                       |
+
+The staging display flag is resolved only in `scripts/app-env.mjs` and ignored in production, so staging showing prices can never publish them. The current prices (Exterior Shine from $75, Interior Refresh from $125, Thorough Clean from $175) are NOT owner-approved for production; `pricesConfirmed` stays off until the owner turns it on. Services set to "Request a quote" (or with an empty price) never show a price anywhere.
+
+## To verify in the hosted Pages CMS (cannot be proven locally)
+
+1. Saving a service with a hidden string ID field and the pattern above succeeds; existing IDs are kept; a new service saves with the ID empty.
+2. Hidden fields are preserved (not dropped) on save for existing list items.
+3. An optional field with a pattern (announcement date, ID) accepts an empty value.
+4. Saving an announcement with an empty end date leaves no `expires` value.
+5. Image thumbnails: values under `/demo-assets/...` (sample photos) and `/uploads/work/...` may not show thumbnails because the CMS media library is `public/uploads` only; uploads shown under `/uploads/...` should. If sample photos need thumbnails, add a second named media entry for `public/demo-assets`.
+6. Pages CMS writes the file with its own key order and formatting; this is harmless.

@@ -12,7 +12,7 @@ One Worker `bobs-detail-staging` at `https://bobs-detail-staging.<account-subdom
 | **Staging** | `VITE_APP_ENV=staging` (+ Worker `AUTH_MODE=session`) | real Worker + staging D1 | reviewer/owner keys                     |
 | Production  | `VITE_DEMO_MODE=false`, no `VITE_APP_ENV`             | production resources     | Cloudflare Access (optional, unchanged) |
 
-Staging can't become production: `VITE_APP_ENV` wins (`scripts/app-env.mjs`, tested); production content gates (`pricesConfirmed`, `approvedUploads`) are untouched; staging shows the private-preview content like the demo.
+Staging can't become production: `VITE_APP_ENV` wins (`scripts/app-env.mjs`, tested); production content gates (`pricesConfirmed`, `approvedUploads`) are untouched; staging shows the private-preview content like the demo. Prices: staging shows the sample prices with no estimate wording via its own staging-only display flag (`VITE_STAGING_SHOW_PRICES`, default on, resolved in `scripts/app-env.mjs`); production shows a price only when the owner sets `pricesConfirmed`, so staging prices never reach production (see `docs/CONTENT-GUIDE.md`, "Price visibility").
 
 ## Authentication (staging only)
 

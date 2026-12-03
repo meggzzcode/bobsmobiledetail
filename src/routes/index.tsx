@@ -94,7 +94,7 @@ function Home() {
         {/* Trust strip */}
         <div className="border-t border-line-dark bg-ink-2">
           <div className="wrap grid grid-cols-2 gap-x-4 gap-y-4 py-5 text-sm md:grid-cols-4">
-            {business.rating.show && (
+            {business.rating.show && business.rating.value && (
               <div className="col-span-2 md:col-span-1">
                 <RatingBadge />
                 <p className="mt-1 text-xs text-mist">

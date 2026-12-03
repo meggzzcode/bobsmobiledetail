@@ -45,9 +45,9 @@ const c = (over: Partial<Comparison> = {}): Comparison => ({
 describe("price safety", () => {
   const s = { priceMode: "starting", price: "$75" };
   it("shows provisional prices only in demo or after the owner confirms them", () => {
-    expect(priceLabel(s, pricesVisible(true, false))).toBe("Starting at $75");
-    expect(priceLabel(s, pricesVisible(false, true))).toBe("Starting at $75");
-    expect(priceLabel(s, pricesVisible(false, false))).toBe("Request a personalized quote");
+    expect(priceLabel(s, pricesVisible("demo", false))).toBe("Starting at $75");
+    expect(priceLabel(s, pricesVisible("production", true))).toBe("Starting at $75");
+    expect(priceLabel(s, pricesVisible("production", false))).toBe("Request a personalized quote");
   });
   it("falls back to quote wording for blank or quote-mode prices", () => {
     expect(priceLabel({ priceMode: "starting", price: " " }, true)).toBe(

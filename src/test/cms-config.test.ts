@@ -34,13 +34,14 @@ describe(".pages.yml (Pages CMS configuration)", () => {
     expect(JSON.stringify(r.config.content).match(/name: ?"?meetBob"?/g) ?? []).toHaveLength(0);
     expect(JSON.stringify(r.config).split('"name":"meetBob"').length - 1).toBe(1);
   });
-  it("service Permanent ID is a read-only uuid field; every existing service already has a unique ID", () => {
+  it("service Permanent ID is an optional hidden slug string (not uuid); every existing service has a unique ID", () => {
     const svc = r.config.content.find(
       (e: { path?: string }) => e.path === "src/content/services.json",
     );
     const list = svc.fields.find((f: { name: string }) => f.name === "services");
     const id = list.fields.find((f: { name: string }) => f.name === "id");
-    expect(id).toMatchObject({ type: "uuid", editable: false, generate: false });
+    expect(id).toMatchObject({ type: "string", required: false, hidden: true });
+    expect(id.type).not.toBe("uuid");
     const ids = readJson("src/content/services.json").services.map((s: { id: string }) => s.id);
     expect(ids.every((i: string) => typeof i === "string" && i.length > 0)).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);

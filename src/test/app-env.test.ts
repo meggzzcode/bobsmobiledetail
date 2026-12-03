@@ -22,8 +22,9 @@ describe("environment resolution (staging can never become production by acciden
 
 describe("content gates follow the private-preview rule, not the live-backend rule", () => {
   it("production hides unconfirmed prices and unapproved uploads; preview shows them", () => {
-    expect(pricesVisible(false, false)).toBe(false);
-    expect(pricesVisible(true, false)).toBe(true);
+    expect(pricesVisible("production", false)).toBe(false);
+    expect(pricesVisible("demo", false)).toBe(true);
+    expect(pricesVisible("staging", false, true)).toBe(true);
     expect(isApprovedImage("/uploads/a.webp", false, [], true)).toBe(false);
   });
 });

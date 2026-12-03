@@ -1,6 +1,6 @@
-import { resolveAppEnv } from "../../scripts/app-env.mjs";
+import { resolveAppEnv, resolveStagingShowPrices } from "../../scripts/app-env.mjs";
 
-type AppEnv = "demo" | "staging" | "production";
+export type AppEnv = "demo" | "staging" | "production";
 
 /**
  * Demonstration mode. While true:
@@ -14,6 +14,10 @@ type AppEnv = "demo" | "staging" | "production";
 export const APP_ENV: AppEnv = resolveAppEnv(
   import.meta.env["VITE_APP_ENV"],
   import.meta.env["VITE_DEMO_MODE"],
+);
+/** Staging-only price display control. Ignored outside staging (see resolvePricePolicy). */
+export const STAGING_SHOW_PRICES: boolean = resolveStagingShowPrices(
+  import.meta.env["VITE_STAGING_SHOW_PRICES"],
 );
 /** Simulated mode: fictional sample data, nothing is sent anywhere. */
 export const DEMO_MODE: boolean = APP_ENV === "demo";

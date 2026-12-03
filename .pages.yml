@@ -88,7 +88,7 @@ content:
               name: service,
               label: "Related service (optional)",
               type: string,
-              description: "Type the service name exactly as it appears in Services & Prices (for example Interior Refresh), or leave empty. If the service is renamed or removed later, the photo simply stays in the gallery without a link, so nothing breaks.",
+              description: "Optional. Type the service name as written in Services & Prices (for example Interior Refresh), or leave empty. If that service is later renamed, hidden or removed, the photo stays in the gallery and simply has no link, so nothing breaks.",
             }
           - { name: featured, label: "Show on homepage", type: boolean }
           - { name: visible, label: "Show on website", type: boolean, default: true }
@@ -135,7 +135,7 @@ content:
           name: pricesConfirmed,
           label: "I have confirmed these prices",
           type: boolean,
-          description: "Leave OFF until you are sure of your prices. While off, the live website shows 'Request a personalized quote' instead of any price.",
+          description: "Owner approval for showing prices on the LIVE website. Leave OFF until you are sure of your prices: while off, the live website shows 'Request a personalized quote' instead of any price, even if prices are typed in below. The private demo and staging sites may show the sample prices regardless of this switch.",
         }
       - { name: priceNote, label: "Note shown under prices", type: text }
       - name: services
@@ -143,13 +143,24 @@ content:
         type: object
         list: true
         fields:
+          # Permanent ID. NOT a `uuid` field: Pages CMS's uuid type rejects the readable ids already in
+          # use (exterior-shine ...), so saving any service would fail. A plain string accepts every
+          # stable id (links, ?service=, gallery/before-after associations, old inquiries). Hidden so it
+          # cannot be edited by accident; existing ids are preserved on save. Pages CMS cannot generate a
+          # slug, so a NEW service is saved with no id; the site derives one from its name and
+          # scripts/ensure-service-ids.mjs writes it into the file. See docs/CONTENT-GUIDE.md.
           - {
               name: id,
               label: "Permanent ID",
-              type: uuid,
-              editable: false,
-              generate: false,
-              description: "Created automatically for a new service and never changes, even if you rename the service. Existing services keep their current ID.",
+              type: string,
+              required: false,
+              hidden: true,
+              pattern:
+                {
+                  regex: "^[a-z0-9][a-z0-9-]{1,63}$",
+                  message: "Lowercase letters, digits and dashes only, e.g. interior-refresh",
+                },
+              description: "Never changes, even if you rename the service. Leave empty for a new service; it is created for you.",
             }
           - { name: name, label: "Service name", type: string, required: true }
           - { name: visible, label: "Show on website", type: boolean, default: true }
@@ -162,7 +173,7 @@ content:
           - { name: imageAlt, label: "Photo description", type: string }
           - { name: inclusions, label: "What's included", type: string, list: true }
           - name: priceMode
-            label: "How to show the price"
+            label: "How to show the price (live site: only after prices are confirmed)"
             type: select
             options:
               {
@@ -177,7 +188,7 @@ content:
               name: price,
               label: "Price",
               type: string,
-              description: "For example $120. Ignored when 'Request a quote' is chosen.",
+              description: "For example $120. Not shown on the live website until 'I have confirmed these prices' is on, and never shown when 'Request a quote' is chosen or this is empty.",
             }
       - { name: capabilities, label: "Examples of detailing work", type: string, list: true }
 
@@ -224,10 +235,14 @@ content:
           label: "Phone number",
           type: string,
           required: true,
-          pattern: { regex: '^\\(?[2-9]\\d{2}\\)?[ .-]?[2-9]\\d{2}[ .-]?\\d{4}$', message: "Enter a 10-digit US number, e.g. (770) 546-4494" },
+          pattern:
+            {
+              regex: '^\(?[2-9]\d{2}\)?[ .-]?[2-9]\d{2}[ .-]?\d{4}$',
+              message: "Enter a 10-digit US number, e.g. (770) 546-4494",
+            },
           description: "One number, any common format. The website shows it as (770) 546-4494 and uses it for the Call and Text buttons.",
         }
-      - { name: email, label: "Email", type: string }
+      - { name: email, label: "Email", type: string, required: false }
       - { name: description, label: "Short business description", type: text }
       - { name: aboutIntro, label: "Business introduction", type: text }
       - { name: serviceAreaText, label: "Service area sentence", type: string }
@@ -253,10 +268,34 @@ content:
         fields:
           - { name: show, label: "Show this section", type: boolean }
           - { name: heading, label: "Heading", type: string }
-          - { name: body, label: "Text", type: text }
-      - { name: instagram, label: "Instagram link", type: string }
-      - { name: facebook, label: "Facebook link", type: string }
-      - { name: bookingUrl, label: "Booking link (optional)", type: string }
+          - {
+              name: body,
+              label: "Text",
+              type: text,
+              required: false,
+              description: "Optional. The section stays hidden while this is empty.",
+            }
+      - {
+          name: instagram,
+          label: "Instagram link",
+          type: string,
+          required: false,
+          description: "Optional. The icon is hidden while empty.",
+        }
+      - {
+          name: facebook,
+          label: "Facebook link",
+          type: string,
+          required: false,
+          description: "Optional. The icon is hidden while empty.",
+        }
+      - {
+          name: bookingUrl,
+          label: "Booking link (optional)",
+          type: string,
+          required: false,
+          description: "Leave empty if you have no online booking page.",
+        }
       - name: rating
         label: "Google rating"
         type: object
@@ -388,14 +427,20 @@ content:
         type: object
         list: true
         fields:
-          - { name: title, label: "Announcement", type: string }
-          - { name: description, label: "Description", type: string }
+          - { name: title, label: "Announcement", type: string, required: false }
+          - { name: description, label: "Description (optional)", type: string, required: false }
           - { name: visible, label: "Show on website", type: boolean }
           - {
               name: expires,
-              label: "Hide after (optional)",
-              type: date,
-              description: "Leave empty to keep showing.",
+              label: "Hide after (optional, YYYY-MM-DD)",
+              type: string,
+              required: false,
+              pattern:
+                {
+                  regex: '^\d{4}-\d{2}-\d{2}$',
+                  message: "Use the form 2026-12-31, or leave empty",
+                },
+              description: "Leave EMPTY to keep showing with no end date; the site never adds one. Plain text (not a date picker) on purpose: a picker can fill in today's date by itself and quietly hide the announcement. An empty value is not stored; the site treats that as no expiry.",
             }
 
   # ───────────── Homepage wording ─────────────

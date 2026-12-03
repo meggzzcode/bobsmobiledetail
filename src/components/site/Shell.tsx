@@ -207,34 +207,42 @@ export function Footer() {
                 <Phone className="size-4 text-teal" aria-hidden="true" /> {business.phoneDisplay}
               </ContactAction>
             </li>
-            <li>
-              <ContactAction
-                kind="email"
-                className="inline-flex items-center gap-2 py-1 text-left break-all hover:text-teal"
-              >
-                <Mail className="size-4 shrink-0 text-teal" aria-hidden="true" /> {business.email}
-              </ContactAction>
-            </li>
-            <li className="flex gap-3 pt-1">
-              <a
-                href={business.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="grid size-11 place-items-center rounded-md border border-line-dark hover:border-teal hover:text-teal"
-                aria-label="Bob's on Instagram (opens in a new tab)"
-              >
-                <Instagram className="size-5" aria-hidden="true" />
-              </a>
-              <a
-                href={business.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="grid size-11 place-items-center rounded-md border border-line-dark hover:border-teal hover:text-teal"
-                aria-label="Bob's on Facebook (opens in a new tab)"
-              >
-                <Facebook className="size-5" aria-hidden="true" />
-              </a>
-            </li>
+            {business.email && (
+              <li>
+                <ContactAction
+                  kind="email"
+                  className="inline-flex items-center gap-2 py-1 text-left break-all hover:text-teal"
+                >
+                  <Mail className="size-4 shrink-0 text-teal" aria-hidden="true" /> {business.email}
+                </ContactAction>
+              </li>
+            )}
+            {(business.instagram || business.facebook) && (
+              <li className="flex gap-3 pt-1">
+                {business.instagram && (
+                  <a
+                    href={business.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="grid size-11 place-items-center rounded-md border border-line-dark hover:border-teal hover:text-teal"
+                    aria-label="Bob's on Instagram (opens in a new tab)"
+                  >
+                    <Instagram className="size-5" aria-hidden="true" />
+                  </a>
+                )}
+                {business.facebook && (
+                  <a
+                    href={business.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="grid size-11 place-items-center rounded-md border border-line-dark hover:border-teal hover:text-teal"
+                    aria-label="Bob's on Facebook (opens in a new tab)"
+                  >
+                    <Facebook className="size-5" aria-hidden="true" />
+                  </a>
+                )}
+              </li>
+            )}
           </ul>
           <p className="mt-5 text-sm">{business.serviceAreaText}</p>
         </div>

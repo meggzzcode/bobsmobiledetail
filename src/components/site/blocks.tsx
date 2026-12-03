@@ -7,7 +7,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { business, priceLabel, priceNote, reviews, type Comparison, type Service } from "@/content";
+import {
+  business,
+  priceLabel,
+  priceNote,
+  provisionalPriceLabels,
+  QUOTE_PRICE_LABEL,
+  reviews,
+  type Comparison,
+  type Service,
+} from "@/content";
 import { ILLUSTRATIVE_LABEL, PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
@@ -91,7 +100,7 @@ export function FAQList({
 
 export function RatingBadge({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const r = business.rating;
-  if (!r.show) return null;
+  if (!r.show || !r.value) return null;
   return (
     <div className="flex items-center gap-3">
       <div className="flex" aria-hidden="true">
@@ -138,7 +147,7 @@ export function ServicePanel({
             <div>
               <dt className="eyebrow text-slate/75">Pricing</dt>
               <dd className="mt-1 font-semibold text-ink">{priceLabel(s)}</dd>
-              {s.priceMode !== "quote" && priceNote && (
+              {priceNote && priceLabel(s) !== QUOTE_PRICE_LABEL && (
                 <dd className="mt-1 text-sm text-slate/70">{priceNote}</dd>
               )}
             </div>
@@ -191,7 +200,7 @@ export function ServicePanel({
         <p className="mt-2 text-slate/80">{s.tagline}</p>
         <p className="mt-3 text-sm font-semibold text-ink">
           {priceLabel(s)}
-          {s.priceMode !== "quote" && (
+          {provisionalPriceLabels() && priceLabel(s) !== QUOTE_PRICE_LABEL && (
             <span className="font-normal text-slate/70"> · estimate</span>
           )}
         </p>
@@ -232,7 +241,7 @@ export function Reviews({ tone = "dark" }: { tone?: "dark" | "light" }) {
             title={reviews.heading}
             tone={tone}
           />
-          {r.show && (
+          {r.show && r.value && (
             <div className={`mt-8 border-l-2 border-teal pl-5`}>
               <p className="font-display text-6xl font-extrabold text-teal">
                 {r.value}
