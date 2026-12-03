@@ -2,14 +2,33 @@ import {
   checkCompletionDate,
   checkPreferredDate,
   inquirySchema,
-  patchSchema,
   pushSubscriptionSchema,
   type HistoryMatchDto,
+  type InquiryStatusId,
   type InquiryInput,
   type MatchReason,
   type OwnerInquiryDto,
 } from "../../src/shared/inquiry";
 import { dtoToExportRecord, toCsv } from "../../src/shared/csv";
+import {
+  checkManualDates,
+  checkServiceDays,
+  effectiveStage,
+  manualErrorFields,
+  manualSchema,
+  newPartnerCode,
+  ownerPatchSchema,
+  randomCode,
+  statusForStage,
+  summarizeActivity,
+  type LogEntry,
+  type ManualInput,
+  type PartnerActivityDto,
+  type PartnerStageId,
+  type ServiceDay,
+  MAX_LOG_ENTRIES,
+  checkFollowUpDate,
+} from "../../src/shared/outbound";
 import {
   escapeLike,
   normalizeEmail,
@@ -19,11 +38,9 @@ import {
 } from "../../src/shared/normalize";
 import type { Env } from "./types";
 
-const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no look-alikes
-
-function newReference(kind: "quote" | "partnership"): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
-  return `${kind === "quote" ? "Q" : "P"}-${Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("")}`;
+/** Website records: Q-/P-XXXXXXXX. Owner-added records: QM-/PM-XXXXXXXX (see REF_RE). */
+function newReference(kind: "quote" | "partnership", manual = false): string {
+  return `${kind === "quote" ? "Q" : "P"}${manual ? "M" : ""}-${randomCode(8)}`;
 }
 
 export type ParseResult = { ok: true; value: InquiryInput } | { ok: false; fields: string[] };
@@ -44,11 +61,32 @@ export function parseInquiry(raw: unknown, now: Date = new Date()): ParseResult 
 
 function split(v: InquiryInput) {
   if (v.kind === "quote") {
-    const { kind, submissionId, firstName, phone, email, location, ...details } = v;
-    return { kind, submissionId, name: firstName, phone, email, location, details, org: "" };
+    // partnerRef is resolved to partner_id by storeInquiry and is never kept in the stored details.
+    const { kind, submissionId, firstName, phone, email, location, partnerRef, ...details } = v;
+    return {
+      kind,
+      submissionId,
+      name: firstName,
+      phone,
+      email,
+      location,
+      details,
+      org: "",
+      partnerRef: partnerRef ?? "",
+    };
   }
   const { kind, submissionId, name, phone, email, location, ...details } = v;
-  return { kind, submissionId, name, phone, email, location, details, org: details.org };
+  return {
+    kind,
+    submissionId,
+    name,
+    phone,
+    email,
+    location,
+    details,
+    org: details.org,
+    partnerRef: "",
+  };
 }
 
 /** Stores the inquiry. A retry with the same submissionId returns the original reference. */
@@ -72,11 +110,21 @@ export async function storeInquiry(
   if (existing) return { id: existing.id, duplicate: true, conflict: differs(existing) };
   const id = newReference(s.kind);
   const now = new Date().toISOString();
+  // A partner quote-link code resolves silently: an unknown or revoked code just means "no partner".
+  let partnerId: string | null = null;
+  if (s.partnerRef) {
+    const hit = await env.DB.prepare(
+      "SELECT id FROM inquiries WHERE partner_link_code = ? AND kind = 'partnership'",
+    )
+      .bind(s.partnerRef)
+      .first<{ id: string }>();
+    partnerId = hit?.id ?? null;
+  }
   await env.DB.prepare(
     `INSERT OR IGNORE INTO inquiries
        (id, submission_id, kind, status, name, phone, email, location, details, owner_note, created_at, updated_at,
-        phone_norm, email_norm, org_norm)
-     VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)`,
+        phone_norm, email_norm, org_norm, partner_id)
+     VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -92,6 +140,7 @@ export async function storeInquiry(
       normalizePhone(s.phone),
       normalizeEmail(s.email),
       normalizeOrg(s.org),
+      partnerId,
     )
     .run();
   // Re-read: if a concurrent retry won the race, return the stored row's reference.
@@ -116,9 +165,31 @@ interface Row {
   completed_amount_cents: number | null;
   completed_on: string | null;
   completion_notes: string | null;
+  origin: "website" | "manual";
+  lead_source: string;
+  lead_source_note: string;
+  follow_up_date: string | null;
+  partner_stage: PartnerStageId | null;
+  partner_arrangement: string;
+  partner_log: string;
+  partner_service_days: string;
+  partner_link_code: string | null;
+  partner_id: string | null;
+  partner_label: string | null;
 }
 const COLS =
-  "id, kind, status, name, phone, email, location, details, owner_note, created_at, updated_at, completed_service, completed_amount_cents, completed_on, completion_notes";
+  "id, kind, status, name, phone, email, location, details, owner_note, created_at, updated_at, completed_service, completed_amount_cents, completed_on, completion_notes, " +
+  "origin, lead_source, lead_source_note, follow_up_date, partner_stage, partner_arrangement, partner_log, partner_service_days, partner_link_code, partner_id, " +
+  "(SELECT COALESCE(NULLIF(json_extract(p.details, '$.org'), ''), p.name) FROM inquiries p WHERE p.id = inquiries.partner_id) AS partner_label";
+
+function jsonList<T>(s: string): T[] {
+  try {
+    const v: unknown = JSON.parse(s);
+    return Array.isArray(v) ? (v as T[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 function toDto(r: Row): OwnerInquiryDto {
   let details: OwnerInquiryDto["details"] = {};
@@ -151,6 +222,25 @@ function toDto(r: Row): OwnerInquiryDto {
             notes: r.completion_notes ?? "",
           }
         : null,
+    origin: r.origin,
+    leadSource: r.lead_source,
+    leadSourceNote: r.lead_source_note,
+    followUpDate: r.follow_up_date ?? "",
+    referredBy:
+      r.kind === "quote" && r.partner_id
+        ? { id: r.partner_id, label: r.partner_label ?? "" }
+        : null,
+    partner:
+      r.kind === "partnership"
+        ? {
+            stage: r.partner_stage,
+            effectiveStage: effectiveStage(r.partner_stage, r.status),
+            linkCode: r.partner_link_code,
+            arrangement: r.partner_arrangement,
+            log: jsonList<LogEntry>(r.partner_log),
+            serviceDays: jsonList<ServiceDay>(r.partner_service_days),
+          }
+        : null,
   };
 }
 
@@ -177,6 +267,8 @@ export const DEFAULT_PAGE = 25;
 export interface SearchOpts {
   filter: string | null;
   kind: string | null;
+  /** "website" or "manual" (anything else = both). */
+  origin?: string | null;
   q: string | null;
   limit: number;
   offset: number;
@@ -187,18 +279,36 @@ export interface SearchResult {
   total: number;
   hasMore: boolean;
   /** Counts per status chip for the current search + kind (ignores the status chip itself). */
-  counts: { all: number; new: number; "follow-up": number; closed: number };
+  counts: {
+    all: number;
+    new: number;
+    "follow-up": number;
+    closed: number;
+    /** Open records that have a follow-up date. */
+    dated: number;
+  };
 }
+
+/** Records with a follow-up date that are not finished (completed/closed records never nag). */
+const DATED_SQL = "follow_up_date IS NOT NULL AND status NOT IN ('completed','closed')";
 
 const LIKE_FIELDS = ["name", "email_norm", "id", "org_norm"];
 
 /** Parameterized WHERE for search text + kind. Every value is bound; LIKE wildcards are escaped. */
-function searchWhere(q: string | null, kind: string | null): { sql: string; binds: unknown[] } {
+function searchWhere(
+  q: string | null,
+  kind: string | null,
+  origin: string | null = null,
+): { sql: string; binds: unknown[] } {
   const clauses: string[] = [];
   const binds: unknown[] = [];
   if (kind === "quote" || kind === "partnership") {
     clauses.push("kind = ?");
     binds.push(kind);
+  }
+  if (origin === "website" || origin === "manual") {
+    clauses.push("origin = ?");
+    binds.push(origin);
   }
   for (const g of searchGroups(q ?? "")) {
     const ors = LIKE_FIELDS.map((f) => `${f} LIKE ? ESCAPE '\\'`);
@@ -216,7 +326,7 @@ function searchWhere(q: string | null, kind: string | null): { sql: string; bind
 export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchResult> {
   const limit = Math.min(MAX_PAGE, Math.max(1, Math.floor(o.limit) || DEFAULT_PAGE));
   const offset = Math.max(0, Math.floor(o.offset) || 0);
-  const base = searchWhere(o.q, o.kind);
+  const base = searchWhere(o.q, o.kind, o.origin ?? null);
   const baseWhere = base.sql ? `WHERE ${base.sql}` : "";
   const grouped = await env.DB.prepare(
     `SELECT status, COUNT(*) AS n FROM inquiries ${baseWhere} GROUP BY status`,
@@ -226,20 +336,31 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
   const by: Record<string, number> = {};
   for (const r of grouped.results ?? []) by[r.status] = r.n;
   const sum = (ss: string[]) => ss.reduce((a, x) => a + (by[x] ?? 0), 0);
+  const datedRow = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM inquiries WHERE ${[base.sql, DATED_SQL].filter(Boolean).join(" AND ")}`,
+  )
+    .bind(...base.binds)
+    .first<{ n: number }>();
   const counts = {
     all: sum(Object.keys(by)),
     new: sum(FILTER_STATUSES["new"]!),
     "follow-up": sum(FILTER_STATUSES["follow-up"]!),
     closed: sum(FILTER_STATUSES["closed"]!),
+    dated: datedRow?.n ?? 0,
   };
-  const statuses = o.filter ? FILTER_STATUSES[o.filter] : undefined;
-  const total = statuses ? sum(statuses) : counts.all;
-  const clauses = [base.sql, statuses ? `status IN (${statuses.map(() => "?").join(",")})` : ""]
+  const dated = o.filter === "dated";
+  const statuses = o.filter && !dated ? FILTER_STATUSES[o.filter] : undefined;
+  const total = dated ? counts.dated : statuses ? sum(statuses) : counts.all;
+  const clauses = [
+    base.sql,
+    statuses ? `status IN (${statuses.map(() => "?").join(",")})` : "",
+    dated ? DATED_SQL : "",
+  ]
     .filter(Boolean)
     .join(" AND ");
   const res = await env.DB.prepare(
     `SELECT ${COLS} FROM inquiries ${clauses ? `WHERE ${clauses}` : ""}
-     ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+     ORDER BY ${dated ? "follow_up_date ASC, " : ""}created_at DESC, id DESC LIMIT ? OFFSET ?`,
   )
     .bind(...base.binds, ...(statuses ?? []), limit, offset)
     .all<Row>();
@@ -327,43 +448,83 @@ export async function patchInquiry(
   raw: unknown,
   now: Date = new Date(),
 ): Promise<OwnerInquiryDto | null | "invalid"> {
-  const p = patchSchema.safeParse(raw);
+  const p = ownerPatchSchema.safeParse(raw);
   if (!p.success) return "invalid";
+  const d = p.data;
+  const cur = await env.DB.prepare("SELECT kind, status, partner_log FROM inquiries WHERE id = ?")
+    .bind(id)
+    .first<{ kind: "quote" | "partnership"; status: InquiryStatusId; partner_log: string }>();
+  if (!cur) return null;
+  const isPartner = cur.kind === "partnership";
+  // Partnership-only and customer-only fields are refused on the wrong kind of record.
+  if (
+    !isPartner &&
+    (d.partnerStage !== undefined ||
+      d.arrangement !== undefined ||
+      d.addNote !== undefined ||
+      d.deleteNote !== undefined ||
+      d.serviceDays !== undefined)
+  )
+    return "invalid";
+  if (isPartner && d.partnerId !== undefined) return "invalid";
+
   const sets: string[] = [];
   const vals: unknown[] = [];
-  if (p.data.status !== undefined) {
-    sets.push("status = ?");
-    vals.push(p.data.status);
-  }
-  if (p.data.note !== undefined) {
-    sets.push("owner_note = ?");
-    vals.push(p.data.note);
-  }
-  if (p.data.completion !== undefined) {
-    const cur = await env.DB.prepare("SELECT status FROM inquiries WHERE id = ?")
-      .bind(id)
-      .first<{ status: string }>();
-    if (!cur) return null;
+  const set = (col: string, v: unknown) => {
+    sets.push(`${col} = ?`);
+    vals.push(v);
+  };
+  // A newly chosen stage moves the status along (see statusForStage) unless a status is also given.
+  const status =
+    d.status ?? (d.partnerStage ? statusForStage(d.partnerStage, cur.status) : undefined);
+  if (status !== undefined) set("status", status);
+  if (d.note !== undefined) set("owner_note", d.note);
+  if (d.completion !== undefined) {
     // Completion details only belong to a Completed inquiry (now, or in this same update).
-    if ((p.data.status ?? cur.status) !== "completed") return "invalid";
-    const c = p.data.completion;
+    if ((status ?? cur.status) !== "completed") return "invalid";
+    const c = d.completion;
     if (c && checkCompletionDate(c.completedOn, now)) return "invalid";
     const empty = !c || (!c.service && c.amount === null && !c.completedOn && !c.notes);
-    sets.push(
-      "completed_service = ?",
-      "completed_amount_cents = ?",
-      "completed_on = ?",
-      "completion_notes = ?",
-    );
-    vals.push(
-      empty ? null : c.service || null,
-      empty || c.amount === null ? null : Math.round(c.amount * 100),
-      empty ? null : c.completedOn || null,
-      empty ? null : c.notes || null,
+    set("completed_service", empty ? null : c.service || null);
+    set("completed_amount_cents", empty || c.amount === null ? null : Math.round(c.amount * 100));
+    set("completed_on", empty ? null : c.completedOn || null);
+    set("completion_notes", empty ? null : c.notes || null);
+  }
+  if (d.followUpDate !== undefined) {
+    if (d.followUpDate && checkFollowUpDate(d.followUpDate, now)) return "invalid";
+    set("follow_up_date", d.followUpDate || null);
+  }
+  if (d.leadSource !== undefined) set("lead_source", d.leadSource);
+  if (d.leadSourceNote !== undefined) set("lead_source_note", d.leadSourceNote);
+  if (d.partnerStage !== undefined) set("partner_stage", d.partnerStage);
+  if (d.arrangement !== undefined) set("partner_arrangement", d.arrangement);
+  if (d.addNote !== undefined || d.deleteNote !== undefined) {
+    let log = jsonList<LogEntry>(cur.partner_log);
+    if (d.deleteNote !== undefined) log = log.filter((e) => e.at !== d.deleteNote);
+    if (d.addNote !== undefined) {
+      if (log.length >= MAX_LOG_ENTRIES) return "invalid";
+      log.push({ at: now.toISOString(), text: d.addNote });
+    }
+    set("partner_log", JSON.stringify(log));
+  }
+  if (d.serviceDays !== undefined) {
+    if (!checkServiceDays(d.serviceDays, now)) return "invalid";
+    set(
+      "partner_service_days",
+      JSON.stringify([...d.serviceDays].sort((a, b) => (a.date < b.date ? 1 : -1))),
     );
   }
-  sets.push("updated_at = ?");
-  vals.push(now.toISOString());
+  if (d.partnerId !== undefined) {
+    if (d.partnerId !== null) {
+      // Must point at an existing PARTNERSHIP record (never at a customer record or at nothing).
+      const target = await env.DB.prepare("SELECT kind FROM inquiries WHERE id = ?")
+        .bind(d.partnerId)
+        .first<{ kind: string }>();
+      if (target?.kind !== "partnership") return "invalid";
+    }
+    set("partner_id", d.partnerId);
+  }
+  set("updated_at", now.toISOString());
   const res = await env.DB.prepare(`UPDATE inquiries SET ${sets.join(", ")} WHERE id = ?`)
     .bind(...vals, id)
     .run();
@@ -371,10 +532,150 @@ export async function patchInquiry(
   return getInquiry(env, id);
 }
 
+export type CreateResult =
+  { ok: true; inquiry: OwnerInquiryDto; duplicate: boolean } | { ok: false; fields: string[] };
+
+/**
+ * Owner-only: records a lead the owner found or talked to outside the website (no Turnstile; the
+ * caller has already been authenticated as owner). Starts as "Contacted" so it never inflates the
+ * New count. Writes an audit row with the reference and kind only.
+ */
+export async function createManual(
+  env: Env,
+  raw: unknown,
+  now: Date = new Date(),
+): Promise<CreateResult> {
+  const r = manualSchema.safeParse(raw);
+  if (!r.success) return { ok: false, fields: manualErrorFields(r.error) };
+  const v: ManualInput = r.data;
+  const bad = checkManualDates(v, now);
+  if (bad.length) return { ok: false, fields: bad };
+  const dup = await env.DB.prepare("SELECT id FROM inquiries WHERE submission_id = ?")
+    .bind(v.submissionId)
+    .first<{ id: string }>();
+  if (dup) {
+    const existing = await getInquiry(env, dup.id);
+    if (existing) return { ok: true, inquiry: existing, duplicate: true };
+  }
+  let partnerId: string | null = null;
+  if (v.kind === "quote" && v.partnerId) {
+    const t = await env.DB.prepare("SELECT kind FROM inquiries WHERE id = ?")
+      .bind(v.partnerId)
+      .first<{ kind: string }>();
+    if (t?.kind !== "partnership") return { ok: false, fields: ["partnerId"] };
+    partnerId = v.partnerId;
+  }
+  const id = newReference(v.kind, true);
+  const at = now.toISOString();
+  const details =
+    v.kind === "quote"
+      ? { ...(v.vehicle ? { makeModel: v.vehicle } : {}), ...(v.org ? { org: v.org } : {}) }
+      : { org: v.org };
+  await env.DB.prepare(
+    `INSERT INTO inquiries
+       (id, submission_id, kind, status, name, phone, email, location, details, owner_note, created_at, updated_at,
+        phone_norm, email_norm, org_norm, origin, lead_source, lead_source_note, follow_up_date, partner_stage, partner_id)
+     VALUES (?, ?, ?, 'contacted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id,
+      v.submissionId,
+      v.kind,
+      v.name,
+      v.phone,
+      v.email,
+      v.location,
+      JSON.stringify(details),
+      v.note,
+      at,
+      at,
+      normalizePhone(v.phone),
+      normalizeEmail(v.email),
+      normalizeOrg(v.org),
+      v.leadSource,
+      v.leadSourceNote,
+      v.followUpDate || null,
+      v.kind === "partnership" ? v.stage : null,
+      partnerId,
+    )
+    .run();
+  await audit(env, "create_inquiry", id, `${v.kind}/manual`, now);
+  const inquiry = await getInquiry(env, id);
+  if (!inquiry) throw new Error("store_failed");
+  return { ok: true, inquiry, duplicate: false };
+}
+
+/** Owner-only: create/replace ("generate") or remove ("revoke") a partnership's public quote-link code. */
+export async function setLinkCode(
+  env: Env,
+  id: string,
+  action: "generate" | "revoke",
+  now: Date = new Date(),
+): Promise<OwnerInquiryDto | null | "invalid"> {
+  const row = await env.DB.prepare("SELECT kind FROM inquiries WHERE id = ?")
+    .bind(id)
+    .first<{ kind: string }>();
+  if (!row) return null;
+  if (row.kind !== "partnership") return "invalid";
+  if (action === "revoke") {
+    await env.DB.prepare(
+      "UPDATE inquiries SET partner_link_code = NULL, updated_at = ? WHERE id = ?",
+    )
+      .bind(now.toISOString(), id)
+      .run();
+  } else {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await env.DB.prepare(
+          "UPDATE inquiries SET partner_link_code = ?, updated_at = ? WHERE id = ?",
+        )
+          .bind(newPartnerCode(), now.toISOString(), id)
+          .run();
+        break;
+      } catch (e) {
+        if (attempt >= 3) throw e; // a unique-index collision is astronomically unlikely
+      }
+    }
+  }
+  await audit(env, "partner_link_code", id, action === "generate" ? "generated" : "revoked", now);
+  return getInquiry(env, id);
+}
+
+const MAX_ACTIVITY = 50;
+
+/** Customers tied to one partnership. Revenue = ACTUAL amounts on COMPLETED inquiries only. */
+export async function partnerActivity(env: Env, id: string): Promise<PartnerActivityDto | null> {
+  const me = await env.DB.prepare("SELECT kind FROM inquiries WHERE id = ?")
+    .bind(id)
+    .first<{ kind: string }>();
+  if (me?.kind !== "partnership") return null;
+  const totals = await env.DB.prepare(
+    `SELECT COUNT(*) AS n,
+            COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS done,
+            COALESCE(SUM(CASE WHEN status = 'completed' AND completed_amount_cents IS NOT NULL
+                              THEN completed_amount_cents ELSE 0 END), 0) AS revenue
+       FROM inquiries WHERE partner_id = ?`,
+  )
+    .bind(id)
+    .first<{ n: number; done: number; revenue: number }>();
+  const res = await env.DB.prepare(
+    `SELECT ${COLS} FROM inquiries WHERE partner_id = ? ORDER BY created_at DESC, id DESC LIMIT ${MAX_ACTIVITY}`,
+  )
+    .bind(id)
+    .all<Row>();
+  const rows = (res.results ?? []).map(toDto);
+  return {
+    ...summarizeActivity(rows, MAX_ACTIVITY),
+    associatedCount: totals?.n ?? 0,
+    completedCount: totals?.done ?? 0,
+    revenueCents: totals?.revenue ?? 0,
+  };
+}
+
 /** Audit rows hold no customer data: only action, opaque reference and a non-personal note. */
 export async function audit(
   env: Env,
-  action: "delete_inquiry" | "export_csv",
+  action: "delete_inquiry" | "export_csv" | "create_inquiry" | "partner_link_code",
   ref: string,
   detail: string,
   now: Date = new Date(),
@@ -386,6 +687,10 @@ export async function audit(
 
 /** Raw delete (used by retention too). Manual owner deletion goes through `deleteInquiryAudited`. */
 export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
+  // Customer records referred by this partnership are KEPT; only their link is cleared.
+  await env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?")
+    .bind(id)
+    .run();
   const res = await env.DB.prepare("DELETE FROM inquiries WHERE id = ?").bind(id).run();
   await env.DB.prepare("DELETE FROM notification_log WHERE inquiry_id = ?").bind(id).run();
   return !!res.meta?.changes;

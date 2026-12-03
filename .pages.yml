@@ -326,7 +326,17 @@ content:
           - { name: eyebrow, label: "Small heading above title", type: string }
           - { name: heading, label: "Heading", type: string }
           - { name: supporting, label: "Supporting text", type: text }
-          - { name: cta, label: "Button text", type: string }
+      - name: direct
+        label: "Call or email section"
+        type: object
+        fields:
+          - { name: eyebrow, label: "Small heading above title", type: string }
+          - { name: heading, label: "Heading", type: string }
+          - { name: body, label: "Supporting text", type: text }
+          - { name: call, label: "Call button text", type: string }
+          - { name: email, label: "Email button text", type: string }
+          - { name: noForm, label: "Short note under the top buttons", type: string }
+          - { name: formLink, label: "Link text to the optional form", type: string }
       - name: audiences
         label: "Who it suits"
         type: object
@@ -384,6 +394,7 @@ content:
           - { name: eyebrow, label: "Small heading above title", type: string }
           - { name: heading, label: "Heading", type: string }
           - { name: body, label: "Supporting text", type: text }
+          - { name: optionalNote, label: "Note that the form is optional", type: string }
           - { name: nextTitle, label: "Next steps heading", type: string }
           - { name: nextSteps, label: "Next steps", type: string, list: true }
       - { name: propertyTypes, label: "Property type choices", type: string, list: true }

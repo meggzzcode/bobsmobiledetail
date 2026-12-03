@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Building2, Home, Briefcase, Check, ChevronDown } from "lucide-react";
+import { Building2, Home, Briefcase, Check, ChevronDown, Mail, Phone } from "lucide-react";
 import { business, partnerships } from "@/content";
 import { validatePartner, type PartnerState } from "@/features/quote/message";
 import { inquirySubmitter, newSubmissionId, toPartnerInput } from "@/features/inquiry/submit";
@@ -115,16 +115,29 @@ function PartnershipsPage() {
                   </li>
                 ))}
               </ul>
-              <a
-                href="#inquiry"
-                className={btn({
-                  variant: "teal",
-                  size: "lg",
-                  className: "mt-5 w-full sm:w-auto lg:mt-7",
-                })}
-              >
-                {partnerships.hero.cta} <Arrow />
-              </a>
+              <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:gap-3 lg:mt-7">
+                <ContactAction
+                  kind="call"
+                  className={btn({ variant: "teal", size: "lg", className: "px-3 sm:px-7" })}
+                >
+                  <Phone className="size-5" aria-hidden="true" /> {partnerships.direct.call}
+                </ContactAction>
+                <ContactAction
+                  kind="email"
+                  className={btn({ variant: "outlineDark", size: "lg", className: "px-3 sm:px-7" })}
+                >
+                  <Mail className="size-5" aria-hidden="true" /> {partnerships.direct.email}
+                </ContactAction>
+              </div>
+              <p className="mt-3 text-sm text-white/85 lg:text-mist">
+                <strong className="font-semibold text-white">{partnerships.direct.noForm}</strong>{" "}
+                <a
+                  href="#inquiry"
+                  className="inline-flex min-h-11 items-center font-semibold text-teal underline underline-offset-4"
+                >
+                  {partnerships.direct.formLink}
+                </a>
+              </p>
             </div>
             <div className="absolute inset-0 lg:relative lg:inset-auto">
               <Photo
@@ -252,7 +265,32 @@ function PartnershipsPage() {
             >
               {partnerships.inquiry.body}
             </SectionHead>
-            <form noValidate onSubmit={send} className="mt-6 grid gap-5 sm:mt-8">
+            <div
+              data-testid="talk-first"
+              className="mt-6 rounded-lg border border-line-dark bg-surface p-5 sm:mt-8"
+            >
+              <p className="eyebrow text-teal">{partnerships.direct.eyebrow}</p>
+              <p className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+                {partnerships.direct.heading}
+              </p>
+              <p className="mt-2 text-mist">{partnerships.direct.body}</p>
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+                <ContactAction
+                  kind="call"
+                  className={btn({ variant: "teal", size: "lg", className: "px-3 sm:px-7" })}
+                >
+                  <Phone className="size-5" aria-hidden="true" /> {partnerships.direct.call}
+                </ContactAction>
+                <ContactAction
+                  kind="email"
+                  className={btn({ variant: "outlineDark", size: "lg", className: "px-3 sm:px-7" })}
+                >
+                  <Mail className="size-5" aria-hidden="true" /> {partnerships.direct.email}
+                </ContactAction>
+              </div>
+            </div>
+            <p className="mt-6 text-mist">{partnerships.inquiry.optionalNote}</p>
+            <form noValidate onSubmit={send} className="mt-4 grid gap-5">
               <p className="eyebrow text-teal sm:hidden">Your details</p>
               <div className="grid gap-5 sm:grid-cols-3">
                 <div>

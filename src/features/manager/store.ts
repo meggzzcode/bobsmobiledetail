@@ -1,6 +1,16 @@
 import { useSyncExternalStore } from "react";
 import { DEMO_MODE } from "@/config/demo";
 import { SAMPLE_INQUIRIES, SAMPLE_NOTIFICATIONS } from "./sample-inquiries";
+import {
+  MAX_LOG_ENTRIES,
+  checkFollowUpDate,
+  checkManualDates,
+  checkServiceDays,
+  newPartnerCode,
+  statusForStage,
+  type ManualInput,
+  type OwnerPatch,
+} from "@/shared/outbound";
 import type { Completion, Inquiry, InquiryStatus, NewInquiry, OwnerNotification } from "./types";
 
 /**
@@ -87,10 +97,145 @@ export function setCompletion(id: string, completion: Completion | null) {
     inquiries: state.inquiries.map((i) => (i.id === id ? { ...i, completion } : i)),
   });
 }
+/**
+ * Owner adds a lead or partnership by hand (demo twin of POST /api/owner/inquiries). The Worker has
+ * already validated with the same shared schema in live mode; here the caller validates first.
+ * Starts as "Contacted" and raises no notification, exactly like the Worker.
+ */
+export function addManual(v: ManualInput, now: Date = new Date()): Inquiry | "invalid" {
+  if (checkManualDates(v, now).length) return "invalid";
+  if (v.kind === "quote" && v.partnerId) {
+    const t = state.inquiries.find((i) => i.id === v.partnerId);
+    if (t?.kind !== "partnership") return "invalid";
+  }
+  seq += 1;
+  const base = {
+    id: `${v.kind === "quote" ? "q" : "p"}m-demo-${seq}`,
+    origin: "manual-demo" as const,
+    addedBy: "manual" as const,
+    receivedAt: now.toISOString(),
+    status: "contacted" as const,
+    note: v.note,
+    name: v.name,
+    phone: v.phone,
+    email: v.email,
+    location: v.location,
+    notes: "",
+    leadSource: v.leadSource,
+    leadSourceNote: v.leadSourceNote,
+    followUpDate: v.followUpDate,
+  };
+  const full: Inquiry =
+    v.kind === "quote"
+      ? {
+          ...base,
+          kind: "quote",
+          vehicle: "",
+          makeModel: v.vehicle,
+          concern: "",
+          service: "",
+          condition: "",
+          preferredDate: "",
+          preferredTime: "",
+          flexibleDates: false,
+          recurring: false,
+          partnerId: v.partnerId,
+          ...(v.org ? { org: v.org } : {}),
+        }
+      : {
+          ...base,
+          kind: "partnership",
+          org: v.org,
+          propertyType: "",
+          arrangement: "",
+          timeframe: "",
+          interest: "",
+          extras: { stage: v.stage, agreed: "", log: [], serviceDays: [], linkCode: null },
+        };
+  set({ ...state, inquiries: [full, ...state.inquiries] });
+  return full;
+}
+
+/**
+ * Demo twin of PATCH /api/owner/inquiries/:id: same shared rules (stage -> status mapping, caps,
+ * date bounds, partner pointing at a partnership only). Returns "invalid" without changing anything.
+ */
+export function patchLocal(id: string, d: OwnerPatch, now: Date = new Date()): "ok" | "invalid" {
+  const cur = state.inquiries.find((i) => i.id === id);
+  if (!cur) return "invalid";
+  const isPartner = cur.kind === "partnership";
+  if (
+    !isPartner &&
+    (d.partnerStage !== undefined ||
+      d.arrangement !== undefined ||
+      d.addNote !== undefined ||
+      d.deleteNote !== undefined ||
+      d.serviceDays !== undefined)
+  )
+    return "invalid";
+  if (isPartner && d.partnerId !== undefined) return "invalid";
+  if (d.followUpDate && checkFollowUpDate(d.followUpDate, now)) return "invalid";
+  if (d.serviceDays && !checkServiceDays(d.serviceDays, now)) return "invalid";
+  if (d.partnerId) {
+    if (state.inquiries.find((i) => i.id === d.partnerId)?.kind !== "partnership") return "invalid";
+  }
+  const status =
+    d.status ?? (d.partnerStage ? statusForStage(d.partnerStage, cur.status) : undefined);
+  const next = { ...cur } as Inquiry;
+  if (status !== undefined) next.status = status;
+  if (d.note !== undefined) next.note = d.note;
+  if (d.followUpDate !== undefined) next.followUpDate = d.followUpDate ?? "";
+  if (d.leadSource !== undefined) next.leadSource = d.leadSource;
+  if (d.leadSourceNote !== undefined) next.leadSourceNote = d.leadSourceNote;
+  if (d.partnerId !== undefined) next.partnerId = d.partnerId;
+  if (next.kind === "partnership") {
+    const x = { stage: null, agreed: "", log: [], serviceDays: [], linkCode: null, ...next.extras };
+    if (d.partnerStage !== undefined) x.stage = d.partnerStage;
+    if (d.arrangement !== undefined) x.agreed = d.arrangement;
+    let log = x.log;
+    if (d.deleteNote !== undefined) log = log.filter((e) => e.at !== d.deleteNote);
+    if (d.addNote !== undefined) {
+      if (log.length >= MAX_LOG_ENTRIES) return "invalid";
+      log = [...log, { at: now.toISOString(), text: d.addNote }];
+    }
+    x.log = log;
+    if (d.serviceDays !== undefined)
+      x.serviceDays = [...d.serviceDays].sort((a, b) => (a.date < b.date ? 1 : -1));
+    next.extras = x;
+  }
+  set({ ...state, inquiries: state.inquiries.map((i) => (i.id === id ? next : i)) });
+  return "ok";
+}
+
+/** Demo twin of the link-code endpoints. The code is fictional: the demo site resolves nothing. */
+export function setLinkCodeLocal(id: string, action: "generate" | "revoke") {
+  set({
+    ...state,
+    inquiries: state.inquiries.map((i) =>
+      i.id === id && i.kind === "partnership"
+        ? {
+            ...i,
+            extras: {
+              stage: null,
+              agreed: "",
+              log: [],
+              serviceDays: [],
+              ...i.extras,
+              linkCode: action === "generate" ? newPartnerCode() : null,
+            },
+          }
+        : i,
+    ),
+  });
+}
+
 export function removeInquiry(id: string) {
   set({
     ...state,
-    inquiries: state.inquiries.filter((i) => i.id !== id),
+    // Customer records referred by a deleted partnership are kept; only the link is cleared.
+    inquiries: state.inquiries
+      .filter((i) => i.id !== id)
+      .map((i) => (i.partnerId === id ? { ...i, partnerId: null } : i)),
     notifications: state.notifications.filter((n) => n.inquiryId !== id),
     toast: state.toast?.inquiryId === id ? null : state.toast,
   });

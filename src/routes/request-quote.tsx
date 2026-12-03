@@ -18,7 +18,12 @@ import {
   type QuoteField,
   type QuoteState,
 } from "@/features/quote/message";
-import { inquirySubmitter, newSubmissionId, toQuoteInput } from "@/features/inquiry/submit";
+import {
+  cleanPartnerRef,
+  inquirySubmitter,
+  newSubmissionId,
+  toQuoteInput,
+} from "@/features/inquiry/submit";
 import { Turnstile } from "@/components/site/Turnstile";
 import { recordQuoteDemo } from "@/features/manager/from-website";
 import { DEMO_MODE } from "@/config/demo";
@@ -30,7 +35,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 
-type Search = { service?: string; concern?: string; focus?: string };
+type Search = { service?: string; concern?: string; focus?: string; ref?: string };
 
 export const Route = createFileRoute("/request-quote")({
   validateSearch: (s: Record<string, unknown>): Search => {
@@ -38,6 +43,9 @@ export const Route = createFileRoute("/request-quote")({
     if (typeof s["service"] === "string") out.service = s["service"];
     if (typeof s["concern"] === "string") out.concern = s["concern"];
     if (typeof s["focus"] === "string") out.focus = s["focus"];
+    // Partner quote-link code: kept only if well-formed; anything else is silently dropped.
+    const ref = cleanPartnerRef(s["ref"]);
+    if (ref) out.ref = ref;
     return out;
   },
   head: () =>
@@ -224,7 +232,10 @@ function QuotePage() {
   async function send() {
     if (status.kind === "sending") return; // duplicate-submission guard
     setStatus({ kind: "sending" });
-    const res = await inquirySubmitter.submit(toQuoteInput(q, submissionId.current), token);
+    const res = await inquirySubmitter.submit(
+      toQuoteInput(q, submissionId.current, search.ref),
+      token,
+    );
     if (!res.ok) {
       setStatus({ kind: "failed" });
       // The server refuses a reused id with changed details: use a fresh id for the next attempt.

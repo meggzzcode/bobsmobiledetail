@@ -1,20 +1,24 @@
 import { submissionEnvelopeSchema } from "../../src/shared/inquiry";
+import { REF_RE } from "../../src/shared/outbound";
 import { authenticateOwner, authenticateViewer } from "./auth";
 import { fail, HttpError, json, originAllowed, readJson } from "./http";
 import {
   audit,
+  createManual,
   deleteInquiryAudited,
   exportCsv,
   findHistory,
   getInquiry,
   listInquiries,
   parseInquiry,
+  partnerActivity,
   patchInquiry,
   purgeExpired,
   removeSubscription,
   retentionPolicy,
   saveSubscription,
   searchInquiries,
+  setLinkCode,
   storeInquiry,
   summary,
 } from "./inquiries";
@@ -24,7 +28,7 @@ import { verifyTurnstile } from "./turnstile";
 import type { Env } from "./types";
 
 const MAX_SUBMIT_BYTES = 16 * 1024;
-const REF = /^[QP]-[A-Z0-9]{8}$/;
+const REF = REF_RE;
 
 export interface Deps {
   fetcher?: typeof fetch;
@@ -138,11 +142,29 @@ async function owner(
   }
   if (path === "/api/owner/summary" && method === "GET")
     return json({ ok: true, ...(await summary(env)) });
+  if (path === "/api/owner/inquiries" && method === "POST") {
+    // Owner-added lead or partnership. Owner authentication and the Origin / X-Requested-With checks
+    // above already passed; there is deliberately no Turnstile here (the owner is signed in).
+    const r = await createManual(env, await readJson(req, 8 * 1024));
+    if (!r.ok)
+      return json(
+        {
+          ok: false,
+          error: {
+            code: "invalid",
+            message: "Please check the highlighted fields.",
+            fields: r.fields,
+          },
+        },
+        422,
+      );
+    return json({ ok: true, inquiry: r.inquiry }, r.duplicate ? 200 : 201);
+  }
   if (path === "/api/owner/inquiries" && method === "GET") {
     const f = url.searchParams.get("filter");
     const filter = f && f !== "all" ? f : null;
     const sp = url.searchParams;
-    if (sp.has("q") || sp.has("limit") || sp.has("offset") || sp.has("kind")) {
+    if (sp.has("q") || sp.has("limit") || sp.has("offset") || sp.has("kind") || sp.has("origin")) {
       const num = (k: string, d: number) => {
         const n = Number(sp.get(k));
         return sp.has(k) && Number.isFinite(n) ? n : d;
@@ -150,6 +172,7 @@ async function owner(
       const r = await searchInquiries(env, {
         filter,
         kind: sp.get("kind"),
+        origin: sp.get("origin"),
         q: sp.get("q"),
         limit: num("limit", 25),
         offset: num("offset", 0),
@@ -164,6 +187,20 @@ async function owner(
     if (!REF.test(id)) return fail(404, "not_found", "Not found.");
     const matches = await findHistory(env, id);
     return matches ? json({ ok: true, matches }) : fail(404, "not_found", "Not found.");
+  }
+  const sub = /^\/api\/owner\/inquiries\/([^/]+)\/(partner|link-code)$/.exec(path);
+  if (sub) {
+    const id = decodeURIComponent(sub[1]!);
+    if (!REF.test(id)) return fail(404, "not_found", "Not found.");
+    if (sub[2] === "partner" && method === "GET") {
+      const a = await partnerActivity(env, id);
+      return a ? json({ ok: true, activity: a }) : fail(404, "not_found", "Not found.");
+    }
+    if (sub[2] === "link-code" && (method === "POST" || method === "DELETE")) {
+      const r = await setLinkCode(env, id, method === "POST" ? "generate" : "revoke");
+      if (r === "invalid") return fail(400, "invalid", "Only partnerships have a quote link.");
+      return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
+    }
   }
   const m = /^\/api\/owner\/inquiries\/([^/]+)$/.exec(path);
   if (m) {

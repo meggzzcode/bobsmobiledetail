@@ -21,10 +21,19 @@ import {
   InquiryLink,
   KindTag,
   LoadGate,
+  OriginChip,
+  StageBadge,
   StatusBadge,
   formatWhen,
   inquiryTitle,
 } from "@/components/manager/ui";
+import {
+  FollowUpEditor,
+  MATCH_REASON,
+  PartnerPanel,
+  ReferredBy,
+} from "@/components/manager/outbound";
+import { leadSourceText } from "@/shared/csv";
 import { btn } from "@/components/site/btn";
 import { todayInGeorgia } from "@/shared/inquiry";
 import { ContactAction } from "@/components/site/contact";
@@ -42,7 +51,11 @@ function rows(i: Inquiry): [string, string][] {
           ["Preferred date", i.preferredDate],
           ["Preferred time", i.preferredTime],
           ["Flexible on dates", i.flexibleDates ? "Yes" : ""],
-          ["Recurring service interest", i.recurring ? "Yes" : "No"],
+          ...(i.addedBy === "manual"
+            ? []
+            : [["Recurring service interest", i.recurring ? "Yes" : "No"] as [string, string]]),
+          ["Organization", i.org ?? ""],
+          ["Lead source", leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "")],
           ["Additional notes", i.notes],
         ]
       : [
@@ -53,6 +66,7 @@ function rows(i: Inquiry): [string, string][] {
           ["Preferred arrangement", i.arrangement],
           ["Timeframe", i.timeframe],
           ["Estimated interest", i.interest],
+          ["Lead source", leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "")],
           ["Notes", i.notes],
         ];
   return base.filter(([, v]) => v.trim());
@@ -62,12 +76,6 @@ const money = (cents: number | null | undefined) =>
   cents === null || cents === undefined
     ? ""
     : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
-
-const REASON: Record<string, string> = {
-  phone: "same phone",
-  email: "same email",
-  organization: "same organization",
-};
 
 function prettyDate(ymd: string): string {
   const d = new Date(`${ymd}T12:00:00Z`);
@@ -222,8 +230,9 @@ function HistoryItem({ m }: { m: HistoryMatch }) {
       : [o.org, o.arrangement].filter(Boolean);
   return (
     <li className="space-y-1.5 rounded-lg border border-line-light bg-white p-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <KindTag kind={o.kind} />
+        <OriginChip i={o} />
         <span className="text-xs text-slate/70">{formatWhen(o.receivedAt)}</span>
         <StatusBadge status={o.status} />
       </div>
@@ -240,7 +249,7 @@ function HistoryItem({ m }: { m: HistoryMatch }) {
         </p>
       )}
       <p className="text-xs text-slate/70">
-        Matched on: {m.matchedBy.map((r) => REASON[r]).join(", ")}
+        Possible match: {m.matchedBy.map((r) => MATCH_REASON[r]).join(", ")}
       </p>
       <InquiryLink
         id={o.id}
@@ -259,11 +268,11 @@ function History({ i, all }: { i: Inquiry; all: Inquiry[] }) {
   return (
     <section aria-labelledby="history-h" className="space-y-3">
       <h2 id="history-h" className="font-display text-[1.5rem] font-bold text-ink">
-        Possible returning customer
+        {i.kind === "partnership" ? "Possible matches" : "Possible returning customer"}
       </h2>
       <p className="text-sm text-slate/75">
         {i.kind === "partnership"
-          ? "Same phone, email or organization name — may be the same customer or group. This is a guess, not proof."
+          ? "Same phone, email or exact organization name. It could be the same group, or a different one with the same name. This is a guess, not proof, and nothing is merged."
           : "Same phone or email — may be the same customer. This is a guess, not proof."}
       </p>
       <ul className="space-y-2">
@@ -313,7 +322,7 @@ export function InquiryDetail({ id }: { id: string }) {
     );
   }
 
-  const who = i.kind === "quote" ? i.name : i.name;
+  const who = i.name || inquiryTitle(i);
   const action =
     "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg bg-ink text-sm font-semibold text-white hover:bg-surface";
   return (
@@ -327,37 +336,60 @@ export function InquiryDetail({ id }: { id: string }) {
       <div>
         <div className="flex flex-wrap items-center gap-3">
           <KindTag kind={i.kind} />
+          <OriginChip i={i} />
           <StatusBadge status={i.status} />
+          <StageBadge i={i} />
         </div>
         <h1 className="mt-2 font-display text-[2.1rem] font-extrabold leading-none text-ink">
           {inquiryTitle(i)}
         </h1>
         <p className="mt-2 text-sm text-slate/70">
-          Received {formatWhen(i.receivedAt)}
+          {i.addedBy === "manual" ? "Added by you" : "Received"} {formatWhen(i.receivedAt)}
           {i.origin === "website-demo" &&
             " · sent from the website demo with fictional contact details"}
         </p>
       </div>
 
-      <div>
-        <p className="text-sm text-slate/70">
-          {i.phone} · <span className="break-all">{i.email}</span>
-        </p>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          <ContactAction kind="call" target={{ name: who, value: i.phone }} className={action}>
-            <Phone className="size-5 text-teal" aria-hidden="true" />
-            Call
-          </ContactAction>
-          <ContactAction kind="text" target={{ name: who, value: i.phone }} className={action}>
-            <MessageSquare className="size-5 text-teal" aria-hidden="true" />
-            Text
-          </ContactAction>
-          <ContactAction kind="email" target={{ name: who, value: i.email }} className={action}>
-            <Mail className="size-5 text-teal" aria-hidden="true" />
-            Email
-          </ContactAction>
+      {(i.phone || i.email) && (
+        <div>
+          <p className="text-sm text-slate/70">
+            {[i.phone, i.email].filter(Boolean).map((v, n) => (
+              <span key={v} className="break-all">
+                {n > 0 && " · "}
+                {v}
+              </span>
+            ))}
+          </p>
+          <div className={`mt-2 grid gap-2 ${i.phone && i.email ? "grid-cols-3" : "grid-cols-2"}`}>
+            {i.phone && (
+              <>
+                <ContactAction
+                  kind="call"
+                  target={{ name: who, value: i.phone }}
+                  className={action}
+                >
+                  <Phone className="size-5 text-teal" aria-hidden="true" />
+                  Call
+                </ContactAction>
+                <ContactAction
+                  kind="text"
+                  target={{ name: who, value: i.phone }}
+                  className={action}
+                >
+                  <MessageSquare className="size-5 text-teal" aria-hidden="true" />
+                  Text
+                </ContactAction>
+              </>
+            )}
+            {i.email && (
+              <ContactAction kind="email" target={{ name: who, value: i.email }} className={action}>
+                <Mail className="size-5 text-teal" aria-hidden="true" />
+                Email
+              </ContactAction>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {i.kind === "quote" && (i.preferredDate || i.preferredTime) && (
         <p className="rounded-md border-l-4 border-teal bg-white p-4 text-sm text-ink">
@@ -414,6 +446,9 @@ export function InquiryDetail({ id }: { id: string }) {
           />
         )}
       </fieldset>
+
+      <FollowUpEditor i={i} />
+      {i.kind === "partnership" ? <PartnerPanel i={i} /> : <ReferredBy i={i} />}
 
       <div className="space-y-2">
         <label htmlFor="note" className="font-display text-[1.5rem] font-bold text-ink">

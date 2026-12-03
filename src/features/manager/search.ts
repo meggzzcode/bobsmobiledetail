@@ -9,9 +9,16 @@ import {
   searchGroups,
   type SearchGroup,
 } from "@/shared/normalize";
-import { formatAmount, type ExportRecord } from "@/shared/csv";
+import { ADDED_BY_LABEL, formatAmount, leadSourceText, type ExportRecord } from "@/shared/csv";
+import { effectiveStage, stageLabel, summarizeActivity } from "@/shared/outbound";
 import type { MatchReason } from "@/shared/inquiry";
-import { matchesFilter, type Inquiry, type InquiryFilter, type KindFilter } from "./types";
+import {
+  matchesInquiryFilter,
+  type Inquiry,
+  type InquiryFilter,
+  type KindFilter,
+  type OriginFilter,
+} from "./types";
 
 export const PAGE_SIZE = 25;
 
@@ -22,7 +29,7 @@ export interface SearchPage {
   counts: Record<InquiryFilter, number>;
 }
 
-const orgOf = (i: Inquiry) => (i.kind === "partnership" ? normalizeOrg(i.org) : "");
+const orgOf = (i: Inquiry) => normalizeOrg(i.org ?? "");
 
 function matchesGroup(i: Inquiry, g: SearchGroup): boolean {
   return (
@@ -42,22 +49,32 @@ const byNewest = (a: Inquiry, b: Inquiry) => Date.parse(b.receivedAt) - Date.par
 
 export function searchLocal(
   all: Inquiry[],
-  p: { q: string; filter: InquiryFilter; kind: KindFilter },
+  p: { q: string; filter: InquiryFilter; kind: KindFilter; origin?: OriginFilter },
   limit = PAGE_SIZE,
   offset = 0,
 ): SearchPage {
+  const origin = p.origin ?? "all";
   const base = all
     .filter((i) => p.kind === "all" || i.kind === p.kind)
+    .filter((i) => origin === "all" || (i.addedBy ?? "website") === origin)
     .filter((i) => matchesSearch(i, p.q))
     .sort(byNewest);
-  const count = (f: InquiryFilter) => base.filter((i) => matchesFilter(i.status, f)).length;
+  const count = (f: InquiryFilter) => base.filter((i) => matchesInquiryFilter(i, f)).length;
   const counts = {
     all: base.length,
     new: count("new"),
     "follow-up": count("follow-up"),
     closed: count("closed"),
+    dated: count("dated"),
   };
-  const matching = base.filter((i) => matchesFilter(i.status, p.filter));
+  const matching = base
+    .filter((i) => matchesInquiryFilter(i, p.filter))
+    // Follow-ups are listed soonest first, everything else newest first.
+    .sort(
+      p.filter === "dated"
+        ? (a, b) => (a.followUpDate ?? "").localeCompare(b.followUpDate ?? "")
+        : () => 0,
+    );
   const inquiries = matching.slice(offset, offset + limit);
   return {
     inquiries,
@@ -83,7 +100,8 @@ export function findHistoryLocal(all: Inquiry[], me: Inquiry): HistoryMatch[] {
       const matchedBy: MatchReason[] = [];
       if (phone && normalizePhone(o.phone) === phone) matchedBy.push("phone");
       if (email && normalizeEmail(o.email) === email) matchedBy.push("email");
-      if (org && orgOf(o) === org) matchedBy.push("organization");
+      if (me.kind === "partnership" && o.kind === "partnership" && org && orgOf(o) === org)
+        matchedBy.push("organization");
       return { inquiry: o, matchedBy };
     })
     .filter((m) => m.matchedBy.length > 0)
@@ -100,7 +118,7 @@ export function toExportRecord(i: Inquiry): ExportRecord {
     received: i.receivedAt,
     updated: i.receivedAt,
     name: i.name,
-    organization: i.kind === "partnership" ? i.org : "",
+    organization: i.org ?? "",
     phone: i.phone,
     email: i.email,
     location: i.location,
@@ -115,5 +133,26 @@ export function toExportRecord(i: Inquiry): ExportRecord {
     amountCharged: formatAmount(i.completion?.amountCents ?? null),
     completedOn: i.completion?.completedOn ?? "",
     completionNotes: i.completion?.notes ?? "",
+    addedBy: ADDED_BY_LABEL[i.addedBy ?? "website"],
+    leadSource: leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? ""),
+    followUp: i.followUpDate ?? "",
+    stage:
+      i.kind === "partnership" ? stageLabel(effectiveStage(i.extras?.stage ?? null, i.status)) : "",
+    referredBy: i.kind === "quote" ? (i.partnerId ?? "") : "",
   };
+}
+
+/** Customers tied to one partnership (demo twin of GET /api/owner/inquiries/:id/partner). */
+export function partnerActivityLocal(all: Inquiry[], partnerId: string) {
+  return summarizeActivity(
+    all
+      .filter((i) => i.kind === "quote" && i.partnerId === partnerId)
+      .map((i) => ({
+        id: i.id,
+        name: i.name || i.org || "",
+        status: i.status,
+        receivedAt: i.receivedAt,
+        completion: i.completion ?? null,
+      })),
+  );
 }

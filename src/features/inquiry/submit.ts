@@ -1,6 +1,11 @@
 import { DEMO_MODE } from "@/config/demo";
 import { API_BASE } from "@/config/runtime";
-import type { InquiryInput, PartnershipInquiryInput, QuoteInquiryInput } from "@/shared/inquiry";
+import {
+  PARTNER_CODE_RE,
+  type InquiryInput,
+  type PartnershipInquiryInput,
+  type QuoteInquiryInput,
+} from "@/shared/inquiry";
 import type { PartnerState, QuoteState } from "@/features/quote/message";
 
 export type SubmitOutcome =
@@ -72,7 +77,21 @@ export function newSubmissionId(): string {
 
 const timeOrBlank = (t: string) => t as QuoteInquiryInput["time"];
 
-export function toQuoteInput(q: QuoteState, submissionId: string): QuoteInquiryInput {
+/** A partner quote-link code from the page address, or undefined unless it is well-formed. */
+export function cleanPartnerRef(v: unknown): string | undefined {
+  return typeof v === "string" && PARTNER_CODE_RE.test(v) ? v : undefined;
+}
+
+/**
+ * `partnerRef` is the optional partner quote-link code from /request-quote?ref=CODE. It is held only
+ * in the page address and this submission: never in browser storage, never echoed back on screen.
+ */
+export function toQuoteInput(
+  q: QuoteState,
+  submissionId: string,
+  partnerRef?: string,
+): QuoteInquiryInput {
+  const ref = cleanPartnerRef(partnerRef);
   return {
     kind: "quote",
     submissionId,
@@ -90,6 +109,7 @@ export function toQuoteInput(q: QuoteState, submissionId: string): QuoteInquiryI
     flexibleDates: q.flexibleDates,
     recurring: q.recurring,
     notes: q.notes.trim(),
+    ...(ref ? { partnerRef: ref } : {}),
   };
 }
 

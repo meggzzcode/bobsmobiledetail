@@ -3,7 +3,9 @@
  * demo submissions; production replaces `inquirySource` with protected, server-backed data.
  */
 export type InquiryStatus = "new" | "contacted" | "quoted" | "agreed" | "completed" | "closed";
-export type InquiryFilter = "all" | "new" | "follow-up" | "closed";
+import type { LogEntry, PartnerStageId, ServiceDay } from "@/shared/outbound";
+
+export type InquiryFilter = "all" | "new" | "follow-up" | "closed" | "dated";
 
 export const STATUS_LABELS: Record<InquiryStatus, string> = {
   new: "New",
@@ -27,9 +29,20 @@ export const FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "new", label: "New" },
   { id: "follow-up", label: "Awaiting follow-up" },
   { id: "closed", label: "Closed" },
+  { id: "dated", label: "Follow-ups" },
 ];
 
+/** Where a record came from. */
+export type OriginFilter = "all" | "website" | "manual";
+export const ORIGIN_FILTERS: { id: OriginFilter; label: string }[] = [
+  { id: "all", label: "Any source" },
+  { id: "website", label: "Website" },
+  { id: "manual", label: "Added by you" },
+];
+
+/** Status-only matching. "dated" depends on the follow-up date, so use matchesInquiryFilter for it. */
 export function matchesFilter(status: InquiryStatus, f: InquiryFilter): boolean {
+  if (f === "dated") return false;
   if (f === "all") return true;
   if (f === "new") return status === "new";
   if (f === "closed") return status === "completed" || status === "closed";
@@ -44,6 +57,15 @@ export interface Completion {
   /** YYYY-MM-DD or "". */
   completedOn: string;
   notes: string;
+}
+
+/** Full filter test: "dated" = still open and has a follow-up date. */
+export function matchesInquiryFilter(
+  i: { status: InquiryStatus; followUpDate?: string },
+  f: InquiryFilter,
+): boolean {
+  if (f === "dated") return !!i.followUpDate && i.status !== "completed" && i.status !== "closed";
+  return matchesFilter(i.status, f);
 }
 
 export type KindFilter = "all" | "quote" | "partnership";
@@ -66,9 +88,31 @@ interface InquiryBase {
   location: string;
   notes: string;
   /** "sample" = fictional seed record; "website-demo" = created by a demo submission this visit. */
-  origin: "sample" | "website-demo" | "live";
+  origin: "sample" | "website-demo" | "manual-demo" | "live";
   /** Service completion details, when the owner recorded them. */
   completion?: Completion | null;
+  /** Missing = website. "manual" = the owner added it by hand. */
+  addedBy?: "website" | "manual";
+  /** Fixed list id (src/shared/outbound.ts) or "". */
+  leadSource?: string;
+  leadSourceNote?: string;
+  /** YYYY-MM-DD or "" (none). */
+  followUpDate?: string;
+  /** Customer records: the referring partnership (id; label is resolved for display). */
+  partnerId?: string | null;
+  partnerLabel?: string;
+}
+
+/** Partnership-only owner data. */
+export interface PartnerExtras {
+  /** Stored stage; null = never set (a default is displayed, see effectiveStage). */
+  stage: PartnerStageId | null;
+  /** Agreed arrangements (owner's text). */
+  agreed: string;
+  log: LogEntry[];
+  serviceDays: ServiceDay[];
+  /** Active quote-link code, or null. */
+  linkCode: string | null;
 }
 
 export interface QuoteInquiry extends InquiryBase {
@@ -82,6 +126,8 @@ export interface QuoteInquiry extends InquiryBase {
   preferredTime: string;
   flexibleDates: boolean;
   recurring: boolean;
+  /** Owner-added customer records may name an organization (e.g. a fleet). */
+  org?: string;
 }
 
 export interface PartnerInquiry extends InquiryBase {
@@ -91,6 +137,7 @@ export interface PartnerInquiry extends InquiryBase {
   arrangement: string;
   timeframe: string;
   interest: string;
+  extras?: PartnerExtras;
 }
 
 export type Inquiry = QuoteInquiry | PartnerInquiry;
