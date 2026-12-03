@@ -4,6 +4,7 @@
  * Schemas are strict: unknown fields are rejected, lengths are capped.
  */
 import { z } from "zod";
+import { MAX_AMOUNT_DOLLARS, MIN_COMPLETION_DATE } from "./normalize";
 
 export const VEHICLE_IDS = ["car", "suv", "truck", "large-suv", "other"] as const;
 export const CONCERN_IDS = [
@@ -147,13 +148,47 @@ export function checkPreferredDate(date: string, now: Date = new Date()): string
   return null;
 }
 
+/** Optional service completion details. Every field may be left empty. Amount is in dollars (max 2 decimals). */
+export const completionSchema = z
+  .object({
+    service: line(120).default(""),
+    amount: z
+      .number()
+      .min(0)
+      .max(MAX_AMOUNT_DOLLARS)
+      .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, "At most 2 decimals")
+      .nullable()
+      .default(null),
+    completedOn: z
+      .string()
+      .max(10)
+      .refine((s) => s === "" || isRealIsoDate(s), "Invalid date")
+      .default(""),
+    notes: para(1000).default(""),
+  })
+  .strict();
+export type CompletionInput = z.infer<typeof completionSchema>;
+
+/** Completion date rule: real date, not before 2020 and not in the future (Georgia time). */
+export function checkCompletionDate(date: string, now: Date = new Date()): string | null {
+  if (!date) return null;
+  if (date < MIN_COMPLETION_DATE) return "Completion date is too far in the past";
+  if (date > todayInGeorgia(now)) return "Completion date is in the future";
+  return null;
+}
+
 export const patchSchema = z
   .object({
     status: z.enum(INQUIRY_STATUSES).optional(),
     note: z.string().max(4000).optional(),
+    /** A details object replaces the stored details; null clears them. */
+    completion: completionSchema.nullable().optional(),
   })
   .strict()
-  .refine((v) => v.status !== undefined || v.note !== undefined, "Nothing to update");
+  .refine(
+    (v) => v.status !== undefined || v.note !== undefined || v.completion !== undefined,
+    "Nothing to update",
+  );
 
 export const pushSubscriptionSchema = z
   .object({
@@ -175,4 +210,22 @@ export interface OwnerInquiryDto {
   email: string;
   location: string;
   details: Record<string, string | boolean>;
+  /** Optional service completion details (null until recorded). */
+  completion: CompletionDto | null;
+}
+
+export interface CompletionDto {
+  service: string;
+  /** Actual amount charged, in cents. */
+  amountCents: number | null;
+  /** YYYY-MM-DD, or "". */
+  completedOn: string;
+  notes: string;
+}
+
+/** Why a past inquiry is shown as a possible match. Never a name. */
+export type MatchReason = "phone" | "email" | "organization";
+export interface HistoryMatchDto {
+  inquiry: OwnerInquiryDto;
+  matchedBy: MatchReason[];
 }

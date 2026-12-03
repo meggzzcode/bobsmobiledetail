@@ -5,15 +5,37 @@
  * Customer records are held in React Query's in-memory cache only: never localStorage, IndexedDB,
  * URLs or the service worker cache.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { DEMO_MODE } from "@/config/demo";
 import { API_BASE } from "@/config/runtime";
 import { CONCERNS, VEHICLES } from "@/features/quote/options";
 import { formatPreferredDate, type TimeWindow } from "@/features/quote/message";
 import { quoteContent } from "@/content";
-import type { OwnerInquiryDto, InquiryStatusId } from "@/shared/inquiry";
-import { setNote as demoSetNote, setStatus as demoSetStatus, useManager } from "./store";
-import type { Inquiry, InquiryStatus } from "./types";
+import type {
+  CompletionInput,
+  HistoryMatchDto,
+  InquiryStatusId,
+  OwnerInquiryDto,
+} from "@/shared/inquiry";
+import { toCsv } from "@/shared/csv";
+import {
+  removeInquiry as demoRemove,
+  setCompletion as demoSetCompletion,
+  setNote as demoSetNote,
+  setStatus as demoSetStatus,
+  useManager,
+} from "./store";
+import { toCompletion } from "./completion";
+import {
+  findHistoryLocal,
+  PAGE_SIZE,
+  searchLocal,
+  toExportRecord,
+  type HistoryMatch,
+  type SearchPage,
+} from "./search";
+import type { Inquiry, InquiryFilter, InquiryStatus, KindFilter } from "./types";
 
 export type LoadState = "loading" | "ready" | "error";
 export interface InquiryList {
@@ -41,6 +63,7 @@ export function dtoToInquiry(d: OwnerInquiryDto): Inquiry {
     location: d.location,
     notes: str(x["notes"]),
     origin: "live" as const,
+    completion: d.completion,
   };
   if (d.kind === "partnership") {
     return {
@@ -70,6 +93,7 @@ export function dtoToInquiry(d: OwnerInquiryDto): Inquiry {
 }
 
 export class AuthError extends Error {}
+export class NotFoundError extends Error {}
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = init.method ?? "GET";
@@ -87,6 +111,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (res.type === "opaqueredirect" || res.status === 401 || res.status === 403)
     throw new AuthError("session");
+  if (res.status === 404) throw new NotFoundError("missing");
   if (!res.ok) throw new Error(`status ${res.status}`);
   return (await res.json()) as T;
 }
@@ -116,15 +141,157 @@ export function useInquiries(): InquiryList {
   };
 }
 
+const retryRule = (n: number, e: unknown) =>
+  !(e instanceof AuthError) && !(e instanceof NotFoundError) && n < 1;
+
+/** One inquiry by reference (live: fetched from the protected API, so old records beyond the recent list still open). */
 export function useInquiry(id: string) {
-  const list = useInquiries();
-  return { ...list, inquiry: list.inquiries.find((i) => i.id === id) };
+  const demo = useManager((s) => s.inquiries);
+  const q = useQuery({
+    queryKey: ["owner", "inquiry", id],
+    queryFn: async () => {
+      try {
+        return dtoToInquiry(
+          (
+            await api<{ inquiry: OwnerInquiryDto }>(
+              `/api/owner/inquiries/${encodeURIComponent(id)}`,
+            )
+          ).inquiry,
+        );
+      } catch (e) {
+        if (e instanceof NotFoundError) return null;
+        throw e;
+      }
+    },
+    enabled: !DEMO_MODE && !!id,
+    retry: retryRule,
+    gcTime: 60_000,
+  });
+  if (DEMO_MODE)
+    return {
+      state: "ready" as LoadState,
+      authExpired: false,
+      retry: () => {},
+      inquiry: demo.find((i) => i.id === id),
+      all: demo,
+    };
+  return {
+    state: (q.isError ? "error" : q.data !== undefined ? "ready" : "loading") as LoadState,
+    authExpired: q.error instanceof AuthError,
+    retry: () => void q.refetch(),
+    inquiry: q.data ?? undefined,
+    all: [] as Inquiry[],
+  };
+}
+
+export interface HistoryState {
+  state: LoadState;
+  matches: HistoryMatch[];
+}
+/** Possible returning customer: same phone/email (never name alone). Owner-only data. */
+export function useHistory(me: Inquiry | undefined, all: Inquiry[]): HistoryState {
+  const q = useQuery({
+    queryKey: ["owner", "history", me?.id],
+    queryFn: async () =>
+      (
+        await api<{ matches: HistoryMatchDto[] }>(
+          `/api/owner/inquiries/${encodeURIComponent(me!.id)}/history`,
+        )
+      ).matches.map((m) => ({ inquiry: dtoToInquiry(m.inquiry), matchedBy: m.matchedBy })),
+    enabled: !DEMO_MODE && !!me,
+    retry: retryRule,
+    gcTime: 60_000,
+  });
+  if (DEMO_MODE) return { state: "ready", matches: me ? findHistoryLocal(all, me) : [] };
+  return { state: q.isError ? "error" : q.data ? "ready" : "loading", matches: q.data ?? [] };
+}
+
+export interface SearchView {
+  state: LoadState;
+  authExpired: boolean;
+  inquiries: Inquiry[];
+  total: number;
+  counts: SearchPage["counts"];
+  hasMore: boolean;
+  loadingMore: boolean;
+  loadMore: () => void;
+  retry: () => void;
+}
+const NO_COUNTS = { all: 0, new: 0, "follow-up": 0, closed: 0 };
+
+/** Server-side search + pagination in live mode; same logic in memory for the demo. */
+export function useInquirySearch(p: {
+  q: string;
+  filter: InquiryFilter;
+  kind: KindFilter;
+}): SearchView {
+  const demo = useManager((s) => s.inquiries);
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const q = useInfiniteQuery({
+    queryKey: ["owner", "search", p.q, p.filter, p.kind],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const sp = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(pageParam) });
+      if (p.q) sp.set("q", p.q);
+      if (p.filter !== "all") sp.set("filter", p.filter);
+      if (p.kind !== "all") sp.set("kind", p.kind);
+      const r = await api<{
+        inquiries: OwnerInquiryDto[];
+        total: number;
+        hasMore: boolean;
+        counts: SearchPage["counts"];
+      }>(`/api/owner/inquiries?${sp}`);
+      return { ...r, inquiries: r.inquiries.map(dtoToInquiry), offset: pageParam as number };
+    },
+    getNextPageParam: (last) => (last.hasMore ? last.offset + last.inquiries.length : undefined),
+    enabled: !DEMO_MODE,
+    refetchOnWindowFocus: true,
+    gcTime: 60_000,
+    retry: retryRule,
+  });
+  if (DEMO_MODE) {
+    const r = searchLocal(demo, p, shown, 0);
+    return {
+      state: "ready",
+      authExpired: false,
+      inquiries: r.inquiries,
+      total: r.total,
+      counts: r.counts,
+      hasMore: r.hasMore,
+      loadingMore: false,
+      loadMore: () => setShown((n) => n + PAGE_SIZE),
+      retry: () => {},
+    };
+  }
+  const pages = q.data?.pages ?? [];
+  return {
+    state: q.isError && !pages.length ? "error" : q.data ? "ready" : "loading",
+    authExpired: q.error instanceof AuthError,
+    inquiries: pages.flatMap((x) => x.inquiries),
+    total: pages[0]?.total ?? 0,
+    counts: pages[0]?.counts ?? NO_COUNTS,
+    hasMore: !!q.hasNextPage,
+    loadingMore: q.isFetchingNextPage,
+    loadMore: () => void q.fetchNextPage(),
+    retry: () => void q.refetch(),
+  };
 }
 
 export function useInquiryActions() {
   const qc = useQueryClient();
+  const refresh = (dto?: OwnerInquiryDto) => {
+    if (dto) qc.setQueryData(["owner", "inquiry", dto.id], dtoToInquiry(dto));
+    void qc.invalidateQueries({ queryKey: ["owner", "search"] });
+    void qc.invalidateQueries({ queryKey: ["owner", "history"] });
+    void qc.invalidateQueries({ queryKey: KEY });
+  };
   const patch = useMutation({
-    mutationFn: async (v: { id: string; status?: InquiryStatusId; note?: string }) => {
+    mutationFn: async (v: {
+      id: string;
+      status?: InquiryStatusId;
+      note?: string;
+      completion?: CompletionInput | null;
+    }) => {
       const { id, ...body } = v;
       return (
         await api<{ inquiry: OwnerInquiryDto }>(`/api/owner/inquiries/${encodeURIComponent(id)}`, {
@@ -133,16 +300,15 @@ export function useInquiryActions() {
         })
       ).inquiry;
     },
-    onSuccess: (dto) =>
-      qc.setQueryData<Inquiry[]>(KEY, (old) =>
-        (old ?? []).map((i) => (i.id === dto.id ? dtoToInquiry(dto) : i)),
-      ),
+    onSuccess: refresh,
   });
   const del = useMutation({
     mutationFn: (id: string) =>
       api(`/api/owner/inquiries/${encodeURIComponent(id)}`, { method: "DELETE" }),
-    onSuccess: (_r, id) =>
-      qc.setQueryData<Inquiry[]>(KEY, (old) => (old ?? []).filter((i) => i.id !== id)),
+    onSuccess: (_r, id) => {
+      qc.removeQueries({ queryKey: ["owner", "inquiry", id] });
+      refresh();
+    },
   });
   return {
     saving: patch.isPending || del.isPending,
@@ -151,11 +317,59 @@ export function useInquiryActions() {
       DEMO_MODE ? demoSetStatus(id, status) : patch.mutate({ id, status }),
     setNote: (id: string, note: string) =>
       DEMO_MODE ? demoSetNote(id, note) : patch.mutate({ id, note }),
+    setCompletion: async (id: string, value: CompletionInput | null) => {
+      if (DEMO_MODE) return demoSetCompletion(id, value ? toCompletion(value) : null);
+      await patch.mutateAsync({ id, completion: value });
+    },
     remove: async (id: string) => {
-      if (DEMO_MODE) return;
+      if (DEMO_MODE) return demoRemove(id);
       await del.mutateAsync(id);
     },
   };
+}
+
+/** Retention policy for display (live only; the demo has no server policy). */
+export function useRetention() {
+  const q = useQuery({
+    queryKey: ["owner", "me"],
+    queryFn: () =>
+      api<{ retention: { mode: "days" | "indefinite"; days: number } }>("/api/owner/me"),
+    enabled: !DEMO_MODE,
+    retry: retryRule,
+    gcTime: 60_000,
+  });
+  return q.data?.retention ?? null;
+}
+
+function saveFile(data: Blob | string, name: string) {
+  const blob =
+    typeof data === "string" ? new Blob([data], { type: "text/csv;charset=utf-8" }) : data;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Downloads the CSV. Live: protected Worker endpoint. Demo: fictional in-memory records only. */
+export async function downloadExport(demoRecords: Inquiry[]): Promise<void> {
+  const date = new Date().toISOString().slice(0, 10);
+  if (DEMO_MODE) {
+    saveFile(toCsv(demoRecords.map(toExportRecord)), `demo-inquiries-${date}.csv`);
+    return;
+  }
+  const res = await fetch(`${API_BASE}/api/owner/export.csv`, {
+    credentials: "same-origin",
+    cache: "no-store",
+    redirect: "manual",
+  });
+  if (res.type === "opaqueredirect" || res.status === 401 || res.status === 403)
+    throw new AuthError("session");
+  if (!res.ok) throw new Error(`status ${res.status}`);
+  saveFile(await res.blob(), `bobs-inquiries-${date}.csv`);
 }
 
 export async function ownerSignedIn(): Promise<boolean> {

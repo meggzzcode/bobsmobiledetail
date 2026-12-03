@@ -60,6 +60,12 @@ export interface Env {
   RATE_SALT?: string;
   /** Days to keep completed/closed inquiries before the scheduled purge. Default 365. */
   RETENTION_DAYS?: string;
+  /**
+   * "days" (default; any other value behaves the same) = delete completed/closed inquiries after RETENTION_DAYS.
+   * "indefinite" = never expire inquiries automatically. Owner must approve this policy in writing.
+   * Expired sessions and rate-limit rows are cleaned up in both modes.
+   */
+  RETENTION_MODE?: string;
 }
 
 export interface Owner {

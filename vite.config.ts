@@ -37,7 +37,7 @@ export default defineConfig({
       { path: "/manager/inquiries" },
       { path: "/manager/website" },
       { path: "/manager/more" },
-      ...(DEMO ? ["q-1042", "q-1041", "p-207", "q-1039", "q-1033"] : []).map((id) => ({
+      ...(DEMO ? ["q-1042", "q-1041", "p-207", "q-1039", "q-1033", "q-1030", "p-188"] : []).map((id) => ({
         path: `/manager/inquiries/${id}`,
       })),
       ...(DEMO ? [] : [{ path: "/manager/inquiry" }]),

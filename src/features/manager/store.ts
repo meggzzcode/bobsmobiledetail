@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { DEMO_MODE } from "@/config/demo";
 import { SAMPLE_INQUIRIES, SAMPLE_NOTIFICATIONS } from "./sample-inquiries";
-import type { Inquiry, InquiryStatus, NewInquiry, OwnerNotification } from "./types";
+import type { Completion, Inquiry, InquiryStatus, NewInquiry, OwnerNotification } from "./types";
 
 /**
  * In-memory demo store for the Business Manager. Lives for the current visit only:
@@ -80,6 +80,20 @@ export function setStatus(id: string, status: InquiryStatus) {
 }
 export function setNote(id: string, note: string) {
   set({ ...state, inquiries: state.inquiries.map((i) => (i.id === id ? { ...i, note } : i)) });
+}
+export function setCompletion(id: string, completion: Completion | null) {
+  set({
+    ...state,
+    inquiries: state.inquiries.map((i) => (i.id === id ? { ...i, completion } : i)),
+  });
+}
+export function removeInquiry(id: string) {
+  set({
+    ...state,
+    inquiries: state.inquiries.filter((i) => i.id !== id),
+    notifications: state.notifications.filter((n) => n.inquiryId !== id),
+    toast: state.toast?.inquiryId === id ? null : state.toast,
+  });
 }
 export function markRead(inquiryId: string) {
   set({

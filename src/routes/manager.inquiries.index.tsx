@@ -1,14 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useInquiries } from "@/features/manager/source";
-import { FILTERS, matchesFilter, type InquiryFilter } from "@/features/manager/types";
+import { useEffect, useState } from "react";
+import { Search, X } from "lucide-react";
+import { useInquirySearch } from "@/features/manager/source";
+import {
+  FILTERS,
+  KIND_FILTERS,
+  type InquiryFilter,
+  type KindFilter,
+} from "@/features/manager/types";
 import { InquiryRow, LoadGate, managerHead } from "@/components/manager/ui";
+import { ExportButton } from "@/components/manager/ExportButton";
+import { btn } from "@/components/site/btn";
 
-type Search = { filter?: InquiryFilter };
+type Search = { filter?: InquiryFilter; kind?: KindFilter };
 
 export const Route = createFileRoute("/manager/inquiries/")({
   validateSearch: (s: Record<string, unknown>): Search => {
+    const out: Search = {};
     const f = s["filter"];
-    return FILTERS.some((x) => x.id === f && f !== "all") ? { filter: f as InquiryFilter } : {};
+    if (FILTERS.some((x) => x.id === f && f !== "all")) out.filter = f as InquiryFilter;
+    const k = s["kind"];
+    if (KIND_FILTERS.some((x) => x.id === k && k !== "all")) out.kind = k as KindFilter;
+    return out;
   },
   head: () => managerHead("Inquiries"),
   component: InquiriesPage,
@@ -21,51 +34,155 @@ const EMPTY: Record<InquiryFilter, string> = {
   closed: "No closed inquiries yet.",
 };
 
+/** Search text waits for a short pause in typing before it is used. */
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
 function InquiriesPage() {
-  const { filter = "all" } = Route.useSearch();
-  const source = useInquiries();
-  const all = source.inquiries;
-  const list = all.filter((i) => matchesFilter(i.status, filter));
+  const { filter = "all", kind = "all" } = Route.useSearch();
+  // The search text lives in component state only: customer names/numbers never go into the URL.
+  const [text, setText] = useState("");
+  const q = useDebounced(text.trim(), 300);
+  const searching = q.length > 0;
+  const source = useInquirySearch({ q, filter, kind });
+  const settling = text.trim() !== q;
+  const resultLine = searching
+    ? `${source.total} ${source.total === 1 ? "result" : "results"} for “${q}”`
+    : source.total
+      ? `Showing ${source.inquiries.length} of ${source.total}`
+      : "";
   return (
     <div className="space-y-5">
       <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">
         Customer inquiries
       </h1>
+      <div className="space-y-1.5">
+        <label htmlFor="inq-search" className="text-sm font-medium text-slate/80">
+          Search by name, phone, email or reference
+        </label>
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate/70"
+            aria-hidden="true"
+          />
+          <input
+            id="inq-search"
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={80}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Name, phone, email or reference"
+            className="block min-h-12 w-full rounded-md border-2 border-line-light bg-white pl-10 pr-11 text-base text-ink placeholder:text-slate/55 focus:border-ink"
+          />
+          {text && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setText("")}
+              className="absolute right-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-slate"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
       <nav aria-label="Filter inquiries" className="-mx-4 overflow-x-auto px-4">
         <ul className="flex gap-2">
           {FILTERS.map((f) => {
             const active = f.id === filter;
-            const count = all.filter((i) => matchesFilter(i.status, f.id)).length;
             return (
               <li key={f.id} className="shrink-0">
                 <Link
                   to="/manager/inquiries"
-                  search={f.id === "all" ? {} : { filter: f.id }}
+                  search={{
+                    ...(f.id === "all" ? {} : { filter: f.id }),
+                    ...(kind === "all" ? {} : { kind }),
+                  }}
                   aria-current={active ? "page" : undefined}
                   className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold ${active ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink"}`}
                 >
-                  {f.label} <span className={active ? "text-teal" : "text-slate/75"}>{count}</span>
+                  {f.label}{" "}
+                  <span className={active ? "text-teal" : "text-slate/75"}>
+                    {source.counts[f.id]}
+                  </span>
                 </Link>
               </li>
             );
           })}
         </ul>
       </nav>
-      <LoadGate list={source}>
-        {list.length ? (
-          <ul className="space-y-2">
-            {list.map((i) => (
-              <li key={i.id}>
-                <InquiryRow i={i} />
+      <nav aria-label="Filter by type" className="-mx-4 overflow-x-auto px-4">
+        <ul className="flex gap-2">
+          {KIND_FILTERS.map((k) => {
+            const active = k.id === kind;
+            return (
+              <li key={k.id} className="shrink-0">
+                <Link
+                  to="/manager/inquiries"
+                  search={{
+                    ...(filter === "all" ? {} : { filter }),
+                    ...(k.id === "all" ? {} : { kind: k.id }),
+                  }}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-medium ${active ? "border-teal-deep bg-teal-deep/10 text-teal-deep" : "border-line-light bg-white text-slate"}`}
+                >
+                  {k.label}
+                </Link>
               </li>
-            ))}
-          </ul>
+            );
+          })}
+        </ul>
+      </nav>
+      <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate/80">
+        {source.state === "ready" && !settling ? resultLine : ""}
+      </p>
+      <LoadGate list={source}>
+        {source.inquiries.length ? (
+          <>
+            <ul className="space-y-2">
+              {source.inquiries.map((i) => (
+                <li key={i.id}>
+                  <InquiryRow i={i} />
+                </li>
+              ))}
+            </ul>
+            {source.hasMore && (
+              <button
+                type="button"
+                onClick={source.loadMore}
+                disabled={source.loadingMore}
+                className={`${btn({ variant: "outlineLight", size: "sm" })} w-full`}
+              >
+                {source.loadingMore
+                  ? "Loading…"
+                  : `Load more (${source.total - source.inquiries.length} left)`}
+              </button>
+            )}
+          </>
         ) : (
           <p className="rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate/80">
-            {EMPTY[filter]}
+            {searching
+              ? "No inquiries match that search. Try part of a name, a phone number, an email or a reference starting with Q- or P-."
+              : kind !== "all"
+                ? "No inquiries of this type here yet."
+                : EMPTY[filter]}
           </p>
         )}
       </LoadGate>
+      <div className="border-t border-line-light pt-4">
+        <ExportButton />
+      </div>
     </div>
   );
 }

@@ -1,8 +1,15 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
 import { markRead } from "@/features/manager/store";
-import { useInquiry, useInquiryActions } from "@/features/manager/source";
+import { useHistory, useInquiry, useInquiryActions } from "@/features/manager/source";
+import {
+  completionToForm,
+  parseCompletionForm,
+  type CompletionForm,
+  type ParsedCompletion,
+} from "@/features/manager/completion";
+import type { HistoryMatch } from "@/features/manager/search";
 import { DEMO_MODE } from "@/config/demo";
 import {
   STATUS_LABELS,
@@ -10,7 +17,16 @@ import {
   type Inquiry,
   type InquiryStatus,
 } from "@/features/manager/types";
-import { KindTag, LoadGate, StatusBadge, formatWhen, inquiryTitle } from "@/components/manager/ui";
+import {
+  InquiryLink,
+  KindTag,
+  LoadGate,
+  StatusBadge,
+  formatWhen,
+  inquiryTitle,
+} from "@/components/manager/ui";
+import { btn } from "@/components/site/btn";
+import { todayInGeorgia } from "@/shared/inquiry";
 import { ContactAction } from "@/components/site/contact";
 
 function rows(i: Inquiry): [string, string][] {
@@ -42,12 +58,231 @@ function rows(i: Inquiry): [string, string][] {
   return base.filter(([, v]) => v.trim());
 }
 
+const money = (cents: number | null | undefined) =>
+  cents === null || cents === undefined
+    ? ""
+    : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+const REASON: Record<string, string> = {
+  phone: "same phone",
+  email: "same email",
+  organization: "same organization",
+};
+
+function prettyDate(ymd: string): string {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  return Number.isNaN(d.getTime())
+    ? ymd
+    : d.toLocaleDateString("en-US", {
+        timeZone: "UTC",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+}
+
+/** Optional "what was actually done" record, shown only once an inquiry is Completed. */
+function CompletionSection({
+  i,
+  open,
+  setOpen,
+  save,
+}: {
+  i: Inquiry;
+  open: boolean;
+  setOpen: (v: boolean) => void;
+  save: (v: Extract<ParsedCompletion, { ok: true }>) => Promise<void>;
+}) {
+  const [form, setForm] = useState<CompletionForm>(() => completionToForm(i.completion));
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    setForm(completionToForm(i.completion));
+    setSaved(false);
+    setError("");
+  }, [i.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const field =
+    "block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink";
+  const set = (k: keyof CompletionForm) => (v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setSaved(false);
+  };
+  const summary = i.completion
+    ? [
+        money(i.completion.amountCents),
+        i.completion.completedOn && prettyDate(i.completion.completedOn),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  return (
+    <details
+      open={open}
+      onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
+      className="rounded-lg border border-line-light bg-white"
+    >
+      <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold text-ink">
+        <span>Service details (optional)</span>
+        <span className="text-sm font-normal text-slate/75">{summary || "Not recorded"}</span>
+      </summary>
+      <form
+        className="space-y-4 border-t border-line-light p-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const r = parseCompletionForm(form);
+          if (!r.ok) return setError(r.error);
+          setError("");
+          try {
+            await save(r);
+            setSaved(true);
+          } catch {
+            setError("That was not saved. Check your connection and try again.");
+          }
+        }}
+      >
+        <p className="text-sm text-slate/75">
+          Only you see this. It doesn't change the customer's original request.
+        </p>
+        <div className="space-y-1">
+          <label htmlFor="c-service" className="text-sm font-medium text-slate/80">
+            Service actually performed
+          </label>
+          <input
+            id="c-service"
+            className={field}
+            maxLength={120}
+            value={form.service}
+            onChange={(e) => set("service")(e.target.value)}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label htmlFor="c-amount" className="text-sm font-medium text-slate/80">
+              Amount charged ($)
+            </label>
+            <input
+              id="c-amount"
+              className={field}
+              inputMode="decimal"
+              maxLength={10}
+              value={form.amount}
+              onChange={(e) => set("amount")(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="c-date" className="text-sm font-medium text-slate/80">
+              Completed on
+            </label>
+            <input
+              id="c-date"
+              type="date"
+              className={field}
+              max={todayInGeorgia()}
+              value={form.completedOn}
+              onChange={(e) => set("completedOn")(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="c-notes" className="text-sm font-medium text-slate/80">
+            Notes about the job
+          </label>
+          <textarea
+            id="c-notes"
+            rows={3}
+            maxLength={1000}
+            className="block w-full rounded-md border-2 border-line-light bg-white p-3 text-base text-ink focus:border-ink"
+            value={form.notes}
+            onChange={(e) => set("notes")(e.target.value)}
+          />
+        </div>
+        {error && (
+          <p role="alert" className="font-semibold text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="flex items-center gap-3">
+          <button type="submit" className={btn({ variant: "ink", size: "sm" })}>
+            Save details
+          </button>
+          <span role="status" aria-live="polite" className="text-sm text-slate/75">
+            {saved ? "Saved." : ""}
+          </span>
+        </div>
+      </form>
+    </details>
+  );
+}
+
+function HistoryItem({ m }: { m: HistoryMatch }) {
+  const o = m.inquiry;
+  const what =
+    o.kind === "quote"
+      ? [o.makeModel || o.vehicle, o.service || o.concern].filter(Boolean)
+      : [o.org, o.arrangement].filter(Boolean);
+  return (
+    <li className="space-y-1.5 rounded-lg border border-line-light bg-white p-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <KindTag kind={o.kind} />
+        <span className="text-xs text-slate/70">{formatWhen(o.receivedAt)}</span>
+        <StatusBadge status={o.status} />
+      </div>
+      {what.length > 0 && <p className="text-ink">{what.join(" · ")}</p>}
+      {o.completion && (o.completion.service || o.completion.amountCents !== null) && (
+        <p className="text-sm text-ink">
+          Done:{" "}
+          {[o.completion.service, money(o.completion.amountCents)].filter(Boolean).join(" · ")}
+        </p>
+      )}
+      {o.note.trim() && (
+        <p className="break-words text-sm text-slate/85">
+          <span className="font-medium">Your private note:</span> {o.note}
+        </p>
+      )}
+      <p className="text-xs text-slate/70">
+        Matched on: {m.matchedBy.map((r) => REASON[r]).join(", ")}
+      </p>
+      <InquiryLink
+        id={o.id}
+        className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+      >
+        Open this inquiry
+      </InquiryLink>
+    </li>
+  );
+}
+
+/** "Possible returning customer": earlier inquiries with the same phone/email (never name alone). */
+function History({ i, all }: { i: Inquiry; all: Inquiry[] }) {
+  const h = useHistory(i, all);
+  if (h.state !== "ready" || h.matches.length === 0) return null;
+  return (
+    <section aria-labelledby="history-h" className="space-y-3">
+      <h2 id="history-h" className="font-display text-[1.5rem] font-bold text-ink">
+        Possible returning customer
+      </h2>
+      <p className="text-sm text-slate/75">
+        {i.kind === "partnership"
+          ? "Same phone, email or organization name — may be the same customer or group. This is a guess, not proof."
+          : "Same phone or email — may be the same customer. This is a guess, not proof."}
+      </p>
+      <ul className="space-y-2">
+        {h.matches.map((m) => (
+          <HistoryItem key={m.inquiry.id} m={m} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function InquiryDetail({ id }: { id: string }) {
   const src = useInquiry(id);
   const i = src.inquiry;
   const actions = useInquiryActions();
   const [draft, setDraft] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [completionOpen, setCompletionOpen] = useState(false);
+  const navigate = useNavigate();
   useEffect(() => {
     if (i && DEMO_MODE) markRead(i.id);
   }, [i?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -143,6 +378,8 @@ export function InquiryDetail({ id }: { id: string }) {
         ))}
       </dl>
 
+      <History i={i} all={src.all} />
+
       <div className="space-y-2">
         <label htmlFor="status" className="font-display text-[1.5rem] font-bold text-ink">
           Status
@@ -150,7 +387,11 @@ export function InquiryDetail({ id }: { id: string }) {
         <select
           id="status"
           value={i.status}
-          onChange={(e) => actions.setStatus(i.id, e.target.value as InquiryStatus)}
+          onChange={(e) => {
+            const next = e.target.value as InquiryStatus;
+            actions.setStatus(i.id, next);
+            if (next === "completed") setCompletionOpen(true);
+          }}
           className="block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink"
         >
           {STATUS_ORDER.map((s) => (
@@ -159,6 +400,15 @@ export function InquiryDetail({ id }: { id: string }) {
             </option>
           ))}
         </select>
+        {i.status === "completed" && (
+          <CompletionSection
+            key={i.id}
+            i={i}
+            open={completionOpen}
+            setOpen={setCompletionOpen}
+            save={async (r) => actions.setCompletion(i.id, r.value)}
+          />
+        )}
       </div>
 
       <div className="space-y-2">
@@ -188,56 +438,62 @@ export function InquiryDetail({ id }: { id: string }) {
         />
       </div>
 
-      {!DEMO_MODE && (
-        <div className="space-y-3 border-t border-line-light pt-6">
-          <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate/70">
-            {actions.saving ? "Saving…" : ""}
-          </p>
-          {actions.failed && (
-            <p role="alert" className="font-semibold text-destructive">
-              That change was not saved. Check your connection and try again.
+      <div className="space-y-3 border-t border-line-light pt-6">
+        {!DEMO_MODE && (
+          <>
+            <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate/70">
+              {actions.saving ? "Saving…" : ""}
             </p>
-          )}
-          {confirmDelete ? (
-            <div className="rounded-lg border-2 border-destructive bg-white p-4">
-              <p className="font-semibold text-ink">
-                Permanently delete this inquiry? This cannot be undone.
+            {actions.failed && (
+              <p role="alert" className="font-semibold text-destructive">
+                That change was not saved. Check your connection and try again.
               </p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  className="min-h-12 rounded-md bg-destructive px-5 font-semibold text-white"
-                  onClick={async () => {
-                    try {
-                      await actions.remove(i.id);
-                      window.location.assign("/manager/inquiries/");
-                    } catch {
-                      setConfirmDelete(false);
-                    }
-                  }}
-                >
-                  Yes, delete it
-                </button>
-                <button
-                  type="button"
-                  className="min-h-12 rounded-md border-2 border-line-light px-5 font-semibold text-ink"
-                  onClick={() => setConfirmDelete(false)}
-                >
-                  Keep it
-                </button>
-              </div>
+            )}
+          </>
+        )}
+        {confirmDelete ? (
+          <div className="rounded-lg border-2 border-destructive bg-white p-4">
+            <p className="font-semibold text-ink">
+              Permanently delete this inquiry?{" "}
+              {DEMO_MODE
+                ? "In this demo it comes back when the page is reloaded."
+                : "This cannot be undone."}
+            </p>
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                className="min-h-12 rounded-md bg-destructive px-5 font-semibold text-white"
+                onClick={async () => {
+                  try {
+                    await actions.remove(i.id);
+                    if (DEMO_MODE) void navigate({ to: "/manager/inquiries" });
+                    else window.location.assign("/manager/inquiries/");
+                  } catch {
+                    setConfirmDelete(false);
+                  }
+                }}
+              >
+                Yes, delete it
+              </button>
+              <button
+                type="button"
+                className="min-h-12 rounded-md border-2 border-line-light px-5 font-semibold text-ink"
+                onClick={() => setConfirmDelete(false)}
+              >
+                Keep it
+              </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="inline-flex min-h-12 items-center gap-2 rounded-md border-2 border-line-light px-4 font-semibold text-slate"
-            >
-              <Trash2 className="size-4" aria-hidden="true" /> Delete this inquiry
-            </button>
-          )}
-        </div>
-      )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            className="inline-flex min-h-12 items-center gap-2 rounded-md border-2 border-line-light px-4 font-semibold text-slate"
+          >
+            <Trash2 className="size-4" aria-hidden="true" /> Delete this inquiry
+          </button>
+        )}
+      </div>
     </div>
   );
 }

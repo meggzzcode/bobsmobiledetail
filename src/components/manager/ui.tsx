@@ -109,14 +109,30 @@ export function InquiryRow({ i }: { i: Inquiry }) {
       <ChevronRight className="size-5 shrink-0 text-slate/75" aria-hidden="true" />
     </>
   );
-  // Demo uses prerendered /manager/inquiries/<id> pages; live uses the single /manager/inquiry?id= page.
-  return DEMO_MODE ? (
-    <Link to="/manager/inquiries/$id" params={{ id: i.id }} className={className}>
+  return (
+    <InquiryLink id={i.id} className={className}>
       {body}
+    </InquiryLink>
+  );
+}
+
+/** Demo uses prerendered /manager/inquiries/<id> pages; live uses the single /manager/inquiry?id= page. */
+export function InquiryLink({
+  id,
+  className,
+  children,
+}: {
+  id: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return DEMO_MODE ? (
+    <Link to="/manager/inquiries/$id" params={{ id }} className={className}>
+      {children}
     </Link>
   ) : (
-    <Link to="/manager/inquiry" search={{ id: i.id }} className={className}>
-      {body}
+    <Link to="/manager/inquiry" search={{ id }} className={className}>
+      {children}
     </Link>
   );
 }
