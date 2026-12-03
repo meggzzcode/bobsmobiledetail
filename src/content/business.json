@@ -1,15 +1,10 @@
 {
   "name": "Bob's Mobile Detail Service",
-  "logoWording": "Bob's Mobile Detail",
-  "tagline": "Life gets messy. Your car doesn't have to.",
-  "positioning": "Professional mobile detailing that comes to you.",
-  "description": "Independent, appointment-based mobile car detailing serving Paulding and Cobb counties and surrounding areas in Georgia.",
   "phone": "(770) 546-4494",
   "email": "bobsmobiledetailservice@gmail.com",
-  "instagram": "https://www.instagram.com/bobsmobiledetailservice/",
-  "facebook": "https://www.facebook.com/profile.php?id=100083330889193",
-  "bookingUrl": "",
-  "serviceAreaText": "Serving Paulding and Cobb counties and surrounding areas in Georgia.",
+  "description": "Independent, appointment-based mobile car detailing serving Paulding and Cobb counties and surrounding areas in Georgia.",
+  "aboutIntro": "From everyday vehicle messes to more detailed interior and exterior care, Bob's approach is centered on convenient mobile service and attention to the areas that matter to customers.",
+  "serviceAreaText": "Serving Paulding and Cobb counties and surrounding areas in Georgia. [CMS TEST]",
   "serviceAreas": [
     {
       "name": "Paulding County",
@@ -32,6 +27,12 @@
       "time": "Closed"
     }
   ],
+  "meetBob": {
+    "show": false,
+    "heading": "Meet Bob"
+  },
+  "instagram": "https://www.instagram.com/bobsmobiledetailservice/",
+  "facebook": "https://www.facebook.com/profile.php?id=100083330889193",
   "rating": {
     "show": true,
     "value": "4.8",
@@ -39,19 +40,5 @@
     "observed": "December 2, 2026",
     "source": "Google",
     "note": "Most available reviews are from three to four years ago."
-  },
-  "aboutIntro": "From everyday vehicle messes to more detailed interior and exterior care, Bob's approach is centered on convenient mobile service and attention to the areas that matter to customers.",
-  "meetBob": {
-    "show": false,
-    "heading": "Meet Bob",
-    "body": ""
-  },
-  "areaLabel": "Paulding & Cobb County, GA",
-  "areaLabelShort": "Paulding & Cobb, GA",
-  "serviceAreaPhrase": "Paulding and Cobb counties",
-  "seo": {
-    "homeDescription": "Professional mobile car detailing for busy families, pet owners and everyday drivers in Paulding and Cobb counties, Georgia. Request a personalized quote.",
-    "shareImage": "/demo-assets/share-card.jpg",
-    "shareImageAlt": "Bob's Mobile Detail Service"
   }
 }
