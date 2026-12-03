@@ -57,16 +57,22 @@ function ManagerLayout() {
   return (
     <div className="min-h-dvh bg-paper">
       {DEMO_MODE && (
-        <div className="bg-pink-deep px-4 py-1.5 text-center text-xs font-medium text-white">
+        <aside
+          aria-label="Demonstration notice"
+          className="bg-pink-deep px-4 py-1 text-center text-[11px] font-medium max-sm:leading-snug text-white"
+        >
           Business Manager demonstration — sample data only. This page is not protected and nothing
           is saved.
-        </div>
+        </aside>
       )}
       {STAGING && (
-        <div className="bg-pink-deep px-4 py-1.5 text-center text-xs font-medium text-white">
+        <aside
+          aria-label="Staging notice"
+          className="bg-pink-deep px-4 py-1 text-center text-[11px] font-medium max-sm:leading-snug text-white"
+        >
           Staging — restricted testers only. Use fictional customers; real notifications go only to
           test devices.
-        </div>
+        </aside>
       )}
       {!online && (
         <div
@@ -78,7 +84,7 @@ function ManagerLayout() {
         </div>
       )}
       <header className="sticky top-0 z-30 bg-ink text-white">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
           <Link to="/manager" className="leading-none" aria-label="Business Manager home">
             <span className="block font-display text-2xl font-extrabold tracking-wide text-teal">
               BOB'S
@@ -90,7 +96,7 @@ function ManagerLayout() {
           <Link
             to="/manager/more"
             hash="notifications"
-            className="relative grid size-12 place-items-center rounded-md border border-line-dark"
+            className="relative grid size-11 place-items-center rounded-full border border-line-dark"
             aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
           >
             <Bell className="size-5" aria-hidden="true" />
@@ -133,7 +139,7 @@ function ManagerLayout() {
 
       <main
         id="main"
-        className="mx-auto max-w-3xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6"
+        className="mx-auto max-w-3xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5"
       >
         <Outlet />
       </main>
@@ -149,9 +155,19 @@ function ManagerLayout() {
               <Link
                 to={t.to}
                 activeOptions={{ exact: t.exact }}
-                className="relative flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold text-mist data-[status=active]:text-teal data-[status=active]:before:absolute data-[status=active]:before:inset-x-6 data-[status=active]:before:top-0 data-[status=active]:before:h-0.5 data-[status=active]:before:bg-teal"
+                className="group relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold text-mist data-[status=active]:text-teal"
               >
-                <t.icon className="size-5" aria-hidden="true" />
+                <span className="relative grid h-8 w-14 place-items-center rounded-full transition-colors group-data-[status=active]:bg-teal/15">
+                  <t.icon className="size-[1.4rem]" aria-hidden="true" />
+                  {t.label === "Inquiries" && newCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 right-1.5 grid min-w-[1.15rem] place-items-center rounded-full bg-pink px-1 text-[0.65rem] leading-[1.15rem] font-bold text-white"
+                    >
+                      {newCount}
+                    </span>
+                  )}
+                </span>
                 {t.label}
                 {t.label === "Inquiries" && newCount > 0 && (
                   <span className="sr-only">, {newCount} new</span>

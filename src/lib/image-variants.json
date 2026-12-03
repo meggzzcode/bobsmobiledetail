@@ -1,0 +1,50 @@
+{
+  "/demo-assets/carpet-after.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  },
+  "/demo-assets/carpet-before.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  },
+  "/demo-assets/community-driveways.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  },
+  "/demo-assets/family-backseat.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  },
+  "/demo-assets/foam-truck.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  },
+  "/demo-assets/hero-foam-suv.webp": {
+    "w": 1152,
+    "v": [480, 800]
+  },
+  "/demo-assets/interior-refresh.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  },
+  "/demo-assets/pet-hair-seat.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  },
+  "/demo-assets/seat-after.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  },
+  "/demo-assets/seat-before.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  },
+  "/demo-assets/truck-driveway.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  },
+  "/demo-assets/wheel-detail.webp": {
+    "w": 1536,
+    "v": [480, 800]
+  }
+}

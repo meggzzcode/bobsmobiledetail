@@ -26,7 +26,9 @@ export function SectionHead({
         {title}
       </h2>
       {children && (
-        <div className={`mt-4 text-lg ${tone === "dark" ? "text-mist" : "text-slate/80"}`}>
+        <div
+          className={`mt-3 text-base sm:mt-4 sm:text-lg ${tone === "dark" ? "text-mist" : "text-slate/80"}`}
+        >
           {children}
         </div>
       )}

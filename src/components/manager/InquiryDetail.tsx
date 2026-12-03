@@ -82,7 +82,7 @@ export function InquiryDetail({ id }: { id: string }) {
   const action =
     "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg bg-ink text-sm font-semibold text-white hover:bg-surface";
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <Link
         to="/manager/inquiries"
         className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink"
@@ -94,7 +94,7 @@ export function InquiryDetail({ id }: { id: string }) {
           <KindTag kind={i.kind} />
           <StatusBadge status={i.status} />
         </div>
-        <h1 className="mt-2 font-display text-[2.4rem] font-extrabold leading-none text-ink">
+        <h1 className="mt-2 font-display text-[2.1rem] font-extrabold leading-none text-ink">
           {inquiryTitle(i)}
         </h1>
         <p className="mt-2 text-sm text-slate/70">
@@ -143,23 +143,28 @@ export function InquiryDetail({ id }: { id: string }) {
         ))}
       </dl>
 
-      <div className="space-y-2">
-        <label htmlFor="status" className="font-display text-[1.5rem] font-bold text-ink">
-          Status
-        </label>
-        <select
-          id="status"
-          value={i.status}
-          onChange={(e) => actions.setStatus(i.id, e.target.value as InquiryStatus)}
-          className="block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink"
-        >
+      <fieldset className="space-y-2">
+        <legend className="font-display text-[1.5rem] font-bold text-ink">Status</legend>
+        <div className="grid grid-cols-2 gap-2">
           {STATUS_ORDER.map((s) => (
-            <option key={s} value={s}>
+            <label
+              key={s}
+              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-2 text-center text-sm font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${i.status === s ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink"}`}
+            >
+              <input
+                id={`status-${s}`}
+                type="radio"
+                name="status"
+                value={s}
+                checked={i.status === s}
+                onChange={() => actions.setStatus(i.id, s as InquiryStatus)}
+                className="sr-only"
+              />
               {STATUS_LABELS[s]}
-            </option>
+            </label>
           ))}
-        </select>
-      </div>
+        </div>
+      </fieldset>
 
       <div className="space-y-2">
         <label htmlFor="note" className="font-display text-[1.5rem] font-bold text-ink">

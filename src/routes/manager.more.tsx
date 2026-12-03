@@ -141,29 +141,7 @@ function MorePage() {
   const settings = useManager((s) => s.settings);
   return (
     <div className="space-y-10">
-      <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">More</h1>
-
-      <div id="grow" className="scroll-mt-24">
-        <Panel title="Grow my business" action={<DemoPill>Coming later</DemoPill>}>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {GROW.map((g) => (
-              <li
-                key={g.title}
-                className="flex gap-3 rounded-lg border border-line-light bg-white p-4"
-              >
-                <g.icon className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
-                <span className="min-w-0">
-                  <span className="block font-semibold text-ink">{g.title}</span>
-                  <span className="block text-sm text-slate/80">{g.body}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-slate/70">
-            These private resources will be added in the finished app.
-          </p>
-        </Panel>
-      </div>
+      <h1 className="font-display text-[2.1rem] font-extrabold leading-none text-ink">More</h1>
 
       <div id="notifications" className="scroll-mt-24 space-y-5">
         <Panel title="Notifications" action={DEMO_MODE ? <DemoPill /> : undefined}>
@@ -259,6 +237,28 @@ function MorePage() {
               )}
             </>
           )}
+        </Panel>
+      </div>
+
+      <div id="grow" className="scroll-mt-24">
+        <Panel title="Grow my business" action={<DemoPill>Coming later</DemoPill>}>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {GROW.map((g) => (
+              <li
+                key={g.title}
+                className="flex gap-3 rounded-lg border border-line-light bg-white p-4"
+              >
+                <g.icon className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-ink">{g.title}</span>
+                  <span className="block text-sm text-slate/80">{g.body}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-slate/70">
+            These private resources will be added in the finished app.
+          </p>
         </Panel>
       </div>
 

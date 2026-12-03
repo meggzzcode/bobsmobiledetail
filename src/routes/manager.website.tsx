@@ -39,8 +39,8 @@ const AREAS = [
 function WebsitePage() {
   const [area, setArea] = useState<string | null>(null);
   return (
-    <div className="space-y-8">
-      <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">
+    <div className="space-y-6">
+      <h1 className="font-display text-[2.1rem] font-extrabold leading-none text-ink">
         My website
       </h1>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -74,13 +74,13 @@ function WebsitePage() {
               <button
                 type="button"
                 onClick={() => setArea(a.title)}
-                className="flex h-full w-full flex-col gap-2 rounded-lg border border-line-light bg-white p-5 text-left hover:border-ink/40"
+                className="grid h-full w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 rounded-lg border border-line-light bg-white p-4 text-left hover:border-ink/40"
               >
-                <a.icon className="size-6 text-teal-deep" aria-hidden="true" />
-                <span className="font-display text-[1.5rem] font-bold leading-tight text-ink">
+                <a.icon className="mt-1 size-6 text-teal-deep" aria-hidden="true" />
+                <span className="font-display text-[1.35rem] leading-tight font-bold text-ink">
                   {a.title}
                 </span>
-                <span className="text-sm text-slate/80">{a.body}</span>
+                <span className="col-start-2 mt-0.5 text-sm text-slate/80">{a.body}</span>
               </button>
             </li>
           ))}

@@ -11,6 +11,9 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
+import barlow700 from "@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2?url";
+import barlow800 from "@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2?url";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ContactProvider } from "@/components/site/contact";
@@ -110,6 +113,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      // Body and headline faces start downloading with the stylesheet instead of after it, so text
+      // swaps to the real font sooner and headings do not re-wrap late.
+      ...[inter400, barlow700, barlow800].map((href) => ({
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href,
+        crossOrigin: "anonymous" as const,
+      })),
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),
@@ -137,6 +149,9 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // The owner Business Manager has its own app frame, without the public header, footer or contact bar.
   const isManager = useRouterState({ select: (s) => s.location.pathname.startsWith("/manager") });
+  const isQuote = useRouterState({
+    select: (s) => s.location.pathname.startsWith("/request-quote"),
+  });
 
   if (isManager) {
     return (
@@ -164,10 +179,12 @@ function RootComponent() {
           <Outlet />
         </main>
         <Footer />
-        <div
-          className="h-[calc(4.5rem+env(safe-area-inset-bottom))] bg-ink-2 lg:hidden"
-          aria-hidden="true"
-        />
+        {!isQuote && (
+          <div
+            className="h-[calc(4.25rem+env(safe-area-inset-bottom))] bg-ink-2 lg:hidden"
+            aria-hidden="true"
+          />
+        )}
         <MobileBar />
       </ContactProvider>
     </QueryClientProvider>

@@ -10,7 +10,7 @@ export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
         className={
           size === "lg"
             ? "h-20 w-auto max-w-[260px] object-contain"
-            : "h-11 w-auto max-w-[150px] object-contain sm:h-12 sm:max-w-[170px]"
+            : "h-9 w-auto max-w-[150px] object-contain sm:h-12 sm:max-w-[170px]"
         }
       />
     );

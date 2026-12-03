@@ -40,19 +40,22 @@ function ServicesPage() {
   return (
     <>
       <section className="relative overflow-hidden bg-ink text-white">
-        <div className="wrap py-14 lg:py-20">
+        <div className="wrap py-8 sm:py-14 lg:py-20">
           <p className="eyebrow text-teal">Our detailing services</p>
-          <h1 className="h-display mt-4 max-w-3xl">Find the right clean.</h1>
-          <p className="mt-5 max-w-xl text-lg text-mist">
+          <h1 className="h-display mt-2 max-w-3xl sm:mt-4">Find the right clean.</h1>
+          <p className="mt-3 max-w-xl text-base text-mist sm:mt-5 sm:text-lg">
             Every vehicle is different. Explore Bob's detailing services and tell us what needs the
             most attention.
           </p>
-          <nav aria-label="Services on this page" className="mt-8 flex flex-wrap gap-2">
+          <nav
+            aria-label="Services on this page"
+            className="bleed mt-5 flex gap-2 overflow-x-auto sm:mx-0 sm:mt-8 sm:flex-wrap sm:overflow-visible sm:px-0"
+          >
             {services.map((s) => (
               <a
                 key={s.id}
                 href={`#${s.id}`}
-                className="inline-flex min-h-11 max-w-full items-center rounded-full border border-line-dark px-4 text-sm font-medium text-white hover:border-teal hover:text-teal"
+                className="inline-flex min-h-11 max-w-full shrink-0 items-center rounded-full border border-line-dark px-4 text-sm font-medium whitespace-nowrap text-white hover:border-teal hover:text-teal"
               >
                 {s.name}
               </a>
@@ -61,7 +64,7 @@ function ServicesPage() {
           <Link
             to="/request-quote"
             search={{ concern: "unsure" }}
-            className="mt-6 inline-flex min-h-11 items-center gap-1 font-semibold text-teal underline underline-offset-4"
+            className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-teal underline underline-offset-4 sm:mt-6"
           >
             Not sure? Help me choose <Arrow />
           </Link>
@@ -69,7 +72,7 @@ function ServicesPage() {
       </section>
 
       <section className="bg-paper section-y">
-        <div className="wrap space-y-20 lg:space-y-28">
+        <div className="wrap space-y-0 divide-y divide-line-light sm:space-y-20 sm:divide-y-0 lg:space-y-28 [&>article]:py-5 sm:[&>article]:py-0 [&>article:first-child]:pt-0">
           {services.map((s, i) => (
             <ServicePanel key={s.id} s={s} index={i} layout="row" />
           ))}
@@ -79,7 +82,7 @@ function ServicesPage() {
       <section className="border-y border-line-light bg-white section-y" aria-labelledby="cmp-h">
         <div className="wrap">
           <SectionHead id="cmp-h" eyebrow="Compare" title="What each service focuses on." />
-          <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-line-light bg-line-light md:grid-cols-3">
+          <div className="mt-10 hidden gap-px overflow-hidden rounded-lg border border-line-light bg-line-light md:grid md:grid-cols-3">
             {services.map((s) => (
               <div key={s.id} className="min-w-0 bg-white p-6">
                 <p className="font-display text-2xl font-bold text-ink">{s.name}</p>
@@ -100,9 +103,9 @@ function ServicesPage() {
             ))}
           </div>
           <p className="mt-4 text-sm text-slate/70">{priceNote}</p>
-          <div className="mt-16 grid gap-10 lg:grid-cols-2">
+          <div className="mt-8 grid gap-6 sm:mt-16 sm:gap-10 lg:grid-cols-2">
             <div>
-              <h3 className="text-[2rem] font-bold text-ink">
+              <h3 className="text-[1.6rem] font-bold text-ink sm:text-[2rem]">
                 Examples of available detailing work
               </h3>
               <p className="mt-3 text-slate/80">
@@ -132,7 +135,7 @@ function ServicesPage() {
             Tell Bob what you drive, your location and what needs attention. Discuss the appropriate
             service, pricing and availability before confirming an appointment.
           </SectionHead>
-          <div className="rounded-lg border border-line-dark bg-surface p-7">
+          <div className="rounded-lg border border-line-dark bg-surface p-5 sm:p-7">
             <p className="font-display text-3xl font-bold">A short, simple form.</p>
             <p className="mt-2 text-mist">
               Your vehicle, what needs attention, your city or ZIP and how to reach you. A preferred
@@ -152,17 +155,19 @@ function ServicesPage() {
             eyebrow="What needs attention?"
             title="Start with the mess you're dealing with."
           />
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <ul className="mt-6 grid grid-cols-2 gap-2 sm:mt-10 sm:gap-3 lg:grid-cols-5">
             {CONCERNS.map((c) => (
               <li key={c.t}>
                 <Link
                   to="/request-quote"
                   search={{ concern: c.id }}
-                  className="group flex h-full flex-col rounded-lg border border-line-light bg-white p-5 transition-colors hover:border-ink"
+                  className="group flex h-full flex-col rounded-lg border border-line-light bg-white p-3.5 transition-colors hover:border-ink sm:p-5"
                 >
-                  <span className="font-display text-2xl font-bold text-ink">{c.t}</span>
-                  <span className="mt-2 grow text-sm text-slate/80">{c.b}</span>
-                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-teal-deep">
+                  <span className="grow font-display text-xl leading-tight font-bold text-ink sm:grow-0 sm:text-2xl">
+                    {c.t}
+                  </span>
+                  <span className="mt-2 hidden grow text-sm text-slate/80 sm:block">{c.b}</span>
+                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-teal-deep sm:mt-4">
                     Ask about this <Arrow />
                   </span>
                 </Link>

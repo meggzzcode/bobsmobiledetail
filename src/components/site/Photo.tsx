@@ -1,12 +1,26 @@
 import { useState } from "react";
 import { isApprovedImage } from "@/content";
 import { SampleTag } from "./SampleTag";
+import variants from "@/lib/image-variants.json";
+
+const VARIANTS = variants as Record<string, { w: number; v: number[] }>;
+
+/** Responsive candidates for approved images that have pre-generated -480w/-800w copies (see
+ * scripts/make-image-variants.py). Any other path (e.g. a new CMS upload) is served as-is. */
+export function imageSrcSet(src: string): string | undefined {
+  const e = VARIANTS[src];
+  if (!e) return undefined;
+  const base = src.replace(/\.webp$/, "");
+  return [...e.v.map((w) => `${base}-${w}w.webp ${w}w`), `${src} ${e.w}w`].join(", ");
+}
 
 interface Props {
   src: string;
   alt: string;
   ratio?: string; // CSS aspect-ratio; pass "" to size with classes instead (e.g. responsive aspect-*)
   priority?: boolean;
+  /** Rendered width hint for the browser, e.g. "(min-width:1024px) 50vw, 100vw". */
+  sizes?: string;
   sample?: boolean;
   className?: string;
   imgClassName?: string;
@@ -19,6 +33,7 @@ export function Photo({
   alt,
   ratio = "3 / 2",
   priority = false,
+  sizes = "(min-width: 1024px) 45vw, 100vw",
   sample,
   className = "",
   imgClassName = "",
@@ -34,6 +49,8 @@ export function Photo({
       {src && !broken && isApprovedImage(src) ? (
         <img
           src={src}
+          srcSet={imageSrcSet(src)}
+          sizes={imageSrcSet(src) ? sizes : undefined}
           alt={alt}
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : "auto"}

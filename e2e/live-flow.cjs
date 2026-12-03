@@ -46,6 +46,7 @@ const ok = (c, m) => {
   await page.fill("#q-first", "Sam");
   await page.fill("#q-phone", "(770) 555-0100");
   await page.fill("#q-email", "sam@example.com");
+  await page.locator("#q-email").blur(); // phones hide the sticky action while the keyboard is open
   await page
     .getByRole("button", { name: /review/i })
     .first()
@@ -113,17 +114,14 @@ const ok = (c, m) => {
       (await page.locator('a[href^="mailto:sam@example.com"]').count()) === 1,
     "call/text/email are real links",
   );
-  await page.selectOption("#status", "contacted");
+  await page.locator("label:has(#status-contacted)").click();
   await page.waitForTimeout(300);
   await page.fill("#note", "Left a voicemail");
   await page.locator("h1").click();
   await page.waitForTimeout(400);
   await page.reload();
   await page.getByRole("heading", { name: "Sam" }).waitFor();
-  ok(
-    (await page.locator("#status").inputValue()) === "contacted",
-    "status persisted across reload",
-  );
+  ok(await page.locator("#status-contacted").isChecked(), "status persisted across reload");
   ok(
     (await page.locator("#note").inputValue()) === "Left a voicemail",
     "private note persisted across reload",

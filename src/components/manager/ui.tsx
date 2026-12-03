@@ -64,7 +64,7 @@ export function KindTag({ kind }: { kind: Inquiry["kind"] }) {
   const Icon = kind === "quote" ? Car : Briefcase;
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider ${kind === "quote" ? "text-teal-deep" : "text-pink-deep"}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wider ${kind === "quote" ? "bg-teal/15 text-teal-deep" : "bg-pink/15 text-pink-deep"}`}
     >
       <Icon className="size-3.5" aria-hidden="true" />
       {kind === "quote" ? "Quote request" : "Partnership"}
@@ -86,8 +86,9 @@ export function InquiryRow({ i }: { i: Inquiry }) {
     i.kind === "quote"
       ? [i.preferredDate, i.preferredTime.split(" — ")[0]].filter(Boolean).join(", ")
       : i.timeframe;
-  const className =
-    "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-line-light bg-white p-4 transition-colors hover:border-ink/40";
+  // Left accent separates the two kinds at a glance (teal = customer quote, magenta = partnership);
+  // a filled dot marks anything still new.
+  const className = `relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-l-4 border-line-light bg-white py-3 pr-3 pl-3.5 transition-colors hover:border-ink/40 ${i.kind === "quote" ? "border-l-teal" : "border-l-pink"}`;
   const body = (
     <>
       <span className="min-w-0">
@@ -95,14 +96,16 @@ export function InquiryRow({ i }: { i: Inquiry }) {
           <KindTag kind={i.kind} />
           <span className="text-xs text-slate/70">{formatWhen(i.receivedAt)}</span>
         </span>
-        <span className="mt-1 block truncate font-display text-[1.45rem] font-bold leading-tight text-ink">
+        <span
+          className={`mt-1 block truncate font-display text-[1.35rem] leading-tight text-ink ${i.status === "new" ? "font-extrabold" : "font-bold"}`}
+        >
           {inquiryTitle(i)}
         </span>
         <span className="block truncate text-sm text-slate/80">{inquirySubtitle(i)}</span>
         {pref && (
           <span className="mt-0.5 block truncate text-sm text-slate/70">Prefers: {pref}</span>
         )}
-        <span className="mt-2 block">
+        <span className="mt-1.5 block">
           <StatusBadge status={i.status} />
         </span>
       </span>
@@ -133,7 +136,7 @@ export function Panel({
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between gap-3">
-        <h2 className="font-display text-[1.7rem] font-bold text-ink">{title}</h2>
+        <h2 className="font-display text-[1.5rem] font-bold text-ink">{title}</h2>
         {action}
       </div>
       {children}
