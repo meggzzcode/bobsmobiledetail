@@ -9,8 +9,30 @@ export function normalizePhone(v: string): string {
   return d.length === 11 && d.startsWith("1") ? d.slice(1) : d;
 }
 export const normalizeEmail = (v: string): string => v.trim().toLowerCase();
-/** Organization names compare ignoring case and repeated/leading/trailing whitespace. */
-export const normalizeOrg = (v: string): string => v.trim().replace(/\s+/g, " ").toLowerCase();
+/**
+ * Characters stripped from the START and END of an organization name (together with whitespace).
+ * worker/migrations/0005_settings_schema.sql uses the SAME set in its backfill (SQL `trim(x, set)`),
+ * and worker/test/org-norm.test.ts proves the two agree. Change both together, never one.
+ */
+export const ORG_STRIP_CHARS = ` .,;:!?"'()[]{}-_/\\|*“”‘’`;
+const ORG_STRIP = new Set(ORG_STRIP_CHARS);
+/** ASCII-only lowercase: SQLite's lower() is ASCII-only too, so SQL and TypeScript stay identical. */
+const asciiLower = (s: string) =>
+  s.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
+
+/**
+ * Organization names compare ignoring ASCII case, ALL whitespace (spaces, tabs, newlines, NBSP and the
+ * other Unicode space characters, collapsed to one space) and punctuation around the name
+ * ("  ACME  Auto,  " === "acme auto" === "(Acme Auto)" with a non-breaking space). Punctuation INSIDE the name is kept.
+ */
+export const normalizeOrg = (v: string): string => {
+  const s = asciiLower(v).replace(/\s+/g, " ");
+  let a = 0;
+  let b = s.length;
+  while (a < b && ORG_STRIP.has(s[a]!)) a++;
+  while (b > a && ORG_STRIP.has(s[b - 1]!)) b--;
+  return s.slice(a, b);
+};
 
 /** Escapes LIKE wildcards; pair with `ESCAPE '\'`. */
 export const escapeLike = (s: string): string => s.replace(/[\\%_]/g, "\\$&");

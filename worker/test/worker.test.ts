@@ -176,7 +176,7 @@ describe("public submission", () => {
     ["missing id", { ...quote(), submissionId: "x" }],
   ])("rejects %s server-side", async (_n, bad) => {
     const res = await send(submitReq(bad));
-    expect(res.status).toBe(422);
+    expect(res.status).toBe(400);
     expect(JSON.stringify(await res.json())).not.toContain("sam@example.com");
     const n = await env.DB.prepare("select count(*) n from inquiries").first<{ n: number }>();
     expect(n?.n).toBe(0);

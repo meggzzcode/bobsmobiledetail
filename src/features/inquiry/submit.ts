@@ -56,6 +56,22 @@ export function liveInquirySubmitter(
         }
         return { ok: false, error: "rejected" };
       }
+      // The Worker's error code (docs/DATABASE.md "Public submission errors") is authoritative; the HTTP
+      // status is only a fallback for an older Worker or a gateway error page without a JSON body.
+      let code = "";
+      try {
+        const body = (await res.clone().json()) as { error?: { code?: unknown } };
+        if (typeof body.error?.code === "string") code = body.error.code;
+      } catch {
+        /* no JSON body */
+      }
+      if (code === "invalid_input") return { ok: false, error: "invalid" };
+      if (code === "verification_failed") return { ok: false, error: "spam" };
+      if (code === "rate_limited") return { ok: false, error: "rate_limited" };
+      if (code === "submissions_disabled") return { ok: false, error: "disabled" };
+      if (code === "conflict") return { ok: false, error: "conflict" };
+      // Nothing was stored; show the generic "could not send" message, not "not enabled".
+      if (code === "temporarily_unavailable") return { ok: false, error: "rejected" };
       if (res.status === 422) return { ok: false, error: "invalid" };
       if (res.status === 403) return { ok: false, error: "spam" };
       if (res.status === 409) return { ok: false, error: "conflict" };

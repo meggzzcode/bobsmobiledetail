@@ -23,9 +23,13 @@ import {
   summary,
 } from "./inquiries";
 import { notifyOwnerDevices, notifyOwnerEmail } from "./push";
-import { allowSubmission } from "./ratelimit";
-import { verifyTurnstile } from "./turnstile";
+import { allowSubmission, RATE_RETRY_AFTER_SEC } from "./ratelimit";
+import { REQUIRED_SCHEMA, schemaStatus } from "./schema";
+import { effectiveRetention, lastTurnstile, recordTurnstile, saveRetention } from "./settings";
+import { verifyTurnstileClass } from "./turnstile";
 import type { Env } from "./types";
+import { settingsUpdateSchema, type HealthDto } from "../../src/shared/settings";
+import toolkitPack from "../../src/features/toolkit/clients/bobs-mobile-detail/pack.json";
 
 const MAX_SUBMIT_BYTES = 16 * 1024;
 const REF = REF_RE;
@@ -51,9 +55,63 @@ export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<R
   }
 }
 
+/** Operational log line: the failure CLASS only. Never request data, never a secret, never a person. */
+function logClass(code: string, detail = "") {
+  console.warn(JSON.stringify({ evt: "submit_rejected", code, ...(detail ? { detail } : {}) }));
+}
+
+/** Public submission failures. Codes are a stable contract (docs/DATABASE.md "Public submission errors"). */
+function reject(
+  status: number,
+  code: string,
+  message: string,
+  extra: Record<string, string> = {},
+): Response {
+  return fail(status, code, message, extra);
+}
+
+/** 503 for "we cannot store this right now" (database error or a database behind the Worker). */
+export function unavailable(reason?: "schema_outdated" | "database_unavailable"): Response {
+  return json(
+    {
+      ok: false,
+      error: {
+        code: "temporarily_unavailable",
+        message:
+          "We couldn't save your request right now. Nothing was received. Please try again shortly.",
+        ...(reason ? { reason } : {}),
+      },
+    },
+    503,
+    { "Retry-After": "60" },
+  );
+}
+
+/** Null when the database is at the version this Worker needs; otherwise the 503 to return. */
+async function schemaGuard(env: Env): Promise<Response | null> {
+  const s = await schemaStatus(env);
+  if (s.ok) return null;
+  logClass("temporarily_unavailable", s.readable ? "schema_outdated" : "database_unavailable");
+  return unavailable(s.readable ? "schema_outdated" : "database_unavailable");
+}
+
 async function submit(req: Request, env: Env, deps: Deps): Promise<Response> {
+  try {
+    return await submitInner(req, env, deps);
+  } catch (e) {
+    if (e instanceof HttpError) {
+      if (e.status === 400) return reject(400, "invalid_input", "The request was not valid.");
+      throw e; // 413 / 415 keep their own codes
+    }
+    // Any other failure here (rate-limit table, storage) means we could not accept the request.
+    logClass("temporarily_unavailable", "error");
+    return unavailable("database_unavailable");
+  }
+}
+
+async function submitInner(req: Request, env: Env, deps: Deps): Promise<Response> {
   if (env.SUBMISSIONS_ENABLED !== "true")
-    return fail(503, "disabled", "Online requests are not enabled yet.");
+    return reject(503, "submissions_disabled", "Online requests are not enabled yet.");
   if (!originAllowed(req, env.ALLOWED_ORIGIN)) return fail(403, "origin", "Request not allowed.");
   if (
     (env.REQUIRE_ACCESS_FOR_PUBLIC === "true" || env.AUTH_MODE === "session") &&
@@ -61,40 +119,47 @@ async function submit(req: Request, env: Env, deps: Deps): Promise<Response> {
   )
     return fail(401, "unauthorized", "Sign-in required.");
   const ip = req.headers.get("cf-connecting-ip");
+  // Abuse protection comes FIRST: rate limiting runs before any validation, spam check or storage.
   if (!(await allowSubmission(env, ip)))
-    return fail(429, "rate_limited", "Too many requests. Please try again later.");
+    return reject(429, "rate_limited", "Too many requests. Please try again later.", {
+      "Retry-After": String(RATE_RETRY_AFTER_SEC),
+    });
+  const blocked = await schemaGuard(env);
+  if (blocked) return blocked;
   const raw = await readJson(req, MAX_SUBMIT_BYTES);
   const env_ = submissionEnvelopeSchema.safeParse(raw);
-  if (!env_.success) return fail(400, "invalid", "The request was not valid.");
-  if (!(await verifyTurnstile(env_.data.turnstileToken, env, ip, deps.fetcher)))
-    return fail(403, "spam_check", "Spam check failed. Please try again.");
+  if (!env_.success) return reject(400, "invalid_input", "The request was not valid.");
+  const cls = await verifyTurnstileClass(env_.data.turnstileToken, env, ip, deps.fetcher);
+  if (cls !== "ok") {
+    if (cls !== "no_token") await recordTurnstile(env, cls);
+    logClass("verification_failed", cls);
+    return reject(403, "verification_failed", "Spam check failed. Please try again.");
+  }
+  await recordTurnstile(env, "ok");
   const parsed = parseInquiry(env_.data.inquiry);
   if (!parsed.ok)
     return json(
       {
         ok: false,
         error: {
-          code: "invalid",
+          code: "invalid_input",
           message: "Please check the highlighted fields.",
           fields: parsed.fields,
         },
       },
-      422,
+      400,
     );
   let stored;
   try {
     stored = await storeInquiry(env, parsed.value);
   } catch {
-    return fail(503, "storage", "We couldn't save your request. Nothing was received."); // NOT a success
+    logClass("temporarily_unavailable", "store");
+    return unavailable("database_unavailable"); // NOT a success: nothing was stored
   }
   if (stored.conflict)
-    return fail(
-      409,
-      "submission_conflict",
-      "This request was already used. Please submit it again.",
-    );
+    return reject(409, "conflict", "This request was already used. Please submit it again.");
   if (!stored.duplicate) {
-    // Alerts are best-effort and cannot undo the stored inquiry.
+    // Alerts are best-effort and cannot undo the stored inquiry (notify* never throw; allSettled as belt and braces).
     const work = Promise.allSettled([
       notifyOwnerDevices(env, stored.id, deps.fetcher),
       notifyOwnerEmail(env, stored.id),
@@ -121,8 +186,35 @@ async function owner(
   )
     return fail(403, "origin", "Request not allowed.");
 
-  if (path === "/api/owner/me" && method === "GET")
-    return json({ ok: true, email: me.email, retention: retentionPolicy(env) });
+  if (path === "/api/owner/me" && method === "GET") {
+    const { mode, days } = await effectiveRetention(env);
+    return json({ ok: true, email: me.email, retention: { mode, days } });
+  }
+  // The growth toolkit pack is private: it ships ONLY inside this Worker bundle (never in the public
+  // static output) and is served to the authenticated owner alone. No DB access, so no schema guard.
+  if (path === "/api/owner/toolkit" && method === "GET") return json(toolkitPack);
+  if (path === "/api/owner/health" && method === "GET") return json(await health(env));
+  // Everything below reads or writes D1: refuse cleanly while the database is behind this Worker.
+  const blocked = await schemaGuard(env);
+  if (blocked) return blocked;
+  if (path === "/api/owner/settings") {
+    if (method === "GET") return json({ ok: true, retention: await effectiveRetention(env) });
+    if (method === "PUT") {
+      const p = settingsUpdateSchema.safeParse(await readJson(req, 1024));
+      if (!p.success) return fail(400, "invalid", "The settings were not valid.");
+      const cur = await effectiveRetention(env);
+      const days = p.data.retentionDays ?? (p.data.retentionMode === "days" ? cur.days : undefined);
+      const retention = await saveRetention(env, p.data.retentionMode, days);
+      // Audit: the policy only (a mode and a number), never any customer data.
+      await audit(
+        env,
+        "update_settings",
+        "",
+        `retention=${retention.mode}${retention.mode === "days" ? `:${retention.days}` : ""}`,
+      );
+      return json({ ok: true, retention });
+    }
+  }
   if (path === "/api/owner/export.csv" && method === "GET") {
     // A cross-site page must not be able to trigger a customer-data download.
     if (req.headers.get("sec-fetch-site") === "cross-site")
@@ -239,6 +331,55 @@ async function owner(
     }
   }
   return fail(404, "not_found", "Not found.");
+}
+
+/**
+ * Owner health report. Reports presence/state only: NEVER a secret value, length, prefix or hash.
+ * "configured" means a value is present, not that it is correct (see `notes`).
+ */
+async function health(env: Env): Promise<HealthDto> {
+  let database: "ok" | "error" = "ok";
+  try {
+    await env.DB.prepare("SELECT 1 AS ok").first();
+  } catch {
+    database = "error";
+  }
+  const s = database === "ok" ? await schemaStatus(env, true) : null;
+  const last = database === "ok" ? await lastTurnstile(env) : null;
+  const authMode =
+    env.AUTH_MODE === "session"
+      ? "session"
+      : env.ENVIRONMENT === "local" && env.DEV_OWNER_EMAIL
+        ? "local-dev"
+        : "access";
+  return {
+    ok: true,
+    checks: {
+      database,
+      schema: {
+        version: s?.version ?? 0,
+        required: REQUIRED_SCHEMA,
+        ok: s?.ok ?? false,
+      },
+      turnstileSecret: env.TURNSTILE_SECRET ? "configured" : "missing",
+      turnstileVerify: !last ? "not-tested" : last.class === "ok" ? "last-ok" : "last-failed",
+      turnstileLast: last ? { class: last.class, at: last.at } : null,
+      submissionsEnabled: env.SUBMISSIONS_ENABLED === "true",
+      pushEnabled: env.PUSH_ENABLED === "true",
+      pushConfigured: {
+        vapidPublic: !!env.VAPID_PUBLIC_KEY,
+        vapidPrivate: !!env.VAPID_PRIVATE_JWK,
+        subject: !!env.VAPID_SUBJECT,
+      },
+      authMode,
+      retention: await effectiveRetention(env),
+    },
+    notes: [
+      '"configured" only means a value is present in the Worker. It does not prove the value is correct or accepted by the provider.',
+      'Turnstile "last-ok" is the outcome of the most recent real visitor submission; "not-tested" means no submission has been checked since the setting was introduced.',
+      "Push settings show presence only. Delivery is proven by enrolling a device and submitting a test inquiry (see docs/NOTIFICATIONS.md).",
+    ],
+  };
 }
 
 export default {

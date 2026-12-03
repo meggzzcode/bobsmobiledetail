@@ -22,3 +22,12 @@ Device loss: remove the device's push subscription by signing out in the app, re
 - Customer details typed into the Add form stay in component state only. Demo mode keeps everything in memory with fictional data.
 - Partnership follow-ups are reminders on the owner's screen only: nothing is sent automatically.
 - Not verified: real D1, Access, the migration against real D1, any penetration test.
+
+## Hardening release (implemented locally, not deployed)
+
+- **Error classes, no leakage.** Public submission failures return stable codes (`invalid_input`, `verification_failed`, `rate_limited`, `submissions_disabled`, `temporarily_unavailable`, `conflict`; table in `docs/DATABASE.md`) with generic messages. Rate limiting runs before validation and the spam check; the spam check fails closed and never says why. Operational logs contain the code only (tested: no email, phone or database error text).
+- **Health report** (`GET /api/owner/health`, owner only) reports presence/state, never a secret value, length or fragment, and states that "configured" does not prove a secret is valid. The last Turnstile outcome is recorded by class and time only.
+- **Schema guard:** a Worker ahead of its database answers 503 and writes nothing (`docs/MIGRATION-HANDOFF.md`).
+- **Owner-editable retention** (`PUT /api/owner/settings`, owner only, Origin + `X-Requested-With`, audited without personal data). With no saved setting the environment policy applies unchanged. "Indefinite" still requires the owner's written approval and a matching privacy page.
+- **Private growth pack** is served only to the signed-in owner by the Worker and is checked out of the public build by `npm run check:public-output` (`docs/PRIVATE-REPO-READINESS.md`).
+- Staging key rotation revokes sessions (tested); staging credentials are separate from production Access (`docs/STAGING.md`).

@@ -798,10 +798,10 @@ describe("partner quote link (partnerRef)", () => {
       "A".repeat(200),
     ]) {
       const res = await publicQuote({ partnerRef: bad });
-      expect(res.status, bad).toBe(422);
+      expect(res.status, bad).toBe(400);
       expect(JSON.stringify(await res.json())).not.toContain(bad);
     }
-    expect((await publicPartnership({ partnerRef: "ABCDEFGHJK" })).status).toBe(422);
+    expect((await publicPartnership({ partnerRef: "ABCDEFGHJK" })).status).toBe(400);
     expect((await getJson("/api/owner/summary")).total).toBe(0);
   });
 

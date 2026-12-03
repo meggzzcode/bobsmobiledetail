@@ -1,6 +1,8 @@
 import type { Env } from "./types";
 
 const WINDOW_SEC = 600;
+/** Seconds a throttled client is told to wait (Retry-After). */
+export const RATE_RETRY_AFTER_SEC = WINDOW_SEC;
 const MAX_PER_WINDOW = 5;
 
 async function hashKey(salt: string, ip: string): Promise<string> {

@@ -47,3 +47,7 @@ Create a self-hosted Access application covering `<domain>/manager/*` and `<doma
 ## Launch gate (all required, none done)
 
 Owner confirms prices (`pricesConfirmed`), photo permissions (`approvedUploads`), logo permission, final privacy/legal copy; Access, Turnstile and VAPID configured; test inquiry sent end to end by the owner; then `VITE_DEMO_MODE=false` and `SUBMISSIONS_ENABLED="true"`.
+
+## Database migrations and releases
+
+Apply D1 migrations (`worker/migrations/0001`-`0005`) BEFORE deploying a Worker that needs them, using the browser-only process in `docs/MIGRATION-HANDOFF.md`; the Worker refuses database requests with a 503 until `schema_meta.version` matches. Client handover steps are in `docs/HANDOVER.md`; notification setup (`VAPID_PRIVATE_JWK`, not `VAPID_PRIVATE_KEY`) in `docs/NOTIFICATIONS.md`. After a production build run `npm run check:public-output`.
