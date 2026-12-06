@@ -46,7 +46,7 @@ export function FollowUpsDue() {
       <LoadGate list={list}>
         <div data-testid="followups-due">
           {items.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line-light bg-white p-5 text-center text-slate/80">
+            <p className="rounded-lg border border-dashed border-line-light bg-white p-5 text-center text-slate">
               Nothing to follow up on. Pick a follow-up date on any inquiry or partnership and it
               shows here.
             </p>
@@ -58,8 +58,8 @@ export function FollowUpsDue() {
                 const total = items.filter((x) => x.b === g.id).length;
                 return (
                   <section key={g.id} aria-label={g.title} data-bucket={g.id}>
-                    <h3 className="mb-1.5 text-sm font-semibold tracking-wide text-slate/80 uppercase">
-                      {g.title} <span className="text-slate/60">({total})</span>
+                    <h3 className="mb-1.5 text-sm font-semibold tracking-wide text-slate uppercase">
+                      {g.title} <span className="text-muted-ink">({total})</span>
                     </h3>
                     <ul className="space-y-2">
                       {rows.map(({ i }) => (

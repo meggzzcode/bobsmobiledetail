@@ -1,7 +1,19 @@
 import { Link } from "@tanstack/react-router";
 import { DEMO_MODE } from "@/config/demo";
 import { managerBrand } from "@/config/brand";
-import { Briefcase, CalendarClock, Car, Check, ChevronRight } from "lucide-react";
+import {
+  Briefcase,
+  CalendarClock,
+  Car,
+  Check,
+  ChevronRight,
+  CircleDot,
+  FileText,
+  Handshake,
+  MessageCircle,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { STATUS_LABELS, type Inquiry, type InquiryStatus } from "@/features/manager/types";
 import { effectiveStage, followUpBucket, isOpenStatus, stageLabel } from "@/shared/outbound";
@@ -43,22 +55,23 @@ export function formatWhen(iso: string): string {
   });
 }
 
-const TONE: Record<InquiryStatus, string> = {
-  new: "bg-teal text-ink border-teal",
-  contacted: "bg-white text-ink border-ink/30",
-  quoted: "bg-white text-ink border-ink/30",
-  agreed: "bg-white text-teal-deep border-teal-deep",
-  completed: "bg-teal/15 text-teal-deep border-teal-deep/40",
-  closed: "bg-secondary text-slate/80 border-transparent",
+/** Every status has its own icon and its label: it is never shown by colour alone. */
+const TONE: Record<InquiryStatus, { cls: string; Icon: LucideIcon }> = {
+  new: { cls: "bg-teal-deep text-white border-teal-deep", Icon: CircleDot },
+  contacted: { cls: "bg-stone text-ink border-line-light", Icon: MessageCircle },
+  quoted: { cls: "bg-stone text-ink border-line-light", Icon: FileText },
+  agreed: { cls: "bg-white text-teal-deep border-teal-deep", Icon: Handshake },
+  completed: { cls: "bg-teal-deep/10 text-teal-deep border-teal-deep/40", Icon: Check },
+  closed: { cls: "bg-transparent text-muted-ink border-dashed border-input", Icon: XCircle },
 };
 
 export function StatusBadge({ status }: { status: InquiryStatus }) {
+  const { cls, Icon } = TONE[status];
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TONE[status]}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${cls}`}
     >
-      {status === "new" && <span aria-hidden="true" className="size-1.5 rounded-full bg-ink" />}
-      {status === "completed" && <Check className="size-3.5" aria-hidden="true" />}
+      <Icon className="size-3.5" aria-hidden="true" />
       {STATUS_LABELS[status]}
     </span>
   );
@@ -82,7 +95,7 @@ export function OriginChip({ i }: { i: Pick<Inquiry, "addedBy"> }) {
   return (
     <span
       data-testid="origin-chip"
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold ${manual ? "border-ink bg-ink text-white" : "border-line-light bg-white text-slate/80"}`}
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold ${manual ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-slate"}`}
     >
       {manual ? "Added by you" : "Website"}
     </span>
@@ -119,7 +132,7 @@ export function FollowUpTag({ i }: { i: Pick<Inquiry, "followUpDate" | "status">
   if (!i.followUpDate || !isOpenStatus(i.status)) return null;
   const b = followUpBucket(i.followUpDate, todayInGeorgia());
   const tone =
-    b === "overdue" ? "text-destructive" : b === "today" ? "text-teal-deep" : "text-slate/80";
+    b === "overdue" ? "text-destructive" : b === "today" ? "text-teal-deep" : "text-slate";
   const text =
     b === "today"
       ? "Follow up today"
@@ -157,23 +170,21 @@ export function InquiryRow({ i }: { i: Inquiry }) {
       : i.timeframe;
   // Left accent separates the two kinds at a glance (teal = customer quote, magenta = partnership);
   // a filled dot marks anything still new.
-  const className = `relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-l-4 border-line-light bg-white py-3 pr-3 pl-3.5 transition-colors hover:border-ink/40 ${i.kind === "quote" ? "border-l-teal" : "border-l-pink"}`;
+  const className = `relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-l-4 border-line-light bg-white py-3 pr-3 pl-3.5 transition-colors duration-(--motion-fast) hover:border-ink/40 ${i.kind === "quote" ? "border-l-teal" : "border-l-pink"}`;
   const body = (
     <>
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <KindTag kind={i.kind} />
           <OriginChip i={i} />
-          <span className="text-xs text-slate/70">{formatWhen(i.receivedAt)}</span>
+          <span className="text-xs text-muted-ink">{formatWhen(i.receivedAt)}</span>
         </span>
-        <span
-          className={`mt-1 block truncate font-display text-[1.35rem] leading-tight text-ink ${i.status === "new" ? "font-extrabold" : "font-bold"}`}
-        >
+        <span className="mt-1 block truncate font-display text-[1.35rem] leading-tight font-bold text-ink">
           {inquiryTitle(i)}
         </span>
-        <span className="block truncate text-sm text-slate/80">{inquirySubtitle(i)}</span>
+        <span className="block truncate text-sm text-slate">{inquirySubtitle(i)}</span>
         {pref && (
-          <span className="mt-0.5 block truncate text-sm text-slate/70">Prefers: {pref}</span>
+          <span className="mt-0.5 block truncate text-sm text-muted-ink">Prefers: {pref}</span>
         )}
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           <StatusBadge status={i.status} />
@@ -185,7 +196,7 @@ export function InquiryRow({ i }: { i: Inquiry }) {
           </span>
         )}
       </span>
-      <ChevronRight className="size-5 shrink-0 text-slate/75" aria-hidden="true" />
+      <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
     </>
   );
   return (
@@ -228,7 +239,7 @@ export function Panel({
   return (
     <section className="space-y-3">
       <div className="flex items-end justify-between gap-3">
-        <h2 className="font-display text-[1.5rem] font-bold text-ink">{title}</h2>
+        <h2 className="h-sub text-ink">{title}</h2>
         {action}
       </div>
       {children}
@@ -258,19 +269,22 @@ export function LoadGate({
       <div role="status" aria-live="polite" className="space-y-3" data-testid="loading">
         <span className="sr-only">Loading your inquiries…</span>
         {[0, 1, 2].map((n) => (
-          <div key={n} className="h-24 animate-pulse rounded-lg bg-line-light/60" />
+          <div
+            key={n}
+            className="h-24 animate-pulse rounded-md bg-line-light/60 motion-reduce:animate-none"
+          />
         ))}
       </div>
     );
   return (
     <div
       role="alert"
-      className="space-y-3 rounded-lg border-2 border-destructive bg-white p-6 text-center"
+      className="space-y-3 rounded-md border-2 border-destructive bg-white p-6 text-center"
     >
       <p className="font-display text-2xl font-bold text-ink">
         {list.authExpired ? "Your sign-in has ended." : "We couldn't load your inquiries."}
       </p>
-      <p className="text-slate/80">
+      <p className="text-slate">
         {list.authExpired
           ? "Reload the page to sign in again."
           : "Check your connection. Your inquiries are safe; they are stored on the server."}
@@ -278,7 +292,7 @@ export function LoadGate({
       <button
         type="button"
         onClick={() => (list.authExpired ? window.location.reload() : list.retry())}
-        className="inline-flex min-h-12 items-center rounded-md bg-ink px-5 font-semibold text-white"
+        className="inline-flex min-h-12 items-center rounded-md bg-teal-deep px-5 font-semibold text-white"
       >
         {list.authExpired ? "Sign in again" : "Try again"}
       </button>

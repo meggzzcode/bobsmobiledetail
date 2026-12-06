@@ -11,8 +11,8 @@
         min-height: 100dvh;
         display: grid;
         place-items: center;
-        background: #0b0f14;
-        color: #fff;
+        background: #172125;
+        color: #f6f3ec;
         font-family: Inter, system-ui, sans-serif;
         padding: 24px;
         text-align: center;
@@ -25,16 +25,26 @@
         font-size: 0.75rem;
         font-weight: 700;
         letter-spacing: 0.16em;
-        color: #e850ca;
+        color: #16cbcd;
       }
       h1 {
-        font-size: 2rem;
+        font-family: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+        font-size: 2.4rem;
+        line-height: 1.05;
         margin: 0 0 0.75rem;
-        color: #16cbcd;
+        color: #f6f3ec;
+      }
+      h1::after {
+        content: "";
+        display: block;
+        width: 2.5rem;
+        height: 2px;
+        margin: 0.75rem auto 0;
+        background: #e850ca;
       }
       p {
         line-height: 1.5;
-        color: #c9d1d9;
+        color: #bcc5c2;
       }
       button {
         margin-top: 1.25rem;
@@ -43,9 +53,13 @@
         border: 0;
         border-radius: 6px;
         background: #16cbcd;
-        color: #0b0f14;
+        color: #172125;
         font-weight: 700;
         font-size: 1rem;
+      }
+      button:focus-visible {
+        outline: 2px solid #16cbcd;
+        outline-offset: 3px;
       }
     </style>
   </head>

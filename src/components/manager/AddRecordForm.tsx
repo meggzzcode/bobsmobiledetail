@@ -49,7 +49,7 @@ const MESSAGES: Record<string, string> = {
 };
 
 const field =
-  "block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink";
+  "block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base text-ink focus:border-teal-deep";
 
 function Row({
   id,
@@ -66,11 +66,11 @@ function Row({
 }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate/80">
+      <label htmlFor={id} className="text-sm font-medium text-slate">
         {label}
       </label>
       {children}
-      {hint && !error && <p className="text-xs text-slate/70">{hint}</p>}
+      {hint && !error && <p className="text-xs text-muted-ink">{hint}</p>}
       {error && (
         <p id={`${id}-err`} role="alert" className="text-sm font-semibold text-destructive">
           {error}
@@ -146,16 +146,16 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> All inquiries
       </Link>
-      <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">
+      <h1 className="font-display text-[2.4rem] font-bold leading-none text-ink">
         Add a {kind === "quote" ? "customer" : "partnership"}
       </h1>
-      <p className="text-sm text-slate/75">
+      <p className="text-sm text-muted-ink">
         For someone you met or talked to outside the website. Only you see this.
         {DEMO_MODE && " In this demo it lasts until the page is reloaded."}
       </p>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-slate/80">What are you adding?</legend>
+        <legend className="text-sm font-medium text-slate">What are you adding?</legend>
         <div className="grid grid-cols-2 gap-2">
           {(
             [
@@ -165,7 +165,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
           ).map(([k, text]) => (
             <label
               key={k}
-              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-2 text-center font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${kind === k ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink"}`}
+              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-2 text-center font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${kind === k ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-ink"}`}
             >
               <input
                 type="radio"
@@ -351,7 +351,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
           id="add-note"
           rows={4}
           maxLength={1000}
-          className="block w-full rounded-md border-2 border-line-light bg-white p-3 text-base text-ink focus:border-ink"
+          className="block w-full rounded-md border border-input bg-white p-3 text-base text-ink focus:border-teal-deep"
           value={f.note}
           onChange={set("note")}
         />
@@ -365,7 +365,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
       <button
         type="submit"
         disabled={saving}
-        className={btn({ variant: "ink", size: "lg", className: "w-full" })}
+        className={btn({ variant: "primary", size: "lg", className: "w-full" })}
       >
         {saving ? "Saving…" : kind === "quote" ? "Save customer" : "Save partnership"}
       </button>

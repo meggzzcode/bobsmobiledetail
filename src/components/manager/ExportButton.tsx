@@ -28,7 +28,7 @@ export function ExportButton({ label = "Download all records (CSV)" }: { label?:
         <Download className="size-4" aria-hidden="true" />
         {state === "busy" ? "Preparing…" : label}
       </button>
-      <p role="status" aria-live="polite" className="text-sm text-slate/75">
+      <p role="status" aria-live="polite" className="text-sm text-muted-ink">
         {state === "done" &&
           (DEMO_MODE
             ? "Downloaded (demo: made-up records only)."

@@ -36,7 +36,7 @@ function Toggle({
   return (
     <label htmlFor={id} className="flex min-h-14 items-center justify-between gap-4 px-4">
       <span className="font-medium text-ink">{label}</span>
-      <span className="flex items-center gap-2 text-sm text-slate/70">
+      <span className="flex items-center gap-2 text-sm text-muted-ink">
         {checked ? "On" : "Off"}
         <input
           id={id}
@@ -70,7 +70,7 @@ function LivePush() {
       <p role="status" className="text-ink">
         {PUSH_COPY[state]}
       </p>
-      <p className="text-sm text-slate/70">
+      <p className="text-sm text-muted-ink">
         A notification only tells you something is waiting. Open the app to read the details —
         customer names and numbers are never shown on your lock screen.
       </p>
@@ -88,7 +88,7 @@ function LivePush() {
             type="button"
             onClick={enable}
             disabled={state === "busy" || state === "unsupported" || state === "denied"}
-            className={btn({ variant: "ink", size: "sm" })}
+            className={btn({ variant: "primary", size: "sm" })}
           >
             Turn on notifications
           </button>
@@ -112,7 +112,7 @@ function RecordsPanel() {
       <div className="space-y-4 rounded-lg border border-line-light bg-white p-4">
         <div className="space-y-2">
           <h3 className="font-semibold text-ink">Download a copy</h3>
-          <p className="text-sm text-slate/75">
+          <p className="text-sm text-muted-ink">
             A spreadsheet (CSV) of every inquiry, with your private notes and any service details
             you recorded. It contains customer details, so keep it private.
           </p>
@@ -120,12 +120,12 @@ function RecordsPanel() {
         </div>
         <div className="space-y-1 border-t border-line-light pt-4">
           <h3 className="font-semibold text-ink">Delete a customer's record</h3>
-          <p className="text-sm text-slate/75">
+          <p className="text-sm text-muted-ink">
             Open the inquiry and tap <strong>Delete this inquiry</strong>. You are asked to confirm
             first, and it cannot be undone.
           </p>
         </div>
-        {keep && <p className="border-t border-line-light pt-4 text-sm text-slate/75">{keep}</p>}
+        {keep && <p className="border-t border-line-light pt-4 text-sm text-muted-ink">{keep}</p>}
       </div>
     </Panel>
   );
@@ -136,7 +136,7 @@ function MorePage() {
   const settings = useManager((s) => s.settings);
   return (
     <div className="space-y-10">
-      <h1 className="font-display text-[2.1rem] font-extrabold leading-none text-ink">More</h1>
+      <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">More</h1>
 
       <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-x-10">
         <div className="min-w-0 space-y-10">
@@ -146,7 +146,7 @@ function MorePage() {
               {DEMO_MODE && (
                 <>
                   <div className="rounded-lg border border-line-light bg-white">
-                    <p className="border-b border-line-light px-4 py-3 text-sm text-slate/70">
+                    <p className="border-b border-line-light px-4 py-3 text-sm text-muted-ink">
                       What a notification on your phone will look like
                     </p>
                     <div className="m-4 flex gap-3 rounded-xl bg-ink p-4 text-white">
@@ -185,13 +185,13 @@ function MorePage() {
                         type="button"
                         onClick={() => updateSettings({ permission: "demo-enabled" })}
                         disabled={settings.permission === "demo-enabled"}
-                        className={btn({ variant: "ink", size: "sm" })}
+                        className={btn({ variant: "primary", size: "sm" })}
                       >
                         Enable notifications
                       </button>
                     </div>
                   </div>
-                  <p className="text-sm text-slate/70">
+                  <p className="text-sm text-muted-ink">
                     Demonstration only: your phone isn't asked for permission and no notifications
                     are sent.
                   </p>
@@ -222,8 +222,8 @@ function MorePage() {
                                   </span>
                                 )}
                               </span>
-                              <span className="block text-sm text-slate/80">{n.body}</span>
-                              <span className="block text-xs text-slate/75">
+                              <span className="block text-sm text-slate">{n.body}</span>
+                              <span className="block text-xs text-muted-ink">
                                 {formatWhen(n.at)}
                               </span>
                             </span>
@@ -232,7 +232,7 @@ function MorePage() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="rounded-lg border border-dashed border-line-light bg-white p-6 text-center text-slate/80">
+                    <p className="rounded-lg border border-dashed border-line-light bg-white p-6 text-center text-slate">
                       No notifications yet.
                     </p>
                   )}
@@ -287,7 +287,7 @@ function MorePage() {
                     key={s}
                     className="flex items-center gap-4 rounded-lg border border-line-light bg-white p-4"
                   >
-                    <span className="font-display text-3xl font-extrabold text-teal-deep">
+                    <span className="font-display text-3xl font-bold text-teal-deep">
                       {String(i + 1).padStart(2, "0")}
                     </span>
                     <span className="text-ink">{s}</span>
@@ -296,7 +296,7 @@ function MorePage() {
               </ol>
               {DEMO_MODE ? (
                 <>
-                  <p className="text-sm text-slate/70">
+                  <p className="text-sm text-muted-ink">
                     Adding to your home screen and phone notifications will be set up in the
                     finished app.
                   </p>
@@ -310,7 +310,7 @@ function MorePage() {
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-slate/70">
+                  <p className="text-sm text-muted-ink">
                     iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android:
                     open in Chrome, tap the menu, then Install app.
                   </p>

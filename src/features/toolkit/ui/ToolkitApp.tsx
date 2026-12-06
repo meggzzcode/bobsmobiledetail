@@ -30,7 +30,7 @@ export function ToolkitApp({
   const prospect = pack.prospects.find((p) => p.id === selectedId) ?? null;
   return (
     <div className="space-y-5">
-      <p className="rounded-lg border border-line-light bg-white p-3 text-sm text-slate/90">
+      <p className="rounded-lg border border-line-light bg-white p-3 text-sm text-slate">
         Private to you. Nothing in this toolkit is sent automatically: you copy, review and send
         everything yourself.
         {pack.isSample && " This is a sample pack with fictional prospects."}
@@ -50,7 +50,7 @@ export function ToolkitApp({
             aria-controls={`tk-panel-${k}`}
             type="button"
             onClick={() => setTab(k)}
-            className={`min-h-11 shrink-0 rounded-md border px-4 text-sm font-semibold ${tab === k ? "border-ink bg-ink text-white" : "border-ink/25 bg-white text-ink"}`}
+            className={`min-h-11 shrink-0 rounded-md border px-4 text-sm font-semibold ${tab === k ? "border-teal-deep bg-teal-deep text-white" : "border-ink/25 bg-white text-ink"}`}
           >
             {l}
           </button>

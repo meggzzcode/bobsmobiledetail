@@ -11,14 +11,14 @@ export function PromptTab({ pack, prospect }: { pack: ToolkitPack; prospect: Pro
   const prompt = useMemo(() => buildPrompt(pack, prospect), [pack, prospect]);
   return (
     <div className="space-y-4">
-      <p className="rounded-lg border border-line-light bg-white p-4 text-slate/90">
+      <p className="rounded-lg border border-line-light bg-white p-4 text-slate">
         This prompt turns an AI chat into a partnership assistant.{" "}
         <strong>Nothing is sent automatically.</strong> You copy the prompt, open ChatGPT yourself
         and paste it in. It contains your public business details
         {prospect ? ` and public information about ${prospect.organization}` : ""}; it never
         includes private notes or customer details.
       </p>
-      <p className="text-sm text-slate/80">
+      <p className="text-sm text-slate">
         {prospect
           ? `Filled for: ${prospect.organization}. Choose another in Prospects.`
           : "No prospect selected: the prospect lines are left as {{placeholders}} for you to fill in, and the assistant will ask which organization to start with."}

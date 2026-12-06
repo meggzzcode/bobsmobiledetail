@@ -24,12 +24,12 @@ import { btn } from "@/components/site/btn";
 import { FollowUpTag, InquiryLink, formatDay, formatWhen } from "@/components/manager/ui";
 
 const field =
-  "block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink";
+  "block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base text-ink focus:border-teal-deep";
 const area =
-  "block w-full rounded-md border-2 border-line-light bg-white p-3 text-base text-ink focus:border-ink";
-const label = "text-sm font-medium text-slate/80";
+  "block w-full rounded-md border border-input bg-white p-3 text-base text-ink focus:border-teal-deep";
+const label = "text-sm font-medium text-slate";
 const small =
-  "inline-flex min-h-11 items-center justify-center rounded-md border-2 border-line-light px-3 text-sm font-semibold text-ink";
+  "inline-flex min-h-11 items-center justify-center rounded-md border border-input px-3 text-sm font-semibold text-ink";
 
 const usd = (cents: number) =>
   (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -50,7 +50,7 @@ function Section({
       <h2 id={id} className="font-display text-[1.5rem] font-bold text-ink">
         {title}
       </h2>
-      {hint && <p className="text-sm text-slate/75">{hint}</p>}
+      {hint && <p className="text-sm text-muted-ink">{hint}</p>}
       {children}
     </section>
   );
@@ -127,7 +127,7 @@ export function FollowUpEditor({ i }: { i: Inquiry }) {
       </div>
       <FollowUpTag i={i} />
       {i.followUpDate && (i.status === "completed" || i.status === "closed") && (
-        <p className="text-sm text-slate/75">
+        <p className="text-sm text-muted-ink">
           This record is finished, so it no longer shows in your follow-ups.
         </p>
       )}
@@ -215,7 +215,7 @@ function QuoteLink({ i, ex }: { i: PartnerInquiry; ex: NonNullable<PartnerInquir
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className={btn({ variant: "ink", size: "sm" })}
+              className={btn({ variant: "primary", size: "sm" })}
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(link);
@@ -235,11 +235,11 @@ function QuoteLink({ i, ex }: { i: PartnerInquiry; ex: NonNullable<PartnerInquir
               Turn off
             </button>
           </div>
-          <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate/75">
+          <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted-ink">
             {copied ? "Copied. Paste it into a text, email or flyer." : ""}
           </p>
           {confirm && (
-            <div className="space-y-2 rounded-lg border-2 border-line-light bg-white p-3">
+            <div className="space-y-2 rounded-lg border border-input bg-white p-3">
               <p className="text-sm font-semibold text-ink">
                 {confirm === "replace"
                   ? "Make a new link? The old link stops tagging customers right away."
@@ -248,7 +248,7 @@ function QuoteLink({ i, ex }: { i: PartnerInquiry; ex: NonNullable<PartnerInquir
               <div className="flex gap-2">
                 <button
                   type="button"
-                  className={btn({ variant: "ink", size: "sm" })}
+                  className={btn({ variant: "primary", size: "sm" })}
                   onClick={async () => {
                     const action = confirm === "replace" ? "generate" : "revoke";
                     setConfirm("");
@@ -269,14 +269,14 @@ function QuoteLink({ i, ex }: { i: PartnerInquiry; ex: NonNullable<PartnerInquir
         <button
           type="button"
           disabled={s.busy}
-          className={btn({ variant: "ink", size: "sm" })}
+          className={btn({ variant: "primary", size: "sm" })}
           onClick={() => void s.run(() => actions.linkCode(i.id, "generate"))}
         >
           Create quote link
         </button>
       )}
       {DEMO_MODE && (
-        <p className="text-sm text-slate/75">
+        <p className="text-sm text-muted-ink">
           Demo only: this link is made up and is not connected to anything.
         </p>
       )}
@@ -294,41 +294,32 @@ function Activity({ i }: { i: PartnerInquiry }) {
       title="Customers from this partner"
       hint="Counts and money are shown separately. Revenue counts only the actual amounts you recorded on completed services. Quotes and estimates are never counted."
     >
-      {a.state === "loading" && <p className="text-sm text-slate/75">Loading…</p>}
+      {a.state === "loading" && <p className="text-sm text-muted-ink">Loading…</p>}
       {a.state === "error" && <p className="text-sm text-destructive">Couldn't load this.</p>}
       {act && (
         <>
           <dl className="grid grid-cols-3 gap-2" data-testid="partner-stats">
             <div className="rounded-lg border border-line-light bg-white p-3">
-              <dd
-                className="font-display text-3xl font-extrabold text-ink"
-                data-testid="stat-customers"
-              >
+              <dd className="font-display text-3xl font-bold text-ink" data-testid="stat-customers">
                 {act.associatedCount}
               </dd>
-              <dt className="text-xs text-slate/80">Customer inquiries</dt>
+              <dt className="text-xs text-slate">Customer inquiries</dt>
             </div>
             <div className="rounded-lg border border-line-light bg-white p-3">
-              <dd
-                className="font-display text-3xl font-extrabold text-ink"
-                data-testid="stat-completed"
-              >
+              <dd className="font-display text-3xl font-bold text-ink" data-testid="stat-completed">
                 {act.completedCount}
               </dd>
-              <dt className="text-xs text-slate/80">Completed services</dt>
+              <dt className="text-xs text-slate">Completed services</dt>
             </div>
             <div className="rounded-lg border border-line-light bg-white p-3">
-              <dd
-                className="font-display text-3xl font-extrabold text-ink"
-                data-testid="stat-revenue"
-              >
+              <dd className="font-display text-3xl font-bold text-ink" data-testid="stat-revenue">
                 {usd(act.revenueCents)}
               </dd>
-              <dt className="text-xs text-slate/80">Revenue recorded</dt>
+              <dt className="text-xs text-slate">Revenue recorded</dt>
             </div>
           </dl>
           {act.inquiries.length === 0 ? (
-            <p className="text-sm text-slate/75">
+            <p className="text-sm text-muted-ink">
               No customers are linked yet. Open a customer inquiry and choose this partner under
               “Referred by partner”.
             </p>
@@ -339,7 +330,7 @@ function Activity({ i }: { i: PartnerInquiry }) {
                   <InquiryLink id={c.id} className="font-semibold text-teal-deep underline">
                     {c.name || c.id}
                   </InquiryLink>
-                  <p className="text-sm text-slate/80">
+                  <p className="text-sm text-slate">
                     {c.status === "completed"
                       ? `Completed${c.amountCents !== null ? ` · ${usd(c.amountCents)} recorded` : " · no amount recorded"}`
                       : `Not completed (${c.status})`}
@@ -420,7 +411,7 @@ export function PartnerPanel({ i }: { i: PartnerInquiry }) {
             if (agreed !== ex.agreed) void update({ arrangement: agreed });
           }}
         />
-        <p className="text-xs text-slate/70">Saved when you tap outside the box.</p>
+        <p className="text-xs text-muted-ink">Saved when you tap outside the box.</p>
       </Section>
 
       <Section
@@ -441,7 +432,7 @@ export function PartnerPanel({ i }: { i: PartnerInquiry }) {
         />
         <button
           type="button"
-          className={btn({ variant: "ink", size: "sm" })}
+          className={btn({ variant: "primary", size: "sm" })}
           disabled={!note.trim() || ex.log.length >= MAX_LOG_ENTRIES}
           onClick={async () => {
             if (await update({ addNote: note.trim() })) setNote("");
@@ -450,7 +441,7 @@ export function PartnerPanel({ i }: { i: PartnerInquiry }) {
           Add note
         </button>
         {ex.log.length >= MAX_LOG_ENTRIES && (
-          <p className="text-sm text-slate/75">
+          <p className="text-sm text-muted-ink">
             The list is full ({MAX_LOG_ENTRIES} notes). Remove an old one to add more.
           </p>
         )}
@@ -458,7 +449,7 @@ export function PartnerPanel({ i }: { i: PartnerInquiry }) {
           <ul className="space-y-2" data-testid="conv-log">
             {log.map((e) => (
               <li key={e.at} className="rounded-lg border border-line-light bg-white p-3">
-                <p className="text-xs text-slate/70">{formatWhen(e.at)}</p>
+                <p className="text-xs text-muted-ink">{formatWhen(e.at)}</p>
                 <p className="break-words whitespace-pre-wrap text-ink">{e.text}</p>
                 <button
                   type="button"
@@ -488,7 +479,7 @@ export function PartnerPanel({ i }: { i: PartnerInquiry }) {
               >
                 <span className="min-w-0 break-words">
                   <span className="font-semibold text-ink">{formatDay(d.date)}</span>
-                  {d.note && <span className="text-slate/80"> · {d.note}</span>}
+                  {d.note && <span className="text-slate"> · {d.note}</span>}
                 </span>
                 <button
                   type="button"
@@ -535,7 +526,7 @@ export function PartnerPanel({ i }: { i: PartnerInquiry }) {
             </div>
             <button
               type="button"
-              className={btn({ variant: "ink", size: "sm" })}
+              className={btn({ variant: "primary", size: "sm" })}
               disabled={!day.date || ex.serviceDays.some((d) => d.date === day.date)}
               onClick={async () => {
                 const ok = await update({
@@ -548,7 +539,7 @@ export function PartnerPanel({ i }: { i: PartnerInquiry }) {
             </button>
           </div>
         ) : (
-          <p className="text-sm text-slate/75">
+          <p className="text-sm text-muted-ink">
             The list is full ({MAX_SERVICE_DAYS} days). Remove an old one to add more.
           </p>
         )}

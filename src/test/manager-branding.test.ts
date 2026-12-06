@@ -19,7 +19,7 @@ describe("manager branding", () => {
     expect(manifest.short_name).toBe("Business Manager");
     expect(manifest.scope).toBe("/manager/");
     expect(manifest.display).toBe("standalone");
-    expect(manifest.theme_color).toBe("#0B0F14");
+    expect(manifest.theme_color).toBe("#172125");
     expect(read("src/routes/manager.tsx")).toContain("apple-mobile-web-app-title");
     expect(read("public/manager/offline.html")).toContain("BOB'S MOBILE DETAIL");
   });

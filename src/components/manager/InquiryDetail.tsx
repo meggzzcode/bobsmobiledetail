@@ -110,7 +110,7 @@ function CompletionSection({
     setError("");
   }, [i.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const field =
-    "block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink";
+    "block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base text-ink focus:border-teal-deep";
   const set = (k: keyof CompletionForm) => (v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
     setSaved(false);
@@ -131,7 +131,7 @@ function CompletionSection({
     >
       <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold text-ink">
         <span>Service details (optional)</span>
-        <span className="text-sm font-normal text-slate/75">{summary || "Not recorded"}</span>
+        <span className="text-sm font-normal text-muted-ink">{summary || "Not recorded"}</span>
       </summary>
       <form
         className="space-y-4 border-t border-line-light p-4"
@@ -148,11 +148,11 @@ function CompletionSection({
           }
         }}
       >
-        <p className="text-sm text-slate/75">
+        <p className="text-sm text-muted-ink">
           Only you see this. It doesn't change the customer's original request.
         </p>
         <div className="space-y-1">
-          <label htmlFor="c-service" className="text-sm font-medium text-slate/80">
+          <label htmlFor="c-service" className="text-sm font-medium text-slate">
             Service actually performed
           </label>
           <input
@@ -165,7 +165,7 @@ function CompletionSection({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <label htmlFor="c-amount" className="text-sm font-medium text-slate/80">
+            <label htmlFor="c-amount" className="text-sm font-medium text-slate">
               Amount charged ($)
             </label>
             <input
@@ -178,7 +178,7 @@ function CompletionSection({
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="c-date" className="text-sm font-medium text-slate/80">
+            <label htmlFor="c-date" className="text-sm font-medium text-slate">
               Completed on
             </label>
             <input
@@ -192,14 +192,14 @@ function CompletionSection({
           </div>
         </div>
         <div className="space-y-1">
-          <label htmlFor="c-notes" className="text-sm font-medium text-slate/80">
+          <label htmlFor="c-notes" className="text-sm font-medium text-slate">
             Notes about the job
           </label>
           <textarea
             id="c-notes"
             rows={3}
             maxLength={1000}
-            className="block w-full rounded-md border-2 border-line-light bg-white p-3 text-base text-ink focus:border-ink"
+            className="block w-full rounded-md border border-input bg-white p-3 text-base text-ink focus:border-teal-deep"
             value={form.notes}
             onChange={(e) => set("notes")(e.target.value)}
           />
@@ -210,10 +210,10 @@ function CompletionSection({
           </p>
         )}
         <div className="flex items-center gap-3">
-          <button type="submit" className={btn({ variant: "ink", size: "sm" })}>
+          <button type="submit" className={btn({ variant: "primary", size: "sm" })}>
             Save details
           </button>
-          <span role="status" aria-live="polite" className="text-sm text-slate/75">
+          <span role="status" aria-live="polite" className="text-sm text-muted-ink">
             {saved ? "Saved." : ""}
           </span>
         </div>
@@ -233,7 +233,7 @@ function HistoryItem({ m }: { m: HistoryMatch }) {
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <KindTag kind={o.kind} />
         <OriginChip i={o} />
-        <span className="text-xs text-slate/70">{formatWhen(o.receivedAt)}</span>
+        <span className="text-xs text-muted-ink">{formatWhen(o.receivedAt)}</span>
         <StatusBadge status={o.status} />
       </div>
       {what.length > 0 && <p className="text-ink">{what.join(" · ")}</p>}
@@ -244,11 +244,11 @@ function HistoryItem({ m }: { m: HistoryMatch }) {
         </p>
       )}
       {o.note.trim() && (
-        <p className="break-words text-sm text-slate/85">
+        <p className="break-words text-sm text-slate">
           <span className="font-medium">Your private note:</span> {o.note}
         </p>
       )}
-      <p className="text-xs text-slate/70">
+      <p className="text-xs text-muted-ink">
         Possible match: {m.matchedBy.map((r) => MATCH_REASON[r]).join(", ")}
       </p>
       <InquiryLink
@@ -270,7 +270,7 @@ function History({ i, all }: { i: Inquiry; all: Inquiry[] }) {
       <h2 id="history-h" className="font-display text-[1.5rem] font-bold text-ink">
         {i.kind === "partnership" ? "Possible matches" : "Possible returning customer"}
       </h2>
-      <p className="text-sm text-slate/75">
+      <p className="text-sm text-muted-ink">
         {i.kind === "partnership"
           ? "Same phone, email or exact organization name. It could be the same group, or a different one with the same name. This is a guess, not proof, and nothing is merged."
           : "Same phone or email — may be the same customer. This is a guess, not proof."}
@@ -307,7 +307,7 @@ export function InquiryDetail({ id }: { id: string }) {
     return (
       <div className="space-y-4 rounded-lg border border-dashed border-line-light bg-white p-8 text-center">
         <p className="font-display text-3xl font-bold text-ink">This inquiry isn't available.</p>
-        <p className="text-slate/80">
+        <p className="text-slate">
           {DEMO_MODE
             ? "Demo inquiries from the website last only until the page is reloaded."
             : "It may have been deleted, or the link is not valid."}
@@ -340,10 +340,10 @@ export function InquiryDetail({ id }: { id: string }) {
           <StatusBadge status={i.status} />
           <StageBadge i={i} />
         </div>
-        <h1 className="mt-2 font-display text-[2.1rem] font-extrabold leading-none text-ink">
+        <h1 className="mt-2 font-display text-[2.1rem] font-bold leading-none text-ink">
           {inquiryTitle(i)}
         </h1>
-        <p className="mt-2 text-sm text-slate/70">
+        <p className="mt-2 text-sm text-muted-ink">
           {i.addedBy === "manual" ? "Added by you" : "Received"} {formatWhen(i.receivedAt)}
           {i.origin === "website-demo" &&
             " · sent from the website demo with fictional contact details"}
@@ -352,7 +352,7 @@ export function InquiryDetail({ id }: { id: string }) {
 
       {(i.phone || i.email) && (
         <div>
-          <p className="text-sm text-slate/70">
+          <p className="text-sm text-muted-ink">
             {[i.phone, i.email].filter(Boolean).map((v, n) => (
               <span key={v} className="break-all">
                 {n > 0 && " · "}
@@ -392,7 +392,7 @@ export function InquiryDetail({ id }: { id: string }) {
       )}
 
       {i.kind === "quote" && (i.preferredDate || i.preferredTime) && (
-        <p className="rounded-md border-l-4 border-teal bg-white p-4 text-sm text-ink">
+        <p className="rounded-md border-l-4 border-teal-deep bg-white p-4 text-sm text-ink">
           The customer's preferred time is a request only. Nothing is booked until you and the
           customer agree.
         </p>
@@ -408,7 +408,7 @@ export function InquiryDetail({ id }: { id: string }) {
                 key={l}
                 className="grid gap-0.5 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"
               >
-                <dt className="text-sm font-medium text-slate/70">{l}</dt>
+                <dt className="text-sm font-medium text-muted-ink">{l}</dt>
                 <dd className="min-w-0 break-words text-ink">{v}</dd>
               </div>
             ))}
@@ -422,7 +422,7 @@ export function InquiryDetail({ id }: { id: string }) {
               {STATUS_ORDER.map((s) => (
                 <label
                   key={s}
-                  className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-2 text-center text-sm font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${i.status === s ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink"}`}
+                  className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-2 text-center text-sm font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${i.status === s ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-ink"}`}
                 >
                   <input
                     id={`status-${s}`}
@@ -440,7 +440,7 @@ export function InquiryDetail({ id }: { id: string }) {
                 </label>
               ))}
             </div>
-            <p className="text-sm text-slate/75" data-testid="status-help">
+            <p className="text-sm text-muted-ink" data-testid="status-help">
               {i.status === "completed"
                 ? "Completed: the service was done. Add the service details below if you like."
                 : i.status === "closed"
@@ -466,7 +466,7 @@ export function InquiryDetail({ id }: { id: string }) {
             <label htmlFor="note" className="font-display text-[1.5rem] font-bold text-ink">
               Private notes
             </label>
-            <p id="note-hint" className="text-sm text-slate/70">
+            <p id="note-hint" className="text-sm text-muted-ink">
               {DEMO_MODE
                 ? "Only you see these. In this demo they last until the page is reloaded."
                 : "Only you see these. Saved when you tap outside the box."}
@@ -485,7 +485,7 @@ export function InquiryDetail({ id }: { id: string }) {
               }}
               rows={4}
               maxLength={1000}
-              className="block w-full rounded-md border-2 border-line-light bg-white p-3 text-base text-ink focus:border-ink"
+              className="block w-full rounded-md border border-input bg-white p-3 text-base text-ink focus:border-teal-deep"
             />
           </div>
         </div>
@@ -494,7 +494,7 @@ export function InquiryDetail({ id }: { id: string }) {
       <div className="space-y-3 border-t border-line-light pt-6">
         {!DEMO_MODE && (
           <>
-            <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate/70">
+            <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted-ink">
               {actions.saving ? "Saving…" : ""}
             </p>
             {actions.failed && (
@@ -530,7 +530,7 @@ export function InquiryDetail({ id }: { id: string }) {
               </button>
               <button
                 type="button"
-                className="min-h-12 rounded-md border-2 border-line-light px-5 font-semibold text-ink"
+                className="min-h-12 rounded-md border border-input px-5 font-semibold text-ink"
                 onClick={() => setConfirmDelete(false)}
               >
                 Keep it
@@ -541,7 +541,7 @@ export function InquiryDetail({ id }: { id: string }) {
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="inline-flex min-h-12 items-center gap-2 rounded-md border-2 border-line-light px-4 font-semibold text-slate"
+            className="inline-flex min-h-12 items-center gap-2 rounded-md border border-input px-4 font-semibold text-slate"
           >
             <Trash2 className="size-4" aria-hidden="true" /> Delete this inquiry
           </button>

@@ -8,8 +8,8 @@ function Facts({ title, items }: { title: string; items: SourcedFact[] }) {
   if (!items.length) return null;
   return (
     <div>
-      <h4 className="font-semibold text-ink">{title}</h4>
-      <ul className="mt-1 space-y-1.5 text-sm text-slate/90">
+      <h3 className="font-semibold text-ink">{title}</h3>
+      <ul className="mt-1 space-y-1.5 text-sm text-slate">
         {items.map((f) => (
           <li key={f.fact} className="flex flex-col">
             <span>{f.fact}</span>
@@ -50,17 +50,17 @@ export function ProspectCard({
         <span className="inline-flex rounded-full border border-dashed border-pink-deep/60 px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wider text-pink-deep">
           Potential opportunity — not a customer or partner
         </span>
-        <h3 className="font-display text-[1.45rem] font-bold leading-tight text-ink">
+        <h2 className="font-display text-[1.45rem] font-bold leading-tight text-ink">
           {p.organization}
-        </h3>
-        <p className="text-sm text-slate/80">
+        </h2>
+        <p className="text-sm text-slate">
           {p.propertyType} · {p.city}
           {p.county ? `, ${p.county} County` : ""}
         </p>
-        {p.address && <p className="text-sm text-slate/80">{p.address}</p>}
+        {p.address && <p className="text-sm text-slate">{p.address}</p>}
       </div>
 
-      <dl className="grid gap-1 text-sm text-slate/90">
+      <dl className="grid gap-1 text-sm text-slate">
         {p.managementCompany && (
           <div>
             <dt className="inline font-semibold text-ink">Management: </dt>
@@ -84,9 +84,9 @@ export function ProspectCard({
           </dd>
         </div>
         {p.phoneNote && (
-          <div className="rounded-md bg-secondary p-2 text-slate/90">
-            <span className="font-semibold text-ink">Phone note: </span>
-            {p.phoneNote}
+          <div className="rounded-md bg-secondary p-2 text-slate">
+            <dt className="inline font-semibold text-ink">Phone note: </dt>
+            <dd className="inline">{p.phoneNote}</dd>
           </div>
         )}
         {p.website && (
@@ -113,7 +113,7 @@ export function ProspectCard({
         </div>
       </dl>
 
-      <p className="text-sm text-slate/90">
+      <p className="text-sm text-slate">
         <span className="font-semibold text-ink">Why it may fit: </span>
         {p.whyMobileDetailingMayFit}
       </p>
@@ -121,7 +121,7 @@ export function ProspectCard({
       <div className="rounded-md border border-line-light p-3">
         <Facts title="Verified facts (with sources)" items={p.verifiedFacts} />
         {!p.verifiedFacts.length && (
-          <p className="text-sm text-slate/80">No verified facts recorded yet.</p>
+          <p className="text-sm text-slate">No verified facts recorded yet.</p>
         )}
         <div className="mt-3">
           <Facts title="Possibly relevant (with sources)" items={p.amenitiesRelevant} />
@@ -129,8 +129,8 @@ export function ProspectCard({
       </div>
 
       <div className="rounded-md border border-dashed border-pink-deep/50 p-3">
-        <h4 className="font-semibold text-ink">Assumptions (not verified)</h4>
-        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate/90">
+        <h3 className="font-semibold text-ink">Assumptions (not verified)</h3>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate">
           {p.assumptions.map((a) => (
             <li key={a}>{a}</li>
           ))}
@@ -138,15 +138,15 @@ export function ProspectCard({
       </div>
 
       <div>
-        <h4 className="font-semibold text-ink">Details to verify before outreach</h4>
-        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate/90">
+        <h3 className="font-semibold text-ink">Details to verify before outreach</h3>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate">
           {detailsToVerify(p).map((d) => (
             <li key={d}>{d}</li>
           ))}
         </ul>
       </div>
 
-      <p className="text-xs text-slate/70">Checked {p.checkedOn}. Details can change.</p>
+      <p className="text-xs text-muted-ink">Checked {p.checkedOn}. Details can change.</p>
 
       <div className="flex flex-wrap gap-2">
         <button
@@ -161,7 +161,7 @@ export function ProspectCard({
           <button
             type="button"
             onClick={() => onConvert(toPartnershipSeed(p))}
-            className={btn({ variant: "teal", size: "sm" }) + " min-h-11"}
+            className={btn({ variant: "primary", size: "sm" }) + " min-h-11"}
           >
             Create partnership record
           </button>
@@ -184,7 +184,7 @@ export function ProspectsTab({
 }) {
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate/80">
+      <p className="text-sm text-slate">
         Researched from public information. Treat each as a possible opportunity only. Nothing is
         sent to anyone from here.
       </p>
@@ -199,7 +199,7 @@ export function ProspectsTab({
           />
         ))}
       </ul>
-      {!prospects.length && <p className="text-slate/80">No prospects in this pack yet.</p>}
+      {!prospects.length && <p className="text-slate">No prospects in this pack yet.</p>}
     </div>
   );
 }

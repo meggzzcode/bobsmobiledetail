@@ -2,7 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTyping } from "@/hooks/use-typing";
-import { CalendarDays, Camera, Check, ChevronDown, Info, Pencil, X } from "lucide-react";
+import {
+  AlertCircle,
+  CalendarDays,
+  Camera,
+  Check,
+  ChevronDown,
+  Info,
+  Pencil,
+  X,
+} from "lucide-react";
 import { business, getService, quoteContent, services } from "@/content";
 import { CONCERNS, VEHICLES, isConcern, photoTips } from "@/features/quote/options";
 import {
@@ -26,7 +35,7 @@ import {
 } from "@/features/inquiry/submit";
 import { Turnstile } from "@/components/site/Turnstile";
 import { recordQuoteDemo } from "@/features/manager/from-website";
-import { DEMO_MODE } from "@/config/demo";
+import { DEMO_MODE, STAGING } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
@@ -103,7 +112,7 @@ function Choice({
 }) {
   return (
     <label
-      className={`relative flex min-h-14 cursor-pointer items-center gap-2.5 rounded-md border-2 px-3 py-3 text-[0.95rem] leading-snug font-medium transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal sm:gap-3 sm:px-4 ${checked ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink hover:border-ink/50"}`}
+      className={`relative flex min-h-14 cursor-pointer items-center gap-3 rounded-md border px-3.5 py-3 text-[0.95rem] leading-snug transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${checked ? "border-teal-deep bg-white font-semibold text-ink shadow-[inset_0_0_0_1px_var(--teal-deep)]" : "border-input bg-white text-ink hover:border-ink"}`}
     >
       <input
         id={id}
@@ -116,58 +125,147 @@ function Choice({
       />
       <span
         aria-hidden="true"
-        className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${checked ? "border-teal" : "border-ink/30"}`}
+        className={`grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors duration-(--motion-fast) ${checked ? "border-teal-deep bg-teal-deep" : "border-input"}`}
       >
-        {checked && <span className="size-2.5 rounded-full bg-teal" />}
+        {checked && <Check className="size-3 text-white" strokeWidth={3} />}
       </span>
       <span className="min-w-0">
         {label}
-        {sub && (
-          <span className={`block text-sm font-normal ${checked ? "text-mist" : "text-slate/70"}`}>
-            {sub}
-          </span>
-        )}
+        {sub && <span className="block text-sm font-normal text-muted-ink">{sub}</span>}
       </span>
     </label>
   );
 }
 
-function StepHead({
+/** One group of the form: a numbered heading column, then the fields. `id` labels the section. */
+function Group({
+  id,
   n,
   title,
-  optional,
+  note,
+  tag,
   children,
 }: {
+  id: string;
   n: string;
   title: string;
-  optional?: boolean;
-  children?: ReactNode;
+  note?: string;
+  tag?: "Optional";
+  children: ReactNode;
 }) {
   return (
-    <div>
-      <h2 className="flex flex-wrap items-baseline gap-x-3 font-display text-[1.9rem] font-bold leading-tight text-ink">
-        <span className="text-teal-deep">{n}</span> {title}
-        {optional && <span className="font-sans text-sm font-medium text-slate/70">Optional</span>}
-      </h2>
-      {children && <p className="mt-1 text-slate/75">{children}</p>}
-    </div>
+    <section
+      aria-labelledby={id}
+      className="grid gap-5 border-t border-line-light pt-7 first:border-t-0 first:pt-0 md:grid-cols-[12.5rem_minmax(0,1fr)] md:gap-8 lg:pt-9"
+    >
+      <header className="md:pt-0.5">
+        <p className="flex items-baseline gap-2.5">
+          <span aria-hidden="true" className="font-display text-xl font-bold text-teal-deep">
+            {n}
+          </span>
+          <span
+            id={id}
+            className="block font-display text-[1.65rem] leading-none font-bold text-ink"
+          >
+            {title}
+          </span>
+        </p>
+        {tag && <p className="mt-1 text-sm text-muted-ink">{tag}</p>}
+        {note && <p className="mt-1.5 hidden text-sm text-muted-ink md:block">{note}</p>}
+      </header>
+      <div className="min-w-0 space-y-6">{children}</div>
+    </section>
   );
 }
 
 function Req() {
   return (
-    <span className="ml-2 align-middle font-sans text-[0.7rem] font-semibold tracking-wide text-teal-deep uppercase">
-      Required
-    </span>
+    <span className="ml-2 align-middle font-sans text-xs font-normal text-muted-ink">Required</span>
   );
 }
 
 function FieldError({ id, msg }: { id: string; msg?: string | undefined }) {
   return msg ? (
-    <p id={id} className="mt-2 font-semibold text-destructive">
-      ⚠ {msg}
+    <p
+      id={id}
+      className="mt-2 flex items-start gap-1.5 text-[0.95rem] font-semibold text-destructive"
+    >
+      <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span>
+        <span className="sr-only">Error: </span>
+        {msg}
+      </span>
     </p>
   ) : null;
+}
+
+const FIELD_LABEL: Record<QuoteField, string> = {
+  vehicle: "What you drive",
+  concern: "What needs the most attention",
+  location: "Where the vehicle is",
+  date: "Preferred date",
+  firstName: "First name",
+  phone: "Phone number",
+  email: "Email address",
+};
+
+/** Lists every problem once, with a link to each field. Announced once; the fields stay marked too. */
+function ErrorSummary({ errors }: { errors: QuoteErrors }) {
+  const keys = ORDER.filter((k) => errors[k]);
+  if (!keys.length) return null;
+  return (
+    <div
+      role="alert"
+      className="rounded-md border-2 border-destructive bg-white p-4"
+      data-testid="quote-error-summary"
+    >
+      <p className="flex items-center gap-2 font-semibold text-destructive">
+        <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
+        {keys.length === 1 ? "One answer needs attention" : `${keys.length} answers need attention`}
+      </p>
+      <ul className="mt-2 space-y-0.5">
+        {keys.map((k) => (
+          <li key={k}>
+            <a
+              href={`#${FOCUS_ID[k]}`}
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById(FOCUS_ID[k])?.focus();
+              }}
+              className="inline-flex min-h-11 items-center text-ink underline underline-offset-4"
+            >
+              {FIELD_LABEL[k]}: {errors[k]}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const STEPS = ["Your details", "Review", "Sent"] as const;
+function Steps({ stage }: { stage: "form" | "review" | "done" }) {
+  const at = stage === "form" ? 0 : stage === "review" ? 1 : 2;
+  return (
+    <ol aria-label="Progress" className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      {STEPS.map((t, i) => (
+        <li
+          key={t}
+          aria-current={i === at ? "step" : undefined}
+          className={`flex items-center gap-2 ${i === at ? "font-semibold text-ink" : "text-muted-ink"}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`grid size-6 place-items-center rounded-full border text-xs font-semibold ${i < at ? "border-teal-deep bg-teal-deep text-white" : i === at ? "border-ink bg-ink text-white" : "border-input"}`}
+          >
+            {i < at ? <Check className="size-3.5" /> : i + 1}
+          </span>
+          {t}
+          {i < at && <span className="sr-only"> (done)</span>}
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 type Stage = "form" | "review" | "done";
@@ -288,41 +386,52 @@ function QuotePage() {
   const todayDate = isoToLocalDate(today) ?? new Date();
   const selectedDate = isoToLocalDate(q.date);
   const input =
-    "mt-1.5 block min-h-12 w-full rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink";
-  const err = (k: QuoteField) => (errors[k] ? "border-destructive" : "");
+    "mt-1.5 block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base text-ink placeholder:text-muted-ink focus:border-teal-deep";
+  const err = (k: QuoteField) => (errors[k] ? "border-2 border-destructive" : "");
   const describe = (hint: string | null, k: QuoteField) =>
     [hint, errors[k] ? `err-${k}` : null].filter(Boolean).join(" ") || undefined;
 
   return (
     <>
-      <section className="bg-ink text-white">
-        <div className="wrap py-6 sm:py-10 lg:py-14">
-          <p className="eyebrow text-teal">Your detail starts here</p>
-          <h1 className="mt-2 text-[clamp(2.3rem,1.4rem+3.5vw,4.25rem)] font-extrabold sm:mt-3">
-            Get a personalized quote.
-          </h1>
-          <p className="mt-3 hidden max-w-xl text-lg text-mist sm:block">
+      <section className="border-b border-line-light bg-paper">
+        <div className="wrap py-8 sm:py-12 lg:py-16">
+          <p className="eyebrow text-teal-deep">Request a quote</p>
+          <h1 className="h-display mt-3 max-w-3xl text-ink">Get a personalized quote.</h1>
+          <p className="text-lead mt-4 max-w-xl text-slate">
             Tell Bob about your vehicle and how to reach you. He'll follow up with pricing and
             availability.
           </p>
-          <p className="mt-2 text-sm font-medium text-teal">
-            No website account required · About two minutes
+          <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-ink">
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="size-4 text-teal-deep" aria-hidden="true" /> No account needed
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="size-4 text-teal-deep" aria-hidden="true" /> About two minutes
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="size-4 text-teal-deep" aria-hidden="true" /> Not a booking until Bob
+              confirms
+            </span>
           </p>
+          <Steps stage={stage} />
         </div>
       </section>
 
-      <section className="bg-paper py-6 sm:py-10 lg:py-16">
+      <section className="bg-paper pb-6 pt-8 sm:pb-10 sm:pt-10 lg:pb-20 lg:pt-14">
         <div ref={topRef} tabIndex={-1} className="wrap scroll-mt-24 outline-none">
           {stage === "form" && (
-            <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
-              <form noValidate onSubmit={review} className="min-w-0 space-y-8 sm:space-y-12">
-                {/* A — Vehicle */}
-                <section aria-labelledby="sec-a" className="space-y-5">
-                  <p id="sec-a" className="eyebrow text-teal-deep">
-                    A · Your vehicle
-                  </p>
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-14">
+              <form noValidate onSubmit={review} className="min-w-0 space-y-8 sm:space-y-10">
+                <p className="text-sm text-muted-ink">
+                  Vehicle, concern, location and contact details are required. Everything marked
+                  optional can wait for Bob's follow-up.
+                </p>
+                <ErrorSummary errors={errors} />
+
+                {/* 1 Vehicle */}
+                <Group id="sec-a" n="01" title="Vehicle" note="So Bob knows what he's working on.">
                   <fieldset aria-describedby={errors.vehicle ? "err-vehicle" : undefined}>
-                    <legend className="font-display text-[1.6rem] font-bold text-ink">
+                    <legend className="text-[1.0625rem] font-semibold text-ink">
                       What do you drive?
                       <Req />
                     </legend>
@@ -341,18 +450,17 @@ function QuotePage() {
                       ))}
                     </div>
                   </fieldset>
-                </section>
+                </Group>
 
-                {/* B — Service and condition */}
-                <section
-                  aria-labelledby="sec-b"
-                  className="space-y-5 border-t border-line-light pt-6 sm:pt-10"
+                {/* 2 Service and condition */}
+                <Group
+                  id="sec-b"
+                  n="02"
+                  title="Service & condition"
+                  note="What you'd like help with."
                 >
-                  <p id="sec-b" className="eyebrow text-teal-deep">
-                    B · Service and condition
-                  </p>
                   <fieldset aria-describedby={errors.concern ? "err-concern" : undefined}>
-                    <legend className="font-display text-[1.6rem] font-bold text-ink">
+                    <legend className="text-[1.0625rem] font-semibold text-ink">
                       What needs the most attention?
                       <Req />
                     </legend>
@@ -371,25 +479,16 @@ function QuotePage() {
                       ))}
                     </div>
                   </fieldset>
-                </section>
+                </Group>
 
-                {/* C — Location */}
-                <section
-                  aria-labelledby="sec-c"
-                  className="space-y-5 border-t border-line-light pt-6 sm:pt-10"
-                >
-                  <p id="sec-c" className="eyebrow text-teal-deep">
-                    C · Location
-                  </p>
+                {/* 3 Location */}
+                <Group id="sec-c" n="03" title="Location" note="City or ZIP is enough.">
                   <div>
-                    <label
-                      htmlFor="q-location"
-                      className="font-display text-[1.6rem] font-bold text-ink"
-                    >
+                    <label htmlFor="q-location" className="text-[1.0625rem] font-semibold text-ink">
                       Where is the vehicle?
                       <Req />
                     </label>
-                    <p id="loc-hint" className="text-slate/70">
+                    <p id="loc-hint" className="mt-0.5 text-sm text-muted-ink">
                       City or ZIP code only — no street address needed.
                     </p>
                     <input
@@ -407,21 +506,18 @@ function QuotePage() {
                     />
                     <FieldError id="err-location" msg={errors.location} />
                   </div>
-                </section>
+                </Group>
 
-                {/* D — Appointment preference */}
-                <section
-                  aria-labelledby="sec-d"
-                  className="space-y-5 border-t border-line-light pt-6 sm:pt-10"
+                {/* 4 Appointment preference */}
+                <Group
+                  id="sec-d"
+                  n="04"
+                  title="Appointment"
+                  tag="Optional"
+                  note="A preference only. Bob confirms the real time."
                 >
-                  <p id="sec-d" className="eyebrow text-teal-deep">
-                    D · Preferred appointment{" "}
-                    <span className="ml-1 font-sans text-xs font-medium normal-case tracking-normal text-slate/70">
-                      Optional
-                    </span>
-                  </p>
                   <div>
-                    <p id="date-label" className="font-medium text-ink">
+                    <p id="date-label" className="text-[1.0625rem] font-semibold text-ink">
                       Preferred date
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -433,7 +529,8 @@ function QuotePage() {
                             onClick={onClick}
                             aria-labelledby="date-label q-date"
                             aria-invalid={!!errors.date}
-                            className={`flex min-h-12 w-full items-center gap-3 rounded-md border-2 bg-white px-3 text-left text-base sm:w-auto sm:min-w-72 ${errors.date ? "border-destructive" : "border-line-light"} ${q.date ? "text-ink" : "text-slate/75"}`}
+                            aria-describedby={errors.date ? "err-date" : undefined}
+                            className={`flex min-h-12 w-full items-center gap-3 rounded-md border bg-white px-3 text-left text-base transition-colors duration-(--motion-fast) hover:border-ink sm:w-auto sm:min-w-72 ${errors.date ? "border-2 border-destructive" : q.date ? "border-teal-deep" : "border-input"} ${q.date ? "font-semibold text-ink" : "text-muted-ink"}`}
                           >
                             <CalendarDays
                               className="size-5 shrink-0 text-teal-deep"
@@ -463,12 +560,10 @@ function QuotePage() {
                             <Sheet open={calOpen} onOpenChange={setCalOpen}>
                               <SheetContent
                                 side="bottom"
-                                className="gap-0 rounded-t-xl border-0 bg-white p-0 text-ink [&>button]:top-3 [&>button]:right-3"
+                                className="gap-0 rounded-t-xl border-0 bg-paper p-0 text-ink [&>button]:top-3 [&>button]:right-3"
                               >
-                                <SheetTitle className="px-5 pt-4 font-display text-2xl font-bold">
-                                  Preferred date
-                                </SheetTitle>
-                                <SheetDescription className="px-5 text-sm text-slate/70">
+                                <SheetTitle className="h-sub px-5 pt-4">Preferred date</SheetTitle>
+                                <SheetDescription className="px-5 text-sm text-muted-ink">
                                   A preference only. Bob confirms the actual date with you.
                                 </SheetDescription>
                                 <div
@@ -497,27 +592,29 @@ function QuotePage() {
                         <button
                           type="button"
                           onClick={() => update("date", "")}
-                          className="inline-flex min-h-12 items-center gap-1.5 px-2 text-sm font-medium text-slate/80 underline underline-offset-4 hover:text-ink"
+                          className="inline-flex min-h-12 items-center gap-1.5 px-2 text-sm font-semibold text-slate underline underline-offset-4 hover:text-ink"
                         >
                           <X className="size-4" aria-hidden="true" /> Clear date
                         </button>
                       )}
                     </div>
                     <FieldError id="err-date" msg={errors.date} />
-                    <label className="mt-3 flex min-h-12 items-center gap-3 text-ink">
+                    <label className="mt-2 flex min-h-12 items-center gap-3 text-ink">
                       <input
                         type="checkbox"
                         checked={q.flexibleDates}
                         onChange={(e) => update("flexibleDates", e.target.checked)}
-                        className="size-5 accent-[var(--ink)]"
+                        className="size-5 accent-[var(--teal-deep)]"
                       />
                       I'm flexible on dates
                     </label>
                   </div>
                   <fieldset>
-                    <legend className="font-medium text-ink">Preferred time</legend>
-                    <p className="text-sm text-slate/70">{quoteContent.timeWindowsNote}</p>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
+                    <legend className="text-[1.0625rem] font-semibold text-ink">
+                      Preferred time
+                    </legend>
+                    <p className="mt-0.5 text-sm text-muted-ink">{quoteContent.timeWindowsNote}</p>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
                       {windows.map((w) => (
                         <Choice
                           key={w.id}
@@ -534,32 +631,26 @@ function QuotePage() {
                       <button
                         type="button"
                         onClick={() => update("time", "")}
-                        className="mt-2 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-medium text-slate/80 underline underline-offset-4 hover:text-ink"
+                        className="mt-2 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-semibold text-slate underline underline-offset-4 hover:text-ink"
                       >
                         <X className="size-4" aria-hidden="true" /> Clear time
                       </button>
                     )}
                   </fieldset>
-                  <p className="flex gap-3 rounded-md border-l-4 border-teal bg-white p-3 text-sm text-ink sm:p-4 sm:text-base">
+                  <p className="flex gap-3 rounded-md border border-line-light bg-stone p-3.5 text-sm text-ink sm:text-base">
                     <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
                     <span>{quoteContent.appointmentNotice}</span>
                   </p>
-                </section>
+                </Group>
 
-                {/* E — Contact */}
-                <section
-                  aria-labelledby="sec-e"
-                  className="space-y-4 border-t border-line-light pt-6 sm:pt-10"
-                >
-                  <p id="sec-e" className="eyebrow text-teal-deep">
-                    E · Your contact information
-                  </p>
-                  <p id="contact-note" className="text-slate/80">
+                {/* 5 Contact */}
+                <Group id="sec-e" n="05" title="Contact" note="How Bob reaches you.">
+                  <p id="contact-note" className="text-slate">
                     {quoteContent.contactNote}
                   </p>
                   <div className="grid gap-5 sm:grid-cols-2">
                     <div className="sm:col-span-2 sm:max-w-sm">
-                      <label htmlFor="q-first" className="font-medium text-ink">
+                      <label htmlFor="q-first" className="font-semibold text-ink">
                         First name
                         <Req />
                       </label>
@@ -578,7 +669,7 @@ function QuotePage() {
                       <FieldError id="err-firstName" msg={errors.firstName} />
                     </div>
                     <div>
-                      <label htmlFor="q-phone" className="font-medium text-ink">
+                      <label htmlFor="q-phone" className="font-semibold text-ink">
                         Phone number
                         <Req />
                       </label>
@@ -599,7 +690,7 @@ function QuotePage() {
                       <FieldError id="err-phone" msg={errors.phone} />
                     </div>
                     <div>
-                      <label htmlFor="q-email" className="font-medium text-ink">
+                      <label htmlFor="q-email" className="font-semibold text-ink">
                         Email address
                         <Req />
                       </label>
@@ -622,27 +713,28 @@ function QuotePage() {
                       <FieldError id="err-email" msg={errors.email} />
                     </div>
                   </div>
-                </section>
+                </Group>
 
-                {/* F — Additional details */}
-                <section
-                  aria-labelledby="sec-f"
-                  className="border-t border-line-light pt-6 sm:pt-10"
+                {/* 6 Additional details */}
+                <Group
+                  id="sec-f"
+                  n="06"
+                  title="Additional details"
+                  tag="Optional"
+                  note="Helps Bob prepare. Skip it if you like."
                 >
-                  <p id="sec-f" className="sr-only">
-                    F · Additional details (optional)
-                  </p>
-                  <div className="rounded-lg border border-line-light bg-white">
+                  <div className="rounded-md border border-line-light bg-white">
                     <button
                       type="button"
                       onClick={() => setMoreOpen((o) => !o)}
                       aria-expanded={moreOpen}
                       aria-controls="more-details"
-                      className="flex min-h-16 w-full items-center justify-between gap-3 px-5 text-left"
+                      className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left"
                     >
                       <span className="min-w-0">
-                        <span className="eyebrow text-teal-deep">F · Additional details</span>
-                        <span className="ml-2 text-sm text-slate/70">Optional</span>
+                        <span className="font-semibold text-ink">
+                          Additional details (make and model, condition, notes)
+                        </span>
                         {!moreOpen && q.service && (
                           <span className="mt-0.5 block text-sm text-slate">
                             Preferred service: <strong className="text-ink">{q.service}</strong>
@@ -650,20 +742,17 @@ function QuotePage() {
                         )}
                       </span>
                       <ChevronDown
-                        className={`size-5 shrink-0 transition-transform ${moreOpen ? "rotate-180" : ""}`}
+                        className={`size-5 shrink-0 transition-transform duration-(--motion-fast) ${moreOpen ? "rotate-180" : ""}`}
                         aria-hidden="true"
                       />
                     </button>
                     {moreOpen && (
                       <div
                         id="more-details"
-                        className="grid gap-5 border-t border-line-light p-5 sm:grid-cols-2"
+                        className="grid gap-5 border-t border-line-light p-4 sm:grid-cols-2"
                       >
-                        <p className="text-sm text-slate/70 sm:col-span-2">
-                          Everything here is optional — skip it if you like.
-                        </p>
                         <div>
-                          <label htmlFor="q-make" className="font-medium text-ink">
+                          <label htmlFor="q-make" className="font-semibold text-ink">
                             Vehicle make and model
                           </label>
                           <input
@@ -676,7 +765,7 @@ function QuotePage() {
                           />
                         </div>
                         <div>
-                          <label htmlFor="q-service" className="font-medium text-ink">
+                          <label htmlFor="q-service" className="font-semibold text-ink">
                             Preferred service
                           </label>
                           <select
@@ -694,7 +783,7 @@ function QuotePage() {
                           </select>
                         </div>
                         <div className="sm:col-span-2">
-                          <label htmlFor="q-cond" className="font-medium text-ink">
+                          <label htmlFor="q-cond" className="font-semibold text-ink">
                             Vehicle condition
                           </label>
                           <input
@@ -707,7 +796,7 @@ function QuotePage() {
                           />
                         </div>
                         <div className="sm:col-span-2">
-                          <label htmlFor="q-notes" className="font-medium text-ink">
+                          <label htmlFor="q-notes" className="font-semibold text-ink">
                             Additional notes
                           </label>
                           <textarea
@@ -724,19 +813,19 @@ function QuotePage() {
                             type="checkbox"
                             checked={q.recurring}
                             onChange={(e) => update("recurring", e.target.checked)}
-                            className="size-5 accent-[var(--ink)]"
+                            className="size-5 accent-[var(--teal-deep)]"
                           />
                           I'm interested in recurring service
                         </label>
                       </div>
                     )}
                   </div>
-                </section>
+                </Group>
 
                 <button
                   type="button"
                   onClick={reset}
-                  className="mx-auto block min-h-11 px-2 text-sm font-medium text-slate/70 underline underline-offset-4 hover:text-ink sm:hidden"
+                  className="mx-auto block min-h-11 px-2 text-sm font-semibold text-slate underline underline-offset-4 hover:text-ink sm:hidden"
                 >
                   Start over
                 </button>
@@ -746,11 +835,11 @@ function QuotePage() {
                   <SubmitFailure outcome={status.outcome} />
                 )}
                 <div
-                  className={`bleed sticky bottom-0 z-20 flex items-center gap-3 border-t border-line-light bg-paper/95 py-2.5 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none ${typing ? "max-sm:hidden" : ""}`}
+                  className={`bleed sticky bottom-0 z-20 flex items-center gap-3 border-t border-line-light bg-paper/95 py-2.5 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none md:pl-[calc(12.5rem+2rem)] ${typing ? "max-sm:hidden" : ""}`}
                   style={{ paddingBottom: "max(0.625rem, env(safe-area-inset-bottom))" }}
                 >
                   <p
-                    className="min-w-0 shrink text-xs leading-tight font-medium text-slate sm:hidden"
+                    className="min-w-0 shrink text-xs leading-tight font-semibold text-slate sm:hidden"
                     aria-live="polite"
                   >
                     {missing === 0 ? "Ready to review" : `${missing} required to go`}
@@ -758,9 +847,9 @@ function QuotePage() {
                   <button
                     type="submit"
                     className={btn({
-                      variant: "ink",
+                      variant: "primary",
                       size: "lg",
-                      className: "ml-auto max-sm:min-h-12 max-sm:px-5",
+                      className: "ml-auto max-sm:min-h-12 max-sm:px-5 sm:ml-0",
                     })}
                   >
                     Review my request <Arrow />
@@ -768,7 +857,7 @@ function QuotePage() {
                   <button
                     type="button"
                     onClick={reset}
-                    className="hidden min-h-12 px-2 text-sm font-medium text-slate/70 underline underline-offset-4 hover:text-ink sm:inline-block"
+                    className="hidden min-h-12 px-2 text-sm font-semibold text-slate underline underline-offset-4 hover:text-ink sm:inline-block"
                   >
                     Start over
                   </button>
@@ -777,25 +866,25 @@ function QuotePage() {
 
               <aside className="min-w-0" aria-label="Helpful photos">
                 <div className="space-y-5 lg:sticky lg:top-28">
-                  <div className="hidden rounded-lg bg-ink p-6 text-white sm:p-7 lg:block">
-                    <p className="eyebrow text-teal">How it works</p>
-                    <ol className="mt-4 space-y-3 text-mist">
+                  <div className="hidden border-l-2 border-teal-deep pl-5 lg:block">
+                    <p className="eyebrow text-teal-deep">How it works</p>
+                    <ol className="mt-3 space-y-3 text-slate">
                       <li>
-                        <strong className="text-white">1.</strong> Tell Bob about your vehicle and
-                        how to reach you.
+                        <strong className="text-ink">1.</strong> Tell Bob about your vehicle and how
+                        to reach you.
                       </li>
                       <li>
-                        <strong className="text-white">2.</strong> Review your details, then choose
+                        <strong className="text-ink">2.</strong> Review your details, then choose
                         “Request my quote”.
                       </li>
                       <li>
-                        <strong className="text-white">3.</strong> Bob contacts you to confirm
-                        pricing and availability.
+                        <strong className="text-ink">3.</strong> Bob contacts you to confirm pricing
+                        and availability.
                       </li>
                     </ol>
                   </div>
-                  <div className="rounded-lg border border-line-light bg-white p-6">
-                    <p className="flex items-center gap-2 font-display text-2xl font-bold text-ink">
+                  <div className="rounded-md bg-stone p-5">
+                    <p className="flex items-center gap-2 font-display text-xl font-bold text-ink">
                       <Camera className="size-5 text-teal-deep" aria-hidden="true" /> Helpful photos
                     </p>
                     <ul className="mt-3 space-y-1.5" aria-live="polite">
@@ -806,7 +895,7 @@ function QuotePage() {
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-3 text-sm text-slate/70">{quoteContent.photoFollowUp}</p>
+                    <p className="mt-3 text-sm text-muted-ink">{quoteContent.photoFollowUp}</p>
                   </div>
                 </div>
               </aside>
@@ -873,21 +962,22 @@ function ReviewStage({
   return (
     <div className="mx-auto max-w-3xl">
       <p className="eyebrow text-teal-deep">Review your request</p>
-      <h2 className="mt-2 font-display text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-bold text-ink">
-        Does everything look right?
-      </h2>
-      <dl className="mt-6 divide-y divide-line-light rounded-lg border border-line-light bg-white">
+      <h2 className="h-section mt-2 text-ink">Does everything look right?</h2>
+      <p className="mt-2 text-slate">
+        Nothing has been sent yet. Check your answers, then choose “Request my quote”.
+      </p>
+      <dl className="mt-6 divide-y divide-line-light rounded-md border border-line-light bg-white">
         {rows.map(([label, value]) => (
           <div
             key={label}
             className="grid gap-1 px-5 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4"
           >
-            <dt className="text-sm font-medium text-slate/70">{label}</dt>
+            <dt className="text-sm font-semibold text-muted-ink">{label}</dt>
             <dd className="min-w-0 break-words whitespace-pre-wrap text-ink">{value}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-5 flex gap-3 rounded-md border-l-4 border-teal bg-white p-4 text-ink">
+      <p className="mt-5 flex gap-3 rounded-md border border-line-light bg-stone p-4 text-ink">
         <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
         <span>{quoteContent.appointmentNotice}</span>
       </p>
@@ -903,7 +993,7 @@ function ReviewStage({
           onClick={onSend}
           disabled={sending || needsToken || waiting || closed}
           aria-busy={sending}
-          className={btn({ variant: "teal", size: "lg" })}
+          className={btn({ variant: "primary", size: "lg" })}
         >
           {sending
             ? "Sending…"
@@ -924,12 +1014,12 @@ function ReviewStage({
         </button>
       </div>
       {DEMO_MODE && (
-        <details className="mt-8 rounded-lg border border-dashed border-line-light bg-white">
+        <details className="mt-8 rounded-md border border-dashed border-input bg-white">
           <summary className="flex min-h-12 cursor-pointer items-center px-5 text-sm font-semibold text-ink">
             Demonstration: preview the email Bob would receive
           </summary>
           <div className="border-t border-line-light p-5 text-sm">
-            <p className="text-slate/70">Nothing is sent in this demonstration.</p>
+            <p className="text-muted-ink">Nothing is sent in this demonstration.</p>
             <dl className="mt-3 grid gap-1 sm:grid-cols-[6rem_minmax(0,1fr)]">
               <dt className="font-medium text-slate/70">To</dt>
               <dd className="break-all text-ink">{email.to}</dd>
@@ -984,17 +1074,35 @@ function DoneStage({
     .filter(Boolean)
     .join(" · ");
   return (
-    <div className="mx-auto max-w-2xl rounded-lg bg-ink p-7 text-white sm:p-10" role="status">
-      <span className="grid size-12 place-items-center rounded-full border-2 border-teal text-teal">
-        <Check className="size-6" aria-hidden="true" />
-      </span>
-      <h2 className="mt-5 font-display text-[clamp(2rem,1.5rem+2vw,2.75rem)] font-bold">
+    <div
+      className="on-dark mx-auto max-w-2xl rounded-md bg-ink p-7 text-white sm:p-10"
+      role="status"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="grid size-12 place-items-center rounded-full border-2 border-teal text-teal">
+          <Check className="size-6" aria-hidden="true" />
+        </span>
+        {demo ? (
+          <span className="rounded-full border border-dashed border-mist px-3 py-1 text-sm font-semibold text-mist">
+            Demonstration · fictional local test data
+          </span>
+        ) : STAGING ? (
+          <span className="rounded-full border border-dashed border-mist px-3 py-1 text-sm font-semibold text-mist">
+            Staging test · use fictional details only
+          </span>
+        ) : null}
+      </div>
+      <h2 className="h-section mt-5">
         {demo
           ? quoteContent.demoHeading
           : quoteContent.successHeading.replace("{firstName}", q.firstName.trim())}
       </h2>
       <p className="mt-3 text-lg text-mist">
         {demo ? quoteContent.demoBody : quoteContent.successBody}
+      </p>
+      <p className="mt-3 text-mist">
+        Requesting a quote is not a confirmed appointment. Nothing is booked until you hear directly
+        from Bob.
       </p>
       {reference && (
         <p className="mt-3 text-mist">
