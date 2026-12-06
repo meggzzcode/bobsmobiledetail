@@ -9,7 +9,8 @@
       "service": "interior-refresh",
       "visible": true,
       "illustrative": true,
-      "verified": false
+      "verified": false,
+      "ownerConfirmed": false
     },
     {
       "title": "Back-seat upholstery",
@@ -20,7 +21,8 @@
       "service": "thorough-clean",
       "visible": true,
       "illustrative": true,
-      "verified": false
+      "verified": false,
+      "ownerConfirmed": false
     }
   ]
 }

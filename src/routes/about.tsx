@@ -77,6 +77,8 @@ function AboutPage() {
               src={ownerPhoto}
               alt="Bob, owner of Bob's Mobile Detail Service"
               ratio=""
+              fit="smart"
+              fitFrame="4 / 5"
               priority
               sizes="(min-width: 1024px) 40vw, 100vw"
               className="aspect-[4/5] w-full max-w-sm rounded-sm"

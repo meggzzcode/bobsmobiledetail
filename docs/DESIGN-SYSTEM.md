@@ -190,3 +190,17 @@ icon and a label (New, Contacted, Quote provided, Appointment agreed, Completed,
 from records. Phone order: new inquiries, follow-ups, follow-ups due, search, add customer or partner, recent activity,
 website, Growth Toolkit, notifications and settings. Search never puts customer text in the address: Home links to
 `/manager/inquiries/#search`, which focuses the box.
+
+## Media framing and video
+
+- `Photo` has `fit="cover"` (default, unchanged) and `fit="smart"`. Smart compares the photo's shape from the media
+  manifest (`w`, `h`) with the frame (`ratio`, or `fitFrame` for class-sized frames; `fitFrame` can be `{ base, sm }`).
+  More than about 25% apart: the whole photo (`object-contain`) over a blurred, scaled decorative copy of the same URL
+  (`aria-hidden`, no extra download) on `stone`, and never wider than its own pixels. Otherwise, or with unknown
+  size: cover. Used by Our Work tiles, Home gallery, Home Meet Bob and the About portrait. The frame keeps its aspect
+  box, so there is no layout shift. The blur is static: nothing here moves, so motion and reduced-motion are unaffected.
+- `imageSrcSet` lists every manifest variant (480, 800, 1280, 1600 ...).
+- `ClickToPlayVideo` (`components/site`): poster button with a play badge, mounts a `<video controls playsInline
+preload="none" autoPlay>` only after the tap. Renders nothing if the clip is not in the video manifest, not
+  approved, or rejected. `PlayBadge` is static. Our Work tiles with a valid clip show the badge; the viewer shows the player.
+- `PhotoCheck` (`components/manager`) on Manager > My website, using the existing `Panel` and tokens.

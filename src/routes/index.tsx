@@ -228,6 +228,8 @@ function Home() {
                     alt={g.alt}
                     sample={g.illustrative || undefined}
                     ratio=""
+                    fit="smart"
+                    fitFrame={i === 0 ? { base: "16 / 10", sm: "4 / 5" } : "4 / 5"}
                     sizes="(min-width: 1024px) 24vw, (min-width: 640px) 48vw, 100vw"
                     className={`photo-lift rounded-sm ${i === 0 ? "aspect-[16/10] sm:aspect-[4/5]" : "aspect-[4/5]"}`}
                   />
@@ -286,6 +288,7 @@ function Home() {
                 src={meetImage}
                 alt={`${meet.heading}`}
                 ratio="4 / 3"
+                fit="smart"
                 sizes="(min-width: 1024px) 40vw, 100vw"
                 className="mb-6 rounded-sm"
               />

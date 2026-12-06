@@ -3,7 +3,9 @@
 media:
   input: public/uploads
   output: /uploads
-  extensions: [jpg, jpeg, png, webp, svg]
+  # iPhone photos (heic, heif) and short phone videos (mp4, mov, m4v, webm) are accepted; the site
+  # shrinks and converts them automatically after you save (see docs/MEDIA-WORKFLOW.md).
+  extensions: [jpg, jpeg, png, webp, svg, heic, heif, mp4, mov, m4v, webm]
 
 content:
   # ───────────── Photos & Logo ─────────────
@@ -17,7 +19,7 @@ content:
           name: logo,
           label: "Business logo",
           type: image,
-          description: "To replace the logo: choose a new image here. Leave empty to show the text logo. Then add it to Approved photos before launch.",
+          description: "To replace the logo: choose a new image here. Leave empty to show the text logo. Then add it to the approved photos list before launch.",
         }
       - {
           name: logoAlt,
@@ -29,12 +31,16 @@ content:
           name: heroImage,
           label: "Homepage photo",
           type: image,
-          description: "To replace the homepage photo: choose a new image. Landscape or portrait both work. Then add it to Approved photos before launch.",
+          description: "To replace the homepage photo: choose a new image. Landscape or portrait both work, but a big, sharp photo looks best here. Then tick the permission box at the bottom of this page.",
         }
       - { name: heroImageAlt, label: "Homepage photo description", type: string }
       - { name: aboutImage, label: "About page photo", type: image }
       - { name: partnershipImage, label: "Partnerships photo", type: image }
       - { name: meetBobImage, label: "Meet Bob photo (optional)", type: image }
+      - name: photosConfirmed
+        label: "I took these photos, or I have permission to share them, and anyone recognizable in them agreed"
+        type: boolean
+        description: "Tick this once the homepage, About, Partnerships and Meet Bob photos above are yours to share. Leave it off if you are not sure. Big photos work best for these spots. If one is too small, the website keeps showing your previous photo and tells you under Photo check."
 
   - name: approved-photos
     label: "Photos I have permission to publish"
@@ -96,7 +102,19 @@ content:
               name: illustrative,
               label: "Sample photo (not Bob's real work)",
               type: boolean,
-              description: "Turn off for your own approved photos.",
+              description: "Turn off for your own photos.",
+            }
+          - {
+              name: ownerConfirmed,
+              label: "I took this photo, or I have permission to share it, and anyone recognizable in it agreed",
+              type: boolean,
+              description: "Tick this before the photo can show on the live website. Leave it off if you are not sure. Photos not ticked stay hidden for visitors.",
+            }
+          - {
+              name: video,
+              label: "Short video (optional)",
+              type: file,
+              description: "Optional. Choose a short clip, ideally under 30 seconds. Visitors tap the photo's play button to watch it, so nothing downloads until they do. The tick box above covers the video too. If a video is too large or cannot be used, Photo check on My website tells you.",
             }
 
   - name: comparisons
@@ -128,6 +146,12 @@ content:
               label: "Verified pair (same vehicle, same angle, unedited, I approve both photos)",
               type: boolean,
               description: "The interactive before/after slider is only shown for pairs you tick here. Leave off if you are not certain both photos show the same vehicle and area.",
+            }
+          - {
+              name: ownerConfirmed,
+              label: "I took these photos, or I have permission to share them, and anyone recognizable in them agreed",
+              type: boolean,
+              description: "Tick this before the pair can show on the live website. It covers both the before and the after photo.",
             }
 
   # ───────────── Services & Prices ─────────────
@@ -501,7 +525,11 @@ content:
         type: object
         fields:
           - { name: eyebrow, label: "Small heading above the headline", type: string }
-          - { name: lead, label: "Opening text (the headline itself is the Tagline in Business Information)", type: text }
+          - {
+              name: lead,
+              label: "Opening text (the headline itself is the Tagline in Business Information)",
+              type: text,
+            }
           - { name: primaryCta, label: "Main button text", type: string }
           - { name: secondaryCta, label: "Second button text", type: string }
       - name: trust
@@ -535,7 +563,11 @@ content:
         type: object
         fields:
           - { name: eyebrow, label: "Small heading above title", type: string }
-          - { name: heading, label: "Heading (used until the Meet Bob section is switched on in Business Information)", type: string }
+          - {
+              name: heading,
+              label: "Heading (used until the Meet Bob section is switched on in Business Information)",
+              type: string,
+            }
           - { name: cta, label: "Link text", type: string }
       - name: finalCta
         label: "Closing call to action"

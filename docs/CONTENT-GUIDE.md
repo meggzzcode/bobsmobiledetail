@@ -67,3 +67,11 @@ The staging display flag is resolved only in `scripts/app-env.mjs` and ignored i
 4. Saving an announcement with an empty end date leaves no `expires` value.
 5. Image thumbnails: values under `/demo-assets/...` (sample photos) and `/uploads/work/...` may not show thumbnails because the CMS media library is `public/uploads` only; uploads shown under `/uploads/...` should. If sample photos need thumbnails, add a second named media entry for `public/demo-assets`.
 6. Pages CMS writes the file with its own key order and formatting; this is harmless.
+
+## Photo permission and video (new)
+
+- Each gallery item and before/after pair has a permission box (`ownerConfirmed`); Photos & Logo has one
+  (`photosConfirmed`) for the four big photos. A ticked upload shows on the live site. The older approved-photos list
+  still works. Existing items are not ticked.
+- Gallery items may have one optional `video`. Uploads accept heic, heif, mp4, mov, m4v and webm. See `docs/MEDIA-WORKFLOW.md`.
+- The four big photos have minimum widths (homepage 1200, About 800, Partnerships 800, Meet Bob 600 pixels); smaller ones fall back to the previous photo.
