@@ -27,9 +27,19 @@ SELECT
 
 `has_0003`, `has_0004`, `has_0005` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
 
-## How to paste
+## How to apply (preferred: Wrangler's migration runner; console paste is a fallback)
+Cowork's 2026-12-03 inspection found `d1_migrations` holds only `0001` and `0002`. **Use the runner**, because it records each file in `d1_migrations`; text pasted into the D1 console is not recorded, so a later runner call would then try to re-add the same columns and fail. Also, a rendered GitHub page collapses repeated spaces, so SQL copied from it corrupts the `org_norm` backfill (it replaces runs of spaces): always use the exact file from a checkout of the branch.
 
-Cloudflare dashboard > **Storage & databases > D1 SQL database** > the database > **Console**. Paste one migration file at a time, in full, and run it. If the console rejects a multi-statement paste, paste it **statement by statement in file order** (each statement ends at its `;`; comment lines starting `--` can be skipped). Re-running is mostly harmless: `ALTER TABLE ... ADD COLUMN` reports "duplicate column name", `CREATE TABLE/INDEX` reports "already exists", and an INSERT into `schema_meta` reports a constraint error. These mean "that step is already done"; continue with the next statement. Stop and report on any OTHER error.
+In a cloud terminal (e.g. a Codespace) on the branch checkout, no push needed:
+1. `git pull`
+2. Read-only: `npx wrangler@4.170.0 d1 migrations list DB -c worker/wrangler.staging.toml --remote` (shows the pending files).
+3. Take a recovery point first (D1 Time Travel bookmark; the 2026-12-03 bookmark is `0000000f-00000000-00005136-24cb62aef6f63f457f17a3680040d426`, restore window 7 days).
+4. Apply: `npx wrangler@4.170.0 d1 migrations apply DB -c worker/wrangler.staging.toml --remote` (applies every pending file in number order and records each).
+5. Verify with the queries under each migration below and `GET /api/owner/inquiries` returns 200.
+
+Because every push to the connected branch auto-deploys, optionally set Worker > Settings > Builds > "Disable builds" first (reversible; keeps the GitHub connection) and re-enable afterwards. Do NOT roll the Worker back to an earlier version on staging: earlier versions were built with submissions enabled, so a rollback would silently reopen them. Roll forward by applying the migration instead.
+
+Console paste (only if the runner is unavailable): paste the file from a checkout (not from the rendered web page) one statement at a time, then record the file name in `d1_migrations` by hand or accept that the runner must not be used for that file afterwards.
 
 ## Migration 0003 — customer history (adds `phone_norm`, `email_norm`, `org_norm`, completion columns, `audit_log`)
 
@@ -242,3 +252,6 @@ Rollback: `worker/migrations/rollback/0005_down.sql`. Deploy a Worker built for 
 ## What is verified
 
 Locally only: unit tests and browser flows against an in-memory SQLite D1 shim that applies every migration file in order, including seeding a database at schema 0004, applying 0005 and checking existing rows remain searchable and linked (`worker/test/org-norm.test.ts`). The SQL embedded above is checked byte-for-byte against the migration files by a test, so this document cannot drift. **Not** verified against real Cloudflare D1, Access/session auth, Turnstile, Workers Builds or push delivery.
+
+## Status log
+- 2026-12-03 (Cowork, read-only): live Worker `9e028f54` built from `9055833` (Workers Builds on, production branch = the engineering branch, builds auto-deploy). It contains the customer-history code but staging D1 has only migrations 0001-0002: 0003 NOT applied, `/api/owner/inquiries` returns 500, submissions closed (503 disabled), 2 fictional rows preserved. Recovery bookmark taken. Resume pushes only after 0003 (and any later migration needed by the pushed code) is applied and verified.
