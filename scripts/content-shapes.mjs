@@ -95,6 +95,7 @@ export const SHAPES = {
       service: "",
       visible: false,
       illustrative: false,
+      verified: false,
     }),
   },
   reviews: {
@@ -121,6 +122,8 @@ export const SHAPES = {
       items: list({ title: "", body: "" }),
     },
     benefits: list({ title: "", body: "" }),
+    serviceDay: { eyebrow: "", heading: "", body: "", points: [] },
+    pilot: { eyebrow: "", heading: "", body: "", points: [] },
     process: {
       eyebrow: "",
       heading: "",

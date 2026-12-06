@@ -141,3 +141,31 @@ Use `bg-paper` / `bg-stone` sections with `section-y` and `wrap`; `SectionHead` 
 around selected blocks (not every block) and `HeroSettle` for a page hero; `.on-dark` on charcoal sections; `FinalCTA`;
 `photo-lift` on photographic links. Prefer asymmetric two-column compositions and hairlines over card grids. Avoid
 `font-medium`, shadows, `text-teal` on light backgrounds (use `text-teal-deep`) and magenta text.
+
+## 9. Services, Our Work, About, Partnerships (phase 2)
+
+Before/after screenshots: `docs/design-refinement/{services,our-work,about,partnerships}/` (390 and 1440 wide; "before" is the pre-redesign site).
+
+- **Services** (`routes/services.tsx`, `site/service-catalogue.tsx`): ivory hero with text anchors, then an editorial catalogue (`ServiceEntry`: photo, numeral and focus, name, line, price through `priceLabel`, "Best for", a `Details` expander, quote link preselected with `service=<id>`). `ServiceCompare` is a real `<table>` from `md`, stacked accordion entries on phones (no horizontal scroll). Works for 0..N services; the compare section needs two or more. `ServicePanel` (blocks.tsx, used by Home) is unchanged.
+- **Our Work** (`routes/our-work.tsx`): ivory hero, underline filters (same `?category=` links), a 2/3/4-column gallery whose tiles are fixed-ratio boxes (4:5 with a square every third) so nothing shifts as images load; from `lg` columns 2 and 4 are offset. Tiles are about 296px wide at most, matching the 225 to 372px work photos. Lightbox: Radix Dialog (focus trap, Escape, labelled title and description, live "N of M", arrow keys, swipe, 11px+ touch targets).
+- **BeforeAfter** (`site/BeforeAfter.tsx`): `role="slider"` with `aria-valuenow`, drag (pointer events, `touch-action: pan-y`), arrow/Page/Home/End keys, visible Before and After labels, starts at 50 and never moves itself, nothing animated. It renders only for a pair the owner has marked `verified` in `comparisons.json` (and is not `illustrative`) with both images approved. Illustrative sample pairs show only in private previews, under a "Sample comparison" heading and a "not Bob's completed work" label, never in production. If either image fails to load it renders nothing. With no showable pair the section is omitted and the gallery stands alone.
+- **About** (`routes/about.tsx`): ivory intro with Call action; an approved owner photo (`photos.json` `meetBobImage`) if present, otherwise a typographic pull-quote from `business.positioning`; the mobile-service model in three ideas; service areas as an expandable list on charcoal; contact block.
+- **Partnerships** (`routes/partnerships.tsx`): a brochure for property managers: hero with Call and Email, three benefits, service-day concept (`serviceDay`), who it suits, four steps, simple pilot (`pilot`) on charcoal, eleven FAQs (permission, insurance, parking and work areas, water and electricity, wastewater, scheduling, participation, weather, payment, recurrence, programme status). Unconfirmed operational facts are worded "subject to agreement" or "Bob will confirm during your conversation". The inquiry form and its logic are untouched and remain optional.
+- New optional content: `comparisons.items[].verified`, `partnerships.serviceDay`, `partnerships.pilot` (mirrored in `scripts/content-shapes.mjs` and `.pages.yml`). Resilience tests: `src/test/design-resilience.test.tsx`.
+
+### Motion inventory (phase 2 pages)
+
+| Where                                          | Purpose        | Trigger               | Duration                      | Desktop | Mobile  | Reduced motion  | Owner-content compatibility            |
+| ---------------------------------------------- | -------------- | --------------------- | ----------------------------- | ------- | ------- | --------------- | -------------------------------------- |
+| Services: capabilities heading (`Reveal`)      | pacing         | enters viewport, once | 500 ms (400 mobile) rise+fade | yes     | shorter | off             | any text                               |
+| Services: `Details` chevron                    | state feedback | click                 | 180 ms rotate                 | yes     | yes     | instant         | n/a                                    |
+| Services: compare accordion                    | disclosure     | click                 | Radix accordion               | n/a     | yes     | instant         | any number of services                 |
+| Our Work: gallery photo hover                  | affordance     | fine-pointer hover    | 700 ms, scale 1.02            | yes     | no      | off             | fixed-ratio box clips it               |
+| Our Work: sample comparison heading (`Reveal`) | pacing         | enters viewport, once | as above                      | yes     | shorter | off             | n/a                                    |
+| Our Work: BeforeAfter handle                   | direct control | drag or keys          | none (follows the pointer)    | yes     | yes     | same, no easing | never auto-moves                       |
+| Our Work: viewer                               | disclosure     | open, close           | Radix dialog fade/zoom 200 ms | yes     | yes     | instant         | any photo count                        |
+| About: approach copy (`Reveal`)                | pacing         | enters viewport, once | as above, 80 ms stagger       | yes     | shorter | off             | optional Meet Bob text                 |
+| About: areas accordion                         | disclosure     | click                 | Radix accordion               | yes     | yes     | instant         | any number of areas                    |
+| Partnerships: hero photo (`HeroSettle`)        | quiet arrival  | first paint           | 700 ms, scale 1.015 to 1      | yes     | off     | off             | any image                              |
+| Partnerships: service-day block (`Reveal`)     | pacing         | enters viewport, once | as above, 80 ms stagger       | yes     | shorter | off             | section omitted when its copy is empty |
+| Partnerships: FAQ                              | disclosure     | click                 | Radix accordion               | yes     | yes     | instant         | any number of questions                |

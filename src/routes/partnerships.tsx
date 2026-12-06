@@ -18,6 +18,7 @@ import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
 import { Photo } from "@/components/site/Photo";
+import { HeroSettle, Reveal } from "@/components/site/motion";
 import { SectionHead } from "@/components/site/Section";
 import { FAQList } from "@/components/site/blocks";
 import { pageHead } from "@/components/site/seo";
@@ -113,75 +114,97 @@ function PartnershipsPage() {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-ink text-white">
-        <div className="relative lg:static">
-          <div className="wrap grid lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-10 lg:py-20">
-            <div className="relative z-10 flex min-h-[26rem] min-w-0 flex-col justify-end pt-32 pb-6 lg:block lg:min-h-0 lg:p-0">
-              <p className="eyebrow text-teal">{partnerships.hero.eyebrow}</p>
-              <h1 className="h-display mt-2 max-lg:leading-[0.98] lg:mt-4">
-                {partnerships.hero.heading}
-              </h1>
-              <p className="mt-3 max-w-xl text-base text-white/90 sm:text-lg lg:mt-5 lg:text-mist">
-                {partnerships.hero.supporting}
-              </p>
-              <ul
-                className="mt-4 flex flex-wrap gap-2 lg:hidden"
-                aria-label="Who partnerships are for"
+      <section className="bg-paper pt-8 pb-10 sm:pt-14 sm:pb-14 lg:pt-16 lg:pb-20">
+        <div className="wrap grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16">
+          <div className="min-w-0">
+            <p className="eyebrow text-teal-deep">{partnerships.hero.eyebrow}</p>
+            <h1 className="h-display mt-2 text-ink sm:mt-4">{partnerships.hero.heading}</h1>
+            <p className="text-lead mt-4 max-w-xl text-muted-ink sm:mt-6">
+              {partnerships.hero.supporting}
+            </p>
+            <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+              <ContactAction
+                kind="call"
+                className={btn({ variant: "primary", size: "lg", className: "px-3 sm:px-7" })}
               >
-                {partnerships.audiences.items.map((a) => (
-                  <li
-                    key={a.title}
-                    className="rounded-full border border-white/30 bg-ink/60 px-3 py-1 text-xs font-semibold"
-                  >
-                    {a.title}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:gap-3 lg:mt-7">
-                <ContactAction
-                  kind="call"
-                  className={btn({ variant: "teal", size: "lg", className: "px-3 sm:px-7" })}
-                >
-                  <Phone className="size-5" aria-hidden="true" /> {partnerships.direct.call}
-                </ContactAction>
-                <ContactAction
-                  kind="email"
-                  className={btn({ variant: "outlineDark", size: "lg", className: "px-3 sm:px-7" })}
-                >
-                  <Mail className="size-5" aria-hidden="true" /> {partnerships.direct.email}
-                </ContactAction>
-              </div>
-              <p className="mt-3 text-sm text-white/85 lg:text-mist">
-                <strong className="font-semibold text-white">{partnerships.direct.noForm}</strong>{" "}
-                <a
-                  href="#inquiry"
-                  className="inline-flex min-h-11 items-center font-semibold text-teal underline underline-offset-4"
-                >
-                  {partnerships.direct.formLink}
-                </a>
-              </p>
+                <Phone className="size-5" aria-hidden="true" /> {partnerships.direct.call}
+              </ContactAction>
+              <ContactAction
+                kind="email"
+                className={btn({ variant: "outlineLight", size: "lg", className: "px-3 sm:px-7" })}
+              >
+                <Mail className="size-5" aria-hidden="true" /> {partnerships.direct.email}
+              </ContactAction>
             </div>
-            <div className="absolute inset-0 lg:relative lg:inset-auto">
-              <Photo
-                src={business.partnershipImage}
-                alt="A residential community with homes, driveways and attached garages"
-                ratio=""
-                priority
-                sizes="(min-width: 1024px) 55vw, 100vw"
-                className="h-full lg:aspect-[4/3] lg:h-auto lg:rounded-lg"
-                tagClassName="top-3 right-3 lg:top-auto lg:right-auto lg:bottom-2 lg:left-2"
-              />
-              <div
-                className="absolute inset-0 bg-linear-to-t from-ink from-[45%] via-ink/80 via-[72%] to-ink/30 lg:hidden"
-                aria-hidden="true"
-              />
-            </div>
+            <p className="mt-3 text-sm text-muted-ink">
+              <strong className="font-semibold text-ink">{partnerships.direct.noForm}</strong>{" "}
+              <a
+                href="#inquiry"
+                className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+              >
+                {partnerships.direct.formLink}
+              </a>
+            </p>
           </div>
+          <HeroSettle className="rounded-sm">
+            <Photo
+              src={business.partnershipImage}
+              alt="A residential community with homes, driveways and attached garages"
+              ratio=""
+              priority
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="aspect-[4/3] w-full"
+              tagClassName="top-3 right-3"
+            />
+          </HeroSettle>
+        </div>
+        <div className="wrap mt-8 sm:mt-12">
+          <ul className="grid border-t border-ink md:grid-cols-3 md:gap-10">
+            {partnerships.benefits.map((b, i) => (
+              <li key={b.title} className="border-b border-line-light py-4 md:border-b-0 md:py-5">
+                <p className="eyebrow text-teal-deep">{String(i + 1).padStart(2, "0")}</p>
+                <p className="mt-1.5 font-display text-[1.4rem] leading-tight font-bold text-ink sm:text-[1.6rem]">
+                  {b.title}
+                </p>
+                <p className="mt-1 text-sm text-muted-ink sm:text-base">{b.body}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
+      {partnerships.serviceDay.heading && (
+        <section className="bg-stone section-y" aria-labelledby="day-h">
+          <div className="wrap grid gap-8 lg:grid-cols-[6fr_5fr] lg:gap-20">
+            <Reveal>
+              <SectionHead
+                id="day-h"
+                eyebrow={partnerships.serviceDay.eyebrow}
+                title={partnerships.serviceDay.heading}
+                rule
+              >
+                {partnerships.serviceDay.body}
+              </SectionHead>
+            </Reveal>
+            <Reveal delay={80}>
+              <ul className="border-t border-line-light">
+                {partnerships.serviceDay.points.map((p) => (
+                  <li
+                    key={p}
+                    className="flex gap-3 border-b border-line-light py-4 text-ink sm:text-lg"
+                  >
+                    <Check className="mt-1 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
       <section className="bg-paper section-y" aria-labelledby="aud-h">
-        <div className="wrap">
+        <div className="wrap grid gap-8 lg:grid-cols-[5fr_7fr] lg:gap-16">
           <SectionHead
             id="aud-h"
             eyebrow={partnerships.audiences.eyebrow}
@@ -189,40 +212,29 @@ function PartnershipsPage() {
           >
             {partnerships.audiences.body}
           </SectionHead>
-          <ul className="mt-6 grid gap-0 divide-y divide-line-light border-y border-line-light sm:mt-10 sm:gap-4 sm:divide-y-0 sm:border-0 md:grid-cols-3">
+          <ul className="border-t border-ink">
             {partnerships.audiences.items.map((a, i) => {
               const Icon = ICONS[i] ?? Home;
               return (
                 <li
                   key={a.title}
-                  className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-4 sm:block sm:rounded-lg sm:border sm:border-line-light sm:bg-white sm:p-7"
+                  className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 border-b border-line-light py-5"
                 >
-                  <Icon className="mt-0.5 size-6 text-teal-deep sm:size-7" aria-hidden="true" />
-                  <h3 className="text-[1.5rem] max-sm:leading-tight font-bold text-ink sm:mt-4 sm:text-[1.9rem]">
-                    {a.title}
-                  </h3>
-                  <p className="col-start-2 mt-1 text-sm text-slate/80 sm:mt-2 sm:text-base">
-                    {a.body}
-                  </p>
+                  <Icon className="mt-1 size-6 text-teal-deep" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <h3 className="font-display text-[1.5rem] leading-tight font-bold text-ink sm:text-[1.9rem]">
+                      {a.title}
+                    </h3>
+                    <p className="mt-1 text-muted-ink">{a.body}</p>
+                  </div>
                 </li>
               );
             })}
           </ul>
-          <ul className="mt-6 grid gap-4 border-t border-line-light pt-6 sm:mt-12 sm:gap-8 sm:pt-10 md:grid-cols-3">
-            {partnerships.benefits.map((b) => (
-              <li key={b.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-                <Check className="mt-1 size-6 shrink-0 text-teal-deep" aria-hidden="true" />
-                <div className="min-w-0">
-                  <h3 className="text-[1.3rem] font-bold text-ink sm:text-[1.6rem]">{b.title}</h3>
-                  <p className="mt-1 text-sm text-slate/80 sm:text-base">{b.body}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
-      <section className="border-t border-line-light bg-white section-y" aria-labelledby="trial-h">
+      <section className="border-t border-line-light bg-paper section-y" aria-labelledby="trial-h">
         <div className="wrap">
           <SectionHead
             id="trial-h"
@@ -231,35 +243,55 @@ function PartnershipsPage() {
           >
             {partnerships.process.supporting}
           </SectionHead>
-          <ol className="mt-6 grid gap-0 sm:mt-12 sm:grid-cols-2 sm:gap-10 lg:grid-cols-4 lg:gap-8">
+          <ol className="mt-8 grid gap-0 sm:mt-12 sm:grid-cols-2 sm:gap-x-10 sm:gap-y-8 lg:grid-cols-4 lg:gap-8">
             {partnerships.process.steps.map((s, i) => (
-              <li
-                key={s.title}
-                className="relative grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 pb-5 max-sm:before:absolute max-sm:before:top-11 max-sm:before:bottom-0 max-sm:before:left-[1.1rem] max-sm:before:w-px max-sm:before:bg-line-light max-sm:last:pb-0 sm:block sm:border-t-2 sm:border-ink sm:pt-6 sm:pb-0"
-              >
-                <span className="row-span-2 font-display text-4xl max-sm:leading-none font-extrabold text-teal-deep sm:text-5xl">
+              <li key={s.title} className="border-t border-ink py-5 sm:pb-0">
+                <span className="font-display text-4xl leading-none font-bold text-teal-deep">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <h3 className="text-[1.35rem] font-bold text-ink sm:mt-3 sm:text-[1.6rem]">
+                <h3 className="mt-3 font-display text-[1.4rem] leading-tight font-bold text-ink sm:text-[1.6rem]">
                   {s.title}
                 </h3>
-                <p className="mt-1 text-sm text-slate/80 sm:mt-2 sm:text-base">{s.body}</p>
+                <p className="mt-1 text-muted-ink">{s.body}</p>
               </li>
             ))}
           </ol>
-          <div className="mt-6 flex flex-col gap-4 border-t border-line-light pt-6 sm:mt-12 sm:gap-5 sm:pt-8 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-xl font-display text-xl font-bold text-ink sm:text-3xl">
-              {partnerships.process.closing}
-            </p>
-            <a
-              href="#inquiry"
-              className={btn({ variant: "teal", size: "lg", className: "sm:shrink-0" })}
-            >
-              {partnerships.process.cta} <Arrow />
-            </a>
-          </div>
         </div>
       </section>
+
+      {partnerships.pilot.heading && (
+        <section className="on-dark bg-ink section-y text-white" aria-labelledby="pilot-h">
+          <div className="wrap grid gap-8 lg:grid-cols-[6fr_5fr] lg:gap-20">
+            <div>
+              <SectionHead
+                id="pilot-h"
+                eyebrow={partnerships.pilot.eyebrow}
+                title={partnerships.pilot.heading}
+                tone="dark"
+              >
+                {partnerships.pilot.body}
+              </SectionHead>
+              <p className="mt-6 max-w-lg font-display text-xl font-bold sm:text-2xl">
+                {partnerships.process.closing}
+              </p>
+              <a
+                href="#inquiry"
+                className={btn({ variant: "teal", size: "lg", className: "mt-6 max-sm:w-full" })}
+              >
+                {partnerships.process.cta} <Arrow />
+              </a>
+            </div>
+            <ul className="border-t border-line-dark">
+              {partnerships.pilot.points.map((p) => (
+                <li key={p} className="flex gap-3 border-b border-line-dark py-4 text-mist">
+                  <Check className="mt-1 size-5 shrink-0 text-teal" aria-hidden="true" />
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <section className="bg-paper section-y" aria-labelledby="cfaq-h">
         <div className="wrap grid gap-5 sm:gap-10 lg:grid-cols-[0.8fr_1.2fr]">
@@ -274,7 +306,7 @@ function PartnershipsPage() {
 
       <section
         id="inquiry"
-        className="relative scroll-mt-24 overflow-hidden bg-ink section-y text-white"
+        className="on-dark relative scroll-mt-24 overflow-hidden bg-ink section-y text-white"
         aria-labelledby="inq-h"
       >
         <div className="wrap relative grid gap-10 lg:grid-cols-[1fr_1fr]">

@@ -123,6 +123,12 @@ content:
           - { name: service, label: "Related service", type: string, hidden: true } # link name; set by the web helper
           - { name: visible, label: "Show on website", type: boolean, default: true }
           - { name: illustrative, label: "Sample photos (not Bob's real work)", type: boolean }
+          - {
+              name: verified,
+              label: "Verified pair (same vehicle, same angle, unedited, I approve both photos)",
+              type: boolean,
+              description: "The interactive before/after slider is only shown for pairs you tick here. Leave off if you are not certain both photos show the same vehicle and area.",
+            }
 
   # ───────────── Services & Prices ─────────────
   - name: services
@@ -397,6 +403,22 @@ content:
         fields:
           - { name: title, label: "Benefit", type: string }
           - { name: body, label: "Explanation", type: text }
+      - name: serviceDay
+        label: "The service-day idea"
+        type: object
+        fields:
+          - { name: eyebrow, label: "Small heading above title", type: string }
+          - { name: heading, label: "Heading", type: string }
+          - { name: body, label: "Supporting text", type: text }
+          - { name: points, label: "Points", type: string, list: true }
+      - name: pilot
+        label: "Simple pilot arrangement"
+        type: object
+        fields:
+          - { name: eyebrow, label: "Small heading above title", type: string }
+          - { name: heading, label: "Heading", type: string }
+          - { name: body, label: "Supporting text", type: text }
+          - { name: points, label: "Points", type: string, list: true }
       - name: process
         label: "How it works"
         type: object

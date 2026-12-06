@@ -8,7 +8,9 @@ import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { Photo } from "@/components/site/Photo";
 import { SectionHead } from "@/components/site/Section";
-import { BeforeAfter, FinalCTA } from "@/components/site/blocks";
+import { FinalCTA } from "@/components/site/blocks";
+import { BeforeAfter, canShowComparison, isVerifiedPair } from "@/components/site/BeforeAfter";
+import { Reveal } from "@/components/site/motion";
 import { pageHead } from "@/components/site/seo";
 import { useHydrated } from "@/hooks/use-hydrated";
 
@@ -26,6 +28,12 @@ export const Route = createFileRoute("/our-work")({
   component: WorkPage,
 });
 
+/** Fixed aspect ratios in a repeating pattern: varied rhythm, but every box is sized before its
+ * image loads (no layout shift) and images are cropped with object-cover, never stretched. */
+const RATIOS = ["aspect-[4/5]", "aspect-[4/5]", "aspect-square", "aspect-[4/5]", "aspect-[4/5]"];
+/** From lg the second and fourth columns drop a little, so the grid reads as a considered strip. */
+const STAGGER = "lg:[&:nth-child(4n+2)]:mt-12 lg:[&:nth-child(4n)]:mt-6";
+
 function WorkPage() {
   const { category: requested } = Route.useSearch();
   const hydrated = useHydrated();
@@ -39,29 +47,35 @@ function WorkPage() {
   const svc = current ? getService(current.service) : undefined;
   const step = (d: number) =>
     setOpen((i) => (i === null ? i : (i + d + items.length) % items.length));
+  const pairs = comparisons.filter(canShowComparison);
+  const verified = pairs.some(isVerifiedPair);
 
   return (
     <>
-      <section className="bg-ink text-white">
-        <div className="wrap py-8 sm:py-14 lg:py-20">
-          <p className="eyebrow text-teal">Our work</p>
-          <h1 className="h-display mt-2 sm:mt-4">See the difference.</h1>
-          <p className="mt-3 max-w-xl text-base text-mist sm:mt-5 sm:text-lg">{galleryIntro}</p>
-          {PRIVATE_PREVIEW && (
-            <p className="mt-2 text-xs text-pink sm:mt-3 sm:text-sm">
-              Photos marked "{SAMPLE_LABEL}" are illustrative; the rest are Bob's real work.
-            </p>
-          )}
+      <section className="bg-paper pt-8 pb-4 sm:pt-14 sm:pb-6 lg:pt-20">
+        <div className="wrap grid gap-x-16 gap-y-3 lg:grid-cols-[7fr_5fr] lg:items-end">
+          <div>
+            <p className="eyebrow text-teal-deep">Our work</p>
+            <h1 className="h-display mt-2 text-ink sm:mt-4">See the difference.</h1>
+          </div>
+          <div>
+            <p className="text-lead max-w-md text-muted-ink">{galleryIntro}</p>
+            {PRIVATE_PREVIEW && (
+              <p className="mt-2 max-w-md text-sm text-muted-ink">
+                Photos marked "{SAMPLE_LABEL}" are illustrative; the rest are Bob's real work.
+              </p>
+            )}
+          </div>
         </div>
       </section>
 
-      <section className="bg-paper pb-8 sm:section-y" aria-labelledby="gallery-h">
+      <section className="bg-paper pb-10 sm:pb-16" aria-labelledby="gallery-h">
         <div className="wrap">
           <h2 id="gallery-h" className="sr-only">
             Gallery
           </h2>
           {gallery.length === 0 ? (
-            <p className="text-lg text-slate/80">
+            <p className="text-lg text-muted-ink">
               New photos are on the way. In the meantime, request a quote and Bob can share
               examples.
             </p>
@@ -71,7 +85,7 @@ function WorkPage() {
                 <div
                   role="group"
                   aria-label="Filter gallery"
-                  className="sticky top-14 z-20 bleed flex gap-2 overflow-x-auto bg-paper py-2.5 sm:static sm:mx-0 sm:flex-wrap sm:overflow-visible sm:bg-transparent sm:px-0 sm:py-0"
+                  className="sticky top-14 z-20 bleed flex gap-5 overflow-x-auto border-b border-line-light bg-paper px-4 sm:static sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
                 >
                   {[{ id: undefined, label: "All" }, ...cats].map((c) => (
                     <Link
@@ -81,23 +95,20 @@ function WorkPage() {
                       replace
                       resetScroll={false}
                       aria-current={active === c.id ? "true" : undefined}
-                      className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors sm:px-5 ${active === c.id ? "border-ink bg-ink text-white" : "border-ink/20 text-ink hover:border-ink"}`}
+                      className={`inline-flex min-h-12 shrink-0 items-center border-b-2 text-sm font-semibold whitespace-nowrap transition-colors ${active === c.id ? "border-teal-deep text-ink" : "border-transparent text-muted-ink hover:text-ink"}`}
                     >
                       {c.label}
                     </Link>
                   ))}
                 </div>
               )}
-              <ul className="mt-2 grid grid-cols-2 gap-1.5 sm:mt-8 sm:gap-3 lg:grid-cols-3">
+              <ul className="mt-5 grid grid-cols-2 gap-x-2.5 gap-y-5 sm:mt-8 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 lg:gap-x-6">
                 {items.map((g, i) => (
-                  <li
-                    key={g.image}
-                    className={i === 0 && !active ? "col-span-2 lg:row-span-2" : ""}
-                  >
+                  <li key={g.image} className={`min-w-0 ${STAGGER}`}>
                     <button
                       type="button"
                       onClick={() => setOpen(i)}
-                      className="group relative block size-full overflow-hidden rounded-lg text-left"
+                      className="group block w-full text-left"
                       aria-label={`View larger: ${g.caption}`}
                     >
                       <Photo
@@ -105,18 +116,19 @@ function WorkPage() {
                         alt={g.alt}
                         sample={g.illustrative}
                         ratio=""
-                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 50vw"
-                        className={`h-full sm:h-auto ${i === 0 && !active ? "aspect-[16/10] sm:aspect-[4/3]" : "aspect-[4/5] sm:aspect-[3/2]"}`}
-                        imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
+                        sizes="(min-width: 1024px) 296px, (min-width: 640px) 33vw, 50vw"
+                        className={`w-full rounded-sm ${RATIOS[i % RATIOS.length]}`}
+                        imgClassName="transition-transform duration-700 ease-out motion-reduce:transition-none group-hover:scale-[1.02]"
                         tagClassName="top-2 left-2"
                       />
-                      <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-ink/85 to-transparent p-2.5 pt-8 text-xs leading-tight font-medium text-white sm:p-4 sm:pt-10 sm:text-base">
-                        {g.caption}
-                      </span>
+                      <span className="mt-2 block text-sm leading-snug text-ink">{g.caption}</span>
                     </button>
                   </li>
                 ))}
               </ul>
+              <p className="mt-8 max-w-md text-sm text-muted-ink">
+                Tap a photo to see it larger. Work photos are shown at close to their original size.
+              </p>
             </>
           )}
         </div>
@@ -124,7 +136,7 @@ function WorkPage() {
 
       <Dialog open={current !== undefined} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent
-          className="max-w-5xl border-line-dark bg-ink p-3 text-white max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 max-sm:p-0 sm:p-4 [&>button]:text-white max-sm:[&>button]:top-3 max-sm:[&>button]:right-3 max-sm:[&>button]:z-20 max-sm:[&>button]:grid max-sm:[&>button]:size-11 max-sm:[&>button]:place-items-center max-sm:[&>button]:rounded-full max-sm:[&>button]:bg-ink/70 max-sm:[&>button]:opacity-100"
+          className="on-dark max-w-3xl border-line-dark bg-ink p-3 text-white max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 max-sm:p-0 sm:p-5 [&>button]:text-white max-sm:[&>button]:top-3 max-sm:[&>button]:right-3 max-sm:[&>button]:z-20 max-sm:[&>button]:grid max-sm:[&>button]:size-11 max-sm:[&>button]:place-items-center max-sm:[&>button]:rounded-full max-sm:[&>button]:bg-ink/70 max-sm:[&>button]:opacity-100"
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") step(1);
             if (e.key === "ArrowLeft") step(-1);
@@ -149,7 +161,10 @@ function WorkPage() {
               }}
             >
               <DialogTitle className="sr-only">{current.caption}</DialogTitle>
-              <DialogDescription className="sr-only">{current.alt}</DialogDescription>
+              <DialogDescription className="sr-only">
+                {current.alt}. Use the left and right arrow keys or the previous and next buttons to
+                move between photos. Press Escape to close.
+              </DialogDescription>
               <div className="relative min-h-0 flex-1 sm:flex-none">
                 <Photo
                   src={current.image}
@@ -157,8 +172,8 @@ function WorkPage() {
                   sample={current.illustrative}
                   ratio=""
                   priority
-                  sizes="(min-width: 1024px) 1000px, 100vw"
-                  className="h-full touch-pan-y bg-ink sm:aspect-[3/2] sm:h-auto sm:rounded-md"
+                  sizes="(min-width: 1024px) 480px, 100vw"
+                  className="mx-auto h-full touch-pan-y bg-ink sm:aspect-[4/5] sm:h-auto sm:max-h-[68vh] sm:max-w-[30rem] sm:rounded-sm"
                   imgClassName="object-contain sm:object-cover"
                   tagClassName="top-3 left-3"
                 />
@@ -180,12 +195,12 @@ function WorkPage() {
                 </button>
               </div>
               <div
-                className="flex flex-col gap-3 p-4 pt-3 sm:flex-row sm:items-center sm:justify-between sm:p-0 sm:pt-2"
+                className="flex flex-col gap-3 p-4 pt-3 sm:flex-row sm:items-center sm:justify-between sm:p-0 sm:pt-4"
                 style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
               >
                 <div className="min-w-0">
                   <p className="font-display text-2xl font-bold">{current.caption}</p>
-                  <p className="text-sm text-mist">
+                  <p className="text-sm text-mist" aria-live="polite">
                     {(open ?? 0) + 1} of {items.length}
                   </p>
                 </div>
@@ -226,16 +241,23 @@ function WorkPage() {
         </DialogContent>
       </Dialog>
 
-      {comparisons.length > 0 && (
-        <section className="border-t border-line-light bg-white section-y" aria-labelledby="ba-h">
+      {pairs.length > 0 && (
+        <section className="bg-stone section-y" aria-labelledby="ba-h">
           <div className="wrap">
-            <SectionHead
-              id="ba-h"
-              eyebrow="Before & after"
-              title="From everyday mess to a fresh start."
-            />
-            <div className="mt-6 grid gap-8 sm:mt-10 sm:gap-12 lg:grid-cols-2">
-              {comparisons.map((c) => (
+            <Reveal>
+              <SectionHead
+                id="ba-h"
+                eyebrow={verified ? "Before & after" : "Sample comparison"}
+                title={
+                  verified ? "From everyday mess to a fresh start." : "How a comparison looks."
+                }
+              >
+                {!verified &&
+                  "A demonstration pair so you can see how before-and-after photos will appear. These are not Bob's completed work."}
+              </SectionHead>
+            </Reveal>
+            <div className="mt-6 grid gap-10 sm:mt-10 lg:grid-cols-2 lg:gap-16">
+              {pairs.map((c) => (
                 <BeforeAfter key={c.title} c={c} />
               ))}
             </div>

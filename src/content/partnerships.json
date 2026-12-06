@@ -38,7 +38,7 @@
       "body": "Give residents or employees access to professional vehicle care close to home or work."
     },
     {
-      "title": "Direct communication with Bob.",
+      "title": "Little for your team to manage.",
       "body": "Interested customers discuss services, pricing and appointments directly with Bob."
     },
     {
@@ -76,28 +76,40 @@
     "heading": "The practical details.",
     "items": [
       {
-        "q": "Do we need property approval?",
+        "q": "Do we need property permission?",
         "a": "Yes. Any service day needs approval from the property or business first, and the proposed arrangement is always subject to agreement between you and Bob."
       },
       {
-        "q": "Where would the detailing take place?",
-        "a": "In an appropriate work area you both agree on, such as driveways, guest parking or a section of a lot with space around each vehicle."
+        "q": "What about insurance and vendor requirements?",
+        "a": "Requirements differ between properties. Tell Bob what your property asks of outside vendors and he will confirm during your conversation what he can provide before anything is scheduled."
       },
       {
-        "q": "What about vendor requirements and insurance?",
-        "a": "If your property has vendor requirements or needs insurance documentation, mention it in your inquiry so it can be reviewed with Bob before anything is scheduled."
+        "q": "Where would the detailing take place?",
+        "a": "In a work area you both agree on, such as driveways, guest parking or a section of a lot with space around each vehicle. Parking and work areas are subject to your property's requirements."
       },
       {
         "q": "What access, water and electricity are needed?",
-        "a": "Safe access to the work area, plus any water or electricity use, are discussed and agreed for each location in advance."
+        "a": "Safe access to the work area, plus any water or electricity use, are discussed and agreed for each location in advance. Bob will confirm what is needed during your conversation."
       },
       {
         "q": "How is wastewater handled?",
-        "a": "Wastewater handling is discussed for each location before a service day so it fits your property's rules."
+        "a": "Wastewater handling is discussed for each location before a service day so it fits your property's rules. Bob will confirm his approach during your conversation."
       },
       {
-        "q": "How do residents or employees book?",
-        "a": "They contact Bob directly to request a quote and arrange their own appointment. Your team doesn't need to manage a schedule."
+        "q": "How is a service day scheduled?",
+        "a": "You and Bob choose a convenient date and location together. Residents or employees then contact Bob directly to arrange their own appointment, so your team does not need to manage a schedule."
+      },
+      {
+        "q": "How do residents or employees take part?",
+        "a": "Participation is optional. Interested residents or employees contact Bob to request a quote and arrange their own appointment."
+      },
+      {
+        "q": "What if the weather is bad?",
+        "a": "Weather can affect outdoor work. Bob will confirm during your conversation how a service day would be handled if the weather does not cooperate."
+      },
+      {
+        "q": "How do customers pay?",
+        "a": "Customers discuss pricing and payment with Bob when they arrange their own appointment. Bob will confirm the details during your conversation."
       },
       {
         "q": "Can this become a regular arrangement?",
@@ -128,5 +140,30 @@
     "Local business",
     "Other"
   ],
-  "arrangements": ["One service day", "Occasional service days", "Not sure yet — let's talk"]
+  "arrangements": [
+    "One service day",
+    "Occasional service days",
+    "Not sure yet — let's talk"
+  ],
+  "serviceDay": {
+    "eyebrow": "The service-day idea",
+    "heading": "One agreed day. Several vehicles. Nothing new for your team to run.",
+    "body": "Bob comes to your property on a day you both agree. Residents or employees who want their vehicle cared for contact Bob directly and arrange their own appointment.",
+    "points": [
+      "Bob brings the service to a work area you both agree on.",
+      "Customers discuss services, pricing and appointments directly with Bob.",
+      "Your team does not need to manage a schedule.",
+      "Every location is set up individually, subject to your property's requirements."
+    ]
+  },
+  "pilot": {
+    "eyebrow": "A simple pilot",
+    "heading": "Start with one day.",
+    "body": "Try a single service day before deciding anything further. If it works well, you and Bob can decide together whether recurring days make sense.",
+    "points": [
+      "The arrangement is subject to agreement between your property and Bob.",
+      "A first conversation carries no commitment.",
+      "Bob will confirm the details for your property during your conversation."
+    ]
+  }
 }

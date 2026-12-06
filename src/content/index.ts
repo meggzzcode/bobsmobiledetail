@@ -72,6 +72,8 @@ export interface Comparison {
   service: string;
   visible: boolean;
   illustrative: boolean;
+  /** Owner-verified pair (same vehicle, same angle, unedited). Required for the slider. */
+  verified?: boolean;
 }
 
 /** Phone: one editable field; display text and tel:/sms: number are derived (invalid numbers fail the build check). */
