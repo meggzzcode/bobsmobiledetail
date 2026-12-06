@@ -648,6 +648,16 @@ const inView = (page, sel) =>
       "filters: Closed row is badged Closed",
     );
     await m.goto("/manager/inquiries/?filter=finished");
+    // The prerendered page shows every record until it hydrates and reads the address (deliberate,
+    // to avoid a hydration mismatch). The combined-view chip only exists once the filter is applied.
+    await m.getByRole("link", { name: /Completed and closed/ }).waitFor();
+    await m
+      .waitForFunction(
+        () =>
+          document.querySelectorAll("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
+            .length === 3,
+      )
+      .catch(() => {});
     ok(
       (await rows().count()) === 3,
       "filters: old/shared ?filter=finished shows completed and closed together",

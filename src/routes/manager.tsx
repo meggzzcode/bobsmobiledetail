@@ -18,7 +18,7 @@ export const Route = createFileRoute("/manager")({
         ...h.meta,
         { name: "apple-mobile-web-app-capable", content: "yes" },
         { name: "apple-mobile-web-app-title", content: managerBrand.productName },
-        { name: "theme-color", content: "#0B0F14" },
+        { name: "theme-color", content: "#172125" },
       ],
       links: [
         // credentials: the manifest sits behind Cloudflare Access with the rest of /manager/.
@@ -86,7 +86,7 @@ function ManagerLayout() {
           phone.
         </div>
       )}
-      <header className="sticky top-0 z-30 bg-ink text-white">
+      <header className="on-dark sticky top-0 z-30 border-b border-line-dark bg-ink text-white">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4 lg:max-w-6xl lg:px-8">
           <Link
             to="/manager"
@@ -105,11 +105,12 @@ function ManagerLayout() {
                 </span>
               </>
             ) : (
-              <span className="block">
-                <span className="block font-display text-2xl font-extrabold tracking-wide text-teal">
+              <span className="flex items-center gap-3">
+                <span className="block font-display text-[1.9rem] leading-none font-bold tracking-[0.01em] text-white">
                   {managerBrand.wordmark.top}
                 </span>
-                <span className="block font-display text-[0.7rem] font-bold tracking-[0.2em] text-pink">
+                <span aria-hidden="true" className="h-7 w-px bg-pink" />
+                <span className="block font-sans text-[0.62rem] leading-tight font-semibold tracking-[0.2em] text-teal uppercase">
                   {managerBrand.wordmark.bottom}
                 </span>
               </span>
@@ -118,7 +119,7 @@ function ManagerLayout() {
           <Link
             to="/manager/more"
             hash="notifications"
-            className="relative grid size-11 place-items-center rounded-full border border-line-dark"
+            className="relative grid size-11 place-items-center rounded-full border border-line-dark transition-colors duration-(--motion-fast) hover:border-teal"
             aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
           >
             <Bell className="size-5" aria-hidden="true" />
@@ -166,42 +167,42 @@ function ManagerLayout() {
           aria-label="Manager sections"
           className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] self-start py-6 lg:block"
         >
-          <ul className="space-y-1">
-            {TABS.map((t) => (
-              <li key={t.to}>
-                <Link
-                  to={t.to}
-                  activeOptions={{ exact: t.exact }}
-                  className="group flex min-h-12 items-center gap-3 rounded-lg px-3 font-semibold text-slate hover:bg-ink/5 data-[status=active]:bg-ink data-[status=active]:text-white"
-                >
-                  <t.icon
-                    className="size-5 text-slate/70 group-data-[status=active]:text-teal"
-                    aria-hidden="true"
-                  />
-                  <span className="flex-1">{t.label}</span>
-                  {t.label === "Inquiries" && newCount > 0 && (
-                    <span
+          <div className="on-dark rounded-md bg-ink p-2.5">
+            <ul className="space-y-1">
+              {TABS.map((t) => (
+                <li key={t.to}>
+                  <Link
+                    to={t.to}
+                    activeOptions={{ exact: t.exact }}
+                    className="group flex min-h-12 items-center gap-3 rounded-md border-l-2 border-transparent px-3 font-semibold text-mist transition-colors duration-(--motion-fast) hover:bg-surface hover:text-white data-[status=active]:border-teal data-[status=active]:bg-surface data-[status=active]:text-white"
+                  >
+                    <t.icon
+                      className="size-5 text-mist group-data-[status=active]:text-teal"
                       aria-hidden="true"
-                      className="grid min-w-5 place-items-center rounded-full bg-pink px-1.5 text-xs leading-5 font-bold text-white"
-                    >
-                      {newCount}
-                    </span>
-                  )}
-                  {t.label === "Inquiries" && newCount > 0 && (
-                    <span className="sr-only">, {newCount} new</span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 mb-1 px-3 text-xs font-semibold tracking-wider text-slate/70 uppercase">
-            Quick links
-          </p>
+                    />
+                    <span className="flex-1">{t.label}</span>
+                    {t.label === "Inquiries" && newCount > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="grid min-w-5 place-items-center rounded-full bg-pink px-1.5 text-xs leading-5 font-bold text-white"
+                      >
+                        {newCount}
+                      </span>
+                    )}
+                    {t.label === "Inquiries" && newCount > 0 && (
+                      <span className="sr-only">, {newCount} new</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="eyebrow mt-6 mb-1 px-3 text-muted-ink">Quick links</p>
           <ul className="space-y-1">
             <li>
               <Link
                 to="/manager/inquiries/new"
-                className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate hover:bg-ink/5"
+                className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold text-slate transition-colors duration-(--motion-fast) hover:bg-stone"
               >
                 <Plus className="size-4 text-teal-deep" aria-hidden="true" /> Add a lead or partner
               </Link>
@@ -209,7 +210,7 @@ function ManagerLayout() {
             <li>
               <Link
                 to="/manager/growth"
-                className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate hover:bg-ink/5"
+                className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold text-slate transition-colors duration-(--motion-fast) hover:bg-stone"
               >
                 <TrendingUp className="size-4 text-teal-deep" aria-hidden="true" /> Grow my business
               </Link>
@@ -226,7 +227,7 @@ function ManagerLayout() {
 
       <nav
         aria-label="Business Manager"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line-dark bg-ink lg:hidden"
+        className="on-dark fixed inset-x-0 bottom-0 z-30 border-t border-line-dark bg-ink lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <ul className="mx-auto grid max-w-3xl grid-cols-4">
@@ -235,9 +236,9 @@ function ManagerLayout() {
               <Link
                 to={t.to}
                 activeOptions={{ exact: t.exact }}
-                className="group relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold text-mist data-[status=active]:text-teal"
+                className="group relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.72rem] font-semibold text-mist data-[status=active]:text-white"
               >
-                <span className="relative grid h-8 w-14 place-items-center rounded-full transition-colors group-data-[status=active]:bg-teal/15">
+                <span className="relative grid h-8 w-14 place-items-center rounded-full transition-colors duration-(--motion-fast) group-data-[status=active]:bg-teal group-data-[status=active]:text-ink">
                   <t.icon className="size-[1.4rem]" aria-hidden="true" />
                   {t.label === "Inquiries" && newCount > 0 && (
                     <span

@@ -43,7 +43,18 @@ export function loginHtml(msg = "", next = "/", logo: string | null = LOGIN_LOGO
   const mark = logo
     ? `<img class="logo" src="${esc(logo)}" alt="Bob's Mobile Detail logo" width="195" height="100">`
     : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Staging sign-in</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#0b0f14;color:#fff;font:16px system-ui,sans-serif}main{width:min(92vw,380px)}h1{font-size:1.4rem}p{color:#c9d3dc;font-size:.9rem}input,button{width:100%;box-sizing:border-box;min-height:48px;font:inherit;border-radius:6px;border:1px solid #3a4652;padding:0 12px;margin-top:12px}input{background:#151c24;color:#fff}button{background:#22c3c3;color:#0b0f14;font-weight:700;border:0;cursor:pointer}.e{color:#ffb4b4}.logo{display:block;width:auto;height:72px;max-width:100%;margin:0 auto 16px}</style></head><body><main>${mark}<h1>Bob's Mobile Detail — staging</h1><p>Restricted testers only. Use fictional details.</p><form method="post" action="/staging/login"><label for="k">Access key</label><input id="k" name="password" type="password" autocomplete="current-password" required maxlength="256"><input type="hidden" name="next" value="${esc(next)}">${msg ? `<p class="e" role="alert">${esc(msg)}</p>` : ""}<button type="submit">Sign in</button></form></main></body></html>`;
+  const css =
+    "*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#172125;color:#f6f3ec;font:17px/1.5 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:24px}" +
+    "main{width:min(100%,380px)}.wm{display:block;line-height:1;margin:0 0 20px}.wm b{display:block;font:700 2.4rem/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;letter-spacing:.01em}" +
+    ".wm i{display:block;width:28px;height:2px;margin:6px 0;background:#e850ca}.wm small{font-size:.65rem;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#16cbcd}" +
+    "h1{font:700 1.9rem/1.1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;margin:0 0 8px}p{color:#bcc5c2;font-size:.95rem;margin:0 0 4px}label{display:block;margin-top:20px;font-weight:600}" +
+    "input,button{width:100%;min-height:48px;font:inherit;border-radius:6px;padding:0 12px;margin-top:8px}input{background:#fff;color:#172125;border:1px solid #8a928e}" +
+    "input:focus-visible,button:focus-visible{outline:2px solid #16cbcd;outline-offset:2px}button{margin-top:16px;background:#16cbcd;color:#172125;font-weight:700;border:0;cursor:pointer}button:hover{background:#4fdada}" +
+    ".e{margin-top:16px;padding:10px 12px;border:1px solid #ff9f9f;border-left-width:4px;border-radius:6px;color:#ffd4d4;font-weight:600}.logo{display:block;width:auto;height:72px;max-width:100%;margin:0 0 16px}";
+  const wordmark = logo
+    ? ""
+    : `<span class="wm" aria-hidden="true"><b>Bob’s</b><i></i><small>Mobile Detail</small></span>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#172125"><title>Staging sign-in</title><style>${css}</style></head><body><main>${mark}${wordmark}<h1>Bob's Mobile Detail — staging</h1><p>Restricted testers only. Use fictional details.</p><form method="post" action="/staging/login"><label for="k">Access key</label><input id="k" name="password" type="password" autocomplete="current-password" required maxlength="256"><input type="hidden" name="next" value="${esc(next)}">${msg ? `<p class="e" role="alert">${esc(msg)}</p>` : ""}<button type="submit">Sign in</button></form></main></body></html>`;
 }
 
 function loginPage(msg = "", next = "/", status = 200, extra: Record<string, string> = {}) {

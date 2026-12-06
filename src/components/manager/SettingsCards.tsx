@@ -35,7 +35,7 @@ function ErrorBox({
       <button
         type="button"
         onClick={() => (authExpired ? window.location.reload() : retry())}
-        className={btn({ variant: "ink", size: "sm" })}
+        className={btn({ variant: "primary", size: "sm" })}
       >
         {authExpired ? "Sign in again" : "Try again"}
       </button>
@@ -83,7 +83,7 @@ export function RetentionCard() {
   const chip = (value: RetentionMode, label: string) => (
     <label
       key={value}
-      className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-3 py-2 text-center text-sm font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${mode === value ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink"}`}
+      className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-3 py-2 text-center text-sm font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${mode === value ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-ink"}`}
     >
       <input
         type="radio"
@@ -102,7 +102,7 @@ export function RetentionCard() {
 
   return (
     <Card data-testid="retention-card">
-      <p className="text-sm text-slate/80">
+      <p className="text-sm text-slate">
         Choose how long finished inquiries (completed or closed) stay in your Business Manager. Open
         inquiries are never deleted automatically.
       </p>
@@ -142,9 +142,12 @@ export function RetentionCard() {
                 }}
                 aria-describedby={hintId}
                 aria-invalid={!daysOk}
-                className="block min-h-12 w-full max-w-40 rounded-md border-2 border-line-light bg-white px-3 text-base text-ink focus:border-ink"
+                className="block min-h-12 w-full max-w-40 rounded-md border border-input bg-white px-3 text-base text-ink focus:border-teal-deep"
               />
-              <p id={hintId} className={`text-sm ${daysOk ? "text-slate/75" : "text-destructive"}`}>
+              <p
+                id={hintId}
+                className={`text-sm ${daysOk ? "text-muted-ink" : "text-destructive"}`}
+              >
                 {daysOk
                   ? `A completed or closed inquiry is deleted ${n} days after it was last updated. Between ${MIN_RETENTION_DAYS} and ${MAX_RETENTION_DAYS} days.`
                   : `Enter a whole number from ${MIN_RETENTION_DAYS} to ${MAX_RETENTION_DAYS}.`}
@@ -177,7 +180,7 @@ export function RetentionCard() {
               )}
             </div>
           )}
-          <p className="text-sm text-slate/75" data-testid="retention-source">
+          <p className="text-sm text-muted-ink" data-testid="retention-source">
             Current setting:{" "}
             <strong>
               {cur.mode === "indefinite" ? "kept indefinitely" : `deleted after ${cur.days} days`}
@@ -192,7 +195,7 @@ export function RetentionCard() {
               type="button"
               onClick={() => void save()}
               disabled={!canSave || r.saving}
-              className={btn({ variant: "ink", size: "sm" })}
+              className={btn({ variant: "primary", size: "sm" })}
             >
               {r.saving ? "Saving…" : "Save retention setting"}
             </button>
@@ -214,7 +217,7 @@ const TONE_UI: Record<Tone, { icon: typeof Info; cls: string; word: string }> = 
   good: { icon: CheckCircle2, cls: "text-teal-deep", word: "Good" },
   warn: { icon: AlertTriangle, cls: "text-pink-deep", word: "Needs attention" },
   bad: { icon: XCircle, cls: "text-destructive", word: "Problem" },
-  info: { icon: Info, cls: "text-slate/80", word: "Info" },
+  info: { icon: Info, cls: "text-slate", word: "Info" },
 };
 
 /** Plain-language system health. Read-only; "set" never claims a secret is valid. */
@@ -223,7 +226,7 @@ export function HealthCard() {
   const rows = h.report ? healthRows(h.report) : [];
   return (
     <Card data-testid="health-card">
-      <p className="text-sm text-slate/80">
+      <p className="text-sm text-slate">
         A quick check that your inquiry system is working. It never shows passwords or keys. A
         setting marked <strong>Set</strong> only means something is present, not that it is correct.
       </p>
@@ -259,13 +262,13 @@ export function HealthCard() {
                       {r.value}
                     </span>
                   </p>
-                  <p className="text-sm text-slate/75">{r.help}</p>
+                  <p className="text-sm text-muted-ink">{r.help}</p>
                 </li>
               );
             })}
           </ul>
           {h.report.notes.length > 0 && (
-            <ul className="list-disc space-y-1 pl-5 text-sm text-slate/80">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-slate">
               {h.report.notes.map((n) => (
                 <li key={n}>{n}</li>
               ))}

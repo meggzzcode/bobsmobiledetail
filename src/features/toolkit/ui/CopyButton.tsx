@@ -32,7 +32,7 @@ export function CopyButton({
         )}
         {state === "copied" ? "Copied" : label}
       </button>
-      <span role="status" aria-live="polite" className="text-sm text-slate/80">
+      <span role="status" aria-live="polite" className="text-sm text-slate">
         {state === "copied" ? "Copied to clipboard" : ""}
         {state === "failed" ? "Couldn't copy. Select the text and copy it by hand." : ""}
       </span>

@@ -873,6 +873,14 @@ const ok = (c, m) => {
     await op.goto("/manager/inquiries/");
     const nav = op.getByRole("navigation", { name: "Filter inquiries" });
     await nav.getByRole("link", { name: /^Completed/ }).waitFor();
+    // The chips render before the list answers (counts start at 0): wait for the real counts.
+    await op
+      .waitForFunction(() =>
+        [...document.querySelectorAll('nav[aria-label="Filter inquiries"] a')].some((a) =>
+          /^Completed\s*1/.test(a.textContent.trim()),
+        ),
+      )
+      .catch(() => {});
     ok(
       /Completed\s*1/.test(await nav.getByRole("link", { name: /^Completed/ }).innerText()) &&
         /Closed\s*1/.test(await nav.getByRole("link", { name: /^Closed/ }).innerText()),

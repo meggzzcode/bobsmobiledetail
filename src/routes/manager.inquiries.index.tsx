@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { useInquirySearch } from "@/features/manager/source";
 import {
@@ -74,6 +74,11 @@ function InquiriesPage() {
   };
   // The search text lives in component state only: customer names/numbers never go into the URL.
   const [text, setText] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  // Home's "Search customers" link arrives with #search: put the cursor in the box.
+  useEffect(() => {
+    if (hydrated && window.location.hash === "#search") searchRef.current?.focus();
+  }, [hydrated]);
   const q = useDebounced(text.trim(), 300);
   const searching = q.length > 0;
   const source = useInquirySearch({ q, filter, kind, origin });
@@ -86,30 +91,29 @@ function InquiriesPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">
-          Inquiries
-        </h1>
+        <h1 className="h-section text-ink">Inquiries</h1>
         <Link
           to="/manager/inquiries/new"
           search={kind === "partnership" ? { kind } : {}}
           data-testid="add-record"
-          className={btn({ variant: "ink", size: "sm", className: "shrink-0" })}
+          className={btn({ variant: "primary", size: "sm", className: "shrink-0" })}
         >
           <Plus className="size-4" aria-hidden="true" /> Add
         </Link>
       </div>
       <div className="sticky top-14 z-20 -mx-4 space-y-2 bg-paper px-4 py-2 lg:mx-0 lg:px-0">
         <div className="space-y-1.5">
-          <label htmlFor="inq-search" className="text-sm font-medium text-slate/80">
+          <label htmlFor="inq-search" className="text-sm font-medium text-slate">
             Search by name, organization, phone, email or reference
           </label>
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate/70"
+              className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-ink"
               aria-hidden="true"
             />
             <input
               id="inq-search"
+              ref={searchRef}
               type="search"
               inputMode="search"
               enterKeyHint="search"
@@ -120,7 +124,7 @@ function InquiriesPage() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Name, organization, phone, email…"
-              className="block min-h-12 w-full rounded-md border-2 border-line-light bg-white pl-10 pr-11 text-base text-ink placeholder:text-slate/55 focus:border-ink"
+              className="block min-h-12 w-full rounded-md border border-input bg-white pl-10 pr-11 text-base text-ink placeholder:text-muted-ink focus:border-teal-deep"
             />
             {text && (
               <button
@@ -149,10 +153,10 @@ function InquiriesPage() {
                     to="/manager/inquiries"
                     search={searchFor({ filter: f.id })}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold ${active ? "border-ink bg-ink text-white" : "border-line-light bg-white text-ink"}`}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold ${active ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-ink"}`}
                   >
                     {f.label}{" "}
-                    <span className={active ? "text-teal" : "text-slate/75"}>
+                    <span className={active ? "text-white/85" : "text-muted-ink"}>
                       {source.counts[f.id]}
                     </span>
                   </Link>
@@ -200,7 +204,7 @@ function InquiriesPage() {
           </ul>
         </nav>
       </div>
-      <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate/80">
+      <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate">
         {source.state === "ready" && !settling ? resultLine : ""}
       </p>
       <LoadGate list={source}>
@@ -227,7 +231,7 @@ function InquiriesPage() {
             )}
           </>
         ) : (
-          <p className="rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate/80">
+          <p className="rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate">
             {searching
               ? "No inquiries match that search. Try part of a name, a phone number, an email or a reference starting with Q- or P-."
               : kind !== "all" || origin !== "all"

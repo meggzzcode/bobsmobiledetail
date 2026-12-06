@@ -49,7 +49,7 @@ function GrowthPage() {
       >
         ← More
       </Link>
-      <h1 className="font-display text-[2.4rem] font-extrabold leading-none text-ink">
+      <h1 className="font-display text-[2.4rem] font-bold leading-none text-ink">
         Grow my business
       </h1>
       {s.state === "loading" && (

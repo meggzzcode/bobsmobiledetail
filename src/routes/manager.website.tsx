@@ -40,16 +40,14 @@ function WebsitePage() {
   const [area, setArea] = useState<string | null>(null);
   return (
     <div className="space-y-6 lg:max-w-4xl">
-      <h1 className="font-display text-[2.1rem] font-extrabold leading-none text-ink">
-        My website
-      </h1>
+      <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">My website</h1>
       <div className="grid gap-2 sm:grid-cols-2">
         {!DEMO_MODE && CMS_URL ? (
           <a
             href={CMS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className={btn({ variant: "teal", size: "lg", className: "w-full" })}
+            className={btn({ variant: "primary", size: "lg", className: "w-full" })}
           >
             <PenLine className="size-5" aria-hidden="true" /> Edit my website
           </a>
@@ -57,7 +55,7 @@ function WebsitePage() {
           <button
             type="button"
             onClick={() => setArea("Edit my website")}
-            className={btn({ variant: "teal", size: "lg", className: "w-full" })}
+            className={btn({ variant: "primary", size: "lg", className: "w-full" })}
           >
             <PenLine className="size-5" aria-hidden="true" /> Edit my website
           </button>
@@ -80,14 +78,14 @@ function WebsitePage() {
                 <span className="font-display text-[1.35rem] leading-tight font-bold text-ink">
                   {a.title}
                 </span>
-                <span className="col-start-2 mt-0.5 text-sm text-slate/80">{a.body}</span>
+                <span className="col-start-2 mt-0.5 text-sm text-slate">{a.body}</span>
               </button>
             </li>
           ))}
         </ul>
       </Panel>
 
-      <p className="flex gap-3 rounded-md border-l-4 border-teal bg-white p-4 text-sm text-ink">
+      <p className="flex gap-3 rounded-md border-l-4 border-teal-deep bg-white p-4 text-sm text-ink">
         <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
         Changes you save in the editor update the website automatically. You never need to touch any
         code.
@@ -97,7 +95,7 @@ function WebsitePage() {
         <DialogContent className="max-w-md border-line-light bg-white">
           <p className="eyebrow text-teal-deep">Demonstration preview</p>
           <DialogTitle className="font-display text-3xl font-bold text-ink">{area}</DialogTitle>
-          <DialogDescription className="text-slate/80">
+          <DialogDescription className="text-slate">
             {DEMO_MODE
               ? "On the finished app, this opens your website editor"
               : "The website editor link has not been set up yet. Ask your website helper to finish setup. This would open your website editor"}

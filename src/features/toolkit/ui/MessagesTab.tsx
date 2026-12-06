@@ -56,8 +56,8 @@ function TemplateCard({
     >
       <div>
         <h3 className="font-display text-[1.35rem] font-bold leading-tight text-ink">{t.title}</h3>
-        <p className="text-sm text-slate/80">For: {t.audience}</p>
-        <p className="text-sm text-slate/80">When: {t.whenToUse}</p>
+        <p className="text-sm text-slate">For: {t.audience}</p>
+        <p className="text-sm text-slate">When: {t.whenToUse}</p>
       </div>
       {subject && (
         <p className="text-sm">
@@ -69,7 +69,7 @@ function TemplateCard({
         {body}
       </pre>
       {left.length > 0 && (
-        <p className="text-sm text-slate/80">
+        <p className="text-sm text-slate">
           Still to fill in:{" "}
           {left.map((k) => (
             <code key={k} className="mr-1 rounded bg-secondary px-1">{`{{${k}}}`}</code>
@@ -118,7 +118,7 @@ export function MessagesTab({ pack, prospect }: { pack: ToolkitPack; prospect: P
   const list = pack.templates.filter((t) => t.category === cat);
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate/80">
+      <p className="text-sm text-slate">
         Edit anything before you use it. Copy only puts text on your clipboard, and email and phone
         links open your own apps. Nothing here is sent automatically.
       </p>

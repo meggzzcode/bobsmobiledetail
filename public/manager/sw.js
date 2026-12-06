@@ -4,7 +4,7 @@
  *  - Only hashed build assets (/assets/*) and the offline page are cached.
  *  - Push messages carry no payload; the notification text below is fixed and generic.
  */
-const VERSION = "mgr-v1";
+const VERSION = "mgr-v2";
 const ASSET_CACHE = `${VERSION}-assets`;
 const OFFLINE_URL = "/manager/offline.html";
 

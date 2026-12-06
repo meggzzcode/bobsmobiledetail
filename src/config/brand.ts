@@ -6,14 +6,14 @@
  */
 import { business } from "@/content";
 
-/** "Bob's Mobile Detail" -> "BOB'S": the first word of the wordmark wording, upper-cased. */
+/** "Bob's Mobile Detail" -> "Bob's": the first word of the wordmark wording. */
 const firstWord = (business.logoWording || business.name).split(/\s+/)[0] ?? business.name;
 
 export const managerBrand = {
   /** What the app is called, e.g. in the header next to an approved logo and in page titles. */
   productName: "Business Manager",
   /** Text wordmark used while no approved logo exists: two stacked lines. */
-  wordmark: { top: firstWord.toUpperCase(), bottom: "BUSINESS MANAGER" },
+  wordmark: { top: firstWord, bottom: "BUSINESS MANAGER" },
   /** Greeting on Home: "Good to see you, <ownerName>". */
   ownerName: "Bob",
   /** Possessive used in browser tab titles: "Home — <titleOwner> Business Manager". */

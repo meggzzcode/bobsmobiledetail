@@ -32,7 +32,7 @@ const GROUPS: { title: string; fields: CalcField[] }[] = [
 function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1">
-      <dt className="text-sm text-slate/90">{k}</dt>
+      <dt className="text-sm text-slate">{k}</dt>
       <dd
         className={`text-right ${strong ? "font-display text-2xl font-bold text-ink" : "font-semibold text-ink"}`}
       >
@@ -83,7 +83,7 @@ export function Results({ r, target }: { r: CalcResult; target: number }) {
         />
       </dl>
       <p className="text-sm text-ink">{r.minViable.message}</p>
-      <p className="text-sm text-slate/80">
+      <p className="text-sm text-slate">
         {r.meetsTarget
           ? `At these numbers the estimate meets your ${usd(target)}/h target.`
           : `At these numbers the estimate is below your ${usd(target)}/h target.`}
@@ -101,7 +101,7 @@ export function CalculatorTab({ pack }: { pack: ToolkitPack }) {
   const errors = out.ok ? {} : out.errors;
   return (
     <div className="space-y-4">
-      <p className="rounded-lg border border-line-light bg-white p-3 text-sm text-slate/90">
+      <p className="rounded-lg border border-line-light bg-white p-3 text-sm text-slate">
         <strong>Example numbers.</strong> Replace them with your own. Nothing you type here is saved
         or sent.
       </p>
@@ -110,11 +110,11 @@ export function CalculatorTab({ pack }: { pack: ToolkitPack }) {
         {out.ok ? (
           <Results r={out.result} target={out.inputs.targetHourly} />
         ) : (
-          <p role="status" className="text-sm text-slate/90">
+          <p role="status" className="text-sm text-slate">
             Fix the highlighted fields to see an estimate.
           </p>
         )}
-        <p className="mt-3 text-xs font-semibold text-slate/90">{CALC_NOTE}</p>
+        <p className="mt-3 text-xs font-semibold text-slate">{CALC_NOTE}</p>
       </div>
 
       {GROUPS.map((g) => (
