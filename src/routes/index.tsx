@@ -226,7 +226,7 @@ function Home() {
                   <Photo
                     src={g.image}
                     alt={g.alt}
-                    sample={g.illustrative}
+                    sample={g.illustrative || undefined}
                     ratio=""
                     sizes="(min-width: 1024px) 24vw, (min-width: 640px) 48vw, 100vw"
                     className={`photo-lift rounded-sm ${i === 0 ? "aspect-[16/10] sm:aspect-[4/5]" : "aspect-[4/5]"}`}

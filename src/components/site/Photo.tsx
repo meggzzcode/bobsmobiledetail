@@ -21,7 +21,7 @@ interface Props {
   priority?: boolean;
   /** Rendered width hint for the browser, e.g. "(min-width:1024px) 50vw, 100vw". */
   sizes?: string;
-  sample?: boolean;
+  sample?: boolean | undefined;
   className?: string;
   imgClassName?: string;
   tagClassName?: string;

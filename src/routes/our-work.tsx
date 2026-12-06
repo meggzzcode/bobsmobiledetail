@@ -103,7 +103,7 @@ function WorkPage() {
                       <Photo
                         src={g.image}
                         alt={g.alt}
-                        sample={g.illustrative}
+                        sample={g.illustrative || undefined}
                         ratio=""
                         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 50vw"
                         className={`h-full sm:h-auto ${i === 0 && !active ? "aspect-[16/10] sm:aspect-[4/3]" : "aspect-[4/5] sm:aspect-[3/2]"}`}
@@ -154,7 +154,7 @@ function WorkPage() {
                 <Photo
                   src={current.image}
                   alt={current.alt}
-                  sample={current.illustrative}
+                  sample={current.illustrative || undefined}
                   ratio=""
                   priority
                   sizes="(min-width: 1024px) 1000px, 100vw"
