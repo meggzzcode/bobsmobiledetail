@@ -1,0 +1,137 @@
+{
+  "/demo-assets/carpet-after.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/demo-assets/carpet-before.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/demo-assets/community-driveways.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/demo-assets/family-backseat.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/demo-assets/foam-truck.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/demo-assets/hero-foam-suv.webp": {
+    "w": 1152,
+    "h": 1440,
+    "v": [480, 800]
+  },
+  "/demo-assets/interior-refresh.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/demo-assets/pet-hair-seat.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/demo-assets/seat-after.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/demo-assets/seat-before.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/demo-assets/share-card.jpg": {
+    "w": 1200,
+    "h": 630,
+    "v": [480, 800]
+  },
+  "/demo-assets/truck-driveway.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/demo-assets/wheel-detail.webp": {
+    "w": 1536,
+    "h": 1024,
+    "v": [480, 800, 1280]
+  },
+  "/uploads/bobs-mobile-detail-logo.webp": {
+    "w": 391,
+    "h": 200,
+    "v": []
+  },
+  "/uploads/work/audi-q3-front.webp": {
+    "w": 372,
+    "h": 300,
+    "v": []
+  },
+  "/uploads/work/black-suv.webp": {
+    "w": 228,
+    "h": 190,
+    "v": []
+  },
+  "/uploads/work/black-truck.webp": {
+    "w": 226,
+    "h": 190,
+    "v": []
+  },
+  "/uploads/work/bronco-sport-rear.webp": {
+    "w": 297,
+    "h": 372,
+    "v": []
+  },
+  "/uploads/work/foam-coupe.webp": {
+    "w": 229,
+    "h": 190,
+    "v": []
+  },
+  "/uploads/work/foam-sedan.webp": {
+    "w": 225,
+    "h": 273,
+    "v": []
+  },
+  "/uploads/work/interior-wipe.webp": {
+    "w": 225,
+    "h": 190,
+    "v": []
+  },
+  "/uploads/work/tacoma-front.webp": {
+    "w": 297,
+    "h": 372,
+    "v": []
+  },
+  "/uploads/work/tacoma-interior.webp": {
+    "w": 297,
+    "h": 372,
+    "v": []
+  },
+  "/uploads/work/tacoma-rear-seat.webp": {
+    "w": 297,
+    "h": 372,
+    "v": []
+  },
+  "/uploads/work/tacoma-wheel.webp": {
+    "w": 297,
+    "h": 372,
+    "v": []
+  },
+  "/uploads/work/wagoneer-beige.webp": {
+    "w": 278,
+    "h": 372,
+    "v": []
+  },
+  "/uploads/work/wagoneer-white.webp": {
+    "w": 278,
+    "h": 372,
+    "v": []
+  }
+}

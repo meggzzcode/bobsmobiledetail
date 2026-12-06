@@ -1,0 +1,47 @@
+name: Process uploaded media
+
+# Runs automatically when the owner uploads photos or videos through Pages CMS (a commit to the
+# deploy branch). It shrinks and cleans them, then commits the result back. See docs/MEDIA-PIPELINE.md.
+on:
+  push:
+    branches:
+      - claude/bobs-detail-website-engineering-ag2ue4
+    paths:
+      - "public/uploads/**"
+      - "src/content/photos.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: process-media
+  cancel-in-progress: false
+
+jobs:
+  process:
+    # The bot's own commit carries [skip media]; the script is idempotent anyway.
+    if: ${{ !contains(github.event.head_commit.message, '[skip media]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install image libraries
+        run: pip install pillow pillow-heif
+      - name: Process new uploads
+        run: python3 scripts/process-uploads.py
+      - name: Commit results
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A public/uploads public/demo-assets src/content src/lib
+            git commit -m "Process uploaded media [skip media]"
+            git pull --rebase
+            git push
+          else
+            echo "Nothing to change."
+          fi
