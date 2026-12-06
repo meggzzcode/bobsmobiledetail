@@ -60,7 +60,12 @@ any photo or video that could not be used, with the reason and "Pick a different
   name and orient these files. Test with a real phone before relying on it.
 - Smart framing and the too-small check need the processing step's manifests; with no entry a photo is simply covered
   and trusted. Variant file names are assumed to be `<name>-<width>w.webp`.
-- Last-good fallback only works once `photo-lastgood.json` is filled in by the processing step.
+- Last-good fallback depends on `photo-lastgood.json`, which the GitHub Action (`docs/MEDIA-PIPELINE.md`) keeps up to date after each upload.
 - Placement checks use widths in the manifest at build time, so a change shows after the next build.
 - Video is plain `<video>` with no adaptive streaming; keep clips short.
 - Gallery/before-after photos are never blocked for being small, only framed.
+
+## Test status (2026-12-06)
+- Local, passing: pipeline fixtures (rotated iPhone JPEG with GPS, HEIC, oversized, low-res, PNG, corrupt, videos, idempotency), resolver and framing unit tests, click-to-play, Photo check states, visual framing at 390 and 1440, mobile and live e2e flows, Lighthouse unchanged (Home LCP 4.3 s, score 81; CLS 0).
+- NOT verified: hosted Pages CMS accepting heic/mov and video fields, a real iPhone upload end to end, a real GitHub Actions run, whether the Action's follow-up commit re-triggers Workers Builds, real HDR/Live Photo files.
+- Today's real work photos are 225 to 372 px wide, so Photo check will report the About photo as too small until Bob uploads originals.
