@@ -53,7 +53,7 @@ describe("manager branding", () => {
     const s = read("src/routes/manager.tsx");
     expect(s).toContain("approvedUploads.includes(business.logo)");
     expect(s).toContain("alt={business.logoAlt}");
-    expect(s).toContain('aria-label="Business Manager home"');
+    expect(s).toContain('aria-label="Bob\'s Business Manager home"');
     // Brand strings come from one config object, not from the component.
     expect(s).toContain("managerBrand.wordmark");
     expect(read("src/config/brand.ts")).toContain("BUSINESS MANAGER");

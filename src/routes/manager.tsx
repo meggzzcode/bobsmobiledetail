@@ -91,7 +91,7 @@ function ManagerLayout() {
           <Link
             to="/manager"
             className="flex min-w-0 items-center gap-2 leading-none"
-            aria-label="Business Manager home"
+            aria-label="Bob's Business Manager home"
           >
             {business.logo && approvedUploads.includes(business.logo) ? (
               <>
