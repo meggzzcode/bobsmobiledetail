@@ -22,12 +22,12 @@ import { btn } from "./btn";
 import { Arrow } from "./Arrow";
 import { ContactAction } from "./contact";
 import { Photo, imageSrcSet } from "./Photo";
-import { SectionHead } from "./Section";
+import { Reveal } from "./motion";
 
 export function FinalCTA({
-  title = "Ready for a cleaner ride?",
-  body = "Tell us a little about your vehicle and take the first step toward your next detail.",
-  cta = "Get my quote",
+  title = "Your car deserves a fresh start.",
+  body = "Tell us a little about your vehicle and Bob will follow up to discuss pricing and availability.",
+  cta = "Request a quote",
   search,
 }: {
   title?: string;
@@ -35,33 +35,34 @@ export function FinalCTA({
   cta?: string;
   search?: Record<string, string>;
 }) {
+  // Deep-teal brand band: a clear break from the charcoal footer that follows.
   return (
-    <section className="relative overflow-hidden bg-ink section-y text-white">
-      <div className="wrap relative text-center">
-        <h2 className="h-section mx-auto max-w-3xl">{title}</h2>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-mist">{body}</p>
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link
-            to="/request-quote"
-            search={search ?? {}}
-            className={btn({ variant: "teal", size: "lg", className: "w-full sm:w-auto" })}
-          >
-            {cta} <Arrow />
-          </Link>
-          <ContactAction
-            kind="text"
-            className={btn({
-              variant: "outlineDark",
-              size: "lg",
-              className: "hidden w-full sm:inline-flex sm:w-auto",
-            })}
-          >
-            Contact Bob
-          </ContactAction>
-        </div>
-        <p className="mx-auto mt-4 w-fit max-w-full text-sm text-mist sm:mt-5">
-          Prefer to talk? Call or text {business.phoneDisplay}.
-        </p>
+    <section className="on-brand bg-teal-deep section-y text-white">
+      <div className="wrap grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16">
+        <Reveal>
+          <h2 className="h-section max-w-xl">{title}</h2>
+        </Reveal>
+        <Reveal delay={80}>
+          <p className="text-lead max-w-lg text-white/90">{body}</p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Link
+              to="/request-quote"
+              search={search ?? {}}
+              className={btn({ variant: "light", size: "lg", className: "w-full sm:w-auto" })}
+            >
+              {cta} <Arrow />
+            </Link>
+            <p className="text-sm text-white/90 sm:ml-2">
+              Prefer to talk?{" "}
+              <ContactAction
+                kind="call"
+                className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/60 underline-offset-4 hover:decoration-white"
+              >
+                {business.phoneDisplay}
+              </ContactAction>
+            </p>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -109,7 +110,10 @@ export function RatingBadge({ tone = "dark" }: { tone?: "dark" | "light" }) {
     <div className="flex items-center gap-3">
       <div className="flex" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
-          <Star key={i} className="size-4 fill-teal text-teal" />
+          <Star
+            key={i}
+            className={`size-4 ${tone === "dark" ? "fill-teal text-teal" : "fill-teal-deep text-teal-deep"}`}
+          />
         ))}
       </div>
       <p className={`text-sm ${tone === "dark" ? "text-white" : "text-ink"}`}>
@@ -130,12 +134,14 @@ export function ServicePanel({
   layout?: "tile" | "row";
 }) {
   if (layout === "row") return <ServiceRow s={s} index={index} />;
+  // Catalogue entry: no card box. A tall photograph, a numeral, the name, one line, price and two
+  // plain links. On phones the same entry becomes a compact photo-left row.
   return (
-    <article className="group/tile grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 sm:flex sm:flex-col">
+    <article className="group/tile grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 md:flex md:flex-col">
       <Link
         to="/services"
         hash={s.id}
-        className="block overflow-hidden rounded-md max-sm:self-start sm:rounded-lg"
+        className="photo-lift block overflow-hidden rounded-sm max-md:self-start"
         tabIndex={-1}
         aria-hidden="true"
       >
@@ -143,41 +149,39 @@ export function ServicePanel({
           src={s.image}
           alt=""
           ratio=""
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 104px"
-          className="aspect-square transition-transform duration-500 group-hover/tile:scale-[1.02] sm:aspect-[4/3] lg:aspect-[4/5]"
+          sizes="(min-width: 768px) 33vw, 104px"
+          className="aspect-square md:aspect-[4/5]"
         />
       </Link>
-      <div className="flex min-w-0 grow flex-col sm:pt-5">
-        <p className="eyebrow text-[0.68rem] text-teal-deep sm:text-xs">
+      <div className="flex min-w-0 grow flex-col md:pt-5">
+        <p className="eyebrow text-[0.68rem] text-teal-deep md:text-xs">
           {String(index + 1).padStart(2, "0")} · {s.focus}
         </p>
-        <h3 className="mt-1 text-[1.65rem] max-sm:leading-none font-bold text-ink sm:mt-2 sm:text-[2rem]">
-          {s.name}
-        </h3>
-        <p className="mt-1.5 line-clamp-2 text-sm text-slate/80 sm:mt-2 sm:line-clamp-none sm:text-base">
+        <h3 className="h-sub mt-1 text-ink md:mt-2">{s.name}</h3>
+        <p className="mt-1.5 line-clamp-2 text-sm text-muted-ink md:mt-2 md:line-clamp-none md:text-base">
           {s.tagline}
         </p>
-        <p className="mt-2 text-sm font-semibold text-ink sm:mt-3">
+        <p className="mt-2 text-sm font-semibold text-ink md:mt-3">
           {priceLabel(s)}
           {provisionalPriceLabels() && priceLabel(s) !== QUOTE_PRICE_LABEL && (
-            <span className="font-normal text-slate/70"> · estimate</span>
+            <span className="font-normal text-muted-ink"> · estimate</span>
           )}
         </p>
-        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 sm:gap-x-5 sm:gap-y-2 sm:pt-5">
+        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-0 pt-2 md:pt-4">
           <Link
             to="/request-quote"
             search={{ service: s.id }}
-            className={btn({ variant: "ink", size: "sm" })}
+            className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-deep underline decoration-teal-deep/40 decoration-1 underline-offset-4 hover:decoration-teal-deep"
           >
-            Get a quote <Arrow />
+            Request a quote <Arrow />
           </Link>
           <Link
             to="/services"
             hash={s.id}
-            className="inline-flex min-h-10 items-center text-sm font-semibold text-ink underline decoration-teal-deep decoration-2 underline-offset-4 hover:decoration-ink"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-ink underline decoration-line-light decoration-1 underline-offset-4 hover:text-ink hover:decoration-ink"
           >
-            <span className="sm:hidden">Details</span>
-            <span className="hidden sm:inline">Explore service</span>
+            <span className="md:hidden">Details</span>
+            <span className="hidden md:inline">Explore service</span>
           </Link>
         </div>
       </div>
@@ -282,67 +286,66 @@ function ServiceRow({ s, index }: { s: Service; index: number }) {
   );
 }
 
-export function Reviews({ tone = "dark" }: { tone?: "dark" | "light" }) {
+export function Reviews() {
   const r = business.rating;
-  const dark = tone === "dark";
+  const [lead, ...rest] = reviews.items;
+  if (!lead) return null;
+  // Editorial pull-quote: one featured line, then at most two quieter ones. No carousel.
   return (
-    <section
-      className={`${dark ? "bg-surface text-white" : "bg-paper"} section-y`}
-      aria-labelledby="reviews-h"
-    >
-      <div className="wrap grid gap-8 sm:gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-        <div>
-          <SectionHead
-            id="reviews-h"
-            eyebrow="Customer feedback"
-            title={reviews.heading}
-            tone={tone}
-          />
+    <section className="bg-paper section-y" aria-labelledby="reviews-h">
+      <div className="wrap grid gap-8 sm:gap-10 lg:grid-cols-[4fr_8fr] lg:gap-16">
+        <Reveal>
+          <p className="eyebrow mb-3 text-teal-deep">Customer feedback</p>
+          <h2 id="reviews-h" className="h-section text-ink">
+            {reviews.heading}
+          </h2>
           {r.show && r.value && (
-            <div className={`mt-5 border-l-2 border-teal pl-4 sm:mt-8 sm:pl-5`}>
-              <p className="font-display text-5xl font-extrabold text-teal sm:text-6xl">
+            <div className="mt-5 sm:mt-7">
+              <p className="font-display text-[2.5rem] leading-none font-bold text-ink">
                 {r.value}
-                <span className="text-3xl text-mist"> / 5</span>
+                <span className="text-2xl text-muted-ink"> / 5</span>
               </p>
-              <p className={dark ? "text-white" : "text-ink"}>
+              <p className="mt-1 text-sm text-ink">
                 {r.source} rating from {r.count} reviews
               </p>
-              <p className={`mt-2 text-sm ${dark ? "text-mist" : "text-slate/70"}`}>
+              <p className="mt-1 text-sm text-muted-ink">
                 Observed {r.observed}. {r.note}
               </p>
               <a
                 href={reviews.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-block text-sm font-semibold text-teal underline underline-offset-4"
+                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
               >
                 View on Google (opens in a new tab)
               </a>
             </div>
           )}
-        </div>
-        <ul
-          tabIndex={0}
-          aria-label="Customer feedback. Scroll sideways to read more."
-          className="bleed flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-px sm:overflow-hidden sm:rounded-lg sm:bg-line-dark sm:px-0 sm:pb-0 lg:grid-cols-1"
-        >
-          {reviews.items.map((q) => (
-            <li
-              key={q.quote}
-              className={`${dark ? "bg-surface" : "bg-white"} w-[82%] shrink-0 snap-center rounded-lg border border-line-dark p-5 sm:w-auto sm:rounded-none sm:border-0 sm:p-7`}
-            >
-              <p className="eyebrow text-pink">{q.theme}</p>
-              <blockquote
-                className={`mt-3 font-display text-2xl font-semibold leading-tight sm:text-[1.7rem] ${dark ? "text-white" : "text-ink"}`}
-              >
-                “{q.quote}”
-              </blockquote>
-              <p className={`mt-3 text-sm ${dark ? "text-mist" : "text-slate/70"}`}>
-                — {q.attribution}
-              </p>
-            </li>
-          ))}
-        </ul>
+        </Reveal>
+        <Reveal delay={80}>
+          <figure className="border-l-2 border-teal-deep pl-5 sm:pl-7">
+            <blockquote className="font-display text-[clamp(1.6rem,1.1rem+2vw,2.6rem)] leading-[1.08] font-bold text-ink">
+              “{lead.quote}”
+            </blockquote>
+            <figcaption className="mt-3 text-sm text-muted-ink">
+              <span className="eyebrow mr-2 text-teal-deep">{lead.theme}</span> {lead.attribution}
+            </figcaption>
+          </figure>
+          {rest.length > 0 && (
+            <ul className="mt-8 grid gap-6 border-t border-line-light pt-6 sm:grid-cols-2 sm:gap-10 sm:pt-8">
+              {rest.slice(0, 2).map((q) => (
+                <li key={q.quote}>
+                  <blockquote className="font-display text-[1.3rem] leading-[1.15] font-bold text-ink sm:text-[1.5rem]">
+                    “{q.quote}”
+                  </blockquote>
+                  <p className="mt-2 text-sm text-muted-ink">
+                    <span className="eyebrow mr-2 text-teal-deep">{q.theme}</span> {q.attribution}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Reveal>
       </div>
     </section>
   );

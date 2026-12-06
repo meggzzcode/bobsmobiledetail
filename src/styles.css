@@ -28,7 +28,7 @@
  * classes (e.g. --color-primary -> bg-primary, text-primary).
  *
  * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
+ * Brand colours are plain hex tokens in the palette block (documented in docs/DESIGN-SYSTEM.md).
  *
  * To add a new semantic color:
  * 1. Add the variable to :root (light value) and .dark (dark value)
@@ -47,6 +47,8 @@
   --color-pink: var(--pink);
   --color-pink-deep: var(--pink-deep);
   --color-mist: var(--mist);
+  --color-stone: var(--stone);
+  --color-muted-ink: var(--muted-ink);
   --color-slate: var(--slate);
   --color-line-dark: var(--line-dark);
   --color-line-light: var(--line-light);
@@ -93,20 +95,43 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  /* Brand palette (hex equivalents in comments) */
-  --ink: oklch(0.163 0.011 248); /* #0B0F14 primary ink */
-  --ink-2: oklch(0 0 0); /* #000000 brand black */
-  --surface: oklch(0.219 0.016 248); /* #151B22 elevated dark */
-  --paper: oklch(0.963 0.01 88); /* #F6F3EC warm paper */
-  --teal: oklch(0.766 0.127 193); /* #16CBCD signature teal */
-  --teal-deep: oklch(0.42 0.07 205); /* #085A63 deep teal */
-  --pink: oklch(0.666 0.236 330); /* #E850CA signature pink */
-  --pink-deep: oklch(0.33 0.12 340); /* #690D58 deep pink */
-  --mist: oklch(0.81 0.015 240); /* #BCC5CD muted dark-section text */
-  --slate: oklch(0.27 0.02 250); /* #1F2933 body text */
-  --line-dark: oklch(0.31 0.015 240); /* #2D353C */
-  --line-light: oklch(0.89 0.006 200); /* #D9DEDF */
+  --radius: 0.375rem;
+  /*
+   * BRAND PALETTE: the only place raw colour values live. Everything else uses these semantic
+   * tokens (bg-paper, bg-stone, bg-ink, text-muted-ink, bg-teal-deep ...). To re-skin the site
+   * for another business, change these values (and run `npx vitest run src/test/contrast.test.ts`).
+   * Roles:
+   *   paper      warm ivory, main page background
+   *   stone      soft stone, alternate light sections and quiet panels
+   *   ink        charcoal: body headings on light, dark sections
+   *   ink-2      deepest charcoal (footer)
+   *   surface    raised charcoal (cards/bars on ink)
+   *   teal-deep  principal action + link colour on light backgrounds
+   *   teal       bright teal: brand moments and actions on DARK backgrounds only
+   *   pink       magenta: logo + very restrained details; never body or important text
+   *   slate      body copy on light; muted-ink secondary copy on light; mist secondary copy on dark
+   */
+  --ink: #172125;
+  --ink-2: #0f1719;
+  --surface: #1f2c31;
+  --paper: #f6f3ec;
+  --stone: #e8e7df;
+  --teal: #16cbcd;
+  --teal-deep: #085a63;
+  --pink: #e850ca;
+  --pink-deep: #690d58;
+  --mist: #bcc5c2;
+  --slate: #2c3538;
+  --muted-ink: #59605d;
+  --line-dark: #2f3e43;
+  --line-light: #d9d6cb;
+
+  /* Motion tokens (see docs/DESIGN-SYSTEM.md). Reduced-motion rules below zero these out. */
+  --motion-fast: 180ms;
+  --motion-base: 500ms;
+  --motion-slow: 700ms;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --reveal-distance: 10px;
 
   --background: var(--paper);
   --foreground: var(--slate);
@@ -114,18 +139,18 @@
   --card-foreground: var(--slate);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--slate);
-  --primary: var(--ink);
+  --primary: var(--teal-deep);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.93 0.01 88);
+  --secondary: var(--stone);
   --secondary-foreground: var(--ink);
-  --muted: oklch(0.93 0.01 88);
-  --muted-foreground: oklch(0.45 0.02 250);
-  --accent: oklch(0.93 0.01 88);
+  --muted: var(--stone);
+  --muted-foreground: var(--muted-ink);
+  --accent: var(--stone);
   --accent-foreground: var(--ink);
   --destructive: oklch(0.5 0.2 27);
   --destructive-foreground: oklch(1 0 0);
   --border: var(--line-light);
-  --input: oklch(0.8 0.01 220);
+  --input: #7c837f;
   --ring: var(--teal-deep);
   --chart-1: var(--teal);
   --chart-2: var(--pink);
@@ -134,9 +159,9 @@
   --chart-5: var(--mist);
   --sidebar: var(--paper);
   --sidebar-foreground: var(--slate);
-  --sidebar-primary: var(--ink);
+  --sidebar-primary: var(--teal-deep);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.93 0.01 88);
+  --sidebar-accent: var(--stone);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--line-light);
   --sidebar-ring: var(--teal-deep);
@@ -199,22 +224,53 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    line-height: 0.98;
+    line-height: 1;
     letter-spacing: -0.005em;
     overflow-wrap: normal;
     word-break: normal;
     hyphens: manual;
     text-wrap: balance;
   }
+  p {
+    text-wrap: pretty;
+  }
+  /* Two-tone focus ring that is visible on ivory, stone, charcoal and photographs alike:
+     a paper-coloured inner halo and a deep-teal outer ring (3:1 or better on every surface). */
   :focus-visible {
-    outline: 3px solid var(--teal);
-    outline-offset: 3px;
+    outline: 2px solid var(--teal-deep);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--paper);
+  }
+  /* On charcoal the halo carries the contrast, the bright teal ring reads as brand. */
+  .on-dark :focus-visible {
+    outline-color: var(--teal);
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+  /* On the deep-teal call-to-action band the ring is ivory. */
+  .on-brand :focus-visible {
+    outline-color: var(--paper);
+    box-shadow: 0 0 0 2px var(--teal-deep);
   }
 }
 
+/* ---------------------------------------------------------------------------------------------
+ * Layout
+ * ------------------------------------------------------------------------------------------- */
 @utility wrap {
   width: 100%;
   max-width: 1240px;
+  margin-inline: auto;
+  --gutter: clamp(1rem, 5vw, 4rem);
+  padding-inline: var(--gutter);
+  @media (min-width: 640px) and (max-width: 1023px) {
+    --gutter: 1.75rem;
+  }
+}
+
+/* Selected photographic sections run wider than text sections. */
+@utility wrap-wide {
+  width: 100%;
+  max-width: 1440px;
   margin-inline: auto;
   --gutter: clamp(1rem, 5vw, 4rem);
   padding-inline: var(--gutter);
@@ -230,29 +286,50 @@
   padding-inline: var(--gutter);
 }
 
+/* Section rhythm: mobile 40, tablet 56-64, desktop 64-96. */
+@utility section-y {
+  padding-block: 2.5rem;
+  @media (min-width: 640px) {
+    padding-block: clamp(3.25rem, 2.2rem + 2.2vw, 4.5rem);
+  }
+  @media (min-width: 1024px) {
+    padding-block: clamp(4rem, 2.4rem + 4vw, 6rem);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Type scale (fluid). hero 38-76 / section 28-48 / sub 20-30 / body 16-18.
+ * ------------------------------------------------------------------------------------------- */
 @utility h-display {
-  font-size: clamp(2.35rem, 1.2rem + 4.6vw, 5.25rem);
-  font-weight: 800;
+  font-size: clamp(2.4rem, 1.3rem + 3.6vw, 4.75rem);
+  font-weight: 700;
+  line-height: 0.98;
 }
 
 @utility h-section {
-  font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.25rem);
+  font-size: clamp(1.75rem, 1.1rem + 2.2vw, 3rem);
   font-weight: 700;
+  line-height: 1.02;
 }
 
+@utility h-sub {
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.08;
+}
+
+@utility text-lead {
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.1875rem);
+  line-height: 1.55;
+}
+
+/* Short editorial labels only: the one place uppercase is used. */
 @utility eyebrow {
   font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-
-@utility section-y {
-  padding-block: clamp(3rem, 2rem + 4.5vw, 7rem);
-  @media (max-width: 639px) {
-    padding-block: 2.5rem;
-  }
 }
 
 @utility pb-mobilebar {
@@ -262,12 +339,100 @@
   }
 }
 
+/* Thin editorial rule: stone divider and the (max one or two per page) teal-to-magenta accent. */
+@utility rule {
+  display: block;
+  height: 1px;
+  background: var(--line-light);
+}
+@utility accent-rule {
+  display: block;
+  width: 3.5rem;
+  height: 2px;
+  background: linear-gradient(90deg, var(--teal), var(--pink));
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Motion system. CSS-first, progressive enhancement: content is visible without JavaScript.
+ *  - .reveal: opacity + small settle, once. Hidden ONLY after hydration, and only while the
+ *    element is still below the viewport (components/site/motion.tsx sets data-reveal).
+ *  - .hero-settle: hero photo eases from 1.015 to 1 on first paint; never hides anything.
+ * ------------------------------------------------------------------------------------------- */
+.reveal[data-reveal] {
+  transition:
+    opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal[data-reveal="pending"] {
+  opacity: 0;
+  transform: translate3d(0, var(--reveal-distance), 0);
+}
+.reveal[data-reveal="done"] {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes hero-settle {
+  from {
+    transform: scale(1.015);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.hero-settle {
+  animation: hero-settle var(--motion-slow) var(--ease-out) both;
+  transform-origin: 50% 40%;
+}
+
+/* Quiet photo hover on desktop pointers only (no hover-dependent information). */
+@media (hover: hover) and (pointer: fine) {
+  .photo-lift img {
+    transition: transform var(--motion-slow) var(--ease-out);
+  }
+  .photo-lift:hover img {
+    transform: scale(1.02);
+  }
+}
+
+/* Phones: lighter decorative movement. */
+@media (max-width: 639px) {
+  :root {
+    --reveal-distance: 6px;
+    --motion-base: 400ms;
+  }
+  .hero-settle {
+    animation: none;
+  }
+}
+
+/* Reduced motion: no decorative movement, delays or scale; content and controls stay, functional
+   feedback (colour, focus) stays instant. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0.01ms;
+    --motion-base: 0.01ms;
+    --motion-slow: 0.01ms;
+    --reveal-distance: 0px;
+  }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
+  }
+  .reveal[data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .hero-settle {
+    animation: none !important;
+  }
+  .photo-lift:hover img {
+    transform: none !important;
   }
 }

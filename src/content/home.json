@@ -1,29 +1,72 @@
 {
+  "hero": {
+    "eyebrow": "Mobile car detailing",
+    "lead": "Professional mobile detailing for busy families, pet owners and everyday drivers. We bring the convenience of car care to you.",
+    "primaryCta": "Request a quote",
+    "secondaryCta": "Explore our services"
+  },
+  "trust": {
+    "items": [
+      {
+        "title": "We come to you",
+        "text": "At home, work or your apartment community"
+      },
+      {
+        "title": "By appointment",
+        "text": "Bob confirms the time with you"
+      },
+      {
+        "title": "Locally owned",
+        "text": "An independent local business"
+      }
+    ]
+  },
+  "servicesIntro": {
+    "eyebrow": "Our services",
+    "heading": "Find your perfect clean.",
+    "body": "Exterior care, a cleaner cabin or a more thorough interior clean. Choose what your vehicle needs and Bob will help confirm the right service.",
+    "cta": "Compare all services"
+  },
+  "workmanship": {
+    "eyebrow": "Our work",
+    "heading": "The difference is in the details.",
+    "cta": "See more of our work"
+  },
   "howItWorks": {
     "eyebrow": "How it works",
-    "heading": "Car care made simple.",
+    "heading": "More time for what matters.",
     "steps": [
       {
-        "title": "Tell us about your vehicle",
-        "body": "Share what you drive, what needs attention and where you are located."
+        "title": "Request a quote",
+        "body": "Tell us about your vehicle, what needs attention and where you are located."
       },
       {
-        "title": "Request your personalized quote",
-        "body": "Provide your contact details and, if you have one, a preferred appointment date and time."
+        "title": "Arrange your detail",
+        "body": "Bob contacts you to discuss pricing, availability and the details of your appointment."
       },
       {
-        "title": "Confirm your detail with Bob",
-        "body": "Bob will contact you to discuss pricing, availability and the details of your appointment."
+        "title": "Enjoy a cleaner vehicle",
+        "body": "Bob comes to you, so your time stays yours."
       }
     ],
-    "notice": "Your quote request is not a confirmed appointment.",
-    "cta": "Request my quote"
+    "notice": "Requesting a quote is not a confirmed appointment.",
+    "cta": "Request a quote"
+  },
+  "meet": {
+    "eyebrow": "Meet Bob",
+    "heading": "Local car care that comes to you.",
+    "cta": "About Bob and our service areas"
   },
   "partnershipTeaser": {
     "eyebrow": "For communities & local businesses",
-    "heading": "Bring convenient car care to your community.",
+    "heading": "A cleaner ride. A better community experience.",
     "body": "Offer residents or employees a convenient way to care for their vehicles, right where they live or work. Explore starting with one on-site detailing day.",
     "cta": "Explore partnerships"
+  },
+  "finalCta": {
+    "heading": "Your car deserves a fresh start.",
+    "body": "Tell us a little about your vehicle and Bob will follow up to discuss pricing and availability.",
+    "cta": "Request a quote"
   },
   "customerStory": {
     "lead": {

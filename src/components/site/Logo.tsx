@@ -1,7 +1,16 @@
 import { business, isApprovedImage } from "@/content";
 
-/** Uses the logo image from business.json when set; otherwise the text wordmark. */
-export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
+/**
+ * Uses the logo image from business.json when set and approved; otherwise a typographic wordmark.
+ * `tone` is the surface it sits on: "light" (ivory header) or "dark" (charcoal footer / menu).
+ */
+export function Logo({
+  size = "md",
+  tone = "light",
+}: {
+  size?: "md" | "lg";
+  tone?: "light" | "dark";
+}) {
   if (business.logo && isApprovedImage(business.logo)) {
     return (
       <img
@@ -10,24 +19,31 @@ export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
         className={
           size === "lg"
             ? "h-20 w-auto max-w-[260px] object-contain"
-            : "h-9 w-auto max-w-[150px] object-contain sm:h-12 sm:max-w-[170px]"
+            : "h-9 w-auto max-w-[150px] object-contain sm:h-11 sm:max-w-[170px]"
         }
       />
     );
   }
+  const dark = tone === "dark";
+  // Wordmark: the owner's name large and tight, the trade set small and spaced beneath a short
+  // magenta rule (the one place magenta appears in the interface chrome).
   return (
     <span className="inline-flex flex-col leading-none" aria-label={business.logoWording}>
       <span
         aria-hidden="true"
-        className={`font-display font-extrabold tracking-wide text-teal ${size === "lg" ? "text-5xl" : "text-[1.9rem]"}`}
+        className={`font-display font-bold tracking-[0.01em] ${dark ? "text-white" : "text-ink"} ${size === "lg" ? "text-[3.25rem]" : "text-[1.85rem] sm:text-[2.1rem]"}`}
       >
-        BOB'S
+        Bob’s
       </span>
       <span
         aria-hidden="true"
-        className={`font-display font-bold tracking-[0.18em] text-pink ${size === "lg" ? "text-base" : "text-[0.7rem]"}`}
+        className={`mt-1 block h-[2px] bg-pink ${size === "lg" ? "w-10" : "w-6"}`}
+      />
+      <span
+        aria-hidden="true"
+        className={`mt-1.5 font-sans font-semibold tracking-[0.24em] uppercase ${dark ? "text-teal" : "text-teal-deep"} ${size === "lg" ? "text-xs" : "text-[0.62rem]"}`}
       >
-        MOBILE DETAIL
+        Mobile Detail
       </span>
     </span>
   );

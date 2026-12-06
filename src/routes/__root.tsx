@@ -13,7 +13,6 @@ import { useEffect, type ReactNode } from "react";
 
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import barlow700 from "@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2?url";
-import barlow800 from "@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2?url";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ContactProvider } from "@/components/site/contact";
@@ -25,7 +24,7 @@ import { homeTitle } from "@/components/site/seo";
 
 function NotFoundComponent() {
   return (
-    <section className="relative overflow-hidden bg-ink section-y text-white">
+    <section className="on-dark relative overflow-hidden bg-ink section-y text-white">
       <div className="wrap relative max-w-3xl py-10 text-center">
         <p className="eyebrow text-teal">Page not found</p>
         <h1 className="h-display mt-4">Looks like we missed a spot.</h1>
@@ -105,7 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: business.name },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#0B0F14" },
+      { name: "theme-color", content: "#F6F3EC" },
       ...(PRIVATE_PREVIEW ? [{ name: "robots", content: "noindex, nofollow" }] : []),
     ],
     links: [
@@ -115,7 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       // Body and headline faces start downloading with the stylesheet instead of after it, so text
       // swaps to the real font sooner and headings do not re-wrap late.
-      ...[inter400, barlow700, barlow800].map((href) => ({
+      ...[inter400, barlow700].map((href) => ({
         rel: "preload",
         as: "font",
         type: "font/woff2",

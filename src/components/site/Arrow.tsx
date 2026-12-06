@@ -3,7 +3,7 @@ export function Arrow({ className = "" }: { className?: string }) {
     <svg
       aria-hidden="true"
       viewBox="0 0 20 20"
-      className={`size-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${className}`}
+      className={`size-4 shrink-0 transition-transform duration-(--motion-fast) ease-(--ease-out) group-hover:translate-x-0.5 ${className}`}
       fill="none"
       stroke="currentColor"
       strokeWidth="2"

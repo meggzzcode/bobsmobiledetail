@@ -474,6 +474,54 @@ content:
     path: src/content/home.json
     format: json
     fields:
+      - name: hero
+        label: "Top of the page"
+        type: object
+        fields:
+          - { name: eyebrow, label: "Small heading above the headline", type: string }
+          - { name: lead, label: "Opening text (the headline itself is the Tagline in Business Information)", type: text }
+          - { name: primaryCta, label: "Main button text", type: string }
+          - { name: secondaryCta, label: "Second button text", type: string }
+      - name: trust
+        label: "Short highlights under the top"
+        type: object
+        fields:
+          - name: items
+            label: "Highlights"
+            type: object
+            list: true
+            fields:
+              - { name: title, label: "Title", type: string }
+              - { name: text, label: "Short text", type: string }
+      - name: servicesIntro
+        label: "Services introduction"
+        type: object
+        fields:
+          - { name: eyebrow, label: "Small heading above title", type: string }
+          - { name: heading, label: "Heading", type: string }
+          - { name: body, label: "Text", type: text }
+          - { name: cta, label: "Link text", type: string }
+      - name: workmanship
+        label: "Our work preview"
+        type: object
+        fields:
+          - { name: eyebrow, label: "Small heading above title", type: string }
+          - { name: heading, label: "Heading", type: string }
+          - { name: cta, label: "Link text", type: string }
+      - name: meet
+        label: "Meet Bob and service areas"
+        type: object
+        fields:
+          - { name: eyebrow, label: "Small heading above title", type: string }
+          - { name: heading, label: "Heading (used until the Meet Bob section is switched on in Business Information)", type: string }
+          - { name: cta, label: "Link text", type: string }
+      - name: finalCta
+        label: "Closing call to action"
+        type: object
+        fields:
+          - { name: heading, label: "Heading", type: string }
+          - { name: body, label: "Text", type: text }
+          - { name: cta, label: "Button text", type: string }
       - name: howItWorks
         label: "How it works"
         type: object

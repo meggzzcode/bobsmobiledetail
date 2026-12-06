@@ -44,11 +44,11 @@ const inView = (page, sel) =>
     const p = await newPage(browser, w, h);
     await p.goto("/");
     await p.waitForLoadState("networkidle");
-    const quoteBtn = p.getByRole("link", { name: /Get my quote/ }).first();
+    const quoteBtn = p.getByRole("link", { name: /Request a quote/ }).first();
     const bb = await quoteBtn.boundingBox();
     ok(
       !!bb && bb.y + bb.height <= h - 60,
-      `${w}x${h}: "Get my quote" is on the first screen above the action bar`,
+      `${w}x${h}: "Request a quote" is on the first screen above the action bar`,
     );
     ok(await p.locator("h1").isVisible(), `${w}x${h}: headline visible`);
     ok(await noOverflow(p), `${w}x${h}: no horizontal overflow on home`);
