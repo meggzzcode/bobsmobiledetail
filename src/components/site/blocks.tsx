@@ -14,14 +14,12 @@ import {
   provisionalPriceLabels,
   QUOTE_PRICE_LABEL,
   reviews,
-  type Comparison,
   type Service,
 } from "@/content";
-import { ILLUSTRATIVE_LABEL, PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
 import { ContactAction } from "./contact";
-import { Photo, imageSrcSet } from "./Photo";
+import { Photo } from "./Photo";
 import { Reveal } from "./motion";
 
 export function FinalCTA({
@@ -351,113 +349,4 @@ export function Reviews() {
   );
 }
 
-const BA_SIZES = "(min-width: 1024px) 50vw, 100vw";
-
-export function BeforeAfter({ c }: { c: Comparison }) {
-  const [pos, setPos] = useState(50);
-  const [sideBySide, setSideBySide] = useState(false);
-  const id = useId();
-  return (
-    <figure className="min-w-0">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <figcaption className="min-w-0 font-display text-2xl font-bold text-ink">
-          {c.title}
-        </figcaption>
-        <button
-          type="button"
-          onClick={() => setSideBySide((v) => !v)}
-          className="shrink-0 rounded-md border border-ink/20 px-3 py-2 text-sm font-medium text-ink hover:border-ink"
-          aria-pressed={sideBySide}
-        >
-          {sideBySide ? "Slider view" : "Side by side"}
-        </button>
-      </div>
-      {sideBySide ? (
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            ["Before", c.before, c.beforeAlt],
-            ["After", c.after, c.afterAlt],
-          ].map(([l, src, alt]) => (
-            <div key={l} className="relative overflow-hidden rounded-lg">
-              <Photo src={src ?? ""} alt={alt ?? ""} ratio="3 / 2" sample={false} />
-              <span className="absolute left-2 top-2 rounded-sm bg-ink px-2 py-1 text-xs font-semibold text-white">
-                {l}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div
-          className="relative select-none overflow-hidden rounded-lg bg-surface has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-teal"
-          style={{ aspectRatio: "3 / 2" }}
-        >
-          <img
-            src={c.after}
-            srcSet={imageSrcSet(c.after)}
-            sizes={BA_SIZES}
-            alt={c.afterAlt}
-            loading="lazy"
-            className="absolute inset-0 size-full object-cover"
-          />
-          <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-            <img
-              src={c.before}
-              srcSet={imageSrcSet(c.before)}
-              sizes={BA_SIZES}
-              alt={c.beforeAlt}
-              loading="lazy"
-              className="absolute inset-0 size-full object-cover"
-            />
-          </div>
-          <div
-            className="pointer-events-none absolute inset-y-0 w-0.5 bg-white"
-            style={{ left: `${pos}%` }}
-          >
-            <span className="absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-ink text-white shadow-lg">
-              <svg
-                viewBox="0 0 24 24"
-                className="size-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path d="M9 6l-6 6 6 6M15 6l6 6-6 6" />
-              </svg>
-            </span>
-          </div>
-          <span className="pointer-events-none absolute left-3 top-3 rounded-sm bg-ink px-2 py-1 text-xs font-semibold text-white">
-            Before
-          </span>
-          <span className="pointer-events-none absolute right-3 top-3 rounded-sm bg-teal px-2 py-1 text-xs font-semibold text-ink">
-            After
-          </span>
-          <label htmlFor={id} className="sr-only">
-            {c.title}: comparison slider. Drag or use the arrow keys to reveal before and after.
-          </label>
-          <input
-            id={id}
-            type="range"
-            min={0}
-            max={100}
-            value={pos}
-            step={5}
-            aria-valuetext={`${pos}% before, ${100 - pos}% after`}
-            onChange={(e) => setPos(Number(e.target.value))}
-            onKeyDown={(e) => {
-              if (e.key === "Home") setPos(0);
-              if (e.key === "End") setPos(100);
-            }}
-            className="absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0"
-          />
-        </div>
-      )}
-      {c.illustrative && (
-        <p className="mt-2 text-xs text-slate/70">
-          {PRIVATE_PREVIEW ? SAMPLE_LABEL : ILLUSTRATIVE_LABEL}. Illustrative pair — not Bob's
-          completed work.
-        </p>
-      )}
-    </figure>
-  );
-}
+export { BeforeAfter } from "./BeforeAfter";

@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { business, capabilities, priceLabel, priceNote, services } from "@/content";
+import { business, capabilities, priceNote, services } from "@/content";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { SectionHead } from "@/components/site/Section";
-import { FinalCTA, ServicePanel } from "@/components/site/blocks";
+import { FinalCTA } from "@/components/site/blocks";
+import { ServiceCompare, ServiceEntry } from "@/components/site/service-catalogue";
+import { Reveal } from "@/components/site/motion";
 import { pageHead } from "@/components/site/seo";
 
 export const Route = createFileRoute("/services")({
@@ -39,92 +41,78 @@ const CONCERNS = [
 function ServicesPage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-ink text-white">
-        <div className="wrap py-8 sm:py-14 lg:py-20">
-          <p className="eyebrow text-teal">Our detailing services</p>
-          <h1 className="h-display mt-2 max-w-3xl sm:mt-4">Find the right clean.</h1>
-          <p className="mt-3 max-w-xl text-base text-mist sm:mt-5 sm:text-lg">
+      <section className="bg-paper pt-8 pb-6 sm:pt-14 sm:pb-8 lg:pt-20">
+        <div className="wrap">
+          <p className="eyebrow text-teal-deep">Our detailing services</p>
+          <h1 className="h-display mt-2 max-w-3xl text-ink sm:mt-4">Find the right clean.</h1>
+          <p className="text-lead mt-3 max-w-xl text-muted-ink sm:mt-5">
             Every vehicle is different. Explore Bob's detailing services and tell us what needs the
             most attention.
           </p>
-          <nav
-            aria-label="Services on this page"
-            className="bleed mt-5 flex gap-2 overflow-x-auto sm:mx-0 sm:mt-8 sm:flex-wrap sm:overflow-visible sm:px-0"
-          >
-            {services.map((s) => (
-              <a
-                key={s.id}
-                href={`#${s.id}`}
-                className="inline-flex min-h-11 max-w-full shrink-0 items-center rounded-full border border-line-dark px-4 text-sm font-medium whitespace-nowrap text-white hover:border-teal hover:text-teal"
-              >
-                {s.name}
-              </a>
-            ))}
-          </nav>
-          <Link
-            to="/request-quote"
-            search={{ concern: "unsure" }}
-            className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-teal underline underline-offset-4 sm:mt-6"
-          >
-            Not sure? Help me choose <Arrow />
-          </Link>
+          <div className="mt-5 flex flex-col gap-x-8 gap-y-1 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center">
+            {services.length > 1 && (
+              <nav aria-label="Services on this page" className="flex flex-wrap gap-x-5">
+                {services.map((s) => (
+                  <a
+                    key={s.id}
+                    href={`#${s.id}`}
+                    className="inline-flex min-h-11 items-center font-semibold text-ink underline decoration-line-light decoration-2 underline-offset-[6px] hover:decoration-teal-deep"
+                  >
+                    {s.name}
+                  </a>
+                ))}
+              </nav>
+            )}
+            <Link
+              to="/request-quote"
+              search={{ concern: "unsure" }}
+              className="inline-flex min-h-11 items-center gap-1 font-semibold text-teal-deep underline underline-offset-4"
+            >
+              Not sure? Help me choose <Arrow />
+            </Link>
+          </div>
         </div>
       </section>
 
-      <section className="bg-paper section-y">
-        <div className="wrap space-y-0 divide-y divide-line-light sm:space-y-20 sm:divide-y-0 lg:space-y-28 [&>article]:py-5 sm:[&>article]:py-0 [&>article:first-child]:pt-0">
+      <section className="bg-paper pb-10 sm:pb-14" aria-label="Services">
+        <div className="wrap divide-y divide-line-light border-t border-line-light">
           {services.map((s, i) => (
-            <ServicePanel key={s.id} s={s} index={i} layout="row" />
+            <ServiceEntry key={s.id} s={s} index={i} />
           ))}
         </div>
       </section>
 
-      <section className="border-y border-line-light bg-white section-y" aria-labelledby="cmp-h">
-        <div className="wrap">
-          <SectionHead id="cmp-h" eyebrow="Compare" title="What each service focuses on." />
-          <div className="mt-10 hidden gap-px overflow-hidden rounded-lg border border-line-light bg-line-light md:grid md:grid-cols-3">
-            {services.map((s) => (
-              <div key={s.id} className="min-w-0 bg-white p-6">
-                <p className="font-display text-2xl font-bold text-ink">{s.name}</p>
-                <p className="eyebrow mt-3 text-teal-deep">Focus</p>
-                <p className="mt-1 text-ink">{s.focus}</p>
-                <p className="eyebrow mt-4 text-teal-deep">Best for</p>
-                <p className="mt-1 text-slate/80">{s.bestFor}</p>
-                <p className="eyebrow mt-4 text-teal-deep">Price</p>
-                <p className="mt-1 font-semibold text-ink">{priceLabel(s)}</p>
-                <Link
-                  to="/request-quote"
-                  search={{ service: s.id }}
-                  className="mt-5 inline-flex min-h-11 items-center gap-1 font-semibold text-teal-deep underline underline-offset-4"
-                >
-                  Request {s.name} <Arrow />
-                </Link>
-              </div>
+      {services.length > 1 && (
+        <section className="bg-stone section-y" aria-labelledby="cmp-h">
+          <div className="wrap">
+            <SectionHead id="cmp-h" eyebrow="Compare" title="What each service focuses on." />
+            <ServiceCompare list={services} />
+            {priceNote && <p className="mt-4 text-sm text-muted-ink">{priceNote}</p>}
+          </div>
+        </section>
+      )}
+
+      <section className="bg-paper section-y" aria-labelledby="cap-h">
+        <div className="wrap grid gap-8 lg:grid-cols-[5fr_7fr] lg:gap-16">
+          <Reveal>
+            <h2 id="cap-h" className="h-section text-ink">
+              Examples of available detailing work
+            </h2>
+            <p className="text-lead mt-3 text-muted-ink">
+              Bob will confirm which services and inclusions are appropriate for your vehicle.
+            </p>
+          </Reveal>
+          <ul className="grid gap-x-10 border-t border-line-light sm:grid-cols-2">
+            {capabilities.map((c) => (
+              <li key={c} className="border-b border-line-light py-3.5 text-ink">
+                {c}
+              </li>
             ))}
-          </div>
-          {priceNote && <p className="mt-4 text-sm text-slate/70">{priceNote}</p>}
-          <div className="mt-8 grid gap-6 sm:mt-16 sm:gap-10 lg:grid-cols-2">
-            <div>
-              <h3 className="text-[1.6rem] font-bold text-ink sm:text-[2rem]">
-                Examples of available detailing work
-              </h3>
-              <p className="mt-3 text-slate/80">
-                Bob will confirm which services and inclusions are appropriate for your vehicle.
-              </p>
-            </div>
-            <ul className="grid gap-x-8 sm:grid-cols-2">
-              {capabilities.map((c) => (
-                <li key={c} className="flex gap-3 border-b border-line-light py-3 text-ink">
-                  <span className="mt-2 size-2 shrink-0 rounded-full bg-teal" aria-hidden="true" />{" "}
-                  {c}
-                </li>
-              ))}
-            </ul>
-          </div>
+          </ul>
         </div>
       </section>
 
-      <section className="bg-ink section-y text-white" aria-labelledby="price-h">
+      <section className="on-dark bg-ink section-y text-white" aria-labelledby="price-h">
         <div className="wrap grid gap-10 lg:grid-cols-2 lg:items-center">
           <SectionHead
             id="price-h"
@@ -135,7 +123,7 @@ function ServicesPage() {
             Tell Bob what you drive, your location and what needs attention. Discuss the appropriate
             service, pricing and availability before confirming an appointment.
           </SectionHead>
-          <div className="rounded-lg border border-line-dark bg-surface p-5 sm:p-7">
+          <div className="border-t border-line-dark pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
             <p className="font-display text-3xl font-bold">A short, simple form.</p>
             <p className="mt-2 text-mist">
               Your vehicle, what needs attention, your city or ZIP and how to reach you. A preferred
@@ -155,20 +143,23 @@ function ServicesPage() {
             eyebrow="What needs attention?"
             title="Start with the mess you're dealing with."
           />
-          <ul className="mt-6 grid grid-cols-2 gap-2 sm:mt-10 sm:gap-3 lg:grid-cols-5">
+          <ul className="mt-6 grid border-t border-line-light sm:mt-10 sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-3">
             {CONCERNS.map((c) => (
-              <li key={c.t}>
+              <li key={c.t} className="border-b border-line-light">
                 <Link
                   to="/request-quote"
                   search={{ concern: c.id }}
-                  className="group flex h-full flex-col rounded-lg border border-line-light bg-white p-3.5 transition-colors hover:border-ink sm:p-5"
+                  className="group flex min-h-11 items-start justify-between gap-4 py-4"
                 >
-                  <span className="grow font-display text-xl leading-tight font-bold text-ink sm:grow-0 sm:text-2xl">
-                    {c.t}
+                  <span>
+                    <span className="block font-display text-xl leading-tight font-bold text-ink sm:text-2xl">
+                      {c.t}
+                    </span>
+                    <span className="mt-1 block text-sm text-muted-ink">{c.b}</span>
                   </span>
-                  <span className="mt-2 hidden grow text-sm text-slate/80 sm:block">{c.b}</span>
-                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-teal-deep sm:mt-4">
-                    Ask about this <Arrow />
+                  <span className="mt-1 inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-teal-deep">
+                    <span className="max-sm:sr-only">Ask about this</span>
+                    <Arrow />
                   </span>
                 </Link>
               </li>

@@ -8,7 +8,8 @@
       "afterAlt": "The same floor mat freshly vacuumed and clean",
       "service": "interior-refresh",
       "visible": true,
-      "illustrative": true
+      "illustrative": true,
+      "verified": false
     },
     {
       "title": "Back-seat upholstery",
@@ -18,7 +19,8 @@
       "afterAlt": "The same back seat cleaned",
       "service": "thorough-clean",
       "visible": true,
-      "illustrative": true
+      "illustrative": true,
+      "verified": false
     }
   ]
 }
