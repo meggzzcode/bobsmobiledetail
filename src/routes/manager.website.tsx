@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ExternalLink, Image, Info, Megaphone, PenLine, Store, Tag } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DemoPill, Panel, managerHead } from "@/components/manager/ui";
+import { PhotoCheck } from "@/components/manager/PhotoCheck";
 import { btn } from "@/components/site/btn";
 import { DEMO_MODE } from "@/config/demo";
 import { CMS_URL } from "@/config/runtime";
@@ -84,6 +85,8 @@ function WebsitePage() {
           ))}
         </ul>
       </Panel>
+
+      <PhotoCheck />
 
       <p className="flex gap-3 rounded-md border-l-4 border-teal-deep bg-white p-4 text-sm text-ink">
         <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />

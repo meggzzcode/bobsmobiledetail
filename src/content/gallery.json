@@ -9,7 +9,9 @@
       "service": "exterior-shine",
       "featured": true,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/tacoma-rear-seat.webp",
@@ -19,7 +21,9 @@
       "service": "thorough-clean",
       "featured": true,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/foam-sedan.webp",
@@ -29,7 +33,9 @@
       "service": "exterior-shine",
       "featured": true,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/tacoma-interior.webp",
@@ -39,7 +45,9 @@
       "service": "interior-refresh",
       "featured": false,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/tacoma-wheel.webp",
@@ -49,7 +57,9 @@
       "service": "exterior-shine",
       "featured": false,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/audi-q3-front.webp",
@@ -59,7 +69,9 @@
       "service": "exterior-shine",
       "featured": false,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/black-truck.webp",
@@ -69,7 +81,9 @@
       "service": "exterior-shine",
       "featured": false,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/interior-wipe.webp",
@@ -79,7 +93,9 @@
       "service": "interior-refresh",
       "featured": false,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/bronco-sport-rear.webp",
@@ -89,7 +105,9 @@
       "service": "exterior-shine",
       "featured": false,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/foam-coupe.webp",
@@ -99,7 +117,9 @@
       "service": "exterior-shine",
       "featured": false,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/black-suv.webp",
@@ -109,7 +129,9 @@
       "service": "exterior-shine",
       "featured": false,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/tacoma-front.webp",
@@ -119,7 +141,9 @@
       "service": "exterior-shine",
       "featured": false,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/uploads/work/wagoneer-beige.webp",
@@ -129,7 +153,9 @@
       "service": "exterior-shine",
       "featured": false,
       "visible": true,
-      "illustrative": false
+      "illustrative": false,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/demo-assets/pet-hair-seat.webp",
@@ -139,7 +165,9 @@
       "service": "thorough-clean",
       "featured": false,
       "visible": true,
-      "illustrative": true
+      "illustrative": true,
+      "ownerConfirmed": false,
+      "video": ""
     },
     {
       "image": "/demo-assets/family-backseat.webp",
@@ -149,7 +177,9 @@
       "service": "thorough-clean",
       "featured": false,
       "visible": true,
-      "illustrative": true
+      "illustrative": true,
+      "ownerConfirmed": false,
+      "video": ""
     }
   ]
 }

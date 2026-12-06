@@ -15,6 +15,7 @@ import partnershipsRaw from "./partnerships.json";
 import mediaRaw from "./media.json";
 import quoteRaw from "./quote.json";
 import homeRaw from "./home.json";
+import { imageManifest, photoLastGood, type LastGood } from "@/lib/media";
 
 /**
  * Pages CMS omits empty values on save, so every file is laid over its safe defaults
@@ -61,6 +62,10 @@ export interface GalleryItem {
   featured: boolean;
   visible: boolean;
   illustrative: boolean;
+  /** Owner's permission box: "I took this photo, or I have permission to share it ...". */
+  ownerConfirmed?: boolean;
+  /** Optional short clip (an /uploads/ path). Plays only on tap, and only once it is in the video manifest. */
+  video?: string;
 }
 
 export interface Comparison {
@@ -74,7 +79,96 @@ export interface Comparison {
   illustrative: boolean;
   /** Owner-verified pair (same vehicle, same angle, unedited). Required for the slider. */
   verified?: boolean;
+  /** Owner's permission box for both photos of the pair. */
+  ownerConfirmed?: boolean;
 }
+
+export type PlacementField = "heroImage" | "aboutImage" | "partnershipImage" | "meetBobImage";
+
+/** Minimum photo width (px) for the large, prominent spots. Smaller photos fall back (see resolvePlacement). */
+export const PLACEMENT_MIN: Record<PlacementField, number> = {
+  heroImage: 1200,
+  aboutImage: 800,
+  partnershipImage: 800,
+  meetBobImage: 600,
+};
+/** Site sample used when neither the owner's photo nor the last good photo is big enough ("" = leave the spot out). */
+export const PLACEMENT_DEFAULTS: Record<PlacementField, string> = {
+  heroImage: "/demo-assets/hero-foam-suv.webp",
+  aboutImage: "/uploads/work/wagoneer-white.webp",
+  partnershipImage: "/demo-assets/community-driveways.webp",
+  meetBobImage: "",
+};
+export const PLACEMENT_FIELDS = Object.keys(PLACEMENT_MIN) as PlacementField[];
+export const PLACEMENT_LABELS: Record<PlacementField, string> = {
+  heroImage: "Homepage photo",
+  aboutImage: "About page photo",
+  partnershipImage: "Partnerships page photo",
+  meetBobImage: "Meet Bob photo",
+};
+
+type WidthManifest = Record<string, { w: number }>;
+
+/** True when `value` is usable for `field`: not an owner upload, unknown to the manifest, or wide enough. */
+function isBigEnough(field: PlacementField, value: string, manifest: WidthManifest): boolean {
+  if (!value.startsWith("/uploads/")) return true;
+  const e = manifest[value];
+  return !e || !(e.w > 0) || e.w >= PLACEMENT_MIN[field];
+}
+
+/**
+ * Quality protection for the big spots. An /uploads photo whose recorded width is below the minimum
+ * is not used: the last good photo is shown instead (if it is itself suitable), otherwise the site
+ * sample. Anything else (empty, sample images, photos the manifest does not know) passes through.
+ */
+export function resolvePlacement(
+  field: PlacementField,
+  value: string,
+  manifest: WidthManifest,
+  lastGood: LastGood,
+  defaults: Record<PlacementField, string>,
+): string {
+  const v = (value ?? "").trim();
+  if (!v || isBigEnough(field, v, manifest)) return v;
+  const lg = (lastGood[field] ?? "").trim();
+  if (lg && isBigEnough(field, lg, manifest)) return lg;
+  return defaults[field];
+}
+
+export interface PlacementStatus {
+  field: PlacementField;
+  label: string;
+  /** What the owner chose. */
+  chosen: string;
+  /** What visitors see. */
+  shown: string;
+  tooSmall: boolean;
+}
+
+export function placementStatuses(
+  photos: Partial<Record<PlacementField, string>>,
+  manifest: WidthManifest = imageManifest,
+  lastGood: LastGood = photoLastGood,
+  defaults: Record<PlacementField, string> = PLACEMENT_DEFAULTS,
+): PlacementStatus[] {
+  return PLACEMENT_FIELDS.map((field) => {
+    const chosen = (photos[field] ?? "").trim();
+    return {
+      field,
+      label: PLACEMENT_LABELS[field],
+      chosen,
+      shown: resolvePlacement(field, chosen, manifest, lastGood, defaults),
+      tooSmall: !!chosen && !isBigEnough(field, chosen, manifest),
+    };
+  });
+}
+
+/** What the Manager "Photo check" shows: the four placement photos as chosen and as visitors see them. */
+export const photoChecks: PlacementStatus[] = placementStatuses(photosJson);
+const resolvedPlacements = Object.fromEntries(photoChecks.map((p) => [p.field, p.shown])) as Record<
+  PlacementField,
+  string
+>;
 
 /** Phone: one editable field; display text and tel:/sms: number are derived (invalid numbers fail the build check). */
 const phone = normalizePhone(businessJson.phone);
@@ -85,9 +179,10 @@ const phone = normalizePhone(businessJson.phone);
 export const business = {
   ...businessJson,
   ...photosJson,
+  ...resolvedPlacements,
   phoneDisplay: phone?.display ?? businessJson.phone,
   phoneE164: phone?.e164 ?? "",
-  meetBob: { ...businessJson.meetBob, image: photosJson.meetBobImage },
+  meetBob: { ...businessJson.meetBob, image: resolvedPlacements.meetBobImage },
 };
 /** Quote form wording and customer appointment-preference windows (Pages CMS: "Quote Form"). */
 export const quoteContent = quoteJson;
@@ -212,16 +307,81 @@ export const approvedUploads: string[] = mediaJson.approvedUploads;
 /** Demonstration-only switch. Never consulted in a production build. */
 export const demoShowUploads: boolean =
   (mediaJson as { demoShowUploads?: boolean }).demoShowUploads === true;
+/**
+ * Uploads the owner has confirmed with a permission box: gallery photos and videos (per item), both
+ * photos of a before/after pair (per item), and the four placement photos (and the last good ones
+ * they fall back to) when "photosConfirmed" is on. Existing content starts unconfirmed.
+ */
+export function confirmedPaths(
+  galleryItems: { image?: string; video?: string; ownerConfirmed?: boolean }[],
+  comparisonItems: { before?: string; after?: string; ownerConfirmed?: boolean }[],
+  photos: Partial<Record<PlacementField, string>> & { photosConfirmed?: boolean },
+  lastGood: LastGood = {},
+): string[] {
+  const out = new Set<string>();
+  const add = (p?: string) => {
+    if (p && p.trim()) out.add(p.trim());
+  };
+  for (const g of galleryItems)
+    if (g.ownerConfirmed === true) {
+      add(g.image);
+      add(g.video);
+    }
+  for (const c of comparisonItems)
+    if (c.ownerConfirmed === true) {
+      add(c.before);
+      add(c.after);
+    }
+  if (photos.photosConfirmed === true) {
+    for (const f of PLACEMENT_FIELDS) {
+      add(photos[f]);
+      add(lastGood[f]);
+    }
+  }
+  return [...out];
+}
+export const confirmedUploads: string[] = confirmedPaths(
+  galleryJson.items,
+  comparisonsJson.items,
+  photosJson,
+  photoLastGood,
+);
+
+/**
+ * An /uploads image or video is publishable when the owner ticked its permission box (`confirmed`),
+ * or listed it in the older "approved photos" list, or (private demo builds only) the demo switch is on.
+ * Sample images outside /uploads are always fine. The first four parameters keep their old meaning.
+ */
 export function isApprovedImage(
   src: string,
   demo: boolean = PRIVATE_PREVIEW,
   approved: string[] = approvedUploads,
   demoShow: boolean = demoShowUploads,
+  confirmed: readonly string[] = confirmedUploads,
 ): boolean {
   if (!src) return false;
   if (!src.startsWith("/uploads/")) return true;
-  if (approved.includes(src)) return true; // production publication approval
+  if (approved.includes(src)) return true; // older approval list, still honoured
+  if (confirmed.includes(src)) return true; // owner's permission box
   return demo && demoShow; // private-demo approval: separate, demo builds only
+}
+
+/** Live-site gallery counts for the Manager "Photo check": what is published, and what still waits for the box. */
+export function gallerySummary(
+  items: { image: string; visible: boolean }[] = galleryJson.items,
+  isLive: (src: string) => boolean = (s) => isApprovedImage(s, false),
+) {
+  const seen = new Set<string>();
+  let published = 0;
+  let waiting = 0;
+  for (const g of items) {
+    const img = g.image?.trim();
+    if (!g.visible || !img || seen.has(img)) continue;
+    seen.add(img);
+    if (isLive(img)) published++;
+    else waiting++;
+  }
+  return { published, waiting };
 }
 export function filterGallery(items: GalleryItem[]): GalleryItem[] {
   const seen = new Set<string>();

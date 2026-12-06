@@ -7,6 +7,7 @@ import { PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { Photo } from "@/components/site/Photo";
+import { ClickToPlayVideo, PlayBadge, usableVideo } from "@/components/site/ClickToPlayVideo";
 import { SectionHead } from "@/components/site/Section";
 import { FinalCTA } from "@/components/site/blocks";
 import { BeforeAfter, canShowComparison, isVerifiedPair } from "@/components/site/BeforeAfter";
@@ -31,6 +32,8 @@ export const Route = createFileRoute("/our-work")({
 /** Fixed aspect ratios in a repeating pattern: varied rhythm, but every box is sized before its
  * image loads (no layout shift) and images are cropped with object-cover, never stretched. */
 const RATIOS = ["aspect-[4/5]", "aspect-[4/5]", "aspect-square", "aspect-[4/5]", "aspect-[4/5]"];
+/** The same frames as numbers, so "smart" framing can compare them with each photo's own shape. */
+const FRAMES = ["4 / 5", "4 / 5", "1 / 1", "4 / 5", "4 / 5"];
 /** From lg the second and fourth columns drop a little, so the grid reads as a considered strip. */
 const STAGGER = "lg:[&:nth-child(4n+2)]:mt-12 lg:[&:nth-child(4n)]:mt-6";
 
@@ -109,18 +112,25 @@ function WorkPage() {
                       type="button"
                       onClick={() => setOpen(i)}
                       className="group block w-full text-left"
-                      aria-label={`View larger: ${g.caption}`}
+                      aria-label={`View larger: ${g.caption}${usableVideo(g.video) ? " (video)" : ""}`}
                     >
-                      <Photo
-                        src={g.image}
-                        alt={g.alt}
-                        sample={g.illustrative || undefined}
-                        ratio=""
-                        sizes="(min-width: 1024px) 296px, (min-width: 640px) 33vw, 50vw"
-                        className={`w-full rounded-sm ${RATIOS[i % RATIOS.length]}`}
-                        imgClassName="transition-transform duration-700 ease-out motion-reduce:transition-none group-hover:scale-[1.02]"
-                        tagClassName="top-2 left-2"
-                      />
+                      <span className="relative block">
+                        <Photo
+                          src={g.image}
+                          alt={g.alt}
+                          sample={g.illustrative || undefined}
+                          ratio=""
+                          fit="smart"
+                          fitFrame={FRAMES[i % FRAMES.length] ?? "4 / 5"}
+                          sizes="(min-width: 1024px) 296px, (min-width: 640px) 33vw, 50vw"
+                          className={`w-full rounded-sm ${RATIOS[i % RATIOS.length]}`}
+                          imgClassName="transition-transform duration-700 ease-out motion-reduce:transition-none group-hover:scale-[1.02]"
+                          tagClassName="top-2 left-2"
+                        />
+                        {usableVideo(g.video) && (
+                          <PlayBadge className="absolute right-2 bottom-2 size-9" />
+                        )}
+                      </span>
                       <span className="mt-2 block text-sm leading-snug text-ink">{g.caption}</span>
                     </button>
                   </li>
@@ -166,17 +176,27 @@ function WorkPage() {
                 move between photos. Press Escape to close.
               </DialogDescription>
               <div className="relative min-h-0 flex-1 sm:flex-none">
-                <Photo
-                  src={current.image}
-                  alt={current.alt}
-                  sample={current.illustrative || undefined}
-                  ratio=""
-                  priority
-                  sizes="(min-width: 1024px) 480px, 100vw"
-                  className="mx-auto h-full touch-pan-y bg-ink sm:aspect-[4/5] sm:h-auto sm:max-h-[68vh] sm:max-w-[30rem] sm:rounded-sm"
-                  imgClassName="object-contain sm:object-cover"
-                  tagClassName="top-3 left-3"
-                />
+                {usableVideo(current.video) ? (
+                  <ClickToPlayVideo
+                    key={current.video}
+                    src={current.video ?? ""}
+                    label={current.caption}
+                    className="mx-auto max-h-[68vh] w-full touch-pan-y sm:max-w-[30rem] sm:rounded-sm"
+                  />
+                ) : (
+                  <Photo
+                    src={current.image}
+                    alt={current.alt}
+                    sample={current.illustrative || undefined}
+                    ratio=""
+                    fit="smart"
+                    fitFrame={{ base: "contain", sm: "4 / 5" }}
+                    priority
+                    sizes="(min-width: 1024px) 480px, 100vw"
+                    className="mx-auto h-full touch-pan-y bg-ink sm:aspect-[4/5] sm:h-auto sm:max-h-[68vh] sm:max-w-[30rem] sm:rounded-sm"
+                    tagClassName="top-3 left-3"
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => step(-1)}
