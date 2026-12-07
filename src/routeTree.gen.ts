@@ -22,6 +22,7 @@ import { Route as ManagerIndexRouteImport } from './routes/manager.index'
 import { Route as ManagerGrowthRouteImport } from './routes/manager.growth'
 import { Route as ManagerInquiryRouteImport } from './routes/manager.inquiry'
 import { Route as ManagerMoreRouteImport } from './routes/manager.more'
+import { Route as ManagerScheduleRouteImport } from './routes/manager.schedule'
 import { Route as ManagerWebsiteRouteImport } from './routes/manager.website'
 import { Route as ManagerInquiriesIndexRouteImport } from './routes/manager.inquiries.index'
 import { Route as ManagerInquiriesIdRouteImport } from './routes/manager.inquiries.$id'
@@ -95,6 +96,11 @@ const ManagerMoreRoute = ManagerMoreRouteImport.update({
   path: '/more',
   getParentRoute: () => ManagerRoute,
 } as any)
+const ManagerScheduleRoute = ManagerScheduleRouteImport.update({
+  id: '/schedule',
+  path: '/schedule',
+  getParentRoute: () => ManagerRoute,
+} as any)
 const ManagerWebsiteRoute = ManagerWebsiteRouteImport.update({
   id: '/website',
   path: '/website',
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/manager/growth': typeof ManagerGrowthRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
+  '/manager/schedule': typeof ManagerScheduleRoute
   '/manager/website': typeof ManagerWebsiteRoute
   '/manager/': typeof ManagerIndexRoute
   '/manager/inquiries/$id': typeof ManagerInquiriesIdRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/manager/growth': typeof ManagerGrowthRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
+  '/manager/schedule': typeof ManagerScheduleRoute
   '/manager/website': typeof ManagerWebsiteRoute
   '/manager': typeof ManagerIndexRoute
   '/manager/inquiries/$id': typeof ManagerInquiriesIdRoute
@@ -189,6 +197,7 @@ export interface FileRoutesById {
   '/manager/growth': typeof ManagerGrowthRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
+  '/manager/schedule': typeof ManagerScheduleRoute
   '/manager/website': typeof ManagerWebsiteRoute
   '/manager/': typeof ManagerIndexRoute
   '/manager/inquiries/$id': typeof ManagerInquiriesIdRoute
@@ -213,6 +222,7 @@ export interface FileRouteTypes {
     | '/manager/growth'
     | '/manager/inquiry'
     | '/manager/more'
+    | '/manager/schedule'
     | '/manager/website'
     | '/manager/'
     | '/manager/inquiries/$id'
@@ -234,6 +244,7 @@ export interface FileRouteTypes {
     | '/manager/growth'
     | '/manager/inquiry'
     | '/manager/more'
+    | '/manager/schedule'
     | '/manager/website'
     | '/manager'
     | '/manager/inquiries/$id'
@@ -256,6 +267,7 @@ export interface FileRouteTypes {
     | '/manager/growth'
     | '/manager/inquiry'
     | '/manager/more'
+    | '/manager/schedule'
     | '/manager/website'
     | '/manager/'
     | '/manager/inquiries/$id'
@@ -371,6 +383,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagerMoreRouteImport
       parentRoute: typeof ManagerRoute
     }
+    '/manager/schedule': {
+      id: '/manager/schedule'
+      path: '/schedule'
+      fullPath: '/manager/schedule'
+      preLoaderRoute: typeof ManagerScheduleRouteImport
+      parentRoute: typeof ManagerRoute
+    }
     '/manager/website': {
       id: '/manager/website'
       path: '/website'
@@ -427,6 +446,7 @@ interface ManagerRouteChildren {
   ManagerGrowthRoute: typeof ManagerGrowthRoute
   ManagerInquiryRoute: typeof ManagerInquiryRoute
   ManagerMoreRoute: typeof ManagerMoreRoute
+  ManagerScheduleRoute: typeof ManagerScheduleRoute
   ManagerWebsiteRoute: typeof ManagerWebsiteRoute
   ManagerIndexRoute: typeof ManagerIndexRoute
   ManagerInquiriesIdRoute: typeof ManagerInquiriesIdRoute
@@ -441,6 +461,7 @@ const ManagerRouteChildren: ManagerRouteChildren = {
   ManagerGrowthRoute: ManagerGrowthRoute,
   ManagerInquiryRoute: ManagerInquiryRoute,
   ManagerMoreRoute: ManagerMoreRoute,
+  ManagerScheduleRoute: ManagerScheduleRoute,
   ManagerWebsiteRoute: ManagerWebsiteRoute,
   ManagerIndexRoute: ManagerIndexRoute,
   ManagerInquiriesIdRoute: ManagerInquiriesIdRoute,
