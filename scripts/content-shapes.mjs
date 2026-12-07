@@ -50,8 +50,6 @@ export const SHAPES = {
     aboutImage: "",
     partnershipImage: "",
     meetBobImage: "",
-    // Owner's permission box for the four photos above. Off until Bob ticks it.
-    photosConfirmed: false,
   },
   services: {
     pricesConfirmed: false,
@@ -85,7 +83,6 @@ export const SHAPES = {
       featured: false,
       visible: false,
       illustrative: false,
-      ownerConfirmed: false,
       video: "",
     }),
   },
@@ -100,7 +97,6 @@ export const SHAPES = {
       visible: false,
       illustrative: false,
       verified: false,
-      ownerConfirmed: false,
     }),
   },
   reviews: {
@@ -152,7 +148,7 @@ export const SHAPES = {
   announcements: {
     items: list({ title: "", description: "", visible: false, expires: "" }),
   },
-  media: { demoShowUploads: false, approvedUploads: [] },
+  media: { demoShowUploads: false, heldUploads: [], approvedUploads: [] },
   quote: {
     contactNote: "",
     timeWindows: list({ id: "", label: "", range: "" }),

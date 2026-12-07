@@ -26,7 +26,7 @@ Tips
 - **Approved photos** (`media.json`): an uploaded photo shows on the live site only after its path is listed as approved. Don't approve photos with license plates, house numbers or people you haven't asked.
 - **Permanent ID** (Services) is technical and hidden; you never manage it. See "Service IDs" below.
 - **Phone:** one field, any US format; the site formats it and uses it for Call/Text.
-- **Adding a photo:** 1) upload it where it's used (gallery, logo, homepage); 2) add it under _Approved photos_ only if you have permission and no plate/house number/face is visible. The private demo ignores step 2; the live site needs it.
+- **Adding a photo:** upload it where it's used (gallery, logo, homepage) and save. No approval step for your own photos; only the early logo and work photos on hold (`heldUploads`) need releasing, and that is the website helper's job.
 - Quote requests are saved in the private Business Manager inbox (not emailed) once launched.
 - **Partnerships page:** the "Call or email Bob" block (Pages CMS: Partnerships > Direct contact) and the "form is optional" note are editable text. The Call and Email buttons use the business phone and email from Business details; do not add claims you cannot back up.
 
@@ -68,10 +68,11 @@ The staging display flag is resolved only in `scripts/app-env.mjs` and ignored i
 5. Image thumbnails: values under `/demo-assets/...` (sample photos) and `/uploads/work/...` may not show thumbnails because the CMS media library is `public/uploads` only; uploads shown under `/uploads/...` should. If sample photos need thumbnails, add a second named media entry for `public/demo-assets`.
 6. Pages CMS writes the file with its own key order and formatting; this is harmless.
 
-## Photo permission and video (new)
+## Photos and video
 
-- Each gallery item and before/after pair has a permission box (`ownerConfirmed`); Photos & Logo has one
-  (`photosConfirmed`) for the four big photos. A ticked upload shows on the live site. The older approved-photos list
-  still works. Existing items are not ticked.
+- Routine photos need no permission box and no approval step: Bob uploads and saves. The early logo and work photos
+  (`heldUploads` in `media.json`) stay on hold until `approvedUploads` lists them; that list is for the agency/owner, not
+  for routine uploads.
+- Limits: Our Work 12 photos (each before & after pair counts as 2), 2 videos, 3 on the homepage; one photo per service.
 - Gallery items may have one optional `video`. Uploads accept heic, heif, mp4, mov, m4v and webm. See `docs/MEDIA-WORKFLOW.md`.
 - The four big photos have minimum widths (homepage 1200, About 800, Partnerships 800, Meet Bob 600 pixels); smaller ones fall back to the previous photo.

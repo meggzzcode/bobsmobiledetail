@@ -29,14 +29,6 @@ export const Route = createFileRoute("/our-work")({
   component: WorkPage,
 });
 
-/** Fixed aspect ratios in a repeating pattern: varied rhythm, but every box is sized before its
- * image loads (no layout shift) and images are cropped with object-cover, never stretched. */
-const RATIOS = ["aspect-[4/5]", "aspect-[4/5]", "aspect-square", "aspect-[4/5]", "aspect-[4/5]"];
-/** The same frames as numbers, so "smart" framing can compare them with each photo's own shape. */
-const FRAMES = ["4 / 5", "4 / 5", "1 / 1", "4 / 5", "4 / 5"];
-/** From lg the second and fourth columns drop a little, so the grid reads as a considered strip. */
-const STAGGER = "lg:[&:nth-child(4n+2)]:mt-12 lg:[&:nth-child(4n)]:mt-6";
-
 function WorkPage() {
   const { category: requested } = Route.useSearch();
   const hydrated = useHydrated();
@@ -105,9 +97,9 @@ function WorkPage() {
                   ))}
                 </div>
               )}
-              <ul className="mt-5 grid grid-cols-2 gap-x-2.5 gap-y-5 sm:mt-8 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 lg:gap-x-6">
+              <ul className="mt-5 columns-2 gap-x-2.5 sm:mt-8 sm:columns-3 sm:gap-x-4 lg:columns-4 lg:gap-x-6">
                 {items.map((g, i) => (
-                  <li key={g.image} className={`min-w-0 ${STAGGER}`}>
+                  <li key={g.image} className="mb-5 min-w-0 break-inside-avoid sm:mb-8">
                     <button
                       type="button"
                       onClick={() => setOpen(i)}
@@ -119,11 +111,9 @@ function WorkPage() {
                           src={g.image}
                           alt={g.alt}
                           sample={g.illustrative || undefined}
-                          ratio=""
-                          fit="smart"
-                          fitFrame={FRAMES[i % FRAMES.length] ?? "4 / 5"}
+                          fit="natural"
                           sizes="(min-width: 1024px) 296px, (min-width: 640px) 33vw, 50vw"
-                          className={`w-full rounded-sm ${RATIOS[i % RATIOS.length]}`}
+                          className="w-full rounded-sm"
                           imgClassName="transition-transform duration-700 ease-out motion-reduce:transition-none group-hover:scale-[1.02]"
                           tagClassName="top-2 left-2"
                         />
@@ -137,7 +127,7 @@ function WorkPage() {
                 ))}
               </ul>
               <p className="mt-8 max-w-md text-sm text-muted-ink">
-                Tap a photo to see it larger. Work photos are shown at close to their original size.
+                Tap a photo to see it larger. Photos keep their natural shape.
               </p>
             </>
           )}
@@ -189,8 +179,7 @@ function WorkPage() {
                     alt={current.alt}
                     sample={current.illustrative || undefined}
                     ratio=""
-                    fit="smart"
-                    fitFrame={{ base: "contain", sm: "4 / 5" }}
+                    fit="contain"
                     priority
                     sizes="(min-width: 1024px) 480px, 100vw"
                     className="mx-auto h-full touch-pan-y bg-ink sm:aspect-[4/5] sm:h-auto sm:max-h-[68vh] sm:max-w-[30rem] sm:rounded-sm"

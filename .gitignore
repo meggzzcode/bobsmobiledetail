@@ -44,3 +44,4 @@ vapid*
 *private-jwk*
 *-secrets.txt
 *.pem
+src/lib/media-publishable.generated.json
