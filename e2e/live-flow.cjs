@@ -405,6 +405,7 @@ async function openReferral(page) {
     await page.getByRole("button", { name: "Continue" }).click();
     await page.fill("#city", "Dallas");
     await page.fill("#zip", "30132");
+    await page.getByRole("button", { name: /When works for you/ }).click();
     await page.locator("input[name=time]").first().check({ force: true });
     await page.fill("#firstName", first);
     await page.fill("#phone", "(770) 555-0166");

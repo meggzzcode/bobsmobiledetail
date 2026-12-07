@@ -130,13 +130,16 @@ const inView = (page, sel) =>
       !(await p.getByRole("navigation", { name: "Mobile" }).isVisible()),
       "menu closes after choosing a page",
     );
-    // services: compact card expands and keeps its place
-    const details = p.getByRole("button", { name: "Details" }).first();
-    await details.click();
-    ok(
-      (await details.getAttribute("aria-expanded")) === "true",
-      "service details expand on a phone",
-    );
+    // services: the description is always visible; the "What's included" toggle exists only when a service
+    // has inclusions or a price note, so exercise it when present.
+    const details = p.getByRole("button", { name: "What's included" }).first();
+    if ((await details.count()) > 0) {
+      await details.click();
+      ok(
+        (await details.getAttribute("aria-expanded")) === "true",
+        "service details expand on a phone",
+      );
+    } else ok(true, "no service has inclusions yet: description shown without a toggle");
     await p.context().close();
   }
 

@@ -63,7 +63,18 @@ const ok = (c, m) => {
 
   const partnerProbe = async () => {
     if (mode === "demo" || mode === "live")
-      await page.getByRole("heading", { level: 1, name: partnerName }).first().waitFor();
+      await page
+        .getByRole("heading", { level: 1, name: partnerName })
+        .first()
+        .waitFor({ timeout: 15000 })
+        .catch(async (e) => {
+          console.log(
+            "DEBUG partner page:",
+            page.url(),
+            (await page.locator("body").innerText()).slice(0, 400),
+          );
+          throw e;
+        });
   };
   await check("partner", `/manager/partner/?id=${partnerId}`, partnerProbe);
   // slash-less form (what <Link to="/manager/partner"> emits): the host adds the slash and keeps the query
