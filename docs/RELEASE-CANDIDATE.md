@@ -57,7 +57,7 @@ artifact, not an obstruction (the Manager agent checked real viewport behaviour)
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | tsc                                     | clean                                                                                                                                                                                                                                             |
 | eslint (src, worker, scripts, e2e)      | 0 errors (about 35 pre-existing react-refresh warnings)                                                                                                                                                                                           |
-| vitest                                  | 78 files, 1483 passed, 1 skipped (manager-branding icon test: the logo is not approved, so the manifest icon stays unset)                                                                                                                         |
+| vitest                                  | 78 files, 1484 passed, 1 skipped (manager-branding icon test: the logo is not approved, so the manifest icon stays unset)                                                                                                                         |
 | `npm run test:e2e`                      | 10 of 10 scripts pass: mobile-flow, manager-detail-pages (demo and live), community-links (Pages emulation and staging Worker), live-flow, community-owner-flow (16 scenarios), quote-server-errors, quote-scenarios (demo and staging live form) |
 | Additional scripts run by their authors | quote-behaviour, quote-travel (three travel policies), owner-quote-flow (axe 390/320/1440)                                                                                                                                                        |
 | `build:static`, `check:public-output`   | pass                                                                                                                                                                                                                                              |
@@ -118,3 +118,9 @@ Owner's written authorization for: pushing the release commit to the engineering
 target database (done by Cowork with the tracked runner); any change of `SUBMISSIONS_ENABLED` or `PUSH_ENABLED`;
 production. Cowork needs Cloudflare dashboard access to the staging account, a D1-read token named `GATE_D1_TOKEN` for the
 build (never `CLOUDFLARE_API_TOKEN`), and the staging owner access key. No secret is stored in the repository.
+
+## Frozen commit
+
+Verified from a fresh clone at `2bcd2ea` (tsc, eslint, build, public-output, vitest 1484 passed / 1 skipped, e2e 10 of 10).
+The freeze commit (this file's commit, documentation only, tagged `rc-final-cycle`) is the release candidate: `git log -1 --format=%h rc-final-cycle`.
+After this point only genuine hosted-acceptance defects reopen development.
