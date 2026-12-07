@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AddRecordForm } from "@/components/manager/AddRecordForm";
-import { managerHead } from "@/components/manager/ui";
+import { managerHead } from "@/components/manager/head";
 import { useHydrated } from "@/hooks/use-hydrated";
 
 type Search = { kind?: "quote" | "partnership" };

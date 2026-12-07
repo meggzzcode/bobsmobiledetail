@@ -12,7 +12,8 @@ import {
   Users,
 } from "lucide-react";
 import { useInquirySearch, usePartnerOptions } from "@/features/manager/source";
-import { LoadGate, managerHead } from "@/components/manager/ui";
+import { managerHead } from "@/components/manager/head";
+import { LoadGate } from "@/components/manager/ui";
 import { FollowUpsDue, useDueFollowUps } from "@/components/manager/FollowUpsDue";
 import { CustomerSearch } from "@/components/manager/schedule/customers";
 import { AgendaList } from "@/components/manager/schedule/AgendaList";

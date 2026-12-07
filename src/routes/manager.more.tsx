@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BellRing } from "lucide-react";
 import { resetManager, updateSettings, useManager } from "@/features/manager/store";
-import { DemoPill, Panel, formatWhen, managerHead } from "@/components/manager/ui";
+import { managerHead } from "@/components/manager/head";
+import { DemoPill, Panel, formatWhen } from "@/components/manager/ui";
 import { btn } from "@/components/site/btn";
 import { DEMO_MODE } from "@/config/demo";
 import { signOut, usePush } from "@/features/manager/pwa";

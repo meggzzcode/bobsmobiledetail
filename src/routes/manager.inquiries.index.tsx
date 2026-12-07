@@ -11,7 +11,8 @@ import {
   type KindFilter,
   type OriginFilter,
 } from "@/features/manager/types";
-import { InquiryRow, LoadGate, managerHead } from "@/components/manager/ui";
+import { managerHead } from "@/components/manager/head";
+import { InquiryRow, LoadGate } from "@/components/manager/ui";
 import { ExportButton } from "@/components/manager/ExportButton";
 import { btn } from "@/components/site/btn";
 import { useHydrated } from "@/hooks/use-hydrated";

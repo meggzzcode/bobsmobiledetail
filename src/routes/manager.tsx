@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { Bell, CalendarDays, Home, Inbox, Menu, Plus, TrendingUp, X } from "lucide-react";
 import { dismissToast, markRead, useManager } from "@/features/manager/store";
 import { useInquiries } from "@/features/manager/source";
-import { managerHead } from "@/components/manager/ui";
+import { managerHead } from "@/components/manager/head";
 import { DEMO_MODE, STAGING } from "@/config/demo";
 import { registerManagerSw } from "@/features/manager/pwa";
 import { useEffect, useState } from "react";

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { cleanPartnerRef } from "@/features/inquiry/submit";
+import { cleanPartnerRef } from "@/shared/partner-code";
 import { pageHead } from "@/components/site/seo";
 import { QuoteFlow } from "@/components/quote/QuoteFlow";
 

@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { DEMO_MODE } from "@/config/demo";
-import { managerBrand } from "@/config/brand";
 import {
   Briefcase,
   CalendarClock,
@@ -19,30 +18,6 @@ import { STATUS_LABELS, type Inquiry, type InquiryStatus } from "@/features/mana
 import { effectiveStage, followUpBucket, isOpenStatus, stageLabel } from "@/shared/outbound";
 import { todayInGeorgia } from "@/shared/inquiry";
 import { listPreview, TO_CONFIRM } from "@/features/manager/quote-display";
-
-/** Owner pages are never indexed, whatever the site's demo setting. */
-export function managerHead(title: string) {
-  const t = `${title} — ${managerBrand.titleOwner} ${managerBrand.productName}${DEMO_MODE ? " (demo)" : ""}`;
-  return {
-    meta: [
-      { title: t },
-      {
-        name: "description",
-        content: DEMO_MODE
-          ? `Demonstration of the owner ${managerBrand.productName} for ${managerBrand.businessName}.`
-          : "Private owner app.",
-      },
-      { property: "og:title", content: t },
-      {
-        property: "og:description",
-        content: DEMO_MODE ? "Demonstration of the owner Business Manager." : "Private owner app.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
-  };
-}
 
 export function formatWhen(iso: string): string {
   const d = new Date(iso);

@@ -21,6 +21,7 @@ import { checkContent } from "./check-content.mjs";
 import { resolveAppEnv } from "./app-env.mjs";
 import { COMMUNITY_SHELL_PAGE, redirectLines } from "./lib/redirects.mjs";
 import { buildCsp } from "./lib/csp.mjs";
+import { deferHydration } from "./lib/defer-hydration.mjs";
 import { computeGate, filterOutput, writeGate } from "./publish-gate.mjs";
 import { scanMedia } from "./scan-public-output.mjs";
 
@@ -67,6 +68,23 @@ const pages = [...walk(OUT)]
 const isCommunityPage = (p) => p.startsWith("/community");
 const publicPages = pages.filter((p) => !p.startsWith("/manager") && !isCommunityPage(p));
 const managerPages = pages.filter((p) => p.startsWith("/manager"));
+
+// ---- performance: public pages start their scripts after the hero photograph has painted ----
+// (scripts/lib/defer-hydration.mjs; docs/PERFORMANCE.md). The owner app keeps immediate hydration.
+// DEFER_HYDRATION=0 at build time turns it off.
+if (process.env.DEFER_HYDRATION !== "0") {
+  let deferred = 0;
+  for (const p of pages.filter((x) => !x.startsWith("/manager"))) {
+    const file = join(OUT, p, "index.html");
+    const before = readFileSync(file, "utf8");
+    const after = deferHydration(before);
+    if (after !== before) {
+      writeFileSync(file, after);
+      deferred += 1;
+    }
+  }
+  console.log(`[finalize] deferred hydration on ${deferred} public pages`);
+}
 
 // ---- 404 page (static, brand-styled, works without JavaScript) ----
 // Same approved tokens as the site (charcoal #172125, bright teal accent, Barlow Condensed + Inter from

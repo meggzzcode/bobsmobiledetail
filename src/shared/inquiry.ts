@@ -5,6 +5,8 @@
  */
 import { z } from "zod";
 import { MAX_AMOUNT_DOLLARS, MIN_COMPLETION_DATE } from "./normalize";
+import { GEORGIA_TZ, todayInGeorgia } from "./georgia-date";
+import { PARTNER_CODE_RE } from "./partner-code";
 import type { PartnerDto } from "./outbound";
 import type { PricingSnapshot } from "./pricing";
 
@@ -33,18 +35,9 @@ export const INQUIRY_STATUSES = [
 ] as const;
 export type InquiryStatusId = (typeof INQUIRY_STATUSES)[number];
 
-export const GEORGIA_TZ = "America/New_York";
+export { GEORGIA_TZ, todayInGeorgia };
 /** Farthest-out preferred date accepted (days from today in Georgia). */
 export const MAX_DATE_AHEAD_DAYS = 400;
-
-export function todayInGeorgia(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: GEORGIA_TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
 
 export function isRealIsoDate(s: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
@@ -81,8 +74,8 @@ const preferredDate = z
 
 const submissionId = z.uuid();
 
-/** Partner quote-link code: 10 characters from an alphabet without look-alikes (no I, L, O, 0, 1). */
-export const PARTNER_CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{10}$/;
+/** Partner quote-link code (dependency-free copy in ./partner-code, re-exported here). */
+export { PARTNER_CODE_RE };
 
 /** Stable service id (a slug) or "help-me-choose". */
 const serviceIdField = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "Invalid service");
