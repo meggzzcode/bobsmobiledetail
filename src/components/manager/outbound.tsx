@@ -346,7 +346,13 @@ function Activity({ i }: { i: PartnerInquiry }) {
 }
 
 /** Everything the owner tracks for one partnership. */
-export function PartnerPanel({ i }: { i: PartnerInquiry }) {
+export function PartnerPanel({
+  i,
+  inWorkspace = false,
+}: {
+  i: PartnerInquiry;
+  inWorkspace?: boolean;
+}) {
   const actions = useInquiryActions();
   const s = useSaver();
   const ex = i.extras ?? { stage: null, agreed: "", log: [], serviceDays: [], linkCode: null };
@@ -359,6 +365,16 @@ export function PartnerPanel({ i }: { i: PartnerInquiry }) {
   const log = [...ex.log].reverse();
   return (
     <>
+      {!inWorkspace && (
+        <Link
+          to="/manager/partners/$id"
+          params={{ id: i.id }}
+          className={btn({ variant: "primary", size: "sm" })}
+          data-testid="open-workspace"
+        >
+          Open partnership workspace
+        </Link>
+      )}
       <Section
         id="stage-h"
         title="Partnership stage"

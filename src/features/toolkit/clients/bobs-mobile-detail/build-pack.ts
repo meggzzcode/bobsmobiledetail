@@ -2,7 +2,7 @@
  * Builds pack.json for Bob's Mobile Detail from the shared detailing wording plus the researched
  * prospects file. Run from the repo root:
  *
- *   npx jiti src/features/toolkit/clients/bobs-mobile-detail/build-pack.ts <prospects.json>
+ *   npx jiti src/features/toolkit/clients/bobs-mobile-detail/build-pack.ts <prospects.json | existing pack.json>
  *
  * Never imported by the app. The output (pack.json) is served only by the owner-authenticated Worker.
  */
@@ -36,7 +36,8 @@ export function normalizeProspect(r: Raw) {
   };
 }
 
-export function buildBobsPack(rawProspects: Raw[]): ToolkitPack {
+/** `prospects` may be the raw research list, or already-normalized prospects (re-generating from an existing pack). */
+export function buildBobsPack(rawProspects: Raw[], normalized = false): ToolkitPack {
   const pack = {
     schemaVersion: 1,
     packId: "bobs-mobile-detail",
@@ -71,7 +72,7 @@ export function buildBobsPack(rawProspects: Raw[]): ToolkitPack {
       ],
     },
     ...detailingContent,
-    prospects: rawProspects.map(normalizeProspect),
+    prospects: normalized ? rawProspects : rawProspects.map(normalizeProspect),
   };
   return toolkitPackSchema.parse(pack);
 }
@@ -79,7 +80,8 @@ export function buildBobsPack(rawProspects: Raw[]): ToolkitPack {
 if (process.argv[1] && process.argv[1].endsWith("build-pack.ts")) {
   const input = process.argv[2];
   if (!input) throw new Error("Usage: build-pack.ts <prospects.json>");
-  const pack = buildBobsPack(JSON.parse(readFileSync(input, "utf8")) as Raw[]);
+  const json = JSON.parse(readFileSync(input, "utf8")) as Raw[] | { prospects: Raw[] };
+  const pack = Array.isArray(json) ? buildBobsPack(json) : buildBobsPack(json.prospects, true);
   const out = join(dirname(fileURLToPath(import.meta.url)), "pack.json");
   writeFileSync(out, JSON.stringify(pack, null, 2) + "\n");
   console.log(`wrote ${out} (${pack.prospects.length} prospects)`);

@@ -85,7 +85,7 @@ export function packMarkers(pack) {
     },
   ];
   // Only the PRIVATE parts of the pack are markers: prospect identities and contact details. The shared wording
-  // (templates, prompt, objections) and the schema field names legitimately ship in the sample toolkit.
+  // (templates, objections, proposal) and the schema field names legitimately ship in the sample toolkit.
   (pack.prospects ?? []).forEach((p, i) => {
     const l = `prospects[${i}]`;
     if (p.organization && p.organization.length >= 8)
