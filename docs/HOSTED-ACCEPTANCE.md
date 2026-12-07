@@ -306,6 +306,7 @@ time-boxed submissions window is needed. Full wording per area: `docs/FINAL-QUOT
 `FINAL-GROWTH.md`, `FINAL-WEBSITE.md` ("Hosted acceptance items").
 
 ### 18.1 Quote form (needs an authorized submissions window on staging)
+
 1. Send a quote, go offline right after the tap, reopen and tap Send again: exactly one inquiry in the Manager, same reference.
 2. Same, but edit a field before resending: the "earlier request" panel appears. "Keep the earlier request" gives the original reference and still ONE inquiry; "Send as a new request" gives two (the customer's deliberate choice).
 3. Edit a vehicle from the summary on a real phone: "Back to summary" returns without sending anything.
@@ -314,17 +315,20 @@ time-boxed submissions window is needed. Full wording per area: `docs/FINAL-QUOT
 6. Real-device keyboard and screen-reader pass of the three steps and the earlier-request panel.
 
 ### 18.2 Manager
+
 1. PATCH `status:"agreed"` with no confirmed appointment returns 409 `needs_appointment` on the hosted Worker behind Access.
 2. Cancelling the only confirmed appointment of an agreed customer on staging returns it to Quote provided or Contacted.
 3. Real iPhone: Change status opens Arrange appointment (agreed) or Complete job (completed) and the first principal action is visible without scrolling past the summary.
 
 ### 18.3 Growth and community
+
 1. Real D1 under true concurrency: two phones request the same time within a second; exactly one succeeds.
 2. Status page refresh on real iOS Safari after opening a real private link (token kept in tab-scoped sessionStorage); a second tab shows the generic message.
 3. Print a flyer on paper and scan the QR with a phone; the address is fully visible.
 4. Decision-deadline expiry on the real clock (lazy expiry on the first read after the deadline).
 
 ### 18.4 Website management, ids and media
+
 1. H1: save a new service with no id. The `Ensure permanent ids` run succeeds, an `Add permanent ids [skip ids]` commit appears, Workers Builds builds that bot commit (not only the owner's commit), the "Finishing your new service" note disappears and the service becomes requestable. Do not assume the bot commit deploys: observe it.
 2. H2: repeat for a new extra and for two same-name services saved together.
 3. H3/H4: stale-draft behaviour in the hosted editor, including a stale second tab saving an item back without its id (the id job would assign a different one); the hidden Permanent ID field is preserved on save and accepted empty for a new item.

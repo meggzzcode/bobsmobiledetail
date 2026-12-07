@@ -150,3 +150,26 @@ Re-measure with PageSpeed Insights / field data once the site is hosted.
 
 `npx tsc --noEmit`, eslint (0 errors; the existing react-refresh warnings only), prettier, full `vitest` (67 files, all passing, 3 new tests),
 `npm run build:static`, `npm run check:public-output`, axe (0 violations), 390/1440 px pixel diff (0 pixels).
+
+## Final-cycle measurement (merged release candidate, local, Lighthouse simulated mobile, median of 5)
+
+Same server (brotli level 5) and flags as above. Interactive pages (`/request-quote/`, `/community/*`) hydrate immediately
+(deferral removed after it lost first taps), so the quote page no longer has the deferral benefit.
+
+| Page              | LCP                                | FCP    | TBT   | CLS | Score | Target 2.5 s |
+| ----------------- | ---------------------------------- | ------ | ----- | --- | ----- | ------------ |
+| `/`               | 2.78 s (2.63 to 3.23)              | 1.13 s | 4 ms  | 0   | 96    | **not met**  |
+| `/our-work/`      | 2.18 s (2.03 to 4.21; one outlier) | 1.35 s | 2 ms  | 0   | 99    | met          |
+| `/request-quote/` | 3.28 s (3.27 to 3.38)              | 3.04 s | 10 ms | 0   | 87    | **not met**  |
+
+Disposition (not waived):
+
+- Home: 0.28 s over. The remaining bytes are the hero photo, three fonts and early thumbnails. Straightforward next steps
+  (each needs the media pipeline or CDN settings, so they are not done in this cycle): a mobile-cropped hero variant
+  (about -0.3 s), smaller service/gallery thumbnails (about -0.45 s), cache and compression headers for `/uploads/*` and
+  `/demo-assets/*`. Re-measure with PageSpeed Insights on the hosted site before spending effort.
+- Quote page: the lab number is a deliberate trade for reliable first taps on a transactional form (requirement:
+  immediate hydration). FCP is 3.0 s on the simulated 1.6 Mbps link because CSS, fonts and the application scripts share
+  the link; the page is text and controls, so the LCP element is text. Hosted measurement decides whether anything more is
+  worth doing.
+- Real Cloudflare latency, HTTP/2 priorities and a real phone CPU are unverified.

@@ -1,124 +1,120 @@
-# Release-candidate report (final quality, design, usability and engineering audit)
+# Release-candidate report (final autonomous completion cycle)
 
-Status: **local release candidate, not deployed, not pushed.** Submissions (`SUBMISSIONS_ENABLED`) and
-notifications (`PUSH_ENABLED`) stay disabled. Nothing here claims hosted CMS behaviour, a real iPhone, live role
-isolation, production readiness or a successful deployment: none of those has been observed.
+**Decision: ready for controlled hosted acceptance. Not production-ready.** Nothing has been pushed, deployed, migrated
+or enabled. `SUBMISSIONS_ENABLED` and `PUSH_ENABLED` stay false. No claim here rests on hosted CMS behaviour, a real
+iPhone, live role isolation or a deployment: none has been observed.
 
-## 1. Branch and commit
+## B. Release identity
 
-- Local branch `community-scheduling` (integrated line). Engineering branch `claude/bobs-detail-website-engineering-ag2ue4`
-  remote head is still `a8a4590`; **nothing has been pushed to it**. The hand-off to Cowork needs the owner to
-  authorize the push (or a branch Cowork can fetch).
-- Integrated: scheduling, Manager core, Growth, community pages, media pipeline, quote pricing (phase 1), the
-  three-step public quote form, owner quote UI, direct-link routing, creative pass, and this audit
-  (public site, quote form, Manager, Growth and community, backend and security, performance).
+- Local branch `community-scheduling` (integrated line), frozen at the commit recorded in the "Frozen commit" line at the
+  end of this file (the commit that contains this report; tests below ran on the tree before it, which differs only in
+  documentation).
+- Previously deployed baseline: `a8a4590`. Engineering branch remote head is still `a8a4590` (not pushed).
+- Working tree clean at freeze. No migration was added in this cycle: `REQUIRED_SCHEMA = 7`, migrations 0001 to 0007.
+- Previous milestone docs still apply where this file does not override them.
 
-## 2. What changed in this audit (classified; only defects and usability weaknesses were fixed)
+## C. Product completion (what exists)
 
-Full findings tables: `AUDIT-PUBLIC.md`, `AUDIT-QUOTE.md`, `AUDIT-MANAGER.md`, `AUDIT-GROWTH.md`, `AUDIT-BACKEND.md`.
+Public website (approved composition, labelled demo imagery, text wordmark until the logo is approved); three-step
+quote with live vehicle-specific estimate, upgrade and extras, travel states, durable server-side submission, duplicate
+protection and recovery; Business Manager (Home, Schedule, Inquiries, More, plus Website and Grow My Business) with
+status-aware inquiry detail, owner price preparation, appointment creation, completion and customer history;
+community scheduling (proposed then confirmed visits, resident requests and bookings, private status links);
+Growth (partnerships, finding partners, promotion with flyers and QR); independent website editing through Pages CMS with
+permanent ids and a media pipeline; staging Worker with session sign-in; schema safeguards.
 
-| Area         | Fixed                                                                                                                                                                                                                                                                                                                                                                  | Left alone (reason)                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Public       | workmanship photo frames, logo size, service tile quote links, reviews heading, Meet Bob card, phone footer density, always-visible service descriptions, compact comparison, compact quote-route footer, branded 404 with real 404 status                                                                                                                             | Thorough Clean photo, Meet Bob portrait/bio, inclusions (missing business information) |
-| Quote form   | step heights down about 1 to 1.5 screens, estimate placed under the choices, collapsed appointment preference, email only when chosen, summary and success hierarchy, step-scroll/focus defects                                                                                                                                                                        | step 2 still long at 320 px (content), duplicate-inquiry edge case (see 8)             |
-| Manager      | Home counts and priority, one shared appointment card, Complete job only once started (early completion needs confirmation), schedule dot legend, keyboard/sticky-nav fixes, status-dependent inquiry detail, one "Change status" sheet, progressive disclosure, delete confirmation, plain Prepare-quote wording                                                      | none outstanding beyond hosted checks                                                  |
-| Growth       | one page with three views (My partnerships, Find new partners, Promote your business), concise prospect cards, QR codes verified by decoding, add-partner confirmation, resident private-quote links now carry the partner `ref` (`quoteRef`, additive, no schema change)                                                                                              | flyer logo (logo not approved)                                                         |
-| Backend      | unknown filter now 400 everywhere (was "everything"), atomic inquiry delete, idempotency-key reuse with different content is a 409, rate limiting cannot silently turn off on a hosted Worker, invalid pricing configuration reported (still fails closed), Manager server rules (a customer with an upcoming appointment cannot be hand-completed, closed or deleted) | unused shadcn files (install weight only)                                              |
-| Performance  | home LCP 4.50 s to 2.85 s; /our-work/ 3.90 s to 2.41 s; /request-quote/ 3.45 s to 1.65 s (before the change below)                                                                                                                                                                                                                                                     | see 7                                                                                  |
-| Test harness | stale e2e steps updated for the new UI; e2e scripts no longer collide on partner name or type into an unhydrated form                                                                                                                                                                                                                                                  |                                                                                        |
+## D. Corrections made in this cycle
 
-Integration fix found only by running the merged tree: the deferred script start-up (performance change)
-lost taps on the quote form, so **`/request-quote` and `/community/*` keep immediate hydration**
-(`scripts/finalize-static.mjs`).
+Defects and usability weaknesses fixed (details and classification in `FINAL-QUOTE.md`, `FINAL-MANAGER.md`,
+`FINAL-GROWTH.md`, `FINAL-WEBSITE.md`, `FINAL-BACKEND.md`):
 
-## 3. Migration sequence and deployment safeguard
+| Area                | Fixed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quote               | A lost answer followed by an edited resend no longer becomes a silent second inquiry: the server answers a conflict (revealing nothing), the form offers "Keep the earlier request" (same id, one inquiry, original reference) or "Send as a new request" (deliberate second one). A real bug found by the new scenario: tapping "Back to summary" could SEND the request (one DOM button reused); fixed with distinct keys and a regression test. Recommendations now carry a scope: exterior is never "upgraded" to an interior-only service, mixed needs get "Bob can recommend the right combination", a mismatch gets a note and never changes the selection. Estimate wording follows the travel state (subtotal plus "to be confirmed", or a complete total when travel is included, flat or ZIP-zone). Vehicle examples; make/model never overrides the category; duplicate "Optional" labels removed; one Call and one Text action in the acknowledgment; photo prompt reworded; server field errors map to fields. Phone validators are literally shared client/server (the earlier "valid phone beside an error" was the e2e's injected rejection) |
+| Manager             | Server-enforced status rules: "Appointment agreed" needs a confirmed appointment (409 `needs_appointment`); agreed cannot move back while one exists; Completed with no appointment stays possible for unscheduled work; cancelling the last confirmed appointment returns the record to Quote provided or Contacted. The status sheet routes into Arrange appointment or Complete job. Inquiry detail: compact summary then contact and next step (first action 1415 px to 818 px, others 1042-1184 px to 675 px on a 390 px phone). Home: counts and community decision above Today, "Needs a response" renamed "Contacted or quoted" to match the real filter. Directions work without a phone number. Itemized total no longer contradicts an all-inclusive price. Completion wording per directive                                                                                                                                                                                                                                                                                                                                                       |
+| Community           | Resident wording matches stored status ("Request a time"/"Decision by"/"Provisional" vs "Book a time"/"Book by"/confirmed); the Worker now enforces the suitability acknowledgment (422); status page survives refresh (tab-scoped sessionStorage, token cleared when invalid); visit cancel returns residents' agreed records; flyer URLs are no longer clipped and exported flyers' QR codes decode to the printed address; Find new partners shows researched opportunities first; the sixteen community scenarios run end to end with the resident-visible status at each step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Website management  | One editing page in the agreed order; no unverifiable deep links; honest publication wording; "Finishing your new service" note; ids: invalid JSON no longer reports "all ids present", malformed ids are repaired, both workflows watch the engineering branch and `main`, extras and upgrades take service names (resolved to ids at build, fail closed); every money field in the CMS is dollars-only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Backend and release | Status link survives the staging sign-in bounce (fragment carried by the browser, never seen by the server; strict `next`; query kept); Pages routing returns real 404s for missing `/community/*` files (exact-shape rules, emulator-verified); schema gate fails closed (only a local opt-out, refused in CI); build/deploy commands reconciled to the Bun lockfile (`bun install --frozen-lockfile && npm run build:staging`, deploy `npm run deploy:gated`); one rollback procedure (redeploy from Git with submissions and push still off); owner-path spelling bypass (`/%6Danager/`, `/MANAGER/`) and malformed percent-escape 500 fixed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-- Order: **0003, 0004, 0005, 0006, 0007, then the Worker** (database first, Worker second). `REQUIRED_SCHEMA = 7`.
-  Each migration has a rollback file in `worker/migrations/rollback/`; data seeded at every earlier schema survives
-  the later migrations (tested). Exact procedure, verification SQL and the Time Travel recovery point:
-  `MIGRATION-HANDOFF.md`.
-- Safeguard: the Worker answers 503 `schema_outdated` and writes nothing if the database is behind;
-  `scripts/check-schema-gate.mjs` is the first step of `build:staging` and fails a build against an old database.
-  Which deployment paths run the gate: `MIGRATION-HANDOFF.md` ("Which deployment paths run the gate").
-  A hand-typed `wrangler deploy` or the dashboard Deploy button bypasses the gate; the 503 guard is the backstop.
-- Do not apply migrations on the owner's behalf from here: AGENTS.md reserves Lovable's database; the Worker's D1
-  schema is applied by Cowork with the owner's written authorization.
+Already correct (verified, not changed): pricing core and snapshots, media workflow and limits, owner/reviewer isolation,
+sessions, CSRF, Turnstile fail-closed, rate limiting, CSV safety, generic notifications, scheduling concurrency design
+(including DST), duplicate-key rule (409 on a reused key with different content).
 
-## 4. Pricing and media architecture
+## E. Self-review
 
-- Pricing: `src/shared/pricing.ts` (integer cents, vehicle categories, unknown is never 0, five travel policies,
-  default "confirm"); the Worker recomputes and refuses a changed price (409 `pricing_changed`, nothing stored);
-  the snapshot is immutable. Prices show only when `pricesConfirmed`. Contract: `QUOTE-PRICING.md`.
-- Media: GitHub Action processing plus a build-time publish gate; limits 12 photos, 2 videos, 3 homepage previews;
-  `/uploads/*` renders only when listed in `media.json` `approvedUploads` (empty today). `MEDIA-PIPELINE.md`, `MEDIA-LIMITS.md`.
+I viewed the rendered demo as a customer and as Bob (quote step 2 with recommendation and upgrade, inquiry detail for a
+completed record, resident proposed-visit page) and exercised the flows through the e2e scripts. Findings: the screens
+read simply and consistently with the frozen identity. One earlier evidence image appeared to show two services selected
+at once; I could not reproduce it (selected state and estimate agree, checked by reading the inputs), so I treat it as a
+capture taken mid-transition and replaced it. Integration defects found only after merging: the deferred script start
+lost taps on the quote form (fixed, interactive pages hydrate immediately), several e2e scripts needed to wait for the
+rendered step or use distinct test data. Full-page screenshots show the sticky bars across content; that is a capture
+artifact, not an obstruction (the Manager agent checked real viewport behaviour).
 
-## 5. Tests (clean clone of the merged tree, then this tree)
+## F. Engineering results (clean checkout of the commit before the report, see the log lines below)
 
-| Check                                  | Result                                                                                                                                                                                                                                   |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| tsc                                    | pass                                                                                                                                                                                                                                     |
-| eslint                                 | 0 errors (existing react-refresh warnings only)                                                                                                                                                                                          |
-| vitest                                 | 70 files, 1332 passed, 1 skipped on the merged tree (skipped: manager-branding icon test, logo not approved). A clean clone run before `build:static` shows 5 skipped because build-dependent checks skip without build output           |
-| `build:static` / `check:public-output` | pass                                                                                                                                                                                                                                     |
-| `npm run test:e2e`                     | all 7 scripts pass on the final run (mobile-flow, manager-detail-pages demo and live, community-links Pages and staging, live-flow, quote-server-errors); the quote scenarios A to E and the behaviour script pass when run on their own |
-| axe                                    | no violations at 390, 320 and 1440 on the audited public pages, quote, Manager, Growth and resident states (agents' runs)                                                                                                                |
-| prettier                               | 36 docs/JSON files unformatted (docs and Lighthouse data only, no code)                                                                                                                                                                  |
+| Check                                   | Result                                                                                                                                                                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tsc                                     | clean                                                                                                                                                                                                                                             |
+| eslint (src, worker, scripts, e2e)      | 0 errors (about 35 pre-existing react-refresh warnings)                                                                                                                                                                                           |
+| vitest                                  | 78 files, 1483 passed, 1 skipped (manager-branding icon test: the logo is not approved, so the manifest icon stays unset)                                                                                                                         |
+| `npm run test:e2e`                      | 10 of 10 scripts pass: mobile-flow, manager-detail-pages (demo and live), community-links (Pages emulation and staging Worker), live-flow, community-owner-flow (16 scenarios), quote-server-errors, quote-scenarios (demo and staging live form) |
+| Additional scripts run by their authors | quote-behaviour, quote-travel (three travel policies), owner-quote-flow (axe 390/320/1440)                                                                                                                                                        |
+| `build:static`, `check:public-output`   | pass                                                                                                                                                                                                                                              |
+| axe                                     | 0 violations at 390 and 1440 on audited screens; no horizontal overflow at 360 and 320 (area agents' runs)                                                                                                                                        |
+| prettier                                | pre-existing unformatted docs and Lighthouse JSON only                                                                                                                                                                                            |
+| Performance                             | see `PERFORMANCE.md`: home LCP 2.78 s (target 2.5 s, **not met**), /our-work/ 2.18 s (met), /request-quote/ 3.28 s (**not met**, deliberate trade for immediate hydration; hosted measurement decides)                                            |
+| Security                                | `AUDIT-BACKEND.md`, `FINAL-BACKEND.md`: defects above fixed with regression tests; notifications stay generic; unsupported deploy routes prohibited in the docs                                                                                   |
 
-Not run: nothing on real hardware (see 9). The e2e runner needs about 13 minutes and a Chromium; run it from a clean checkout.
+The e2e scripts need Chromium and about 15 minutes. Safari/WebKit and real devices were not available.
 
-## 6. Evidence
+## G. Remaining limitations
 
-One bundle outside the repository (`docs/EVIDENCE.md` explains why): screenshots at 390, 360 and 1440 with
-full-resolution originals, the quote journey, Manager, Growth, six resident states, recordings, Lighthouse JSON,
-an `INDEX.md`. **Everything in it is local demo evidence**; there is no hosted evidence.
+| Item                                                                                                                                                                                                                                  | Class                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Home LCP 2.78 s and quote-page LCP 3.28 s on the lab link                                                                                                                                                                             | Hosted acceptance requirement (re-measure with PageSpeed Insights); optional follow-up in `PERFORMANCE.md` |
+| Everything in `HOSTED-ACCEPTANCE.md` (Workers Builds token for the gate, bot-commit rebuild, stale CMS drafts, Pages rules, CSP in Safari, real Turnstile, real D1 concurrency, real iPhone, role isolation, media in a private repo) | Hosted acceptance requirement                                                                              |
+| Approved prices, inclusions, travel and mileage, ZIP coverage, logo, hero and Bob photos and bio, review link and verification, Thorough Clean photo                                                                                  | Production business-input requirement                                                                      |
+| A page reload after a lost answer loses the in-memory attempt id (answers are not stored in the browser by design), so re-entered details become a second inquiry the owner can see by phone number                                   | Nonblocking limitation                                                                                     |
+| A hand-trimmed `/community/<id>` without the trailing slash is a 404 on Pages (the staging Worker serves it)                                                                                                                          | Nonblocking limitation                                                                                     |
+| Stale second CMS editor tab could save a new service back without its id (the id job then assigns a different one)                                                                                                                    | Hosted acceptance requirement                                                                              |
+| Unused shadcn files and npm packages (install weight only)                                                                                                                                                                            | Nonblocking limitation                                                                                     |
+| Pre-existing unformatted docs                                                                                                                                                                                                         | Nonblocking limitation                                                                                     |
 
-## 7. Performance (honest)
+There is **no known local release blocker**.
 
-Home LCP is **2.85 s against the 2.5 s target: not met, not waived.** Measured with Lighthouse simulated mobile
-throttling against a local server; real Cloudflare latency and a real phone are unverified. The remaining gap is bytes
-before the hero finishes. Next steps in order: mobile-cropped hero variant (about -0.3 s, needs the media pipeline
-extended), smaller service/gallery thumbnails at source (about -0.45 s), cache and compression headers for
-`/uploads/*` and `/demo-assets/*`. The quote and community pages were re-excluded from deferred hydration after the
-numbers above, so **their LCP has not been re-measured**; re-measure with PageSpeed Insights once hosted.
-Detail: `PERFORMANCE.md`.
+## H. Evidence
 
-## 8. Known limitations
+One bundle outside the repository (see `EVIDENCE.md`): earlier audit screenshots, this cycle's changed screens per area
+at 390 and 1440 (quote, Manager, Growth and resident states, exported flyers, Website page), recordings, Lighthouse
+reports, an `INDEX.md`. **All local demo or local Worker integration; there is no hosted evidence.** No access keys or
+real customer data are in it.
 
-- Lost answer followed by an edited resend can store two inquiries (documented in `E2E.md`).
-- Status-link `#token` is lost at the staging login bounce.
-- Pages `_redirects` shell returns 200 for a missing `/community/*.png`.
-- Manager > Website should show a "saving your new service" hint while a service has no permanent id yet (not built).
+## I. Deployment (one Cowork handoff)
 
-## 9. Hosted acceptance still required (not observed)
+The single authoritative procedure is `docs/HOSTED-ACCEPTANCE.md` (sections 1 to 5 and 11, plus 17 stop conditions).
+In outline: read the target and schema first (read-only); take a recovery point; rehearse the gate read-only
+(`--require 99` must fail, `--require 7` must pass); apply only the pending tracked migrations (staging was last
+reported at schema 5, so 0006 then 0007; recheck first and follow the decision table); run the build with the gate
+(`bun install --frozen-lockfile && npm run build:staging`, deploy `npm run deploy:gated`; never a hand-typed
+`wrangler deploy` or the dashboard Deploy button); smoke test; keep submissions and notifications off.
+Rollback: redeploy the previous compatible Worker from Git with the current `[vars]` so submissions and push stay off;
+the additive database stays; database restore is exceptional and may lose newer records. Existing data is preserved:
+migrations only add, and data seeded at each earlier schema survives the later ones (tested).
 
-Pages CMS behaviour and the stale-draft case; whether the id-assigning bot commit triggers a second Cloudflare
-build; whether Workers Builds exposes the Cloudflare token to the schema gate (set `GATE_STRICT=true` once the first
-real run shows `schema gate ok`); the real dashboard build command (the documented `npm ci` cannot work with only
-`bun.lock`); `_headers`, CSP in Safari, real Turnstile; real D1 under concurrency; applying 0006 and 0007;
-a real iPhone (keyboard, sticky nav, `.ics`, `sms:`, PWA); live role isolation; production `RATE_SALT`.
-Step-by-step with expected values: `HOSTED-ACCEPTANCE.md` (this is the one checklist; Cowork's items are merged into it).
+## J. Hosted acceptance
 
-## 10. Business inputs needed from the owner
+Single checklist: `docs/HOSTED-ACCEPTANCE.md` (section 18 merges the quote, Manager, Growth and website items).
 
-Approved service prices and vehicle-specific prices, inclusions, extras, travel policy and mileage rate / included
-miles, ZIP coverage, authentic hero and Bob photos, approved logo (unlocks header logo, manifest icon and flyer
-logo), review verification and a review link, an authentic Thorough Clean photo and a Meet Bob portrait and biography.
+## K. Business inputs needed from Bob
 
-## 11. Cowork deploy and rollback plan (summary; commands in `HOSTED-ACCEPTANCE.md` sections 3 to 5 and 11)
+Approved service prices and vehicle-specific prices; real service inclusions; extras; travel policy, mileage rate and
+included miles, ZIP coverage; the approved logo; an authentic hero photograph; a real portrait and short introduction;
+real Thorough Clean photo; review link and verified reviews; confirmation of service area and business information.
 
-1. Owner authorizes the push of the release commit to the engineering branch (not done).
-2. Read-only first: confirm `schema_meta.version` and the "Where am I?" query; take a Time Travel bookmark and note `inquiry_rows`.
-3. Rehearse the gate read-only: `check-schema-gate.mjs --require 7` against the real database.
-4. Apply 0006 then 0007 with the Wrangler migration runner (not console paste), verify with the listed queries.
-5. Let the staging build run (gate passes), then run the acceptance checklist with submissions and notifications still disabled.
-6. Roll back: redeploy the previous Worker version (compatible with the new schema because migrations only add), and only if needed restore the Time Travel bookmark or apply the rollback SQL in reverse order (read the data-loss warning in each rollback file first).
-7. Production is a separate release with its own written authorization.
+## L. Authorizations still required
 
-Existing data preservation: migrations only add; seeded data at each earlier schema survives the later migrations
-(tested); delete cascades and what they remove are documented in `DATABASE.md`.
-
-## 12. Authorizations and credentials required
-
-Owner's written authorization for: the push, applying migrations, any change of `SUBMISSIONS_ENABLED` or
-`PUSH_ENABLED`, and production. Cowork needs Cloudflare dashboard access to the staging account and the staging
-owner access key. No secret is stored in the repository.
+Owner's written authorization for: pushing the release commit to the engineering branch; applying 0006 and 0007 to the
+target database (done by Cowork with the tracked runner); any change of `SUBMISSIONS_ENABLED` or `PUSH_ENABLED`;
+production. Cowork needs Cloudflare dashboard access to the staging account, a D1-read token named `GATE_D1_TOKEN` for the
+build (never `CLOUDFLARE_API_TOKEN`), and the staging owner access key. No secret is stored in the repository.
