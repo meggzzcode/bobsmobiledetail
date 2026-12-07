@@ -1,7 +1,7 @@
 import { APP_ENV, PRIVATE_PREVIEW, STAGING_SHOW_PRICES, type AppEnv } from "@/config/demo";
 import { resolvePricePolicy } from "../../scripts/app-env.mjs";
 import { todayInGeorgia } from "@/shared/georgia-date";
-import { slugify, withServiceIds } from "@/shared/service-ids";
+import { pendingNames, slugify, withServiceIds } from "@/shared/service-ids";
 import {
   QUOTE_LABEL,
   pricingVersionOf,
@@ -317,6 +317,18 @@ export function getService(
 }
 
 /** Owner switch: only true once Bob has confirmed his real prices. Provisional prices never reach production. */
+/**
+ * Services and extras saved in this build's content that have no permanent id yet. The id helper adds one shortly
+ * after a save and the next build drops them from this list; until then they are listed but cannot be priced or
+ * requested. Shown in Manager > My website as "being finished".
+ */
+export const pendingItems: { services: string[]; extras: string[] } = {
+  services: pendingNames(servicesJson.services as { id?: unknown; name?: unknown }[]),
+  extras: pendingNames(
+    (extrasJson as { extras?: { id?: unknown; name?: unknown }[] }).extras ?? [],
+  ),
+};
+
 export const pricesConfirmed: boolean = servicesJson.pricesConfirmed === true;
 
 /**

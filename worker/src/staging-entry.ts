@@ -3,6 +3,7 @@
  * the Business Manager and the inquiry API on one workers.dev origin, behind a staging sign-in.
  * Production keeps using worker/src/index.ts directly (Cloudflare Access). See docs/STAGING.md.
  */
+import { parseCommunityPath } from "../../src/shared/community-paths";
 import { buildCsp } from "../../scripts/lib/csp.mjs";
 import { handle, type Deps } from "./index";
 import { purgeExpired } from "./inquiries";
@@ -34,8 +35,27 @@ const text = (s: number, body: string, extra: Record<string, string> = {}) =>
     headers: { ...SEC, "content-type": "text/plain; charset=utf-8", ...extra },
   });
 
-const safeNext = (n: string | null) =>
-  n && /^\/(?!\/|staging)[\w\-./?=&%]*$/.test(n) && !n.includes("\\") ? n : "/";
+/**
+ * Where to go after sign-in: a same-origin RELATIVE path (+ optional query) only. Rejects anything that is not
+ * `/something` (no `//host`, no `https:`, no backslash, no control characters), the sign-in routes themselves,
+ * and anything over 512 characters. It never contains a fragment: see LOGIN_SCRIPT.
+ */
+export const safeNext = (n: string | null) =>
+  n && n.length <= 512 && /^\/(?!\/|staging)[\w\-./?=&%]*$/.test(n) && !n.includes("\\") ? n : "/";
+
+/**
+ * PRIVATE STATUS LINKS (/community/status/#token) SURVIVE THE SIGN-IN BOUNCE WITHOUT THE SERVER EVER SEEING THE
+ * TOKEN. Browsers never send a fragment, so the 302 to /staging/login carries only the path (and query); but a
+ * browser carries the original fragment onto a redirect target that has none of its own (Fetch standard), so the
+ * sign-in page URL still ends in `#token`. This one-line script copies a well-formed fragment onto the form's
+ * `action`; the 303 after a successful sign-in has no fragment of its own, so it inherits that one and the
+ * browser lands on `next#token`. The fragment is never put in a form field, query, cookie, storage, log line,
+ * Referer (fragments are never sent) or external link. The page is `no-store` and its CSP allows exactly this
+ * script by hash (LOGIN_SCRIPT_HASH; a test pins the pair).
+ */
+export const LOGIN_SCRIPT =
+  '(function(){var h=location.hash,f=document.forms[0];if(f&&/^#[A-Za-z0-9_-]{1,200}$/.test(h))f.setAttribute("action",f.getAttribute("action")+h)})();';
+export const LOGIN_SCRIPT_HASH = "sha256-xhYsHk0pQGQyC+AdI8Z1DF1Lm2T4RqLA3lSssoialJk=";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -55,7 +75,7 @@ export function loginHtml(msg = "", next = "/", logo: string | null = LOGIN_LOGO
   const wordmark = logo
     ? ""
     : `<span class="wm" aria-hidden="true"><b>Bob’s</b><i></i><small>Mobile Detail</small></span>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#172125"><title>Staging sign-in</title><style>${css}</style></head><body><main>${mark}${wordmark}<h1>Bob's Mobile Detail — staging</h1><p>Restricted testers only. Use fictional details.</p><form method="post" action="/staging/login"><label for="k">Access key</label><input id="k" name="password" type="password" autocomplete="current-password" required maxlength="256"><input type="hidden" name="next" value="${esc(next)}">${msg ? `<p class="e" role="alert">${esc(msg)}</p>` : ""}<button type="submit">Sign in</button></form></main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#172125"><title>Staging sign-in</title><style>${css}</style></head><body><main>${mark}${wordmark}<h1>Bob's Mobile Detail — staging</h1><p>Restricted testers only. Use fictional details.</p><form method="post" action="/staging/login"><label for="k">Access key</label><input id="k" name="password" type="password" autocomplete="current-password" required maxlength="256"><input type="hidden" name="next" value="${esc(next)}">${msg ? `<p class="e" role="alert">${esc(msg)}</p>` : ""}<button type="submit">Sign in</button></form></main><script>${LOGIN_SCRIPT}</script></body></html>`;
 }
 
 function loginPage(msg = "", next = "/", status = 200, extra: Record<string, string> = {}) {
@@ -65,15 +85,24 @@ function loginPage(msg = "", next = "/", status = 200, extra: Record<string, str
     headers: {
       ...SEC,
       "content-type": "text/html; charset=utf-8",
-      "content-security-policy":
-        "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      "content-security-policy": `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src '${LOGIN_SCRIPT_HASH}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
       ...extra,
     },
   });
 }
 
 const PUBLIC_ASSET = [/^\/manager\/manifest\.webmanifest$/, /^\/manager\/icons\/[\w.-]+$/]; // needed to install the app; no private content
-const needsOwner = (p: string) => p === "/manager" || p.startsWith("/manager/");
+const needsOwner = (p: string) => {
+  // The static-assets layer may decode percent-escapes, and an owner path must not become reachable by spelling
+  // it differently: judge the raw path AND the decoded, lower-cased one. An undecodable path is owner-only.
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(p).toLowerCase();
+  } catch {
+    return true;
+  }
+  return [p, decoded].some((x) => x === "/manager" || x.startsWith("/manager/"));
+};
 
 export async function stagingFetch(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
   const url = new URL(req.url);
@@ -132,7 +161,10 @@ export async function stagingFetch(req: Request, env: Env, deps: Deps = {}): Pro
     if (wantsHtml && !path.startsWith("/api/"))
       return new Response(null, {
         status: 302,
-        headers: { ...SEC, location: `/staging/login?next=${encodeURIComponent(path)}` },
+        headers: {
+          ...SEC,
+          location: `/staging/login?next=${encodeURIComponent(path + url.search)}`,
+        },
       });
     return text(401, "Sign in required.");
   }
@@ -146,15 +178,18 @@ export async function stagingFetch(req: Request, env: Env, deps: Deps = {}): Pro
 
 /**
  * Dynamic public pages (/community/{communityId}/..., /community/status/#token) cannot be prerendered one
- * by one, so every extension-less path under /community/ is served by the ONE prerendered shell page
+ * by one, so the known resident link shapes under /community/ are served by the ONE prerendered shell page
  * (/community/index.html) and the client router takes over. This runs only AFTER the staging session gate
- * above, so the shell is as private as every other staging page; paths with a file extension (real or
- * missing assets) and every path outside /community/ keep the normal asset lookup and its 404.
+ * above, so the shell is as private as every other staging page; only the known resident link shapes get the
+ * shell, and every other path (file extensions, unknown shapes, anything outside /community/) keeps the normal
+ * asset lookup and its 404.
  */
 export function isCommunityShellPath(path: string): boolean {
   if (path !== "/community" && !path.startsWith("/community/")) return false;
-  const last = path.split("/").filter(Boolean).pop() ?? "";
-  return !/\.[A-Za-z0-9]{1,8}$/.test(last);
+  // The SAME shapes the Pages `_redirects` rules answer (scripts/lib/redirects.mjs): the index, a community, a
+  // visit, the status page. Anything else under /community/ (a missing image, a typo, an unknown deep path) keeps
+  // the normal asset lookup and its real 404; it is never answered with the HTML shell.
+  return parseCommunityPath(path).kind !== "not-found";
 }
 
 async function serveCommunityShell(

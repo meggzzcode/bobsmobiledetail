@@ -8,3 +8,4 @@ export function resolvePagesRequest(
   pathname: string,
   site: { hasFile: (p: string) => boolean; redirects?: string },
 ): { status: number; file?: string; location?: string };
+export function ruleRegExp(from: string): RegExp;

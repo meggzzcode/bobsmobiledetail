@@ -1,66 +1,136 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ExternalLink, Image, Info, Megaphone, PenLine, Store, Tag } from "lucide-react";
+import {
+  ExternalLink,
+  Image,
+  Info,
+  Megaphone,
+  PenLine,
+  Route as RouteIcon,
+  Sparkles,
+  Store,
+  Tag,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { managerHead } from "@/components/manager/head";
 import { DemoPill, Panel } from "@/components/manager/ui";
 import { GalleryCapacity, MediaNotices } from "@/components/manager/MediaNotices";
-import { WebsitePricing } from "@/components/manager/WebsitePricing";
+import { StartingPrices, TravelNow } from "@/components/manager/WebsitePricing";
 import { btn } from "@/components/site/btn";
 import { DEMO_MODE } from "@/config/demo";
 import { CMS_URL } from "@/config/runtime";
+import { pendingItems, pricingConfig, pricingIssues } from "@/content";
 
 export const Route = createFileRoute("/manager/website")({
   head: () => managerHead("My website"),
   component: WebsitePage,
 });
 
-/** The four Pages CMS areas the owner will reach from here (mirrors .pages.yml). */
-const AREAS = [
+/**
+ * The areas of the website editor, in the order the owner thinks about them; each title is the exact name of the
+ * entry in the editor's list (`label` in .pages.yml, enforced by a test). The editor's own page addresses are not
+ * documented, so there are no per-area links: one button opens the editor and the owner picks the entry by name.
+ */
+const AREAS: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: Image,
     title: "Photos & Logo",
-    body: "Edit my website photos: the homepage photo, the gallery, before-and-after pictures and the logo.",
+    body: "The logo, the homepage photo, your work gallery and before-and-after pictures.",
   },
   {
     icon: Tag,
     title: "Services & Prices",
-    body: "Change service names, descriptions and prices, or hide a service for now.",
+    body: "Service names, descriptions and a price for each vehicle type. You can hide a service for now.",
+  },
+  {
+    icon: Sparkles,
+    title: "Optional Extras",
+    body: "Add-ons a customer can pick, and which services each one goes with.",
+  },
+  {
+    icon: RouteIcon,
+    title: "Travel Charges",
+    body: "How travel is handled: confirmed with each customer, included, or a fee.",
   },
   {
     icon: Store,
     title: "Business Information",
-    body: "Update hours, phone number, email, service areas and social links.",
+    body: "Phone, email, hours, service areas and social links.",
   },
   {
     icon: Megaphone,
     title: "Special Offers",
-    body: "Turn a promotional announcement on or off at the top of the website.",
+    body: "Turn the announcement at the top of your website on or off.",
   },
 ];
 
+/** Extras whose settings the website could not use (a service name that no longer matches, a price that is not dollars). */
+function ExtrasAttention() {
+  const names = new Map(pricingConfig.extras.map((e) => [e.id, e.name]));
+  const lines = pricingIssues
+    .filter((i) => i.where.startsWith("extras."))
+    .map((i) => `${names.get(i.where.split(".")[1] ?? "") ?? "An extra"}: ${i.message}`);
+  if (lines.length === 0) return null;
+  return (
+    <ul
+      data-testid="extras-attention"
+      className="mt-2 space-y-1 rounded-md border-l-4 border-pink-deep bg-white p-3 text-sm text-ink"
+    >
+      {lines.slice(0, 3).map((l) => (
+        <li key={l}>{l}</li>
+      ))}
+      {lines.length > 3 && <li>…and {lines.length - 3} more.</li>}
+    </ul>
+  );
+}
+
+function Pending() {
+  const { services, extras } = pendingItems;
+  if (services.length + extras.length === 0) return null;
+  const all = [...services, ...extras.map((e) => `${e} (extra)`)];
+  return (
+    <div
+      role="status"
+      data-testid="pending-items"
+      className="flex gap-3 rounded-md border-l-4 border-pink-deep bg-white p-4 text-sm text-ink"
+    >
+      <TriangleAlert className="mt-0.5 size-5 shrink-0 text-pink-deep" aria-hidden="true" />
+      <p>
+        Finishing your new {all.length === 1 ? "service" : "services"}:{" "}
+        <strong>{all.join(", ")}</strong>. {all.length === 1 ? "It" : "They"} can’t be priced or
+        requested until that finishes, which usually takes a few minutes. If this is still here
+        after an hour, ask your website helper.
+      </p>
+    </div>
+  );
+}
+
 function WebsitePage() {
-  const [area, setArea] = useState<string | null>(null);
+  const [dialog, setDialog] = useState(false);
+  const live = !DEMO_MODE && !!CMS_URL;
   return (
     <div className="space-y-6 lg:max-w-4xl">
       <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">My website</h1>
       <div className="grid gap-2 sm:grid-cols-2">
-        {!DEMO_MODE && CMS_URL ? (
+        {live ? (
           <a
             href={CMS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className={btn({ variant: "primary", size: "lg", className: "w-full" })}
           >
-            <PenLine className="size-5" aria-hidden="true" /> Edit my website
+            <PenLine className="size-5" aria-hidden="true" /> Open my website editor
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
         ) : (
           <button
             type="button"
-            onClick={() => setArea("Edit my website")}
+            onClick={() => setDialog(true)}
             className={btn({ variant: "primary", size: "lg", className: "w-full" })}
           >
-            <PenLine className="size-5" aria-hidden="true" /> Edit my website
+            <PenLine className="size-5" aria-hidden="true" /> Open my website editor
           </button>
         )}
         <Link to="/" className={btn({ variant: "outlineLight", size: "lg", className: "w-full" })}>
@@ -68,72 +138,102 @@ function WebsitePage() {
         </Link>
       </div>
 
-      <Panel title="What you can change" action={<DemoPill>Preview</DemoPill>}>
-        <ul className="grid gap-2 sm:grid-cols-2">
+      <Pending />
+
+      <Panel
+        title="What you can change"
+        action={DEMO_MODE ? <DemoPill>Preview</DemoPill> : undefined}
+      >
+        <p className="mb-3 text-sm text-slate">
+          Open the editor, then choose the entry with the same name as the heading.
+        </p>
+        <ul className="grid gap-2 sm:grid-cols-2" data-testid="website-areas">
           {AREAS.map((a) => (
-            <li key={a.title}>
-              <button
-                type="button"
-                onClick={() => setArea(a.title)}
-                className="grid h-full w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 rounded-lg border border-line-light bg-white p-4 text-left hover:border-ink/40"
-              >
-                <a.icon className="mt-1 size-6 text-teal-deep" aria-hidden="true" />
-                <span className="font-display text-[1.35rem] leading-tight font-bold text-ink">
-                  {a.title}
-                </span>
-                <span className="col-start-2 mt-0.5 text-sm text-slate">{a.body}</span>
-              </button>
+            <li
+              key={a.title}
+              className="grid grid-cols-[auto_minmax(0,1fr)] content-start items-start gap-x-3 rounded-lg border border-line-light bg-white p-4"
+            >
+              <a.icon className="mt-1 size-6 text-teal-deep" aria-hidden="true" />
+              <h3 className="font-display text-[1.3rem] leading-tight font-bold text-ink">
+                {a.title}
+              </h3>
+              <p className="col-start-2 mt-0.5 text-sm text-slate">{a.body}</p>
+              {a.title === "Photos & Logo" && (
+                <div className="col-start-2 mt-2 space-y-2">
+                  <GalleryCapacity />
+                  <MediaNotices />
+                </div>
+              )}
+              {a.title === "Services & Prices" && (
+                <div className="col-start-2 mt-2 space-y-2">
+                  <p className="text-sm text-slate">
+                    Customers see prices only after you tick “I have confirmed these prices”.
+                  </p>
+                  <details className="text-sm">
+                    <summary className="cursor-pointer font-semibold text-teal-deep">
+                      See the “Starting at” prices
+                    </summary>
+                    <div className="mt-2">
+                      <StartingPrices />
+                    </div>
+                  </details>
+                </div>
+              )}
+              {a.title === "Optional Extras" && (
+                <div className="col-start-2">
+                  <ExtrasAttention />
+                </div>
+              )}
+              {a.title === "Travel Charges" && (
+                <div className="col-start-2 mt-2">
+                  <TravelNow />
+                </div>
+              )}
             </li>
           ))}
         </ul>
       </Panel>
 
-      <WebsitePricing openDemo={setArea} />
-
-      <Panel title="Photos on my website">
-        <div className="space-y-3">
-          <GalleryCapacity />
-          <MediaNotices />
-        </div>
-      </Panel>
-
-      <Panel title="If a page in the editor will not open">
-        <p className="text-sm text-ink">
-          The editor remembers an unsaved draft in your browser. After the website is updated, an
-          old draft can stop a page (for example Services &amp; Prices) from opening.
+      <details className="rounded-lg border border-line-light bg-white p-4 text-sm text-ink">
+        <summary className="cursor-pointer font-semibold">
+          If a page in the editor will not open
+        </summary>
+        <p className="mt-2">
+          The editor remembers an unsaved draft in your browser, and an old draft can stop a page
+          from opening.
         </p>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink">
-          <li>Open the page in the editor and look for the draft notice or the history menu.</li>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <li>Open the page and look for the draft notice or the history menu.</li>
           <li>
-            Choose <strong>Discard changes</strong> (or <strong>Reset</strong>) for that page. This
-            only removes the unsaved draft in this browser. Everything already saved stays.
+            Choose <strong>Discard changes</strong> (or <strong>Reset</strong>). This removes only
+            the unsaved draft in this browser; everything already saved stays.
           </li>
           <li>
-            Reload the page and make your change again. If it still will not open, ask your website
-            helper; do not try to restore the old draft.
+            Reload and make your change again. If it still will not open, ask your website helper;
+            do not restore the old draft.
           </li>
         </ol>
-        <p className="mt-2 text-sm text-slate">
+        <p className="mt-2 text-slate">
           Prices stay hidden from customers until you confirm them yourself, even after a discard.
         </p>
-      </Panel>
+      </details>
 
       <p className="flex gap-3 rounded-md border-l-4 border-teal-deep bg-white p-4 text-sm text-ink">
         <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
-        Changes you save in the editor update the website automatically. You never need to touch any
-        code.
+        After you save in the editor, your website is rebuilt, usually within a few minutes. You
+        never need to touch any code.
       </p>
 
-      <Dialog open={area !== null} onOpenChange={(o) => !o && setArea(null)}>
+      <Dialog open={dialog} onOpenChange={setDialog}>
         <DialogContent className="max-w-md border-line-light bg-white">
-          <p className="eyebrow text-teal-deep">Demonstration preview</p>
-          <DialogTitle className="font-display text-3xl font-bold text-ink">{area}</DialogTitle>
+          {DEMO_MODE && <p className="eyebrow text-teal-deep">Demonstration preview</p>}
+          <DialogTitle className="font-display text-3xl font-bold text-ink">
+            Open my website editor
+          </DialogTitle>
           <DialogDescription className="text-slate">
             {DEMO_MODE
-              ? "On the finished app, this opens your website editor"
-              : "The website editor link has not been set up yet. Ask your website helper to finish setup. This would open your website editor"}
-            {area && area !== "Edit my website" ? ` at ${area}` : ""}, where you can make changes
-            and save. The editor isn't connected in this demonstration, so nothing opens.
+              ? "On the finished app, this button opens your website editor, where you make changes and save. It isn't connected in this demonstration, so nothing opens."
+              : "The website editor link has not been set up yet. Ask your website helper to finish setup."}
           </DialogDescription>
         </DialogContent>
       </Dialog>

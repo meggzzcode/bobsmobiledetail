@@ -9,8 +9,11 @@ name: Process uploaded media
 # runs, visitors simply do not see the new photo yet; they never see an original.
 on:
   push:
+    # The branch the site is built from: the staging/engineering branch today, `main` once production is cut over.
+    # Listing both is harmless (a workflow only runs on a branch that contains this file).
     branches:
       - claude/bobs-detail-website-engineering-ag2ue4
+      - main
     # Uploads, and any content file (a content edit can reference/replace media and move the last-good photo).
     # The processor is idempotent, so a content-only push is a ~1 minute no-op without a commit.
     paths:

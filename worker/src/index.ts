@@ -55,6 +55,13 @@ export interface Deps {
 export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
+  // A malformed percent-escape in the path (e.g. /api/owner/inquiries/%E0%A4%A) is a plain not-found, never the
+  // generic 500 the route handlers' decodeURIComponent would otherwise raise.
+  try {
+    decodeURIComponent(path);
+  } catch {
+    return fail(404, "not_found", "Not found.");
+  }
   try {
     if (path === "/api/inquiries" && req.method === "POST") return await submit(req, env, deps);
     if (path === "/api/public/pricing" && req.method === "GET") {
@@ -398,6 +405,12 @@ async function owner(
           409,
           "bad_state",
           "This customer has an upcoming appointment. Complete or cancel it first.",
+        );
+      if (r === "needs_appointment")
+        return fail(
+          409,
+          "needs_appointment",
+          "There is no appointment on the schedule for this customer yet. Arrange one first.",
         );
       return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
     }

@@ -41,6 +41,7 @@ import {
 import {
   cleanupForInquiry,
   hasActiveVisits,
+  hasConfirmedAppointment,
   hasOpenAppointments,
   KEEP_SCHEDULED_SQL,
   purgeScheduling,
@@ -582,7 +583,7 @@ export async function patchInquiry(
   id: string,
   raw: unknown,
   now: Date = new Date(),
-): Promise<OwnerInquiryDto | null | "invalid" | "blocked"> {
+): Promise<OwnerInquiryDto | null | "invalid" | "blocked" | "needs_appointment"> {
   const p = ownerPatchSchema.safeParse(raw);
   if (!p.success) return "invalid";
   const d = p.data;
@@ -603,16 +604,23 @@ export async function patchInquiry(
     return "invalid";
   if (isPartner && d.partnerId !== undefined) return "invalid";
 
-  // A customer with an upcoming appointment is not Completed or Closed by hand: finish or cancel the
-  // appointment first, so status, appointment and history never contradict each other.
-  if (
-    !isPartner &&
-    d.status !== undefined &&
-    d.status !== cur.status &&
-    (d.status === "completed" || d.status === "closed") &&
-    (await hasOpenAppointments(env, id))
-  )
-    return "blocked";
+  // Status and schedule never contradict each other (server-side, whatever the client sends). For a customer:
+  //  - Appointment agreed means an appointment exists: it needs a requested/confirmed one linked to this record;
+  //  - while such an appointment exists the record is not moved to any other status by hand (finish or cancel the
+  //    appointment first: that is what updates the status correctly);
+  //  - Completed WITHOUT an appointment stays possible (work that was never scheduled), as does every move on a
+  //    record with no open appointment (no pipeline is forced);
+  //  - a record that is ALREADY agreed without an appointment (older data) can keep its status; it is not rewritten.
+  if (!isPartner && d.status !== undefined && d.status !== cur.status) {
+    if (d.status === "agreed") {
+      if (!(await hasConfirmedAppointment(env, id))) return "needs_appointment";
+    } else if (
+      ((d.status === "completed" || d.status === "closed") &&
+        (await hasOpenAppointments(env, id))) ||
+      (cur.status === "agreed" && (await hasConfirmedAppointment(env, id)))
+    )
+      return "blocked";
+  }
 
   const sets: string[] = [];
   const vals: unknown[] = [];

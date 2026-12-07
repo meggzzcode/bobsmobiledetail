@@ -16,12 +16,17 @@ All four builders **and** the parser the shell uses (`parseCommunityPath`) live 
 flyers, share text) re-exports them, so what is printed can never drift from what the shell understands.
 Trailing slashes are optional when parsing.
 
-`/community/` is the only prerendered community page. Every other extension-less `/community/*` path is answered
-with that page at the **original URL** (status 200) and the client router reads `location.pathname`:
+`/community/` is the only prerendered community page. The known resident link shapes are answered with that page at
+the **original URL** (status 200) and the client router reads `location.pathname`:
 
-- **Pages**: `_redirects` line `/community/* /community/index.html 200` (written by `scripts/finalize-static.mjs`,
-  rule text in `scripts/lib/redirects.mjs`). Real files win over the rule.
-- **Staging Worker**: `worker/src/staging-entry.ts` (`isCommunityShellPath`), **after** the staging session gate.
+- **Pages**: three `_redirects` rewrite rules (written by `scripts/finalize-static.mjs`, text in
+  `scripts/lib/redirects.mjs`): `/community/status`, `/community/:cid/`, `/community/:cid/visit/:vid/`. They are SHAPES
+  with a trailing slash and no splat, because a `_redirects` rule cannot exclude file extensions and Cloudflare applies
+  redirects "regardless of whether or not an asset matches": a `/community/*` rule answered a missing
+  `/community/typo.png` with the HTML shell and 200. Now a missing file matches no rule and gets the real 404 page; a test
+  proves that no rule matches any real file of the build. A hand-trimmed `/community/<id>` (no slash) is a 404 on Pages.
+- **Staging Worker**: `worker/src/staging-entry.ts` (`isCommunityShellPath`, which uses `parseCommunityPath`: the same
+  shapes), **after** the staging session gate. Also forgives a missing trailing slash. Unknown shapes and files are the 404 page.
 
 Kept on purpose: `/api/*` is never rewritten; `/manager/*` keeps its owner gate; the shell is
 `noindex, nofollow` with `referrer: no-referrer`; no token ever appears in a path or query; the status page
@@ -29,15 +34,24 @@ reads the fragment once, then removes it from the address bar (so refreshing a s
 
 Known limits:
 
-- **Pages cannot exclude file extensions** in `_redirects`: a missing `/community/typo.png` answers with the shell
-  (200) on Pages. The staging Worker answers a real 404. Real assets never live under `/community/`.
-- **Staging sign-in drops the fragment**: opening a status link while signed out goes through `/staging/login`,
-  which returns to the path without the `#token`. Testers sign in first, then open the link. (Production has no
-  sign-in in front of public pages.)
+- **Cloudflare's own precedence between `_redirects` rules and assets is hosted-unverified**; the design makes it
+  irrelevant (no rule can match a file). Checks: `docs/HOSTED-ACCEPTANCE.md` section 16.
+- **Staging sign-in and the private status link (fixed).** A signed-out visitor opening `/community/status/#token` is
+  redirected to `/staging/login?next=%2Fcommunity%2Fstatus%2F` (the server never sees the fragment; the query of
+  other links, e.g. `?ref=`, is kept in `next`). The browser carries the fragment onto the sign-in page, a one-line
+  inline script (allowed by the page's CSP by hash only) copies a well-formed fragment onto the form `action`, and the
+  `303` after sign-in inherits it, so the resident lands on the same status page with the token intact. The token is
+  never in a form field, query, cookie, storage, log, Referer or external link, and the sign-in page is
+  `private, no-store`. `next` is a same-origin relative path only (no `//`, scheme, backslash, `/staging`, over 512
+  characters). Verified in Chromium (`e2e/community-links.cjs` staging mode); Safari is a hosted check (section 15).
+  The status page still removes the fragment from the address bar after reading it, so a refresh of that page needs
+  the original link (by design). Production has no sign-in in front of public pages.
 
 Tests: `src/test/community-links.test.ts` (round trips, Pages emulation over a synthetic site and, when
-`.output/public` exists, the real build), `worker/test/community-links.test.ts` (staging Worker with a fake
-`ASSETS`), `e2e/community-links.cjs` (real browser, direct open + refresh, both hosts).
+`.output/public` exists, the real build, including "no rule matches a real file"), `worker/test/community-links.test.ts`
+(staging Worker with a fake `ASSETS`), `worker/test/status-bounce.test.ts` (redirect, `next`, CSP hash, caching,
+production), `worker/test/final-backend.test.ts` (routing classes, owner-path spelling), `e2e/community-links.cjs`
+(real browser, direct open + refresh, the real sign-in bounce, both hosts).
 
 ## Owner detail pages: ONE static page each, id in the query
 

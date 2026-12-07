@@ -669,7 +669,7 @@ describe("customer attribution to a partnership", () => {
     await send("PATCH", `/api/owner/inquiries/${quoted}`, { note: "quoted $999 estimate" });
     raw().exec(`update inquiries set details = '{"estimate":"99999"}' where id = '${open}'`);
     await complete(reverted, 5000);
-    await setStatus(reverted, "agreed"); // left Completed: its amount no longer counts
+    await setStatus(reverted, "contacted"); // left Completed: its amount no longer counts
     const a = (await getJson(`/api/owner/inquiries/${p.id}/partner`)).activity;
     expect(a.associatedCount).toBe(6);
     expect(a.completedCount).toBe(3);

@@ -6,8 +6,11 @@ name: Ensure permanent ids
 # service/extra and commits it back. Ids are never derived from names or positions. See docs/CONTENT-GUIDE.md.
 on:
   push:
+    # The branch the site is built from: the staging/engineering branch today, `main` once production is cut over.
+    # Listing both is harmless (a workflow only runs on a branch that contains this file).
     branches:
       - claude/bobs-detail-website-engineering-ag2ue4
+      - main
     paths:
       - "src/content/services.json"
       - "src/content/extras.json"

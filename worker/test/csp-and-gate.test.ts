@@ -76,8 +76,6 @@ describe("schema gate fails the build when the database is behind", () => {
           env: {
             PATH: process.env["PATH"] ?? "",
             CLOUDFLARE_API_TOKEN: "test-token",
-            CLOUDFLARE_ACCOUNT_ID: "acct",
-            D1_DATABASE_ID: "db",
             GATE_API_BASE: `http://127.0.0.1:${port}`,
           },
         });
@@ -100,14 +98,31 @@ describe("schema gate fails the build when the database is behind", () => {
   it("exits 0 when the database is at REQUIRED_SCHEMA", async () => {
     expect((await runCli(REQUIRED_SCHEMA)).code).toBe(0);
   });
-  it("exits 2 with GATE_STRICT and no credentials (never silently skipped)", async () => {
+  it("exits 2 with NO credentials and no flags: the gate is never silently skipped (strict is the default)", async () => {
     const code = await new Promise<number | null>((resolve) => {
       const p = spawn(process.execPath, ["scripts/check-schema-gate.mjs"], {
-        env: { PATH: process.env["PATH"] ?? "", GATE_STRICT: "true" },
+        env: { PATH: process.env["PATH"] ?? "" },
       });
       p.on("close", resolve);
     });
     expect(code).toBe(2);
+  });
+  it("the local opt-out exits 0 loudly, and is refused (exit 2) under CI / Workers Builds", async () => {
+    const run = (env: Record<string, string>) =>
+      new Promise<{ code: number | null; out: string }>((resolve) => {
+        const p = spawn(process.execPath, ["scripts/check-schema-gate.mjs"], {
+          env: { PATH: process.env["PATH"] ?? "", GATE_ALLOW_UNVERIFIED: "true", ...env },
+        });
+        let out = "";
+        p.stdout.on("data", (d) => (out += d));
+        p.stderr.on("data", (d) => (out += d));
+        p.on("close", (code) => resolve({ code, out }));
+      });
+    const local = await run({});
+    expect(local.code).toBe(0);
+    expect(local.out).toMatch(/UNVERIFIED BUILD/);
+    expect((await run({ WORKERS_CI: "1" })).code).toBe(2);
+    expect((await run({ CI: "true" })).code).toBe(2);
   });
   it("is the FIRST step of `npm run build:staging` (the Workers Builds build command)", () => {
     const src = readFileSync("scripts/build-staging.mjs", "utf8");

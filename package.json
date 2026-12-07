@@ -19,6 +19,9 @@
     "check:schema": "node scripts/check-schema-gate.mjs",
     "predeploy:staging": "node scripts/check-schema-gate.mjs --strict",
     "deploy:staging": "node scripts/build-staging.mjs && npx wrangler@4.170.0 deploy -c worker/wrangler.staging.toml",
+    "deploy:gated": "node scripts/check-schema-gate.mjs && npx wrangler@4.170.0 deploy -c worker/wrangler.staging.toml",
+    "check:schema:production": "node scripts/check-schema-gate.mjs --config production",
+    "deploy:production": "node scripts/check-schema-gate.mjs --config production && npx wrangler@4.170.0 deploy -c worker/wrangler.toml",
     "setup:staging": "node scripts/setup-staging.mjs",
     "check:public-output": "node scripts/scan-public-output.mjs",
     "test:e2e": "node scripts/run-e2e.mjs"

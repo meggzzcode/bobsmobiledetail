@@ -511,9 +511,17 @@ function Editor({
 
             <p data-testid="itemized-total" className="text-sm text-ink" aria-live="polite">
               {itemizedKnown !== null ? (
-                <>
-                  Itemized total: <strong>{money(itemizedKnown)}</strong>
-                </>
+                explicitAmount !== null && explicitAmount !== itemizedKnown ? (
+                  <>
+                    These items add up to <strong>{money(itemizedKnown)}</strong>, but you are
+                    charging <strong>{money(explicitAmount)}</strong>. The customer is told{" "}
+                    {money(explicitAmount)}; the breakdown is only for your own reference.
+                  </>
+                ) : (
+                  <>
+                    Itemized total: <strong>{money(itemizedKnown)}</strong>
+                  </>
+                )
               ) : unresolved.length ? (
                 <>
                   Itemized total: not ready. Still to decide:{" "}

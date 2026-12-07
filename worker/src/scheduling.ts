@@ -745,12 +745,25 @@ export async function updatePrivate(
 export async function cancelAppointment(env: Env, id: string, now: string): Promise<Appointment> {
   const cur = await needAppt(env, id);
   if (cur.status === "canceled") return toAppointment(cur);
-  const res = await env.DB.prepare(
-    `UPDATE appointments SET status = 'canceled', updated_at = ?
-       WHERE id = ? AND status IN ('confirmed','requested')`,
-  )
-    .bind(now, id)
-    .run();
+  // One batch: the appointment is canceled and, when it was the customer's last open appointment, a record that
+  // said "Appointment agreed" goes back to Quote given (a quote was communicated) or Contacted, so it never claims
+  // a schedule entry that no longer exists. Other statuses are left alone.
+  const out = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE appointments SET status = 'canceled', updated_at = ?
+         WHERE id = ? AND status IN ('confirmed','requested')`,
+    ).bind(now, id),
+    env.DB.prepare(
+      `UPDATE inquiries SET updated_at = ?,
+         status = CASE WHEN EXISTS (SELECT 1 FROM quotes q WHERE q.inquiry_id = inquiries.id AND q.status = 'communicated')
+                       THEN 'quoted' ELSE 'contacted' END
+       WHERE kind = 'quote' AND status = 'agreed' AND id = ?
+         AND EXISTS (SELECT 1 FROM appointments WHERE id = ? AND status = 'canceled' AND updated_at = ?)
+         AND NOT EXISTS (SELECT 1 FROM appointments o WHERE o.inquiry_id = inquiries.id
+                         AND o.kind IN ('private','community') AND o.status = 'confirmed')`,
+    ).bind(now, cur.inquiry_id ?? "", id, now),
+  ]);
+  const res = out[0]!;
   if (!res.meta?.changes) {
     const again = await needAppt(env, id);
     if (again.status === "canceled") return toAppointment(again);
@@ -1481,6 +1494,16 @@ export async function hasOpenAppointments(env: Env, inquiryId: string): Promise<
     "SELECT COUNT(*) AS n FROM appointments WHERE inquiry_id = ? AND kind = 'private' AND status IN ('requested','confirmed')",
     inquiryId,
   ).catch(() => null); // a database older than 0006 has no appointments table
+  return (r?.n ?? 0) > 0;
+}
+
+/** True when the customer has a confirmed appointment on the schedule (what "Appointment agreed" means). */
+export async function hasConfirmedAppointment(env: Env, inquiryId: string): Promise<boolean> {
+  const r = await one<{ n: number }>(
+    env,
+    "SELECT COUNT(*) AS n FROM appointments WHERE inquiry_id = ? AND kind IN ('private','community') AND status = 'confirmed'",
+    inquiryId,
+  ).catch(() => null);
   return (r?.n ?? 0) > 0;
 }
 

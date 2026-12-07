@@ -49,7 +49,7 @@ export interface HealthDto {
  * Status filters understood by GET /api/owner/inquiries?filter=...
  *   all        every record (same as no filter)
  *   new        status new
- *   follow-up  contacted + quoted (needs a response)
+ *   follow-up  contacted + quoted (who owes the next reply is not recorded)
  *   arranged   agreed (an appointment is arranged)
  *   completed  status completed
  *   closed     status closed ONLY (previously "closed" also included completed)

@@ -104,9 +104,9 @@ describe("Home", () => {
     await screen.findByText("Jamie Sample");
     const ids = [
       "home-greeting",
-      "home-today", // today's work comes first; the three counts are compact, below it
-      "home-counts",
+      "home-counts", // three compact counts and any community decision sit above today's work
       "home-attention",
+      "home-today",
       "home-quick",
       "home-search",
       "home-growth",

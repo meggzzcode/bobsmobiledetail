@@ -20,6 +20,7 @@ import {
 import { createInterface } from "node:readline";
 import { join, resolve } from "node:path";
 import { STAGING, WRANGLER } from "./staging-config.mjs";
+import { SCHEMA_SRC, parseRequiredSchema } from "./check-schema-gate.mjs";
 import { generateStagingCredentials } from "./staging-credentials.mjs";
 import { validateCmsConfig } from "./check-cms-config.mjs";
 import {
@@ -152,7 +153,15 @@ step("3/8", "Local tests");
 if (!run(NPX, ["vitest", "run"], { inherit: true }).ok) stop("Local tests failed.");
 
 step("4/8", "Staging build (public staging values are built in)");
-if (!run(process.execPath, ["scripts/build-staging.mjs"], { inherit: true }).ok)
+// The release gate (scripts/check-schema-gate.mjs) needs a D1-read REST token, which this wrangler-login script
+// does not use. This LOCAL build therefore opts out of the gate explicitly (it is refused in CI), and the script
+// instead verifies the real schema version itself, with wrangler, AFTER the migrations and BEFORE the deploy.
+if (
+  !run(process.execPath, ["scripts/build-staging.mjs"], {
+    inherit: true,
+    env: { GATE_ALLOW_UNVERIFIED: "true" },
+  }).ok
+)
   stop("Staging build failed.");
 const idx = readFileSync(".output/public/index.html", "utf8");
 if (!/noindex/.test(idx) || !idx.includes(STAGING.build.VITE_SITE_URL))
@@ -299,6 +308,32 @@ if (
   }).ok
 )
   stop("Migration failed.");
+// Fail closed BEFORE activating the Worker: read the real schema version (read-only) and compare it with what this
+// Worker needs. Same rule as the release gate; any failure to establish the version stops the deployment.
+{
+  const need = parseRequiredSchema(readFileSync(SCHEMA_SRC, "utf8"));
+  const v = wr([
+    "d1",
+    "execute",
+    STAGING.dbName,
+    "--remote",
+    "--json",
+    "--command",
+    "SELECT version FROM schema_meta WHERE id = 1",
+    ...wranglerArgs(STAGING.config),
+  ]);
+  let have = NaN;
+  try {
+    have = Number(JSON.parse(v.out.slice(v.out.indexOf("[")))[0]?.results?.[0]?.version);
+  } catch {
+    /* handled below */
+  }
+  if (!v.ok || !Number.isInteger(have) || !Number.isInteger(need) || have < need)
+    stop(
+      `The database schema version could not be confirmed as ${need} or newer (found ${Number.isInteger(have) ? have : "unknown"}). Not deploying: the Worker would not be able to use the database.`,
+    );
+  say(`  Schema gate: database at ${have}, Worker needs ${need}.`);
+}
 let secretsDir = null;
 try {
   const deployArgs = ["deploy", ...wranglerArgs(STAGING.config)];

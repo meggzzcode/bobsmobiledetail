@@ -1,5 +1,5 @@
 /**
- * ONE definition of the Business Manager inquiry filters (New / Needs a response / Follow-ups due /
+ * ONE definition of the Business Manager inquiry filters (New / Contacted or quoted / Follow-ups due /
  * Appointment arranged / Completed / Closed). The Worker builds its SQL from it (list, search, counts, Home)
  * and the demo/offline Manager filters (src/features/manager/types.ts) are checked against it by
  * worker/test/audit-backend.test.ts. An UNSUPPORTED filter is never "everything": the API answers 400
@@ -12,7 +12,7 @@ export type { InquiryFilterId };
 /** Status sets for the status-based filters ("all", "dated" and "due" are not status sets). */
 export const FILTER_STATUSES: Readonly<Record<string, readonly string[]>> = Object.freeze({
   new: ["new"],
-  /** Needs a response: contacted + quoted. An agreed record is NOT waiting on a response (see `arranged`). */
+  /** Contacted or quoted. Who owes the next reply is not recorded, so it is not called "needs a response". */
   "follow-up": ["contacted", "quoted"],
   /** An appointment is arranged (status agreed). */
   arranged: ["agreed"],
