@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CalendarPlus, FileText, Mail, MessageSquare, Phone } from "lucide-react";
+import { leadSourceText } from "@/shared/csv";
 import { ContactAction } from "@/components/site/contact";
 import { btn } from "@/components/site/btn";
 import { KindTag, OriginChip, StatusBadge, formatWhen } from "@/components/manager/ui";
@@ -116,6 +117,14 @@ export function QuoteSections({
           {i.addedBy === "manual" ? "Added by you" : "Received"} {formatWhen(i.receivedAt)}
           {i.origin === "website-demo" && " · sent from the website demo with fictional details"}
         </p>
+        {leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "") && (
+          <p className="mt-1 text-sm text-muted-ink" data-testid="qd-lead-source">
+            Lead source:{" "}
+            <span className="font-semibold text-ink">
+              {leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "")}
+            </span>
+          </p>
+        )}
       </header>
 
       {/* B. vehicle and location */}
