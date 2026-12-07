@@ -226,14 +226,67 @@ export function MobileBar() {
   );
 }
 
-export function Footer() {
+/** Task-focused footer for the private quote route: identity, a quick way to reach Bob, the way back
+ * to the website and the legal link. No marketing navigation. */
+function CompactFooter() {
+  return (
+    <footer className="on-dark bg-ink-2 text-mist">
+      <div className="wrap flex flex-col gap-5 py-7 sm:flex-row sm:items-center sm:justify-between">
+        <Link
+          to="/"
+          className="shrink-0 self-start rounded-sm"
+          aria-label={`${business.name} — home`}
+        >
+          <Logo tone="dark" />
+        </Link>
+        <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+          <li>
+            <ContactAction
+              kind="call"
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-white hover:text-teal"
+            >
+              <Phone className="size-4 text-teal" aria-hidden="true" /> Call Bob
+            </ContactAction>
+          </li>
+          <li>
+            <ContactAction
+              kind="text"
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-white hover:text-teal"
+            >
+              <MessageSquare className="size-4 text-teal" aria-hidden="true" /> Text Bob
+            </ContactAction>
+          </li>
+          <li>
+            <Link to="/" className="inline-flex min-h-11 items-center hover:text-white">
+              Back to the website
+            </Link>
+          </li>
+        </ul>
+      </div>
+      <div className="border-t border-line-dark">
+        <div className="wrap flex flex-col gap-1 py-4 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} {business.name}
+          </p>
+          {PRIVATE_PREVIEW && <p>{DEMO_MODE ? DEMO_NOTICE : STAGING_NOTICE}</p>}
+          <Link to="/privacy" className="inline-flex min-h-11 items-center hover:text-white">
+            Privacy
+          </Link>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export function Footer({ compact = false }: { compact?: boolean }) {
+  if (compact) return <CompactFooter />;
   return (
     <footer className="on-dark bg-ink-2 text-mist">
       <div className="wrap grid gap-8 py-10 md:grid-cols-[1.3fr_1fr_1.1fr] md:gap-12 md:py-16">
         <div>
           <Logo size="lg" tone="dark" />
           <p className="mt-4 max-w-sm text-[0.95rem]">{business.description}</p>
-          <p className="mt-3 text-sm">{business.appointmentText}</p>
+          <p className="mt-3 text-sm max-md:hidden">{business.appointmentText}</p>
         </div>
         <nav aria-label="Footer">
           <p className="eyebrow mb-3 text-white md:mb-4">Explore</p>
@@ -298,7 +351,7 @@ export function Footer() {
               </li>
             )}
           </ul>
-          <p className="mt-4 text-sm">{business.serviceAreaText}</p>
+          <p className="mt-4 text-sm max-md:hidden">{business.serviceAreaText}</p>
         </div>
       </div>
       <div className="border-t border-line-dark">

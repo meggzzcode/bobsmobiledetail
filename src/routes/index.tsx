@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
+import { imageManifest, tileLayout } from "@/lib/media";
 import {
   business,
   featuredPhotos,
@@ -206,8 +208,8 @@ function Home() {
       {/* E. Workmanship (charcoal). Photo-forward: the heading sits above one aligned row of the owner's
           photographs, each shown at its own proportions (never cropped, never blown past its pixels). */}
       <section className="on-dark bg-ink section-y text-white" aria-labelledby="gal-h">
-        <div className="wrap-wide">
-          <Reveal className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="wrap-wide xl:grid xl:grid-cols-[minmax(0,1fr)_53rem] xl:items-center xl:gap-16">
+          <Reveal className="flex flex-col items-start gap-5">
             <SectionHead
               id="gal-h"
               eyebrow={home.workmanship.eyebrow}
@@ -219,30 +221,37 @@ function Home() {
             </SectionHead>
             <Link
               to="/our-work"
-              className="group inline-flex min-h-11 items-center gap-2 self-start font-semibold text-teal underline decoration-teal/40 underline-offset-4 hover:decoration-teal lg:self-auto"
+              className="group inline-flex min-h-11 items-center gap-2 font-semibold text-teal underline decoration-teal/40 underline-offset-4 hover:decoration-teal"
             >
               {home.workmanship.cta} <Arrow />
             </Link>
           </Reveal>
           {lead && (
-            <div className="mt-8 grid items-start gap-4 sm:mt-10 sm:grid-cols-3 lg:gap-6 max-sm:grid-cols-2">
-              {featured.map((g, i) => (
-                <Reveal
-                  key={g.image}
-                  delay={i * 90}
-                  className={`min-w-0 ${i === 0 ? "max-sm:col-span-2" : ""}`}
-                >
-                  <Photo
-                    src={g.image}
-                    alt={g.alt}
-                    sample={g.illustrative || undefined}
-                    fit="natural"
-                    sizes="(min-width: 1024px) 30vw, (min-width: 640px) 33vw, 100vw"
-                    className="photo-lift rounded-sm bg-surface!"
-                  />
-                  {g.caption && <p className="mt-2 text-sm text-mist">{g.caption}</p>}
-                </Reveal>
-              ))}
+            // Each photo keeps its own proportions and is never shown wider than its own pixels; the
+            // row sits directly on the charcoal (no frame), so small photos are not lost in big boxes.
+            <div className="mt-8 flex flex-wrap items-start gap-x-4 gap-y-5 sm:mt-10 lg:gap-x-6 xl:mt-0">
+              {featured.map((g, i) => {
+                const w = tileLayout(imageManifest[g.image]).maxWidth ?? 280;
+                return (
+                  <div
+                    key={g.image}
+                    style={{ "--tile-w": `${w}px` } as CSSProperties}
+                    className={`min-w-0 w-[min(100%,var(--tile-w))] ${i === 0 ? "" : "max-sm:w-[calc(50%-0.5rem)]"}`}
+                  >
+                    <Reveal delay={i * 90}>
+                      <Photo
+                        src={g.image}
+                        alt={g.alt}
+                        sample={g.illustrative || undefined}
+                        fit="natural"
+                        sizes="(min-width: 640px) 300px, 50vw"
+                        className="photo-lift rounded-sm bg-transparent!"
+                      />
+                      {g.caption && <p className="mt-2 text-sm text-mist">{g.caption}</p>}
+                    </Reveal>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -286,7 +295,7 @@ function Home() {
       {/* H. Meet Bob and service areas */}
       <section className="bg-warm section-y" aria-labelledby="area-h">
         <div className="wrap grid gap-8 lg:grid-cols-2 lg:gap-16">
-          <Reveal>
+          <Reveal className="rounded-sm border-l-4 border-teal-deep bg-paper p-6 sm:p-8 lg:self-start">
             {meetImage && (
               <Photo
                 src={meetImage}

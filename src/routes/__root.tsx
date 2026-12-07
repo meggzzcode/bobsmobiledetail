@@ -33,9 +33,6 @@ function NotFoundComponent() {
           <Link to="/" className={btn({ variant: "teal" })}>
             Return home
           </Link>
-          <Link to="/services" className={btn({ variant: "outlineDark" })}>
-            Explore services
-          </Link>
           <Link to="/request-quote" className={btn({ variant: "outlineDark" })}>
             Get a quote
           </Link>
@@ -152,6 +149,11 @@ function RootComponent() {
     select: (s) => /^\/(request-quote|partnerships|community)(\/|$)/.test(s.location.pathname),
   });
 
+  // The private quote route gets a compact, task-focused footer instead of the full marketing footer.
+  const isQuoteRoute = useRouterState({
+    select: (s) => /^\/request-quote(\/|$)/.test(s.location.pathname),
+  });
+
   if (isManager) {
     return (
       <QueryClientProvider client={queryClient}>
@@ -177,7 +179,7 @@ function RootComponent() {
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
         </main>
-        <Footer />
+        <Footer compact={isQuoteRoute} />
         {!isQuote && (
           <div
             className="h-[calc(4.25rem+env(safe-area-inset-bottom))] bg-ink-2 lg:hidden"

@@ -172,6 +172,13 @@ export function ServicePanel({
             <span className="md:hidden">View details</span>
             <span className="hidden md:inline">Explore service</span> <Arrow />
           </Link>
+          <Link
+            to="/request-quote"
+            search={{ service: s.id }}
+            className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline decoration-teal-deep/40 decoration-1 underline-offset-4 hover:decoration-teal-deep"
+          >
+            Get a quote<span className="sr-only"> for {s.name}</span>
+          </Link>
         </div>
       </div>
     </article>

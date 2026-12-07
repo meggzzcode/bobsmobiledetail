@@ -16,10 +16,12 @@ export function Logo({
       <img
         src={business.logo}
         alt={business.logoAlt}
+        width={391}
+        height={200}
         className={
           size === "lg"
             ? "h-24 w-auto max-w-[300px] object-contain"
-            : "h-12 w-auto max-w-[190px] object-contain lg:h-14 lg:max-w-[220px]"
+            : "h-14 w-auto max-w-[190px] object-contain lg:h-16 lg:max-w-[220px]"
         }
       />
     );

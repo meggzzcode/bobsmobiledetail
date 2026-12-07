@@ -126,9 +126,7 @@ function WorkPage() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-8 max-w-md text-sm text-muted-ink">
-                Tap a photo to see it larger. Photos keep their natural shape.
-              </p>
+              <p className="mt-8 max-w-md text-sm text-muted-ink">Tap a photo to see it larger.</p>
             </>
           )}
         </div>

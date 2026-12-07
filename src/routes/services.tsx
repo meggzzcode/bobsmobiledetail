@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { business, capabilities, priceNote, services } from "@/content";
-import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { SectionHead } from "@/components/site/Section";
 import { FinalCTA } from "@/components/site/blocks";
@@ -51,7 +50,11 @@ function ServicesPage() {
           </p>
           <div className="mt-5 flex flex-col gap-x-8 gap-y-1 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center">
             {services.length > 1 && (
-              <nav aria-label="Services on this page" className="flex flex-wrap gap-x-5">
+              <nav
+                aria-label="Services on this page"
+                className="flex flex-wrap items-center gap-x-5"
+              >
+                <span className="eyebrow text-muted-ink">Jump to</span>
                 {services.map((s) => (
                   <a
                     key={s.id}
@@ -113,7 +116,7 @@ function ServicesPage() {
       </section>
 
       <section className="on-dark bg-ink section-y text-white" aria-labelledby="price-h">
-        <div className="wrap grid gap-10 lg:grid-cols-2 lg:items-center">
+        <div className="wrap">
           <SectionHead
             id="price-h"
             eyebrow="Pricing"
@@ -123,16 +126,10 @@ function ServicesPage() {
             Tell Bob what you drive, your location and what needs attention. Discuss the appropriate
             service, pricing and availability before confirming an appointment.
           </SectionHead>
-          <div className="border-t border-line-dark pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
-            <p className="font-display text-3xl font-bold">A short, simple form.</p>
-            <p className="mt-2 text-mist">
-              Your vehicle, what needs attention, your city or ZIP and how to reach you. A preferred
-              date is optional. No account required.
-            </p>
-            <Link to="/request-quote" className={btn({ variant: "teal", className: "mt-6" })}>
-              Get my quote <Arrow />
-            </Link>
-          </div>
+          <p className="mt-4 max-w-2xl text-mist">
+            The quote form is short: your vehicle, what needs attention, your city or ZIP and how to
+            reach you. A preferred date is optional and no account is required.
+          </p>
         </div>
       </section>
 

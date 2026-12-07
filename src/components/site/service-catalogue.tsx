@@ -2,12 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import {
   priceLabel,
   priceNote,
   provisionalPriceLabels,
@@ -69,7 +63,10 @@ export function ServiceEntry({ s, index }: { s: Service; index: number }) {
             <dd className="text-ink">{s.bestFor}</dd>
           </div>
         </dl>
-        {
+        {/* The short description is always visible; only inclusions and the pricing note (when the
+            owner has added any) sit behind the toggle, so a customer never opens a panel for one sentence. */}
+        <p className="mt-3 max-w-xl text-slate">{s.description}</p>
+        {(inclusions.length > 0 || note) && (
           <div className="mt-1 max-w-xl">
             <button
               type="button"
@@ -78,14 +75,13 @@ export function ServiceEntry({ s, index }: { s: Service; index: number }) {
               aria-controls={detailId}
               className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline decoration-teal-deep decoration-2 underline-offset-4"
             >
-              {open ? "Hide details" : "Details"}
+              {open ? "Hide what's included" : "What's included"}
               <ChevronDown
                 className={`size-4 transition-transform duration-(--motion-fast) ${open ? "rotate-180" : ""}`}
                 aria-hidden="true"
               />
             </button>
             <div id={detailId} hidden={!open} className="pb-2">
-              <p className="mt-1 text-slate">{s.description}</p>
               {inclusions.length > 0 && (
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                   {inclusions.map((inc) => (
@@ -102,7 +98,7 @@ export function ServiceEntry({ s, index }: { s: Service; index: number }) {
               {note && <p className="mt-3 text-sm text-muted-ink">{note}</p>}
             </div>
           </div>
-        }
+        )}
         <Link
           to="/request-quote"
           search={quoteSearch(s)}
@@ -176,41 +172,34 @@ export function ServiceCompare({ list }: { list: Service[] }) {
           </tbody>
         </table>
       </div>
-      <Accordion type="multiple" className="mt-6 border-t border-line-light md:hidden">
+      <ul className="mt-6 divide-y divide-line-light border-y border-line-light md:hidden">
         {list.map((s) => (
-          <AccordionItem key={s.id} value={s.id} className="border-line-light">
-            <AccordionTrigger className="py-4 text-left font-display text-xl font-bold text-ink hover:no-underline">
-              <span className="min-w-0">
+          <li key={s.id} className="py-4">
+            <p className="font-display text-xl font-bold text-ink">
+              <a href={`#${s.id}`} className="hover:underline">
                 {s.name}
-                <span className="mt-0.5 block font-sans text-sm font-normal text-muted-ink">
-                  {s.focus}
-                </span>
-              </span>
-            </AccordionTrigger>
-            <AccordionContent className="pb-5 text-base">
-              <dl className="grid gap-3">
-                <div>
-                  <dt className="eyebrow text-muted-ink">Best for</dt>
-                  <dd className="mt-0.5 text-ink">{s.bestFor}</dd>
-                </div>
-                <div>
-                  <dt className="eyebrow text-muted-ink">Price</dt>
-                  <dd className="mt-0.5">
-                    <PriceLine s={s} className="font-semibold text-ink" />
-                  </dd>
-                </div>
-              </dl>
-              <Link
-                to="/request-quote"
-                search={quoteSearch(s)}
-                className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-teal-deep underline underline-offset-4"
-              >
-                Request {s.name} <Arrow />
-              </Link>
-            </AccordionContent>
-          </AccordionItem>
+              </a>
+            </p>
+            <dl className="mt-2 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-base">
+              <dt className="eyebrow pt-1 text-muted-ink">Focus</dt>
+              <dd className="text-ink">{s.focus}</dd>
+              <dt className="eyebrow pt-1 text-muted-ink">Best for</dt>
+              <dd className="text-ink">{s.bestFor}</dd>
+              <dt className="eyebrow pt-1 text-muted-ink">Price</dt>
+              <dd>
+                <PriceLine s={s} className="font-semibold text-ink" />
+              </dd>
+            </dl>
+            <Link
+              to="/request-quote"
+              search={quoteSearch(s)}
+              className="mt-1 inline-flex min-h-11 items-center gap-1 font-semibold text-teal-deep underline underline-offset-4"
+            >
+              Request {s.name} <Arrow />
+            </Link>
+          </li>
         ))}
-      </Accordion>
+      </ul>
     </>
   );
 }

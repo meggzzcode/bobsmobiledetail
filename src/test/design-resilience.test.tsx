@@ -211,7 +211,7 @@ describe("Services page", () => {
     fx.priceNote = "Sample note about estimates.";
     fx.services = [svc({ id: "a", name: "Alpha", inclusions: ["Hand wax"] }), SERVICES[1]!];
     renderPage(ServicesRoute, "/services");
-    const [toggle] = await screen.findAllByRole("button", { name: "Details" });
+    const [toggle] = await screen.findAllByRole("button", { name: "What's included" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle!);
     expect(toggle).toHaveAttribute("aria-expanded", "true");

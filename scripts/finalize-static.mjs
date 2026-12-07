@@ -69,16 +69,53 @@ const publicPages = pages.filter((p) => !p.startsWith("/manager") && !isCommunit
 const managerPages = pages.filter((p) => p.startsWith("/manager"));
 
 // ---- 404 page (static, brand-styled, works without JavaScript) ----
-writeFileSync(
-  join(OUT, "404.html"),
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>Page not found</title>
-<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#0B0F14;color:#fff;font-family:Inter,system-ui,sans-serif;padding:24px;text-align:center}
-h1{font-size:clamp(2rem,6vw,3.25rem);margin:.2em 0}p{color:#c9d1d9}a{display:inline-block;margin:.5rem;padding:14px 22px;border-radius:6px;background:#16CBCD;color:#0B0F14;font-weight:700;text-decoration:none}</style></head>
-<body><main><p style="color:#16CBCD;letter-spacing:.15em;text-transform:uppercase;font-size:.8rem">Page not found</p>
+// Same approved tokens as the site (charcoal #172125, bright teal accent, Barlow Condensed + Inter from
+// this build's own font files), the logo when it ships in this build, and the demo/staging notice only
+// on non-production builds. Pages serves it with a real 404 status.
+{
+  const assetsDir = join(OUT, "assets");
+  const font = (re) =>
+    existsSync(assetsDir) ? readdirSync(assetsDir).find((f) => re.test(f)) : undefined;
+  const barlow = font(/^barlow-condensed-latin-700-normal-.*\.woff2$/);
+  const inter = font(/^inter-latin-400-normal-.*\.woff2$/);
+  const faces = [
+    barlow &&
+      `@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(/assets/${barlow}) format("woff2")}`,
+    inter &&
+      `@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(/assets/${inter}) format("woff2")}`,
+  ]
+    .filter(Boolean)
+    .join("");
+  const logo = existsSync(join(OUT, "uploads/bobs-mobile-detail-logo.webp"))
+    ? `<a class="logo" href="/"><img src="/uploads/bobs-mobile-detail-logo.webp" width="195" height="100" alt="Bob's Mobile Detail Service - home"></a>`
+    : `<a class="logo word" href="/">Bob's Mobile Detail</a>`;
+  const notice = PREVIEW
+    ? `<p class="notice">${
+        ENV === "staging"
+          ? "Private staging site — restricted testers only. Use fictional details; nothing here is a real customer request."
+          : "Private website demonstration — illustrative content and functionality."
+      }</p>`
+    : "";
+  writeFileSync(
+    join(OUT, "404.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#172125"><title>Page not found</title>
+<style>${faces}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:#172125;color:#fff;font-family:Inter,system-ui,sans-serif;line-height:1.5}
+.notice{margin:0;background:#690d58;padding:6px 16px;text-align:center;font-size:.75rem;font-weight:600;color:#fff}
+main{flex:1;display:grid;place-items:center;padding:32px 20px;text-align:center}
+.logo{display:inline-block;margin-bottom:28px;color:#fff;text-decoration:none}.logo img{display:block;height:auto;width:min(195px,60vw)}.word{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:2rem;font-weight:700}
+.eyebrow{margin:0;color:#16cbcd;letter-spacing:.15em;text-transform:uppercase;font-size:.8rem;font-weight:600}
+h1{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:700;font-size:clamp(2.4rem,9vw,4rem);line-height:1.02;margin:.25em 0 .3em}
+p{color:#bcc5c2;margin:0}.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:6px;font-weight:700;text-decoration:none}
+a.primary{background:#16cbcd;color:#172125}a.second{border:1px solid #bcc5c2;color:#fff}
+a:focus-visible{outline:3px solid #16cbcd;outline-offset:3px}@media (max-width:420px){a.btn{width:100%}}</style></head>
+<body>${notice ? `<aside aria-label="Site notice">${notice}</aside>` : ""}<main><div>${logo}<p class="eyebrow">Page not found</p>
 <h1>Looks like we missed a spot.</h1><p>The page you're looking for isn't here.</p>
-<a href="/">Return home</a><a href="/request-quote/">Get a quote</a></main></body></html>\n`,
-);
+<div class="actions"><a class="btn primary" href="/">Return home</a><a class="btn second" href="/request-quote/">Get a quote</a></div></div></main></body></html>\n`,
+  );
+}
 
 // ---- headers ----
 const common = [
