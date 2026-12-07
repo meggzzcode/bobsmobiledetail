@@ -4,7 +4,7 @@ import { CalendarPlus, ChevronRight, PhoneCall, TrendingUp, UserPlus, Users } fr
 import { useInquirySearch, usePartnerOptions } from "@/features/manager/source";
 import { managerHead } from "@/components/manager/head";
 import { LoadGate } from "@/components/manager/ui";
-import { FollowUpsDue, useDueFollowUps } from "@/components/manager/FollowUpsDue";
+import { FollowUpsDue } from "@/components/manager/FollowUpsDue";
 import { CustomerSearch } from "@/components/manager/schedule/customers";
 import { AgendaList } from "@/components/manager/schedule/AgendaList";
 import { buildAgenda, greeting, visitCounts } from "@/components/manager/schedule/agenda";
@@ -40,7 +40,6 @@ function ManagerHome() {
   // Home's three counts come from the SAME search call (and cache entry) as the unfiltered Inquiries list,
   // so each number equals what its link then lists (src/test/manager-home-counts.test.tsx).
   const list = useInquirySearch({ q: "", filter: "all", kind: "all" });
-  const { due } = useDueFollowUps();
   const todayQ = useToday(now);
   const visitsQ = useVisits();
   const partners = usePartnerOptions();
@@ -65,7 +64,7 @@ function ManagerHome() {
         .length,
     }))
     .filter((x) => x.n > 0);
-  const hasAttention = decide.length > 0 || contact.length > 0 || due.length > 0;
+  const hasCommunityAttention = decide.length > 0 || contact.length > 0;
   const waiting = decide.reduce((n, v) => n + visitCounts(v).requested, 0);
 
   return (
@@ -78,6 +77,90 @@ function ManagerHome() {
       </header>
 
       <div className="min-w-0 space-y-7">
+        <LoadGate list={list}>
+          <section aria-label="Needs a look" data-testid="home-counts" className="space-y-1.5">
+            <ul className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["new", newCount, "new-count", "New"],
+                  ["follow-up", needsResponse, "needs-response-count", "Contacted or quoted"],
+                  ["due", dueCount, "followup-count", "Follow-ups due"],
+                ] as const
+              ).map(([filter, n, testId, label]) => (
+                <li key={filter}>
+                  <Link
+                    to="/manager/inquiries"
+                    search={{ filter }}
+                    aria-label={`${label}: ${n}. Show the list`}
+                    className="flex min-h-16 flex-col justify-between rounded-md border border-line-light bg-white px-3 py-2 transition-colors duration-(--motion-fast) hover:border-ink/40"
+                  >
+                    <span
+                      className="block font-display text-2xl leading-none font-bold text-ink"
+                      data-testid={testId}
+                    >
+                      {n}
+                    </span>
+                    <span className="block text-xs leading-tight font-semibold text-slate">
+                      {label}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-ink" data-testid="counts-note">
+              Counts can overlap: a follow-up due may also be new, contacted or quoted.
+            </p>
+          </section>
+        </LoadGate>
+
+        {hasCommunityAttention && (
+          <section aria-labelledby="attn-h" data-testid="home-attention" className="space-y-2">
+            <h2 id="attn-h" className="sr-only">
+              Community visits that need you
+            </h2>
+            <ul className="space-y-2">
+              {decide.map((v) => {
+                const n = visitCounts(v).requested;
+                const by = utcToLocal(v.deadlineAt).date;
+                return (
+                  <li key={`d-${v.id}`}>
+                    <Link {...visitLink(v.id)} className={card}>
+                      <Users className="size-5 shrink-0 text-pink-deep" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 leading-tight">
+                        <span className="block font-semibold text-ink">
+                          {partnerName(v.partnerId)}: {n} {n === 1 ? "request" : "requests"} waiting
+                        </span>
+                        <span className="block text-sm text-slate">
+                          Visit {formatLocalDateShort(v.localDate)},{" "}
+                          {formatTimeRange(v.startAt, v.endAt)}. Decide by{" "}
+                          {formatLocalDateShort(by)}, {formatTime(v.deadlineAt)}.
+                        </span>
+                      </span>
+                      <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
+                    </Link>
+                  </li>
+                );
+              })}
+              {contact.map(({ v, n }) => (
+                <li key={`c-${v.id}`}>
+                  <Link {...visitLink(v.id)} className={card}>
+                    <PhoneCall className="size-5 shrink-0 text-destructive" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="block font-semibold text-ink">
+                        {partnerName(v.partnerId)} visit on {formatLocalDateShort(v.localDate)} is
+                        not happening
+                      </span>
+                      <span className="block text-sm text-slate">
+                        Let {n} {n === 1 ? "person" : "people"} know by phone or text.
+                      </span>
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section aria-labelledby="today-h" data-testid="home-today" className="space-y-3">
           <div className="flex items-end justify-between gap-3">
             <h2 id="today-h" className="h-sub text-ink">
@@ -130,92 +213,7 @@ function ManagerHome() {
           )}
         </section>
 
-        <LoadGate list={list}>
-          <section aria-label="Needs a look" data-testid="home-counts" className="space-y-1.5">
-            <ul className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ["new", newCount, "new-count", "New"],
-                  ["follow-up", needsResponse, "needs-response-count", "Needs a response"],
-                  ["due", dueCount, "followup-count", "Follow-ups due"],
-                ] as const
-              ).map(([filter, n, testId, label]) => (
-                <li key={filter}>
-                  <Link
-                    to="/manager/inquiries"
-                    search={{ filter }}
-                    aria-label={`${label}: ${n}. Show the list`}
-                    className="flex min-h-16 flex-col justify-between rounded-md border border-line-light bg-white px-3 py-2 transition-colors duration-(--motion-fast) hover:border-ink/40"
-                  >
-                    <span
-                      className="block font-display text-2xl leading-none font-bold text-ink"
-                      data-testid={testId}
-                    >
-                      {n}
-                    </span>
-                    <span className="block text-xs leading-tight font-semibold text-slate">
-                      {label}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-muted-ink" data-testid="counts-note">
-              Needs a response means contacted or quoted, so it does not include New. A follow-up
-              due can also be one of those.
-            </p>
-          </section>
-        </LoadGate>
-
-        {hasAttention && (
-          <section aria-labelledby="attn-h" data-testid="home-attention" className="space-y-3">
-            <h2 id="attn-h" className="h-sub text-ink">
-              Needs your attention
-            </h2>
-            <ul className="space-y-2">
-              {decide.map((v) => {
-                const n = visitCounts(v).requested;
-                const by = utcToLocal(v.deadlineAt).date;
-                return (
-                  <li key={`d-${v.id}`}>
-                    <Link {...visitLink(v.id)} className={card}>
-                      <Users className="size-5 shrink-0 text-pink-deep" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 leading-tight">
-                        <span className="block font-semibold text-ink">
-                          {partnerName(v.partnerId)}: {n} {n === 1 ? "request" : "requests"} waiting
-                        </span>
-                        <span className="block text-sm text-slate">
-                          Visit {formatLocalDateShort(v.localDate)},{" "}
-                          {formatTimeRange(v.startAt, v.endAt)}. Decide by{" "}
-                          {formatLocalDateShort(by)}, {formatTime(v.deadlineAt)}.
-                        </span>
-                      </span>
-                      <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
-                    </Link>
-                  </li>
-                );
-              })}
-              {contact.map(({ v, n }) => (
-                <li key={`c-${v.id}`}>
-                  <Link {...visitLink(v.id)} className={card}>
-                    <PhoneCall className="size-5 shrink-0 text-destructive" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 leading-tight">
-                      <span className="block font-semibold text-ink">
-                        {partnerName(v.partnerId)} visit on {formatLocalDateShort(v.localDate)} is
-                        not happening
-                      </span>
-                      <span className="block text-sm text-slate">
-                        Let {n} {n === 1 ? "person" : "people"} know by phone or text.
-                      </span>
-                    </span>
-                    <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <FollowUpsDue dueOnly />
-          </section>
-        )}
+        <FollowUpsDue dueOnly />
       </div>
 
       <div className="min-w-0 space-y-7">

@@ -12,7 +12,7 @@ import {
 import { leadSourceText } from "@/shared/csv";
 import { ContactAction } from "@/components/site/contact";
 import { btn } from "@/components/site/btn";
-import { KindTag, OriginChip, StatusBadge, formatWhen } from "@/components/manager/ui";
+import { OriginChip, StatusBadge, formatWhen } from "@/components/manager/ui";
 import {
   CONTACT_LABEL,
   TO_CONFIRM,
@@ -26,37 +26,12 @@ import type { OwnerQuoteDto } from "@/shared/quote";
 import type { Appointment } from "@/shared/scheduling-types";
 
 /**
- * The customer record, top to bottom, organised around what Bob does next: who and status, vehicle, requested
- * service with the website estimate, concerns, appointment preference, contact (preferred method first), then
- * the next steps for THIS status (one principal action), then supporting records (appointments, completed
- * service, follow-up, referral, notes, history) and the full price breakdown. A section with nothing in it is
- * not rendered.
+ * The customer record, top to bottom, organised around what Bob does next: name and status, ONE compact summary
+ * (vehicle, where, service, website estimate, extras, concerns, timing, preferred contact, their notes), the
+ * contact buttons (preferred method first), then the next steps for THIS status (one principal action). Supporting
+ * records (appointments, completed service, history, follow-up, referral, notes) come after, and the full request
+ * and website price are one tap away. A row with nothing in it is not rendered.
  */
-
-function Section({
-  id,
-  title,
-  children,
-  testId,
-}: {
-  id: string;
-  title: string;
-  children: ReactNode;
-  testId: string;
-}) {
-  return (
-    <section
-      aria-labelledby={`qd-${id}`}
-      data-testid={testId}
-      className="space-y-2 rounded-lg border border-line-light bg-white p-4"
-    >
-      <h2 id={`qd-${id}`} className="text-xs font-semibold uppercase tracking-wider text-muted-ink">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   const shown = rows.filter(([, v]) => v !== "" && v !== null && v !== undefined && v !== false);
@@ -85,7 +60,9 @@ export function QuoteSections({
   onViewAppointment,
   onChangeStatus,
   onReopen,
+  hasSchedule,
   children,
+  footer,
 }: {
   i: QuoteInquiry;
   quote: OwnerQuoteDto | null | undefined;
@@ -97,8 +74,12 @@ export function QuoteSections({
   onChangeStatus: () => void;
   /** Closed record: put it back to Contacted (asked for confirmation here first). */
   onReopen: () => void;
+  /** Whether ANY confirmed appointment (private or a resident booking) is on the schedule for this customer. */
+  hasSchedule: boolean;
   /** Rendered below the actions: appointments, completed service, follow-up, notes... */
   children?: ReactNode;
+  /** Rendered last (record management). */
+  footer?: ReactNode;
 }) {
   const snap = i.pricing ?? null;
   const price = snap ? snapshotLines(snap) : null;
@@ -230,15 +211,89 @@ export function QuoteSections({
     );
   }
 
+  const noSchedule = status === "agreed" && !hasSchedule;
+  const noteText = (i.notes ?? "").trim();
+  const timing = [i.preferredDate, i.preferredTime, i.flexibleDates ? "flexible on dates" : ""]
+    .filter(Boolean)
+    .join(", ");
+  const where = [i.city ?? (!i.zip ? i.location : ""), i.zip].filter(Boolean).join(" ");
+  const estimate = snap?.pricesShown
+    ? snap.totalCents === null
+      ? TO_CONFIRM
+      : money(snap.totalCents)
+    : "";
+  const extras =
+    snap && snap.extras.length > 0
+      ? snap.extras.map((e) => e.name).join(", ")
+      : i.extraIds?.length
+        ? i.extraIds.join(", ")
+        : "";
+  const service = i.service || (snap && !snap.serviceId ? "Help me choose" : "");
+
+  // The compact top summary: what Bob needs to answer this customer, one line each, nothing empty.
+  const summary: [string, string, ReactNode][] = [
+    [
+      "vehicle",
+      "Vehicle",
+      (i.makeModel || i.vehicle || where) && (
+        <>
+          {[i.makeModel, i.vehicle].filter(Boolean).join(" · ")}
+          {where && (
+            <span className="block text-sm text-slate" data-testid="qd-row-where">
+              {where}
+            </span>
+          )}
+        </>
+      ),
+    ],
+    [
+      "service",
+      "Service",
+      (service || estimate) && (
+        <>
+          {service}
+          {estimate && (
+            <span className="block text-sm text-slate" data-testid="qd-row-estimate">
+              Website estimate{" "}
+              <strong className={price?.totalUnknown ? "text-pink-deep" : "text-ink"}>
+                {estimate}
+              </strong>
+            </span>
+          )}
+        </>
+      ),
+    ],
+    ["extras", "Extras", extras],
+    ["concerns", "Concerns", concerns],
+    ["timing", "Timing", !finished && status !== "agreed" ? timing : ""],
+    [
+      "notes",
+      "Their notes",
+      noteText && (
+        <span data-testid="qd-notes-text" className="line-clamp-2 whitespace-pre-line">
+          {noteText}
+        </span>
+      ),
+    ],
+  ];
+  const shown = summary.filter(
+    ([, , v]) => v !== "" && v !== null && v !== undefined && v !== false,
+  );
+  // The full request: the parts the summary leaves out, kept one tap away.
+  const fullRows: [string, ReactNode][] = [
+    ["Vehicle condition", conditionBits.join(" — ")],
+    ["Appointment preference", hasPreference && (finished || status === "agreed") ? timing : ""],
+    ["Their notes", noteText.length > 160 ? noteText : ""],
+    ["Lead source", leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "")],
+    ["Also interested in", also.join(", ")],
+  ];
+  const hasFull = fullRows.some(([, v]) => !!v) || !!price;
+
   return (
     <div className="space-y-4" data-testid="quote-sections">
       {/* A. who and where it stands */}
       <header data-testid="qd-customer">
-        <div className="flex flex-wrap items-center gap-2">
-          <KindTag kind="quote" />
-          <OriginChip i={i} />
-        </div>
-        <h1 className="mt-2 font-display text-[2.1rem] font-bold leading-none text-ink">
+        <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">
           {i.name || i.org || "Unnamed record"}
         </h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -257,110 +312,47 @@ export function QuoteSections({
             <ListChecks className="size-4" aria-hidden="true" /> Change status
           </button>
         </div>
-        <p className="mt-1 text-sm text-muted-ink">
-          Reference <span className="font-semibold text-ink">{i.id}</span> ·{" "}
+        {noSchedule && (
+          <p
+            data-testid="no-appointment"
+            className="mt-2 rounded-md border-l-4 border-pink-deep bg-white px-3 py-2 text-sm text-ink"
+          >
+            There is no appointment on your schedule for this customer. Arrange one, or change the
+            status.
+          </p>
+        )}
+        <p className="mt-1.5 text-sm text-muted-ink">
+          <OriginChip i={i} /> <span className="font-semibold text-ink">{i.id}</span> ·{" "}
           {i.addedBy === "manual" ? "Added by you" : "Received"} {formatWhen(i.receivedAt)}
           {i.origin === "website-demo" && " · sent from the website demo with fictional details"}
         </p>
-        {leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "") && (
-          <p className="mt-1 text-sm text-muted-ink" data-testid="qd-lead-source">
-            Lead source:{" "}
-            <span className="font-semibold text-ink">
-              {leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "")}
-            </span>
-          </p>
-        )}
       </header>
 
-      {/* B. vehicle and location */}
-      {(i.vehicle || i.makeModel || city.length > 0 || i.location) && (
-        <Section id="b" title="Vehicle and location" testId="qd-vehicle">
-          <Rows
-            rows={[
-              ["Vehicle", [i.makeModel, i.vehicle].filter(Boolean).join(" · ")],
-              ["City", [i.city ?? (!i.zip ? i.location : ""), i.zip].filter(Boolean).join(" ")],
-            ]}
-          />
-        </Section>
-      )}
-
-      {/* C. requested service and the estimate the customer saw */}
-      {(i.service || snap || i.extraIds?.length) && (
-        <Section id="c" title="Requested service" testId="qd-service">
-          <Rows
-            rows={[
-              ["Service", i.service || (snap && !snap.serviceId ? "Help me choose" : "")],
-              [
-                "Website estimate",
-                snap?.pricesShown
-                  ? snap.totalCents === null
-                    ? TO_CONFIRM
-                    : money(snap.totalCents)
-                  : "",
-              ],
-            ]}
-          />
-          {snap && snap.extras.length > 0 ? (
-            <p className="text-sm text-slate">
-              Paid extras: {snap.extras.map((e) => e.name).join(", ")}
-            </p>
-          ) : i.extraIds?.length ? (
-            <Rows rows={[["Paid extras selected", i.extraIds.join(", ")]]} />
-          ) : null}
-        </Section>
-      )}
-
-      {/* D. concerns */}
-      {(concerns || conditionBits.length > 0 || i.notes) && (
-        <Section id="d" title="Concerns" testId="qd-concerns">
-          <Rows
-            rows={[
-              ["Concerns", concerns],
-              ["Condition", conditionBits.join(" — ")],
-              ["Notes", i.notes],
-            ]}
-          />
-        </Section>
-      )}
-
-      {/* G. appointment preference (only a wish) */}
-      {hasPreference && !finished && status !== "agreed" && (
-        <Section id="g" title="Appointment preference" testId="qd-preference">
-          <Rows
-            rows={[
-              ["Preferred date", i.preferredDate],
-              ["Preferred time", i.preferredTime],
-              ["Flexible on dates", i.flexibleDates ? "Yes" : ""],
-            ]}
-          />
-          <p className="text-sm text-slate">
-            This is what the customer would like, not an appointment. Nothing is booked until you
-            and the customer agree.
-          </p>
-        </Section>
-      )}
-
-      {/* H. contact: preferred method first */}
-      {(i.phone || hasEmail(i)) && (
-        <Section id="h" title="Contact the customer" testId="qd-contact">
-          <p className="text-ink" data-testid="contact-pref">
-            {pref ? (
-              <>
-                Prefers: <strong>{CONTACT_LABEL[pref]}</strong>
-              </>
-            ) : (
-              "No preferred contact method given."
-            )}
-          </p>
-          <p className="text-sm text-muted-ink">
-            {[i.phone, hasEmail(i) ? i.email : ""].filter(Boolean).map((v, n) => (
-              <span key={v} className="break-all">
-                {n > 0 && " · "}
-                {v}
-              </span>
+      {/* B. the whole working picture in one compact card */}
+      {shown.length > 0 && (
+        <section
+          aria-label="Request summary"
+          data-testid="qd-summary"
+          className="rounded-lg border border-line-light bg-white px-4 py-2"
+        >
+          <dl className="divide-y divide-line-light">
+            {shown.map(([key, label, v]) => (
+              <div
+                key={key}
+                data-testid={`qd-row-${key}`}
+                className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-3 py-1.5"
+              >
+                <dt className="pt-0.5 text-sm text-muted-ink">{label}</dt>
+                <dd className="min-w-0 break-words leading-snug text-ink">{v}</dd>
+              </div>
             ))}
-            {!hasEmail(i) && " · No email address given"}
-          </p>
+          </dl>
+        </section>
+      )}
+
+      {/* C. contact: preferred method first */}
+      {(i.phone || hasEmail(i)) && (
+        <section aria-label="Contact the customer" data-testid="qd-contact" className="space-y-1.5">
           <div className={`grid gap-2 ${i.phone && hasEmail(i) ? "grid-cols-3" : "grid-cols-2"}`}>
             {i.phone && (
               <ContactAction
@@ -393,10 +385,28 @@ export function QuoteSections({
               </ContactAction>
             )}
           </div>
-        </Section>
+          <p className="text-sm text-muted-ink" data-testid="contact-pref">
+            {pref ? (
+              <>
+                <strong className="text-ink">
+                  Prefers {CONTACT_LABEL[pref].toLowerCase()}.
+                </strong>{" "}
+              </>
+            ) : (
+              "No preferred method given. "
+            )}
+            {[i.phone, hasEmail(i) ? i.email : ""].filter(Boolean).map((v, n) => (
+              <span key={v} className="break-all">
+                {n > 0 && " · "}
+                {v}
+              </span>
+            ))}
+            {!hasEmail(i) && " · No email address given"}
+          </p>
+        </section>
       )}
 
-      {/* I. the next step for this status: one principal action, then the others */}
+      {/* D. the next step for this status: one principal action, then the others */}
       <section aria-label="Next steps" data-testid="qd-actions" className="space-y-2">
         <div className="grid gap-2 sm:grid-cols-2">{actions}</div>
         {!quote && !finished && <p className="text-xs text-muted-ink">{quoteStateLabel(null)}.</p>}
@@ -404,13 +414,20 @@ export function QuoteSections({
 
       {children}
 
-      {/* E, F. the full breakdown is supporting detail */}
-      {(price || also.length > 0) && (
+      {/* E. the full request and the price the customer saw: supporting detail, one tap away */}
+      {hasFull && (
         <details className="rounded-lg border border-line-light bg-white" data-testid="qd-more">
           <summary className="flex min-h-12 cursor-pointer items-center px-4 py-2 font-semibold text-ink">
-            Price breakdown and other details
+            Full request and website price
           </summary>
           <div className="space-y-3 border-t border-line-light p-4">
+            <Rows rows={fullRows} />
+            {hasPreference && !finished && status !== "agreed" && (
+              <p className="text-sm text-slate" data-testid="qd-preference">
+                This is what the customer would like, not an appointment. Nothing is booked until
+                you and the customer agree.
+              </p>
+            )}
             {price && (
               <div data-testid="qd-price" className="space-y-2">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-ink">
@@ -449,21 +466,10 @@ export function QuoteSections({
                 </p>
               </div>
             )}
-            {also.length > 0 && (
-              <div data-testid="qd-also">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-ink">
-                  Also interested in
-                </h2>
-                <ul className="mt-1 space-y-0.5 text-ink">
-                  {also.map((a) => (
-                    <li key={a}>{a}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         </details>
       )}
+      {footer}
     </div>
   );
 }

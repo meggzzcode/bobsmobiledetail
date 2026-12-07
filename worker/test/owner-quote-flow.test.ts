@@ -635,10 +635,10 @@ describe("status changes and deletion never contradict appointments", () => {
       expect(r.status, status).toBe(409);
     }
     expect((await inquiry(id)).status).toBe("agreed");
-    // other moves stay free (no rigid pipeline)
+    // moving an agreed record back by hand would leave a scheduled appointment contradicting it
     const quoted = await ownerWrite("PATCH", `/api/owner/inquiries/${id}`, { status: "quoted" });
-    expect(quoted.status).toBe(200);
-    await ownerWrite("PATCH", `/api/owner/inquiries/${id}`, { status: "agreed" });
+    expect(quoted.status).toBe(409);
+    expect((await inquiry(id)).status).toBe("agreed");
     expect((await ownerWrite("DELETE", `/api/owner/inquiries/${id}`)).status).toBe(409);
     expect(raw().prepare("SELECT COUNT(*) n FROM appointments").get().n).toBe(1);
     // completing the JOB completes the customer: one record, amount unknown (null), no duplicate on retry
@@ -662,6 +662,70 @@ describe("status changes and deletion never contradict appointments", () => {
     await o.cancelAppointment(b.id);
     const closed = await ownerWrite("PATCH", `/api/owner/inquiries/${id}`, { status: "closed" });
     expect(closed.status).toBe(200);
+  });
+
+  it("Appointment agreed needs a confirmed appointment on the schedule (server-side); other moves are free without one", async () => {
+    const id = await submit({});
+    const patch = (status: string) => ownerWrite("PATCH", `/api/owner/inquiries/${id}`, { status });
+    // no appointment: refused with its own code, nothing changes
+    const refused = await patch("agreed");
+    expect(refused.status).toBe(409);
+    expect(((await refused.json()) as any).error.code).toBe("needs_appointment");
+    expect((await inquiry(id)).status).toBe("new");
+    // no pipeline is forced: any other status is a plain move
+    for (const st of ["quoted", "contacted", "new", "closed", "contacted"])
+      expect((await patch(st)).status, st).toBe(200);
+    // the same status again is not a transition
+    expect((await patch("contacted")).status).toBe(200);
+    // an appointment makes it true
+    const o = sched();
+    const a = await o.createPrivate(apptBody(id) as any);
+    expect((await inquiry(id)).status).toBe("agreed");
+    // a legacy record already agreed (no appointment) may keep its status but is not claimed to be scheduled
+    const legacy = await submit({});
+    raw().exec(`update inquiries set status='agreed' where id='${legacy}'`);
+    expect(
+      (await ownerWrite("PATCH", `/api/owner/inquiries/${legacy}`, { status: "agreed" })).status,
+    ).toBe(200);
+    expect(
+      (await ownerWrite("PATCH", `/api/owner/inquiries/${legacy}`, { note: "kept" })).status,
+    ).toBe(200);
+    // work that was never scheduled can be recorded as completed straight from any status
+    const walkIn = await submit({});
+    const done = await ownerWrite("PATCH", `/api/owner/inquiries/${walkIn}`, {
+      status: "completed",
+      completion: {
+        service: "Interior Refresh",
+        amount: null,
+        completedOn: "2026-12-06",
+        notes: "",
+      },
+    });
+    expect(done.status).toBe(200);
+    expect((await inquiry(walkIn)).completion?.amountCents ?? null).toBeNull();
+    // canceling the ONLY appointment takes "agreed" back to a status that is true (no communicated quote: Contacted)
+    await o.cancelAppointment(a.id);
+    expect((await inquiry(id)).status).toBe("contacted");
+    // a communicated quote makes it Quote given
+    const withQuote = await submit({});
+    raw()
+      .prepare(
+        `INSERT INTO quotes (inquiry_id, status, final_cents, communicated_at, created_at, updated_at)
+         VALUES (?, 'communicated', 15000, '2026-12-07T12:00:00.000Z', '2026-12-07T12:00:00.000Z', '2026-12-07T12:00:00.000Z')`,
+      )
+      .run(withQuote);
+    const b = await o.createPrivate(apptBody(withQuote, { localDate: "2026-12-13" }) as any);
+    const b2 = await o.createPrivate(apptBody(withQuote, { localDate: "2026-12-14" }) as any);
+    await o.cancelAppointment(b.id);
+    expect((await inquiry(withQuote)).status).toBe("agreed"); // another appointment is still on the schedule
+    await o.cancelAppointment(b2.id);
+    expect((await inquiry(withQuote)).status).toBe("quoted");
+    // a canceled-then-retried cancel changes nothing more
+    await o.cancelAppointment(b2.id);
+    expect((await inquiry(withQuote)).status).toBe("quoted");
+    // a finished/closed record is never rewritten by a cancel
+    await ownerWrite("PATCH", `/api/owner/inquiries/${withQuote}`, { status: "closed" });
+    expect((await inquiry(withQuote)).status).toBe("closed");
   });
 
   it("deleting a customer removes ITS appointments only; other customers and the partner stay", async () => {

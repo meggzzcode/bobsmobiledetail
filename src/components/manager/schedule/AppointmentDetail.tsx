@@ -116,22 +116,26 @@ export function AppointmentDetail({
         )}
       </div>
 
-      {appt.phone && (
+      {(appt.phone || appt.address) && (
         <div className="flex gap-2">
-          <ContactAction
-            kind="call"
-            target={{ name: appt.customerName, value: appt.phone }}
-            className={quiet}
-          >
-            <Phone className="size-5 text-teal" aria-hidden="true" /> Call
-          </ContactAction>
-          <ContactAction
-            kind="text"
-            target={{ name: appt.customerName, value: appt.phone }}
-            className={quiet}
-          >
-            <MessageSquare className="size-5 text-teal" aria-hidden="true" /> Text
-          </ContactAction>
+          {appt.phone && (
+            <>
+              <ContactAction
+                kind="call"
+                target={{ name: appt.customerName, value: appt.phone }}
+                className={quiet}
+              >
+                <Phone className="size-5 text-teal" aria-hidden="true" /> Call
+              </ContactAction>
+              <ContactAction
+                kind="text"
+                target={{ name: appt.customerName, value: appt.phone }}
+                className={quiet}
+              >
+                <MessageSquare className="size-5 text-teal" aria-hidden="true" /> Text
+              </ContactAction>
+            </>
+          )}
           {appt.address && (
             <a
               href={directionsUrl(appt.address)}
@@ -196,7 +200,8 @@ export function AppointmentDetail({
           {confirming ? (
             <div className="space-y-3 rounded-lg border-2 border-destructive bg-white p-4">
               <p className="font-semibold text-ink">
-                Cancel this appointment? {appt.customerName}'s record stays.
+                Cancel this appointment? {appt.customerName}'s record stays and the time is free
+                again.
               </p>
               <div className="flex gap-2">
                 <button

@@ -44,6 +44,7 @@ import {
   setCustomerPartnerLocal,
   setStatus,
 } from "../manager/store";
+import { demoOwnerQuotes } from "../quote/owner-quote";
 import type { Inquiry } from "../manager/types";
 import { addDaysLocal, formatLocalDateLong, formatTimeRange } from "./format";
 import {
@@ -651,6 +652,18 @@ export const demoOwnerScheduling: OwnerSchedulingClient = {
     if (a.status === "completed")
       return fail("bad_state", "A completed appointment cannot be canceled.");
     touch(a, "canceled");
+    // Same as the Worker: the customer's LAST open appointment going away takes "agreed" back to a status that is
+    // true (Quote given when a quote was communicated, otherwise Contacted).
+    if (a.inquiryId && inquirySource.get(a.inquiryId)?.status === "agreed") {
+      const inquiryId = a.inquiryId;
+      const stillBooked = s.appts.some(
+        (x) => x.inquiryId === inquiryId && x.kind !== "block" && x.status === "confirmed", // a provisional resident request is not an agreement
+      );
+      if (!stillBooked) {
+        const q = (await demoOwnerQuotes.get(inquiryId).catch(() => null))?.quote;
+        setStatus(inquiryId, q?.status === "communicated" ? "quoted" : "contacted");
+      }
+    }
     return clone(a);
   },
 
