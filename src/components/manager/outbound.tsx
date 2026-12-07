@@ -1,4 +1,6 @@
+import { quotePath } from "@/shared/community-paths";
 import { Link } from "@tanstack/react-router";
+import { partnerLink } from "@/features/manager/links";
 import { useEffect, useState, type ReactNode } from "react";
 import { Copy, Trash2 } from "lucide-react";
 import { DEMO_MODE } from "@/config/demo";
@@ -184,7 +186,7 @@ export function ReferredBy({ i }: { i: QuoteInquiry }) {
 
 /** Absolute link when the public site address is configured, otherwise a relative one. */
 export function quoteLink(code: string): string {
-  return `${SITE_URL}/request-quote/?ref=${code}`;
+  return `${SITE_URL}${quotePath(code)}`;
 }
 
 function QuoteLink({ i, ex }: { i: PartnerInquiry; ex: NonNullable<PartnerInquiry["extras"]> }) {
@@ -367,8 +369,7 @@ export function PartnerPanel({
     <>
       {!inWorkspace && (
         <Link
-          to="/manager/partners/$id"
-          params={{ id: i.id }}
+          {...partnerLink(i.id)}
           className={btn({ variant: "primary", size: "sm" })}
           data-testid="open-workspace"
         >

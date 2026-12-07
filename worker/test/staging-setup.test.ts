@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, parse, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { STAGING } from "../../scripts/staging-config.mjs";
 import {
@@ -97,7 +98,10 @@ describe("setup script safety", () => {
   });
   it("keeps the temporary secrets directory outside the repository and never on a command line", () => {
     expect(() => secretsDirBase(resolve("."))).not.toThrow();
-    expect(() => secretsDirBase(resolve(".", "..", "..", ".."))).toThrow(); // would be inside the repo root
+    // A "repository" rooted at the filesystem root contains the temp dir, whatever depth this checkout is at
+    // (the old `resolve(".", "..", "..", "..")` only worked for a checkout exactly three levels deep).
+    expect(() => secretsDirBase(parse(tmpdir()).root)).toThrow();
+    expect(() => secretsDirBase(dirname(tmpdir()))).toThrow(); // a repo that is a parent of the temp dir
     const src = readFileSync("scripts/setup-staging.mjs", "utf8");
     expect(src).toContain("--secrets-file");
     expect(src).toMatch(/finally \{[\s\S]*rmSync\(secretsDir/);

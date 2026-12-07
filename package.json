@@ -17,7 +17,8 @@
     "worker:dev": "wrangler dev --config worker/wrangler.toml",
     "build:staging": "node scripts/build-staging.mjs",
     "setup:staging": "node scripts/setup-staging.mjs",
-    "check:public-output": "node scripts/scan-public-output.mjs"
+    "check:public-output": "node scripts/scan-public-output.mjs",
+    "test:e2e": "node scripts/run-e2e.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",

@@ -16,12 +16,8 @@ import { LoadGate, managerHead } from "@/components/manager/ui";
 import { FollowUpsDue, useDueFollowUps } from "@/components/manager/FollowUpsDue";
 import { CustomerSearch } from "@/components/manager/schedule/customers";
 import { AgendaList } from "@/components/manager/schedule/AgendaList";
-import {
-  buildAgenda,
-  greeting,
-  visitCounts,
-  visitHref,
-} from "@/components/manager/schedule/agenda";
+import { buildAgenda, greeting, visitCounts } from "@/components/manager/schedule/agenda";
+import { visitLink } from "@/features/manager/links";
 import { useAppointmentFlow } from "@/components/manager/schedule/flow";
 import {
   formatLocalDateLong,
@@ -191,7 +187,7 @@ function ManagerHome() {
                 const by = utcToLocal(v.deadlineAt).date;
                 return (
                   <li key={`d-${v.id}`}>
-                    <Link to={visitHref(v.id)} className={card}>
+                    <Link {...visitLink(v.id)} className={card}>
                       <Users className="size-5 shrink-0 text-pink-deep" aria-hidden="true" />
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="block font-semibold text-ink">
@@ -210,7 +206,7 @@ function ManagerHome() {
               })}
               {contact.map(({ v, n }) => (
                 <li key={`c-${v.id}`}>
-                  <Link to={visitHref(v.id)} className={card}>
+                  <Link {...visitLink(v.id)} className={card}>
                     <PhoneCall className="size-5 shrink-0 text-destructive" aria-hidden="true" />
                     <span className="min-w-0 flex-1 leading-tight">
                       <span className="block font-semibold text-ink">

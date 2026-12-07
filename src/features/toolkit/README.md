@@ -5,8 +5,8 @@ turn that into customers. Nothing is ever sent automatically: copy and share but
 phone's share sheet, and call/email links open the owner's own apps. Owner-initiated only.
 
 Screens: `/manager/growth` (exactly three sections: My partnerships, Find new partners, Promote your business),
-`/manager/partners/$id` (partnership workspace), `/manager/visits/new/$partnerId` (arrange a visit) and
-`/manager/visits/$id` (visit review). UI lives in `src/components/growth/`.
+`/manager/partner/?id=` (partnership workspace), `/manager/visit-new/?partnerId=` (arrange a visit) and
+`/manager/visit/?id=` (visit review). UI lives in `src/components/growth/`.
 
 ## Layout
 

@@ -8,6 +8,7 @@ import {
 import type { FlyerModel } from "@/features/toolkit/promo/flyer";
 import {
   communityUrl,
+  referralUrl,
   promoOrigin,
   visitUrl,
   type PromoOrigin,
@@ -54,11 +55,6 @@ export function communityFlyer(s: CommunitySettings, url: string): FlyerModel {
     communityName: s.publicName,
     url,
   };
-}
-
-/** Quote-request link for a partnership (the permanent referral link). */
-export function referralUrl(o: PromoOrigin, code: string): string {
-  return `${o.origin}/request-quote/?ref=${code}`;
 }
 
 /**

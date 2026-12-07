@@ -13,7 +13,7 @@ import { hmacHex } from "../worker/src/staging-auth";
 import { makeDb } from "../worker/test/d1-shim";
 
 const PORT = Number(process.env.PORT ?? 4180);
-const ROOT = ".output/public";
+const ROOT = process.env.E2E_ROOT ?? ".output/public"; // E2E_ROOT lets several builds be served from one checkout
 const ORIGIN = `http://localhost:${PORT}`;
 const db = makeDb();
 const mockFetch = (async (u: string) =>

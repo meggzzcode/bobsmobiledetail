@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { partnerLink, visitLink } from "@/features/manager/links";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { btn } from "@/components/site/btn";
 import {
@@ -135,11 +136,7 @@ export function VisitForm({
         <p className="text-ink">
           Turn on the community page for {partnerName} before you arrange a visit.
         </p>
-        <Link
-          to="/manager/partners/$id"
-          params={{ id: partnerId }}
-          className={btn({ variant: "primary", size: "sm" })}
-        >
+        <Link {...partnerLink(partnerId)} className={btn({ variant: "primary", size: "sm" })}>
           Go to {partnerName}
         </Link>
       </div>
@@ -166,10 +163,10 @@ export function VisitForm({
       if (mode.kind === "edit") {
         const { service: svc, ...rest } = result.input;
         await update.mutateAsync({ id: mode.visit.id, patch: { ...rest, service: svc } });
-        void navigate({ to: "/manager/visits/$id", params: { id: mode.visit.id } });
+        void navigate(visitLink(mode.visit.id));
       } else {
         const v = await create.mutateAsync({ partnerId, ...result.input });
-        void navigate({ to: "/manager/visits/$id", params: { id: (v as Visit).id } });
+        void navigate(visitLink((v as Visit).id));
       }
     } catch (err) {
       setError(describeSchedulingError(err));

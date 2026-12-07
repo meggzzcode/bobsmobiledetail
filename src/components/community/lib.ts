@@ -11,49 +11,18 @@ import { NotFoundError } from "@/features/manager/source";
 import { SchedulingApiError } from "@/features/scheduling/types";
 
 // ---------------------------------------------------------------- paths
-export type CommunityRoute =
-  | { kind: "index" }
-  | { kind: "community"; communityId: string }
-  | { kind: "visit"; communityId: string; visitId: string }
-  | { kind: "status" }
-  | { kind: "not-found" };
-
-/** Ids are random url-safe strings. Anything else is "not found" without ever calling the API. */
-export const PUBLIC_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
-/** Resident status tokens (random, url-safe). Only ever read from the URL fragment. */
-export const STATUS_TOKEN_RE = /^[A-Za-z0-9_-]{8,128}$/;
-
-const safeDecode = (s: string): string | null => {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return null;
-  }
-};
-
-/** `/community`, `/community/`, `/community/{id}`, `/community/{id}/visit/{visitId}`, `/community/status/`. */
-export function parseCommunityPath(pathname: string): CommunityRoute {
-  const clean = pathname.split(/[?#]/)[0] ?? "";
-  const segs = clean.split("/").filter(Boolean).map(safeDecode);
-  if (segs[0] !== "community") return { kind: "not-found" };
-  const rest = segs.slice(1);
-  if (rest.some((s) => s === null)) return { kind: "not-found" };
-  const [a, b, c, ...extra] = rest as string[];
-  if (a === undefined) return { kind: "index" };
-  if (a === "status") return b === undefined ? { kind: "status" } : { kind: "not-found" };
-  if (!PUBLIC_ID_RE.test(a)) return { kind: "not-found" };
-  if (b === undefined) return { kind: "community", communityId: a };
-  if (b === "visit" && c !== undefined && extra.length === 0 && PUBLIC_ID_RE.test(c))
-    return { kind: "visit", communityId: a, visitId: c };
-  return { kind: "not-found" };
-}
+// Path builders and the parser live together in src/shared/community-paths.ts so the links the owner
+// prints (Growth promo) and the shell that opens them can never drift apart.
+export { PUBLIC_ID_RE, STATUS_TOKEN_RE, parseCommunityPath } from "@/shared/community-paths";
+export type { CommunityRoute } from "@/shared/community-paths";
+import { statusPath } from "@/shared/community-paths";
 
 export const communityHref = (communityId: string) =>
   `/community/${encodeURIComponent(communityId)}`;
 export const visitHref = (communityId: string, visitId: string) =>
   `${communityHref(communityId)}/visit/${encodeURIComponent(visitId)}`;
 /** Private status link. The token lives ONLY in the fragment (browsers never send a fragment to a server). */
-export const statusHref = (token: string, origin = "") => `${origin}/community/status/#${token}`;
+export const statusHref = (token: string, origin = "") => `${origin}${statusPath(token)}`;
 
 /**
  * Normal quote form with the partnership attribution preserved. Attribution today is the partner quote-link

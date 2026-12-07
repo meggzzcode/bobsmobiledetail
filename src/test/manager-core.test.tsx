@@ -154,7 +154,7 @@ describe("Home", () => {
     expect(card).toHaveTextContent("10:00 AM – 2:00 PM");
     expect(within(card).getByRole("link", { name: "Open visit" })).toHaveAttribute(
       "href",
-      "/manager/visits/visit-fixture-confirmed",
+      "/manager/visit?id=visit-fixture-confirmed",
     );
     expect(screen.queryByText("Jordan Sample")).not.toBeInTheDocument();
   });

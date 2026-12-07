@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { partnerLink, visitLink } from "@/features/manager/links";
 import { ChevronRight } from "lucide-react";
 import { useMemo } from "react";
 import { FollowUpTag, LoadGate, formatDay } from "@/components/manager/ui";
@@ -46,8 +47,7 @@ function VisitRow({ v, name }: { v: VisitWithAppointments; name: string }) {
   return (
     <li>
       <Link
-        to="/manager/visits/$id"
-        params={{ id: v.id }}
+        {...visitLink(v.id)}
         className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-line-light bg-white p-3"
       >
         <span className="min-w-0">
@@ -92,8 +92,7 @@ function PartnerRow({
   return (
     <li>
       <Link
-        to="/manager/partners/$id"
-        params={{ id: p.id }}
+        {...partnerLink(p.id)}
         className="flex min-h-16 items-center justify-between gap-3 rounded-lg border border-line-light bg-white p-3"
       >
         <span className="min-w-0 space-y-0.5">
@@ -141,8 +140,7 @@ function MyPartnerships({
             {needs.map((a) => (
               <li key={a.visitId}>
                 <Link
-                  to="/manager/visits/$id"
-                  params={{ id: a.visitId }}
+                  {...visitLink(a.visitId)}
                   className="flex min-h-14 items-center justify-between gap-3 rounded-lg border-2 border-teal-deep bg-white p-3"
                 >
                   <span>
@@ -224,8 +222,7 @@ function MyPartnerships({
             {followUps.map((p) => (
               <li key={p.id}>
                 <Link
-                  to="/manager/partners/$id"
-                  params={{ id: p.id }}
+                  {...partnerLink(p.id)}
                   className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-line-light bg-white p-3"
                 >
                   <span className="font-semibold text-ink">{p.org || p.name}</span>
@@ -250,8 +247,7 @@ function MyPartnerships({
               return (
                 <li key={v.id}>
                   <Link
-                    to="/manager/visits/$id"
-                    params={{ id: v.id }}
+                    {...visitLink(v.id)}
                     className="block rounded-lg border border-line-light bg-white p-3"
                   >
                     <span className="block font-semibold text-ink">
@@ -313,8 +309,7 @@ function PromoteYourBusiness({
                       visits={visits.filter((v) => v.partnerId === p.id)}
                     />
                     <Link
-                      to="/manager/partners/$id"
-                      params={{ id: p.id }}
+                      {...partnerLink(p.id)}
                       className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-2"
                     >
                       Open this partnership

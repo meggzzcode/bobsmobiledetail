@@ -96,7 +96,7 @@ describe("Growth home", () => {
 
 describe("Partnership workspace", () => {
   it("shows the sections in order, with private fields labelled owner-only", async () => {
-    await renderAt("/manager/partners/p-207/");
+    await renderAt("/manager/partner/?id=p-207");
     await screen.findByRole("heading", { level: 1, name: "Sample Oaks Apartments" });
     const order = screen
       .getAllByRole("heading", { level: 2 })
@@ -135,7 +135,7 @@ describe("Partnership workspace", () => {
   });
 
   it("community features appear only when enabled", async () => {
-    await renderAt("/manager/partners/p-188/");
+    await renderAt("/manager/partner/?id=p-188");
     await screen.findByRole("heading", { level: 1, name: /sample\s+OAKS apartments/i });
     expect(screen.queryByRole("heading", { level: 2, name: "Community visits" })).toBeNull();
     expect(screen.getByTestId("community-off")).toBeInTheDocument();
@@ -143,7 +143,7 @@ describe("Partnership workspace", () => {
   });
 
   it("offers messages that fit the stage", async () => {
-    await renderAt("/manager/partners/p-188/");
+    await renderAt("/manager/partner/?id=p-188");
     const t = await screen.findByTestId("stage-templates");
     expect(within(t).getAllByText("Reconnect later").length).toBeGreaterThan(0);
   });
@@ -151,7 +151,7 @@ describe("Partnership workspace", () => {
 
 describe("Arrange a visit", () => {
   it("needs the deadline to be before the visit, then publishes a PROPOSED visit", async () => {
-    const { router } = await renderAt("/manager/visits/new/p-207/");
+    const { router } = await renderAt("/manager/visit-new/?partnerId=p-207");
     await screen.findByRole("heading", { level: 1, name: "Arrange a visit" });
     const date = await screen.findByLabelText("Date");
     fireEvent.change(date, { target: { value: "2026-12-17" } });
@@ -185,14 +185,13 @@ describe("Arrange a visit", () => {
       /earn|profit|worth|minimum|\$\s?\d+\s*(per hour|total)/i,
     );
     fireEvent.click(screen.getByRole("button", { name: "Publish proposed visit" }));
-    await waitFor(() =>
-      expect(router.state.location.pathname).toMatch(/^\/manager\/visits\/visit-/),
-    );
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/manager\/visit\/?$/));
+    expect(router.state.location.search).toMatchObject({ id: expect.stringMatching(/^visit-/) });
     expect(await screen.findByTestId("visit-status")).toHaveTextContent("Proposed");
   });
 
   it("'Adjust visit details' holds buffer, setup, packing and arrival text", async () => {
-    await renderAt("/manager/visits/new/p-207/");
+    await renderAt("/manager/visit-new/?partnerId=p-207");
     const btn = await screen.findByRole("button", { name: "Adjust visit details" });
     expect(screen.queryByLabelText(/Buffer between cars/)).toBeNull();
     fireEvent.click(btn);
@@ -203,14 +202,14 @@ describe("Arrange a visit", () => {
   });
 
   it("asks to turn community visits on first when a partnership has them off", async () => {
-    await renderAt("/manager/visits/new/p-188/");
+    await renderAt("/manager/visit-new/?partnerId=p-188");
     expect(await screen.findByText(/Turn on the community page for/)).toBeInTheDocument();
   });
 });
 
 describe("Visit review", () => {
   it("proposed: slot list, empty slots say Available, exactly two decisions", async () => {
-    await renderAt("/manager/visits/visit-fixture-proposed/");
+    await renderAt("/manager/visit/?id=visit-fixture-proposed");
     await screen.findByTestId("visit-status");
     expect(screen.getByTestId("visit-status")).toHaveTextContent("Proposed");
     const slots = screen.getAllByTestId("slot");
@@ -228,7 +227,7 @@ describe("Visit review", () => {
   });
 
   it("confirm: brief review with no low-demand warning, then the communication section", async () => {
-    await renderAt("/manager/visits/visit-fixture-proposed/");
+    await renderAt("/manager/visit/?id=visit-fixture-proposed");
     fireEvent.click(await screen.findByRole("button", { name: "Confirm visit" }));
     const panel = await screen.findByRole("group", { name: "Confirm this visit?" });
     expect(panel).toHaveTextContent("Requests so far: 2");
@@ -248,7 +247,7 @@ describe("Visit review", () => {
   });
 
   it("closing uses the exact closure wording and lists the affected people", async () => {
-    await renderAt("/manager/visits/visit-fixture-proposed/");
+    await renderAt("/manager/visit/?id=visit-fixture-proposed");
     fireEvent.click(await screen.findByRole("button", { name: "Close without confirming" }));
     const panel = await screen.findByRole("group", { name: "Close without confirming?" });
     fireEvent.click(within(panel).getByRole("button", { name: "Close visit" }));
@@ -283,14 +282,14 @@ describe("Visit review", () => {
       idempotencyKey: "late",
     });
     vi.setSystemTime(new Date("2026-12-16T18:00:00.000Z")); // after the Dec 15 noon deadline
-    await renderAt(`/manager/visits/${v.id}/`);
+    await renderAt(`/manager/visit/?id=${v.id}`);
     await screen.findByTestId("visit-status");
     expect(screen.getByTestId("visit-status")).toHaveTextContent("Closed: deadline passed");
     expect(screen.queryByRole("button", { name: "Confirm visit" })).toBeNull();
   });
 
   it("confirmed: per-appointment actions, and cancelling the visit needs a clear confirmation", async () => {
-    await renderAt("/manager/visits/visit-fixture-confirmed/");
+    await renderAt("/manager/visit/?id=visit-fixture-confirmed");
     await screen.findByTestId("visit-status");
     expect(screen.getByTestId("visit-status")).toHaveTextContent("Confirmed");
     const slot = screen
@@ -308,7 +307,7 @@ describe("Visit review", () => {
   });
 
   it("manual reservations follow the same rules", async () => {
-    await renderAt("/manager/visits/visit-fixture-proposed/");
+    await renderAt("/manager/visit/?id=visit-fixture-proposed");
     fireEvent.click(await screen.findByRole("button", { name: "Add reservation" }));
     fireEvent.click(screen.getByRole("button", { name: "Save reservation" }));
     expect(await screen.findByText("Choose an available time.")).toBeInTheDocument();
