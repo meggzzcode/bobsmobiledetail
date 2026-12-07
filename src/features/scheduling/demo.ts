@@ -306,7 +306,7 @@ function seed(s: State): void {
   const day = (n: number) => addDaysLocal(today, n);
   const at = (n: number, t: string) => localToUtc(day(n), t);
   const cust = (name: string, phone: string, vehicle: string) =>
-    findOrCreateCustomerLocal({ name, phone, vehicle }, now);
+    findOrCreateCustomerLocal({ name, phone, vehicle }, now, true);
 
   s.service = {
     name: "Express Interior Refresh (sample)",
@@ -599,6 +599,9 @@ export const demoOwnerScheduling: OwnerSchedulingClient = {
     });
     s.appts.push(a);
     s.idem.set(`appt:${input.idempotencyKey}`, a.id);
+    // Same as the Worker: arranging an appointment moves an open customer record to "agreed".
+    if (c.status === "new" || c.status === "contacted" || c.status === "quoted")
+      setStatus(c.id, "agreed");
     return clone(a);
   },
 

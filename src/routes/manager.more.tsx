@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BellRing, ChevronRight, TrendingUp } from "lucide-react";
+import { BellRing } from "lucide-react";
 import { resetManager, updateSettings, useManager } from "@/features/manager/store";
 import { DemoPill, Panel, formatWhen, managerHead } from "@/components/manager/ui";
 import { btn } from "@/components/site/btn";
@@ -8,6 +8,7 @@ import { signOut, usePush } from "@/features/manager/pwa";
 import { useRetentionSettings } from "@/features/manager/source";
 import { HealthCard, RetentionCard } from "@/components/manager/SettingsCards";
 import { ExportButton } from "@/components/manager/ExportButton";
+import { MoreList } from "@/components/manager/MoreList";
 
 export const Route = createFileRoute("/manager/more")({
   head: () => managerHead("More"),
@@ -138,6 +139,8 @@ function MorePage() {
     <div className="space-y-10">
       <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">More</h1>
 
+      <MoreList />
+
       <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-x-10">
         <div className="min-w-0 space-y-10">
           <div id="notifications" className="scroll-mt-24 space-y-5">
@@ -240,28 +243,6 @@ function MorePage() {
               )}
             </Panel>
           </div>
-
-          <div id="grow" className="scroll-mt-24">
-            <Link
-              to="/manager/growth"
-              data-testid="growth-link"
-              className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-lg bg-ink p-4 text-white hover:bg-ink-2"
-            >
-              <span className="grid size-12 place-items-center rounded-full bg-teal/15">
-                <TrendingUp className="size-6 text-teal" aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-display text-[1.5rem] font-bold leading-tight">
-                  Grow my business
-                </span>
-                <span className="block text-sm text-mist">
-                  Find local partners, copy ready-to-use messages, and turn a prospect into a
-                  record.
-                </span>
-              </span>
-              <ChevronRight className="size-5 text-teal" aria-hidden="true" />
-            </Link>
-          </div>
         </div>
         <div className="min-w-0 space-y-10">
           <div id="records" className="scroll-mt-24">
@@ -269,9 +250,11 @@ function MorePage() {
           </div>
 
           <div id="settings" className="scroll-mt-24 space-y-10">
-            <Panel title="Data retention" action={DEMO_MODE ? <DemoPill /> : undefined}>
-              <RetentionCard />
-            </Panel>
+            <div id="retention" className="scroll-mt-24">
+              <Panel title="Data retention" action={DEMO_MODE ? <DemoPill /> : undefined}>
+                <RetentionCard />
+              </Panel>
+            </div>
             <div id="health" className="scroll-mt-24">
               <Panel title="System health" action={DEMO_MODE ? <DemoPill /> : undefined}>
                 <HealthCard />

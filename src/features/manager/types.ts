@@ -10,7 +10,7 @@ import type { LogEntry, PartnerStageId, ServiceDay } from "@/shared/outbound";
  * "finished" = both; it is not a chip but stays valid in the page address.
  */
 export type InquiryFilter =
-  "all" | "new" | "follow-up" | "completed" | "closed" | "finished" | "dated";
+  "all" | "new" | "follow-up" | "arranged" | "completed" | "closed" | "finished" | "dated";
 
 export const STATUS_LABELS: Record<InquiryStatus, string> = {
   new: "New",
@@ -31,8 +31,9 @@ export const STATUS_ORDER: InquiryStatus[] = [
 
 export const FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "new", label: "New" },
-  { id: "follow-up", label: "Awaiting follow-up" },
+  { id: "new", label: "New inquiries" },
+  { id: "follow-up", label: "Needs a response" },
+  { id: "arranged", label: "Appointment arranged" },
   { id: "completed", label: "Completed" },
   { id: "closed", label: "Closed" },
   { id: "dated", label: "Follow-ups" },
@@ -54,7 +55,9 @@ export function matchesFilter(status: InquiryStatus, f: InquiryFilter): boolean 
   if (f === "completed") return status === "completed";
   if (f === "closed") return status === "closed";
   if (f === "finished") return status === "completed" || status === "closed";
-  return status === "contacted" || status === "quoted" || status === "agreed";
+  // A confirmed appointment is not waiting on anything: it has its own list.
+  if (f === "arranged") return status === "agreed";
+  return status === "contacted" || status === "quoted";
 }
 
 /** Optional record of the work actually done (owner-entered after completion). */

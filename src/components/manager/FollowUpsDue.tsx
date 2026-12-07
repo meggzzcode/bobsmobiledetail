@@ -19,14 +19,28 @@ const GROUPS: { id: FollowUpBucket; title: string }[] = [
 ];
 const SHOW = 8;
 
+/** Follow-ups that are due now: overdue or today (the ones that need a call or text). */
+export function useDueFollowUps() {
+  const list = useFollowUps();
+  const today = todayInGeorgia();
+  const due = list.inquiries.filter(
+    (i) => followUpBucket(i.followUpDate ?? "", today) !== "upcoming",
+  );
+  return { list, due };
+}
+
 /**
  * Manager Home: who to follow up with. Reminders only: nothing is sent and nothing is automated.
  * Finished (completed / closed) records never appear.
  */
-export function FollowUpsDue() {
+export function FollowUpsDue({ dueOnly = false }: { dueOnly?: boolean } = {}) {
   const list = useFollowUps();
   const today = todayInGeorgia();
-  const items = list.inquiries.map((i) => ({ i, b: followUpBucket(i.followUpDate ?? "", today) }));
+  const items = list.inquiries
+    .map((i) => ({ i, b: followUpBucket(i.followUpDate ?? "", today) }))
+    .filter((x) => !dueOnly || x.b !== "upcoming");
+  // On Home the section only exists while something is due.
+  if (dueOnly && list.state === "ready" && items.length === 0) return null;
   const shown = items.slice(0, SHOW);
   return (
     <Panel
