@@ -49,7 +49,7 @@ export function FollowUpsDue({ dueOnly = false }: { dueOnly?: boolean } = {}) {
         items.length > 0 ? (
           <Link
             to="/manager/inquiries"
-            search={{ filter: "dated" }}
+            search={{ filter: dueOnly ? "due" : "dated" }}
             className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
           >
             See all ({items.length})

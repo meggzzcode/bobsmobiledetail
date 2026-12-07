@@ -1,4 +1,4 @@
-import { concernList } from "../../src/shared/inquiry";
+import { concernList, todayInGeorgia } from "../../src/shared/inquiry";
 import type { PricingSnapshot } from "../../src/shared/pricing";
 import {
   checkCompletionDate,
@@ -355,6 +355,8 @@ export interface SearchOpts {
   q: string | null;
   limit: number;
   offset: number;
+  /** YYYY-MM-DD in Georgia: what "due" means (follow-up date on or before it). Defaults to the server's date. */
+  today?: string | null;
 }
 export interface SearchResult {
   inquiries: OwnerInquiryDto[];
@@ -375,11 +377,15 @@ export interface SearchResult {
     finished: number;
     /** Open records that have a follow-up date. */
     dated: number;
+    /** Open records whose follow-up date is today or earlier (Manager Home "Follow-ups due"). */
+    due: number;
   };
 }
 
 /** Records with a follow-up date that are not finished (completed/closed records never nag). */
 const DATED_SQL = "follow_up_date IS NOT NULL AND status NOT IN ('completed','closed')";
+
+const DUE_SQL = `${DATED_SQL} AND follow_up_date <= ?`;
 
 const LIKE_FIELDS = ["name", "email_norm", "id", "org_norm"];
 
@@ -430,6 +436,12 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
   )
     .bind(...base.binds)
     .first<{ n: number }>();
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(o.today ?? "") ? (o.today as string) : todayInGeorgia();
+  const dueRow = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM inquiries WHERE ${[base.sql, DUE_SQL].filter(Boolean).join(" AND ")}`,
+  )
+    .bind(...base.binds, today)
+    .first<{ n: number }>();
   const counts = {
     all: sum(Object.keys(by)),
     new: sum(FILTER_STATUSES["new"]!),
@@ -439,14 +451,16 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
     closed: sum(FILTER_STATUSES["closed"]!),
     finished: sum(FILTER_STATUSES["finished"]!),
     dated: datedRow?.n ?? 0,
+    due: dueRow?.n ?? 0,
   };
-  const dated = o.filter === "dated";
+  const due = o.filter === "due";
+  const dated = o.filter === "dated" || due;
   const statuses = o.filter && !dated ? FILTER_STATUSES[o.filter] : undefined;
-  const total = dated ? counts.dated : statuses ? sum(statuses) : counts.all;
+  const total = due ? counts.due : dated ? counts.dated : statuses ? sum(statuses) : counts.all;
   const clauses = [
     base.sql,
     statuses ? `status IN (${statuses.map(() => "?").join(",")})` : "",
-    dated ? DATED_SQL : "",
+    due ? DUE_SQL : dated ? DATED_SQL : "",
   ]
     .filter(Boolean)
     .join(" AND ");
@@ -454,7 +468,7 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
     `SELECT ${COLS} FROM inquiries ${clauses ? `WHERE ${clauses}` : ""}
      ORDER BY ${dated ? "follow_up_date ASC, " : ""}created_at DESC, id DESC LIMIT ? OFFSET ?`,
   )
-    .bind(...base.binds, ...(statuses ?? []), limit, offset)
+    .bind(...base.binds, ...(statuses ?? []), ...(due ? [today] : []), limit, offset)
     .all<Row>();
   const inquiries = (res.results ?? []).map(toDto);
   return { inquiries, total, hasMore: offset + inquiries.length < total, counts };

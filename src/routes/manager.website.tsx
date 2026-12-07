@@ -4,6 +4,7 @@ import { ExternalLink, Image, Info, Megaphone, PenLine, Store, Tag } from "lucid
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DemoPill, Panel, managerHead } from "@/components/manager/ui";
 import { GalleryCapacity, MediaNotices } from "@/components/manager/MediaNotices";
+import { WebsitePricing } from "@/components/manager/WebsitePricing";
 import { btn } from "@/components/site/btn";
 import { DEMO_MODE } from "@/config/demo";
 import { CMS_URL } from "@/config/runtime";
@@ -85,6 +86,8 @@ function WebsitePage() {
           ))}
         </ul>
       </Panel>
+
+      <WebsitePricing openDemo={setArea} />
 
       <Panel title="Photos on my website">
         <div className="space-y-3">

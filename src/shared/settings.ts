@@ -55,6 +55,7 @@ export interface HealthDto {
  *   closed     status closed ONLY (previously "closed" also included completed)
  *   finished   completed + closed  (the OLD meaning of "closed"; use for backward compatibility)
  *   dated      open records that have a follow-up date
+ *   due        dated AND the follow-up date is today or earlier (`today` = YYYY-MM-DD, Georgia; defaults to the server's Georgia date)
  */
 export const INQUIRY_FILTER_IDS = [
   "all",
@@ -65,6 +66,7 @@ export const INQUIRY_FILTER_IDS = [
   "closed",
   "finished",
   "dated",
+  "due",
 ] as const;
 export type InquiryFilterId = (typeof INQUIRY_FILTER_IDS)[number];
 

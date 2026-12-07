@@ -140,6 +140,7 @@ describe("demo search", () => {
       closed: 0,
       finished: 1,
       dated: 0,
+      due: 0,
     });
   });
   it("paginates beyond one page", () => {

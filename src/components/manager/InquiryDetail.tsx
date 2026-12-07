@@ -1,6 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarPlus, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
+import { QuoteSections } from "@/components/manager/quote/QuoteSections";
+import { PrepareQuote } from "@/components/manager/quote/PrepareQuote";
+import { Sheet } from "@/components/manager/schedule/Sheet";
+import { useOwnerQuote } from "@/features/manager/use-owner-quote";
+import { money as quoteMoney } from "@/features/manager/quote-display";
+import type { OwnerQuoteDto } from "@/shared/quote";
 import { markRead } from "@/features/manager/store";
 import { useHistory, useInquiry, useInquiryActions } from "@/features/manager/source";
 import {
@@ -296,6 +302,10 @@ export function InquiryDetail({ id }: { id: string }) {
   const [completionOpen, setCompletionOpen] = useState(false);
   const navigate = useNavigate();
   const flow = useAppointmentFlow();
+  const [preparing, setPreparing] = useState(false);
+  const isQuote = i?.kind === "quote";
+  // The saved quote (if any) feeds the "Arrange appointment" prefill; it is owner-only and in memory only.
+  const oq = useOwnerQuote(id, isQuote);
   useEffect(() => {
     if (i && DEMO_MODE) markRead(i.id);
   }, [i?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -327,6 +337,27 @@ export function InquiryDetail({ id }: { id: string }) {
   }
 
   const who = i.name || inquiryTitle(i);
+  /**
+   * Arrange appointment from the inquiry: prefill customer, phone, vehicle, service, notes, location and the
+   * AGREED amount from the owner's communicated quote (a draft quote is only offered as a one-tap choice).
+   * Which fields are prefilled never changes the website estimate or counts anything as revenue.
+   */
+  function arrange(q: OwnerQuoteDto | null) {
+    if (i?.kind !== "quote") return;
+    const base = prefillFromInquiry(i, todayInGeorgia());
+    const told = q?.status === "communicated" ? q.finalCents : null;
+    flow.openAdd({
+      ...base,
+      ...(told !== null
+        ? {
+            agreedCents: told,
+            agreedNote: `From the quote you gave the customer (${quoteMoney(told)}).`,
+          }
+        : q && q.finalCents !== null
+          ? { draftQuoteCents: q.finalCents }
+          : {}),
+    });
+  }
   const action =
     "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg bg-ink text-sm font-semibold text-white hover:bg-surface";
   return (
@@ -337,96 +368,95 @@ export function InquiryDetail({ id }: { id: string }) {
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> All inquiries
       </Link>
-      <div>
-        <div className="flex flex-wrap items-center gap-3">
-          <KindTag kind={i.kind} />
-          <OriginChip i={i} />
-          <StatusBadge status={i.status} />
-          <StageBadge i={i} />
-        </div>
-        <h1 className="mt-2 font-display text-[2.1rem] font-bold leading-none text-ink">
-          {inquiryTitle(i)}
-        </h1>
-        <p className="mt-2 text-sm text-muted-ink">
-          {i.addedBy === "manual" ? "Added by you" : "Received"} {formatWhen(i.receivedAt)}
-          {i.origin === "website-demo" &&
-            " · sent from the website demo with fictional contact details"}
-        </p>
-      </div>
-
-      {(i.phone || i.email) && (
-        <div>
-          <p className="text-sm text-muted-ink">
-            {[i.phone, i.email].filter(Boolean).map((v, n) => (
-              <span key={v} className="break-all">
-                {n > 0 && " · "}
-                {v}
-              </span>
-            ))}
-          </p>
-          <div className={`mt-2 grid gap-2 ${i.phone && i.email ? "grid-cols-3" : "grid-cols-2"}`}>
-            {i.phone && (
-              <>
-                <ContactAction
-                  kind="call"
-                  target={{ name: who, value: i.phone }}
-                  className={action}
-                >
-                  <Phone className="size-5 text-teal" aria-hidden="true" />
-                  Call
-                </ContactAction>
-                <ContactAction
-                  kind="text"
-                  target={{ name: who, value: i.phone }}
-                  className={action}
-                >
-                  <MessageSquare className="size-5 text-teal" aria-hidden="true" />
-                  Text
-                </ContactAction>
-              </>
-            )}
-            {i.email && (
-              <ContactAction kind="email" target={{ name: who, value: i.email }} className={action}>
-                <Mail className="size-5 text-teal" aria-hidden="true" />
-                Email
-              </ContactAction>
-            )}
-          </div>
-        </div>
-      )}
-
-      {i.kind === "quote" && (
-        <button
-          type="button"
-          data-testid="arrange-appointment"
-          onClick={() => flow.openAdd(prefillFromInquiry(i, todayInGeorgia()))}
-          className={btn({ variant: "primary", size: "lg", className: "w-full" })}
+      {i.kind === "quote" ? (
+        <QuoteSections
+          i={i}
+          quote={oq.view?.quote}
+          onPrepare={() => setPreparing(true)}
+          onArrange={() => arrange(oq.view?.quote ?? null)}
         >
-          <CalendarPlus className="size-5" aria-hidden="true" /> Arrange appointment
-        </button>
-      )}
+          <CustomerAppointments
+            inquiryId={i.id}
+            onView={flow.openView}
+            onComplete={flow.openComplete}
+          />
+        </QuoteSections>
+      ) : (
+        <>
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <KindTag kind={i.kind} />
+              <OriginChip i={i} />
+              <StatusBadge status={i.status} />
+              <StageBadge i={i} />
+            </div>
+            <h1 className="mt-2 font-display text-[2.1rem] font-bold leading-none text-ink">
+              {inquiryTitle(i)}
+            </h1>
+            <p className="mt-2 text-sm text-muted-ink">
+              {i.addedBy === "manual" ? "Added by you" : "Received"} {formatWhen(i.receivedAt)}
+              {i.origin === "website-demo" &&
+                " · sent from the website demo with fictional contact details"}
+            </p>
+          </div>
 
-      {i.kind === "quote" && (i.preferredDate || i.preferredTime) && (
-        <p className="rounded-md border-l-4 border-teal-deep bg-white p-4 text-sm text-ink">
-          The customer's preferred time is a request only. Nothing is booked until you and the
-          customer agree.
-        </p>
-      )}
-
-      {i.kind === "quote" && (
-        <CustomerAppointments
-          inquiryId={i.id}
-          onView={flow.openView}
-          onComplete={flow.openComplete}
-        />
+          {(i.phone || i.email) && (
+            <div>
+              <p className="text-sm text-muted-ink">
+                {[i.phone, i.email].filter(Boolean).map((v, n) => (
+                  <span key={v} className="break-all">
+                    {n > 0 && " · "}
+                    {v}
+                  </span>
+                ))}
+              </p>
+              <div
+                className={`mt-2 grid gap-2 ${i.phone && i.email ? "grid-cols-3" : "grid-cols-2"}`}
+              >
+                {i.phone && (
+                  <>
+                    <ContactAction
+                      kind="call"
+                      target={{ name: who, value: i.phone }}
+                      className={action}
+                    >
+                      <Phone className="size-5 text-teal" aria-hidden="true" />
+                      Call
+                    </ContactAction>
+                    <ContactAction
+                      kind="text"
+                      target={{ name: who, value: i.phone }}
+                      className={action}
+                    >
+                      <MessageSquare className="size-5 text-teal" aria-hidden="true" />
+                      Text
+                    </ContactAction>
+                  </>
+                )}
+                {i.email && (
+                  <ContactAction
+                    kind="email"
+                    target={{ name: who, value: i.email }}
+                    className={action}
+                  >
+                    <Mail className="size-5 text-teal" aria-hidden="true" />
+                    Email
+                  </ContactAction>
+                )}
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* Desktop: details and status on the left, follow-up / partnership / notes on the right.
           On phones the two stacks simply follow each other in the same order as before. */}
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
         <div className="min-w-0 space-y-6">
-          <dl className="divide-y divide-line-light rounded-lg border border-line-light bg-white">
-            {rows(i).map(([l, v]) => (
+          <dl
+            className={`divide-y divide-line-light rounded-lg border border-line-light bg-white ${i.kind === "quote" ? "hidden" : ""}`}
+          >
+            {(i.kind === "quote" ? [] : rows(i)).map(([l, v]) => (
               <div
                 key={l}
                 className="grid gap-0.5 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"
@@ -570,6 +600,22 @@ export function InquiryDetail({ id }: { id: string }) {
           </button>
         )}
       </div>
+      {i.kind === "quote" && (
+        <Sheet
+          open={preparing}
+          onClose={() => setPreparing(false)}
+          title="Prepare quote"
+          description="Your own quote for this customer. Nothing is sent from here."
+        >
+          <PrepareQuote
+            i={i}
+            onArrange={(q) => {
+              setPreparing(false);
+              arrange(q);
+            }}
+          />
+        </Sheet>
+      )}
       {flow.node}
     </div>
   );

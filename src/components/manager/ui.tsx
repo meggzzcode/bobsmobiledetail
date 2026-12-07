@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { STATUS_LABELS, type Inquiry, type InquiryStatus } from "@/features/manager/types";
 import { effectiveStage, followUpBucket, isOpenStatus, stageLabel } from "@/shared/outbound";
 import { todayInGeorgia } from "@/shared/inquiry";
+import { listPreview, TO_CONFIRM } from "@/features/manager/quote-display";
 
 /** Owner pages are never indexed, whatever the site's demo setting. */
 export function managerHead(title: string) {
@@ -163,6 +164,40 @@ export function inquirySubtitle(i: Inquiry) {
   return [i.propertyType, i.location].filter(Boolean).join(" · ");
 }
 
+/** Concise list preview of a quote request: vehicle, service, location, estimate, "another vehicle". */
+function QuotePreview({ i }: { i: Extract<Inquiry, { kind: "quote" }> }) {
+  const p = listPreview(i);
+  const veh = [i.makeModel || i.vehicle, i.makeModel && i.vehicle ? `(${i.vehicle})` : ""]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <>
+      <span data-testid="row-what" className="block truncate text-sm text-ink">
+        {[veh, p.service].filter(Boolean).join(" · ")}
+      </span>
+      {(p.location || p.estimate) && (
+        <span className="block text-sm text-slate">
+          {p.location}
+          {p.location && p.estimate ? " · " : ""}
+          {p.estimate && (
+            <span data-testid="row-estimate">
+              Estimate{" "}
+              <span className="font-semibold text-ink">
+                {p.estimate === TO_CONFIRM ? TO_CONFIRM.toLowerCase() : p.estimate}
+              </span>
+            </span>
+          )}
+        </span>
+      )}
+      {p.another && (
+        <span data-testid="row-another" className="block truncate text-sm text-muted-ink">
+          Also interested in another vehicle
+        </span>
+      )}
+    </>
+  );
+}
+
 export function InquiryRow({ i }: { i: Inquiry }) {
   const pref =
     i.kind === "quote"
@@ -182,7 +217,11 @@ export function InquiryRow({ i }: { i: Inquiry }) {
         <span className="mt-1 block truncate font-display text-[1.35rem] leading-tight font-bold text-ink">
           {inquiryTitle(i)}
         </span>
-        <span className="block truncate text-sm text-slate">{inquirySubtitle(i)}</span>
+        {i.kind === "quote" ? (
+          <QuotePreview i={i} />
+        ) : (
+          <span className="block truncate text-sm text-slate">{inquirySubtitle(i)}</span>
+        )}
         {pref && (
           <span className="mt-0.5 block truncate text-sm text-muted-ink">Prefers: {pref}</span>
         )}

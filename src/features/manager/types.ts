@@ -3,6 +3,7 @@
  * demo submissions; production replaces `inquirySource` with protected, server-backed data.
  */
 export type InquiryStatus = "new" | "contacted" | "quoted" | "agreed" | "completed" | "closed";
+import type { PricingSnapshot } from "@/shared/pricing";
 import type { LogEntry, PartnerStageId, ServiceDay } from "@/shared/outbound";
 
 /**
@@ -10,7 +11,7 @@ import type { LogEntry, PartnerStageId, ServiceDay } from "@/shared/outbound";
  * "finished" = both; it is not a chip but stays valid in the page address.
  */
 export type InquiryFilter =
-  "all" | "new" | "follow-up" | "arranged" | "completed" | "closed" | "finished" | "dated";
+  "all" | "new" | "follow-up" | "due" | "arranged" | "completed" | "closed" | "finished" | "dated";
 
 export const STATUS_LABELS: Record<InquiryStatus, string> = {
   new: "New",
@@ -33,10 +34,16 @@ export const FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "new", label: "New inquiries" },
   { id: "follow-up", label: "Needs a response" },
+  { id: "due", label: "Follow-ups due" },
   { id: "arranged", label: "Appointment arranged" },
   { id: "completed", label: "Completed" },
   { id: "closed", label: "Closed" },
-  { id: "dated", label: "Follow-ups" },
+];
+
+/** Valid in the page address (old links, "all scheduled follow-ups") but not a chip. */
+export const HIDDEN_FILTERS: { id: InquiryFilter; label: string }[] = [
+  { id: "dated", label: "All scheduled follow-ups" },
+  { id: "finished", label: "Completed and closed" },
 ];
 
 /** Where a record came from. */
@@ -47,9 +54,9 @@ export const ORIGIN_FILTERS: { id: OriginFilter; label: string }[] = [
   { id: "manual", label: "Added by you" },
 ];
 
-/** Status-only matching. "dated" depends on the follow-up date, so use matchesInquiryFilter for it. */
+/** Status-only matching. "dated" and "due" depend on the follow-up date, so use matchesInquiryFilter for them. */
 export function matchesFilter(status: InquiryStatus, f: InquiryFilter): boolean {
-  if (f === "dated") return false;
+  if (f === "dated" || f === "due") return false;
   if (f === "all") return true;
   if (f === "new") return status === "new";
   if (f === "completed") return status === "completed";
@@ -70,11 +77,23 @@ export interface Completion {
   notes: string;
 }
 
-/** Full filter test: "dated" = still open and has a follow-up date. */
+/**
+ * Full filter test: "dated" = still open and has a follow-up date; "due" = dated and the date is `today`
+ * or earlier (`today` is YYYY-MM-DD in Georgia; callers without a date never match "due").
+ */
 export function matchesInquiryFilter(
   i: { status: InquiryStatus; followUpDate?: string },
   f: InquiryFilter,
+  today = "",
 ): boolean {
+  if (f === "due")
+    return (
+      !!i.followUpDate &&
+      !!today &&
+      i.followUpDate <= today &&
+      i.status !== "completed" &&
+      i.status !== "closed"
+    );
   if (f === "dated") return !!i.followUpDate && i.status !== "completed" && i.status !== "closed";
   return matchesFilter(i.status, f);
 }
@@ -139,6 +158,19 @@ export interface QuoteInquiry extends InquiryBase {
   recurring: boolean;
   /** Owner-added customer records may name an organization (e.g. a fleet). */
   org?: string;
+  /** Website quote fields (absent on old or owner-added records). */
+  serviceId?: string;
+  /** Labels of the concerns the customer ticked. */
+  concerns?: string[];
+  /** Label of the customer's condition choice. */
+  conditionLabel?: string;
+  extraIds?: string[];
+  city?: string;
+  zip?: string;
+  contactPreference?: "text" | "call" | "email";
+  additionalVehicle?: boolean;
+  /** Exactly what the customer saw (immutable). Null/absent for older and owner-added records. */
+  pricing?: PricingSnapshot | null;
 }
 
 export interface PartnerInquiry extends InquiryBase {

@@ -331,6 +331,7 @@ async function owner(
         filter,
         kind: sp.get("kind"),
         origin: sp.get("origin"),
+        today: sp.get("today"),
         q: sp.get("q"),
         limit: num("limit", 25),
         offset: num("offset", 0),

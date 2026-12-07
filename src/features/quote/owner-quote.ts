@@ -17,6 +17,7 @@ import {
 } from "@/shared/quote";
 import { prepareQuote } from "@/shared/quote-logic";
 import { AuthError, NotFoundError } from "../manager/source";
+import { inquirySource, setStatus as demoSetStatus } from "../manager/store";
 
 export class QuoteApiError extends Error {
   constructor(
@@ -102,20 +103,31 @@ export function createLiveOwnerQuotes(
 
 /* ---------------------------------------------------------------------------------------- demo */
 
-/** In-memory twin. Fictional only; resets on reload. Website estimates are not simulated (always null). */
-export function createDemoOwnerQuotes(): OwnerQuoteClient {
+/**
+ * In-memory twin. Fictional only; resets on reload. The website estimate is the demo inquiry's own snapshot
+ * (sample records carry one), exactly like the Worker returns `inquiries.pricing_snapshot`.
+ */
+export function createDemoOwnerQuotes(): OwnerQuoteClient & { reset: () => void } {
   const store = new Map<string, OwnerQuoteDto>();
   const view = (id: string): OwnerQuoteView => {
     const q = store.get(id) ?? null;
+    const inq = inquirySource.get(id);
+    const website = inq?.kind === "quote" ? (inq.pricing ?? null) : null;
     return {
       quote: q,
-      website: null,
-      defaults: { serviceId: "", serviceName: "", serviceCents: null, extras: [] },
+      website,
+      defaults: {
+        serviceId: website?.serviceId ?? "",
+        serviceName: website?.serviceName ?? "",
+        serviceCents: website?.serviceCents ?? null,
+        extras: (website?.extras ?? []).map((e) => ({ id: e.id, name: e.name, cents: e.cents })),
+      },
       appointmentPriceCents: q?.status === "communicated" ? q.finalCents : null,
     };
   };
   const now = () => new Date().toISOString();
   return {
+    reset: () => store.clear(),
     async get(id) {
       return view(id);
     },
@@ -163,6 +175,9 @@ export function createDemoOwnerQuotes(): OwnerQuoteClient {
       if (cur.status === "communicated") return view(id);
       if (cur.finalCents === null) throw new QuoteApiError("incomplete_quote", "");
       const at = now();
+      // Same as the Worker: telling the customer moves a New/Contacted inquiry to "quoted".
+      const st = inquirySource.get(id)?.status;
+      if (st === "new" || st === "contacted") demoSetStatus(id, "quoted");
       store.set(id, {
         ...cur,
         status: "communicated",

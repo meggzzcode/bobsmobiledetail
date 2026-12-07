@@ -12,11 +12,12 @@ import { API_BASE } from "@/config/runtime";
 import { CONCERNS, VEHICLES } from "@/features/quote/options";
 import { formatPreferredDate, type TimeWindow } from "@/features/quote/message";
 import { quoteContent } from "@/content";
-import type {
-  CompletionInput,
-  HistoryMatchDto,
-  InquiryStatusId,
-  OwnerInquiryDto,
+import {
+  todayInGeorgia,
+  type CompletionInput,
+  type HistoryMatchDto,
+  type InquiryStatusId,
+  type OwnerInquiryDto,
 } from "@/shared/inquiry";
 import { toCsv } from "@/shared/csv";
 import type { ManualInput, OwnerPatch, PartnerActivityDto } from "@/shared/outbound";
@@ -126,6 +127,39 @@ export function dtoToInquiry(d: OwnerInquiryDto): Inquiry {
     flexibleDates: x["flexibleDates"] === true,
     recurring: x["recurring"] === true,
     org: str(x["org"]),
+    ...quoteExtras(x, d),
+  };
+}
+
+const CONDITION_LABELS: Record<string, string> = {
+  light: "Light dirt",
+  everyday: "Everyday dirt",
+  extra: "Extra dirty",
+  unsure: "Not sure",
+};
+const list = (v: unknown) =>
+  typeof v === "string" && v ? v.split(",").filter((s) => s.trim()) : [];
+
+/** Website quote fields that only exist on records made by the new form (all optional). */
+function quoteExtras(x: OwnerInquiryDto["details"], d: OwnerInquiryDto) {
+  const concerns = list(x["concerns"]).map((id) => CONCERNS.find((c) => c.id === id)?.label ?? id);
+  const pref = str(x["contactPreference"]);
+  const prefTyped: "text" | "call" | "email" | null =
+    pref === "text" || pref === "call" || pref === "email" ? pref : null;
+  return {
+    ...(str(x["serviceId"]) ? { serviceId: str(x["serviceId"]) } : {}),
+    ...(concerns.length ? { concerns } : {}),
+    ...(CONDITION_LABELS[str(x["conditionChoice"])]
+      ? { conditionLabel: CONDITION_LABELS[str(x["conditionChoice"])]! }
+      : {}),
+    ...(list(x["extras"]).length ? { extraIds: list(x["extras"]) } : {}),
+    ...(str(x["city"]) ? { city: str(x["city"]) } : {}),
+    ...(str(x["zip"]) ? { zip: str(x["zip"]) } : {}),
+    ...(prefTyped ? { contactPreference: prefTyped } : {}),
+    ...(typeof x["additionalVehicle"] === "boolean"
+      ? { additionalVehicle: x["additionalVehicle"] }
+      : {}),
+    pricing: d.pricing ?? null,
   };
 }
 
@@ -258,6 +292,7 @@ const NO_COUNTS: SearchPage["counts"] = {
   all: 0,
   new: 0,
   "follow-up": 0,
+  due: 0,
   arranged: 0,
   completed: 0,
   closed: 0,
@@ -272,10 +307,11 @@ export function useInquirySearch(p: {
   kind: KindFilter;
   origin?: OriginFilter;
 }): SearchView {
+  const today = todayInGeorgia();
   const demo = useManager((s) => s.inquiries);
   const [shown, setShown] = useState(PAGE_SIZE);
   const q = useInfiniteQuery({
-    queryKey: ["owner", "search", p.q, p.filter, p.kind, p.origin ?? "all"],
+    queryKey: ["owner", "search", p.q, p.filter, p.kind, p.origin ?? "all", today],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const sp = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(pageParam) });
@@ -283,6 +319,7 @@ export function useInquirySearch(p: {
       if (p.filter !== "all") sp.set("filter", p.filter);
       if (p.kind !== "all") sp.set("kind", p.kind);
       if (p.origin && p.origin !== "all") sp.set("origin", p.origin);
+      sp.set("today", today);
       const r = await api<{
         inquiries: OwnerInquiryDto[];
         total: number;
@@ -303,7 +340,7 @@ export function useInquirySearch(p: {
     retry: retryRule,
   });
   if (DEMO_MODE) {
-    const r = searchLocal(demo, p, shown, 0);
+    const r = searchLocal(demo, { ...p, today }, shown, 0);
     return {
       state: "ready",
       authExpired: false,

@@ -184,6 +184,7 @@ describe("owner search", () => {
       closed: 0,
       finished: 1,
       dated: 0,
+      due: 0,
     });
     const all = await getJson("/api/owner/inquiries?q=sam&limit=25");
     expect(all.total).toBe(3);

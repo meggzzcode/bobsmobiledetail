@@ -1,4 +1,54 @@
+import type { PricingSnapshot } from "@/shared/pricing";
 import type { Inquiry, OwnerNotification } from "./types";
+
+/**
+ * Fictional snapshot of "what the customer saw" (sample prices, demonstration only). Written literally so a
+ * later change to the sample catalogue can never alter a stored estimate.
+ */
+function snap(o: {
+  vehicle: string;
+  serviceId: string;
+  serviceName: string;
+  serviceCents: number | null;
+  extras?: { id: string; name: string; cents: number | null }[];
+  travel: PricingSnapshot["travel"];
+  at: string;
+}): PricingSnapshot {
+  const extras = o.extras ?? [];
+  const unknown: string[] = [];
+  let sub = 0;
+  if (o.serviceCents === null) unknown.push("service");
+  else sub += o.serviceCents;
+  for (const e of extras)
+    if (e.cents === null) unknown.push(`extra:${e.id}`);
+    else sub += e.cents;
+  if (o.travel.cents === null) unknown.push("travel");
+  else sub += o.travel.cents;
+  return {
+    v: 1,
+    pricingVersion: "p1-sample000000000",
+    sample: true,
+    pricesShown: true,
+    vehicle: o.vehicle,
+    serviceId: o.serviceId,
+    serviceName: o.serviceName,
+    serviceCents: o.serviceCents,
+    extras,
+    travel: o.travel,
+    subtotalCents: sub,
+    totalCents: unknown.length ? null : sub,
+    complete: unknown.length === 0,
+    unknown,
+    at: o.at,
+  };
+}
+const NO_TRAVEL_FEE = {
+  policy: "included",
+  status: "included",
+  cents: 0,
+  label: "Included",
+  zip: "",
+} as const;
 
 /** Fictional demonstration records only — no real people, numbers or addresses. */
 export const SAMPLE_INQUIRIES: Inquiry[] = [
@@ -23,6 +73,23 @@ export const SAMPLE_INQUIRIES: Inquiry[] = [
     flexibleDates: true,
     recurring: false,
     notes: "Two golden retrievers ride in the back.",
+    serviceId: "thorough-clean",
+    concerns: ["Pet hair", "Interior refresh"],
+    conditionLabel: "Extra dirty",
+    extraIds: ["sample-pet-hair"],
+    city: "Dallas, GA",
+    zip: "30132",
+    contactPreference: "text",
+    additionalVehicle: true,
+    pricing: snap({
+      vehicle: "suv",
+      serviceId: "thorough-clean",
+      serviceName: "Thorough Clean",
+      serviceCents: 20000,
+      extras: [{ id: "sample-pet-hair", name: "Pet hair removal (sample)", cents: 4000 }],
+      travel: { policy: "flat", status: "fee", cents: 2500, label: "Travel fee", zip: "30132" },
+      at: "2026-12-02T19:12:00.000Z",
+    }),
   },
   {
     kind: "quote",
@@ -45,6 +112,25 @@ export const SAMPLE_INQUIRIES: Inquiry[] = [
     flexibleDates: false,
     recurring: true,
     notes: "",
+    serviceId: "exterior-shine",
+    concerns: ["Exterior cleaning"],
+    city: "Hiram, GA",
+    zip: "30141",
+    contactPreference: "email",
+    pricing: snap({
+      vehicle: "truck",
+      serviceId: "exterior-shine",
+      serviceName: "Exterior Shine",
+      serviceCents: 9500,
+      travel: {
+        policy: "mileage",
+        status: "to-confirm",
+        cents: null,
+        label: "Travel to be confirmed",
+        zip: "30141",
+      },
+      at: "2026-12-01T23:40:00.000Z",
+    }),
   },
   {
     kind: "partnership",
@@ -153,6 +239,168 @@ export const SAMPLE_INQUIRIES: Inquiry[] = [
     timeframe: "Fall",
     interest: "About 40 residents",
     notes: "",
+  },
+  {
+    kind: "quote",
+    id: "q-1046",
+    origin: "sample",
+    receivedAt: "2026-12-03T09:05:00-05:00",
+    status: "contacted",
+    note: "",
+    name: "Avery (sample)",
+    phone: "(678) 555-0131",
+    email: "avery.sample@example.com",
+    location: "Marietta, GA 30060",
+    vehicle: "Car / Sedan",
+    makeModel: "Toyota Corolla",
+    concern: "Exterior cleaning",
+    service: "Exterior Shine",
+    condition: "",
+    preferredDate: "",
+    preferredTime: "Morning — 8 AM to 12 PM",
+    flexibleDates: true,
+    recurring: false,
+    notes: "",
+    serviceId: "exterior-shine",
+    concerns: ["Exterior cleaning"],
+    conditionLabel: "Everyday dirt",
+    city: "Marietta, GA",
+    zip: "30060",
+    contactPreference: "email",
+    followUpDate: "2026-12-05",
+    pricing: snap({
+      vehicle: "car",
+      serviceId: "exterior-shine",
+      serviceName: "Exterior Shine",
+      serviceCents: 7500,
+      travel: {
+        policy: "zip",
+        status: "fee",
+        cents: 2000,
+        label: "Sample zone A",
+        zip: "30060",
+      },
+      at: "2026-12-03T14:05:00.000Z",
+    }),
+  },
+  {
+    kind: "quote",
+    id: "q-1047",
+    origin: "sample",
+    receivedAt: "2026-12-03T17:30:00-05:00",
+    status: "contacted",
+    note: "",
+    name: "Sam (sample)",
+    phone: "(770) 555-0156",
+    email: "sam.sample@example.com",
+    location: "Acworth, GA 30101",
+    vehicle: "Truck / Van",
+    makeModel: "Chevrolet Silverado",
+    concern: "Inside and outside",
+    service: "Thorough Clean",
+    condition: "Work truck, a lot of mud",
+    preferredDate: "",
+    preferredTime: "",
+    flexibleDates: true,
+    recurring: false,
+    notes: "Gate code needed; I will text it.",
+    serviceId: "thorough-clean",
+    concerns: ["Inside and outside", "Everyday dirt"],
+    conditionLabel: "Extra dirty",
+    extraIds: ["sample-pet-hair", "sample-headlights"],
+    city: "Acworth, GA",
+    zip: "30101",
+    contactPreference: "call",
+    pricing: snap({
+      vehicle: "truck",
+      serviceId: "thorough-clean",
+      serviceName: "Thorough Clean",
+      serviceCents: 22500,
+      extras: [
+        { id: "sample-pet-hair", name: "Pet hair removal (sample)", cents: 4000 },
+        { id: "sample-headlights", name: "Headlight clarity (sample)", cents: 6000 },
+      ],
+      travel: NO_TRAVEL_FEE,
+      at: "2026-12-03T22:30:00.000Z",
+    }),
+  },
+  {
+    kind: "quote",
+    id: "q-1048",
+    origin: "sample",
+    receivedAt: "2026-12-04T12:15:00-05:00",
+    status: "contacted",
+    note: "",
+    name: "Dana (sample)",
+    phone: "(404) 555-0127",
+    email: "dana.sample@example.com",
+    location: "Kennesaw, GA 30144",
+    vehicle: "Large SUV / 3-row",
+    makeModel: "Chevrolet Suburban",
+    concern: "Not sure — help me choose",
+    service: "Help me choose",
+    condition: "Kids and snacks, mostly",
+    preferredDate: "",
+    preferredTime: "",
+    flexibleDates: true,
+    recurring: false,
+    notes: "",
+    serviceId: "help-me-choose",
+    concerns: ["Not sure — help me choose"],
+    conditionLabel: "Not sure",
+    city: "Kennesaw, GA",
+    zip: "30144",
+    contactPreference: "call",
+    pricing: snap({
+      vehicle: "large-suv",
+      serviceId: "",
+      serviceName: "",
+      serviceCents: null,
+      travel: {
+        policy: "confirm",
+        status: "to-confirm",
+        cents: null,
+        label: "Travel to be confirmed",
+        zip: "30144",
+      },
+      at: "2026-12-04T17:15:00.000Z",
+    }),
+  },
+  {
+    kind: "quote",
+    id: "q-1045",
+    origin: "sample",
+    receivedAt: "2026-12-04T08:20:00-05:00",
+    status: "contacted",
+    note: "",
+    name: "Quinn (sample)",
+    phone: "(770) 555-0188",
+    email: "",
+    location: "Villa Rica, GA 30180",
+    vehicle: "SUV / Crossover",
+    makeModel: "Subaru Outback",
+    concern: "Interior refresh",
+    service: "Interior Refresh",
+    condition: "",
+    preferredDate: "",
+    preferredTime: "Morning — 8 AM to 12 PM",
+    flexibleDates: false,
+    recurring: true,
+    notes: "",
+    serviceId: "interior-refresh",
+    concerns: ["Interior refresh"],
+    conditionLabel: "Everyday dirt",
+    city: "Villa Rica, GA",
+    zip: "30180",
+    contactPreference: "text",
+    pricing: snap({
+      vehicle: "suv",
+      serviceId: "interior-refresh",
+      serviceName: "Interior Refresh",
+      serviceCents: 14500,
+      travel: NO_TRAVEL_FEE,
+      at: "2026-12-04T13:20:00.000Z",
+    }),
   },
 ];
 

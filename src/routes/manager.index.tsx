@@ -5,13 +5,13 @@ import {
   CalendarPlus,
   ChevronRight,
   Inbox,
+  MessageCircleReply,
   PhoneCall,
   TrendingUp,
   UserPlus,
   Users,
 } from "lucide-react";
-import { useInquiries, usePartnerOptions } from "@/features/manager/source";
-import { matchesFilter } from "@/features/manager/types";
+import { useInquirySearch, usePartnerOptions } from "@/features/manager/source";
 import { LoadGate, managerHead } from "@/components/manager/ui";
 import { FollowUpsDue, useDueFollowUps } from "@/components/manager/FollowUpsDue";
 import { CustomerSearch } from "@/components/manager/schedule/customers";
@@ -50,14 +50,18 @@ function ManagerHome() {
   // Georgia's date and hour are only known in the browser; the prerendered page stays neutral.
   const now = useMemo(() => new Date(), [hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
   const today = todayLocal(now);
-  const list = useInquiries();
+  // Home's three counts come from the SAME search call (and cache entry) as the unfiltered Inquiries list,
+  // so each number equals what its link then lists (src/test/manager-home-counts.test.tsx).
+  const list = useInquirySearch({ q: "", filter: "all", kind: "all" });
   const { due } = useDueFollowUps();
   const todayQ = useToday(now);
   const visitsQ = useVisits();
   const partners = usePartnerOptions();
   const flow = useAppointmentFlow();
 
-  const newCount = list.inquiries.filter((i) => matchesFilter(i.status, "new")).length;
+  const newCount = list.counts.new;
+  const needsResponse = list.counts["follow-up"];
+  const dueCount = list.counts.due;
   const agenda = buildAgenda(todayQ.data, today);
 
   const visits = visitsQ.data ?? [];
@@ -91,14 +95,14 @@ function ManagerHome() {
           <section
             aria-label="Needs a look"
             data-testid="home-counts"
-            className="grid grid-cols-2 gap-3"
+            className="grid grid-cols-3 gap-2"
           >
             <Link
               to="/manager/inquiries"
               search={{ filter: "new" }}
-              className="on-dark rounded-md bg-ink p-3.5 text-white transition-colors duration-(--motion-fast) hover:bg-surface"
+              className="on-dark rounded-md bg-ink p-3 text-white transition-colors duration-(--motion-fast) hover:bg-surface"
             >
-              <span className="flex items-center justify-between gap-2">
+              <span className="flex items-center justify-between gap-1">
                 <span
                   className="block font-display text-4xl leading-none font-bold text-teal"
                   data-testid="new-count"
@@ -107,23 +111,47 @@ function ManagerHome() {
                 </span>
                 <Inbox className="size-5 text-mist" aria-hidden="true" />
               </span>
-              <span className="mt-1.5 block font-semibold">New inquiries</span>
+              <span className="mt-1.5 block text-sm leading-tight font-semibold">
+                New inquiries
+              </span>
             </Link>
             <Link
               to="/manager/inquiries"
-              search={{ filter: "dated" }}
-              className="rounded-md border border-line-light bg-white p-3.5 transition-colors duration-(--motion-fast) hover:border-ink/40"
+              search={{ filter: "follow-up" }}
+              className="rounded-md border border-line-light bg-white p-3 transition-colors duration-(--motion-fast) hover:border-ink/40"
             >
-              <span className="flex items-center justify-between gap-2">
+              <span className="flex items-center justify-between gap-1">
+                <span
+                  className="block font-display text-4xl leading-none font-bold text-ink"
+                  data-testid="needs-response-count"
+                >
+                  {needsResponse}
+                </span>
+                <MessageCircleReply className="size-5 text-muted-ink" aria-hidden="true" />
+              </span>
+              <span className="mt-1.5 block text-sm leading-tight font-semibold text-ink">
+                Needs a response
+              </span>
+              <span className="block text-xs leading-tight text-muted-ink">awaiting a reply</span>
+            </Link>
+            <Link
+              to="/manager/inquiries"
+              search={{ filter: "due" }}
+              className="rounded-md border border-line-light bg-white p-3 transition-colors duration-(--motion-fast) hover:border-ink/40"
+            >
+              <span className="flex items-center justify-between gap-1">
                 <span
                   className="block font-display text-4xl leading-none font-bold text-ink"
                   data-testid="followup-count"
                 >
-                  {due.length}
+                  {dueCount}
                 </span>
                 <CalendarClock className="size-5 text-muted-ink" aria-hidden="true" />
               </span>
-              <span className="mt-1.5 block font-semibold text-ink">Follow-ups due</span>
+              <span className="mt-1.5 block text-sm leading-tight font-semibold text-ink">
+                Follow-ups due
+              </span>
+              <span className="block text-xs leading-tight text-muted-ink">today or overdue</span>
             </Link>
           </section>
         </LoadGate>

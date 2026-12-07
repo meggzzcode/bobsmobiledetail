@@ -77,8 +77,10 @@ export function AppointmentForm({
   const [service, setService] = useState(editing?.service ?? prefill?.service ?? "");
   const [vehicle, setVehicle] = useState(editing?.vehicle ?? prefill?.vehicle ?? "");
   const [address, setAddress] = useState(editing?.address ?? prefill?.address ?? "");
-  const [price, setPrice] = useState(centsToDollars(editing?.priceCents));
-  const [notes, setNotes] = useState(editing?.notes ?? "");
+  const [price, setPrice] = useState(
+    editing ? centsToDollars(editing.priceCents) : centsToDollars(prefill?.agreedCents),
+  );
+  const [notes, setNotes] = useState(editing?.notes ?? prefill?.notes ?? "");
   const [pref, setPref] = useState(prefill?.preference);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
@@ -148,7 +150,9 @@ export function AppointmentForm({
           service: service.trim(),
           vehicle: vehicle.trim(),
           ...(address.trim() ? { address: address.trim() } : {}),
-          ...(cents !== null ? { priceCents: cents } : {}),
+          // An existing customer always sends the price (null = "no agreed amount"), so a quote that was
+          // communicated can never silently refill an amount the owner cleared.
+          ...(customer.t === "existing" || cents !== null ? { priceCents: cents } : {}),
           ...(notes.trim() ? { notes: notes.trim() } : {}),
         });
         setSaved({ appt, verb: "saved" });
@@ -165,6 +169,7 @@ export function AppointmentForm({
     const p = prefillFromInquiry(i, today);
     setCustomer({ t: "existing", id: i.id, name: p.customerName ?? "", phone: p.phone ?? "" });
     setService((s) => s || p.service || "");
+    setNotes((n) => n || p.notes || "");
     setVehicle((v) => v || p.vehicle || "");
     setAddress((a) => a || p.address || "");
     setPref(p.preference);
@@ -376,7 +381,30 @@ export function AppointmentForm({
               maxLength={10}
               value={price}
               onChange={(e) => setPrice(e.target.value)}
+              aria-describedby="ap-price-note"
             />
+            <p id="ap-price-note" data-testid="ap-price-note" className="text-xs text-muted-ink">
+              {!editing &&
+              prefill?.agreedCents != null &&
+              price === centsToDollars(prefill.agreedCents)
+                ? `${prefill.agreedNote ?? "From the quote you gave the customer."} `
+                : ""}
+              This is the amount you agreed with the customer. It is not counted as revenue until
+              you complete the job and record what was charged.
+            </p>
+            {!editing &&
+              prefill?.agreedCents == null &&
+              prefill?.draftQuoteCents != null &&
+              price === "" && (
+                <button
+                  type="button"
+                  data-testid="use-draft-quote"
+                  onClick={() => setPrice(centsToDollars(prefill.draftQuoteCents))}
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
+                >
+                  Use my draft quote amount (${centsToDollars(prefill.draftQuoteCents)})
+                </button>
+              )}
           </div>
           <div className="space-y-1">
             <label htmlFor="ap-notes" className={labelCls}>

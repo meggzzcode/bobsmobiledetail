@@ -11,7 +11,7 @@ import {
 } from "@/shared/normalize";
 import { ADDED_BY_LABEL, formatAmount, leadSourceText, type ExportRecord } from "@/shared/csv";
 import { effectiveStage, stageLabel, summarizeActivity } from "@/shared/outbound";
-import type { MatchReason } from "@/shared/inquiry";
+import { todayInGeorgia, type MatchReason } from "@/shared/inquiry";
 import {
   matchesInquiryFilter,
   type Inquiry,
@@ -49,21 +49,30 @@ const byNewest = (a: Inquiry, b: Inquiry) => Date.parse(b.receivedAt) - Date.par
 
 export function searchLocal(
   all: Inquiry[],
-  p: { q: string; filter: InquiryFilter; kind: KindFilter; origin?: OriginFilter },
+  p: {
+    q: string;
+    filter: InquiryFilter;
+    kind: KindFilter;
+    origin?: OriginFilter;
+    /** YYYY-MM-DD (Georgia): what "due" means. Defaults to today in Georgia. */
+    today?: string;
+  },
   limit = PAGE_SIZE,
   offset = 0,
 ): SearchPage {
   const origin = p.origin ?? "all";
+  const today = p.today ?? todayInGeorgia();
   const base = all
     .filter((i) => p.kind === "all" || i.kind === p.kind)
     .filter((i) => origin === "all" || (i.addedBy ?? "website") === origin)
     .filter((i) => matchesSearch(i, p.q))
     .sort(byNewest);
-  const count = (f: InquiryFilter) => base.filter((i) => matchesInquiryFilter(i, f)).length;
+  const count = (f: InquiryFilter) => base.filter((i) => matchesInquiryFilter(i, f, today)).length;
   const counts = {
     all: base.length,
     new: count("new"),
     "follow-up": count("follow-up"),
+    due: count("due"),
     arranged: count("arranged"),
     completed: count("completed"),
     closed: count("closed"),
@@ -71,10 +80,10 @@ export function searchLocal(
     dated: count("dated"),
   };
   const matching = base
-    .filter((i) => matchesInquiryFilter(i, p.filter))
+    .filter((i) => matchesInquiryFilter(i, p.filter, today))
     // Follow-ups are listed soonest first, everything else newest first.
     .sort(
-      p.filter === "dated"
+      p.filter === "dated" || p.filter === "due"
         ? (a, b) => (a.followUpDate ?? "").localeCompare(b.followUpDate ?? "")
         : () => 0,
     );
@@ -142,9 +151,14 @@ export function toExportRecord(i: Inquiry): ExportRecord {
     stage:
       i.kind === "partnership" ? stageLabel(effectiveStage(i.extras?.stage ?? null, i.status)) : "",
     referredBy: i.kind === "quote" ? (i.partnerId ?? "") : "",
-    contactPreference: "",
-    zip: "",
-    websiteEstimate: "",
+    contactPreference: q?.contactPreference ?? "",
+    zip: q?.zip ?? "",
+    websiteEstimate:
+      q?.pricing && q.pricing.totalCents !== null
+        ? formatAmount(q.pricing.totalCents)
+        : q?.pricing
+          ? "To be confirmed"
+          : "",
   };
 }
 

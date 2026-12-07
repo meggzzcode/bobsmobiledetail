@@ -16,6 +16,17 @@ export function safePhoneHref(scheme: "tel" | "sms", v: string): string | null {
   return e164 ? `${scheme}:${e164}` : null;
 }
 
+/** Appends encoded query parameters to a mailto: link (null stays null; empty values are skipped). */
+function withParams(
+  href: string | null,
+  params: [string, string | undefined][],
+  lead = "?",
+): string | null {
+  if (!href) return null;
+  const q = params.filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v as string)}`);
+  return q.length ? `${href}${lead}${q.join("&")}` : href;
+}
+
 export type ContactKind = "call" | "text" | "email";
 
 interface Preview {
@@ -102,6 +113,7 @@ export function ContactAction({
   children,
   ariaLabel,
   target,
+  subject,
 }: {
   kind: ContactKind;
   body?: string;
@@ -109,13 +121,20 @@ export function ContactAction({
   children: ReactNode;
   ariaLabel?: string;
   target?: { name: string; value: string };
+  /** Email subject (only with `target`, e.g. an owner message to a customer). */
+  subject?: string;
 }) {
   const open = useContext(Ctx);
   if (!DEMO_MODE) {
     const href = target
       ? kind === "email"
-        ? safeMailto(target.value)
-        : safePhoneHref(kind === "call" ? "tel" : "sms", target.value)
+        ? withParams(safeMailto(target.value), [
+            ["subject", subject],
+            ["body", body],
+          ])
+        : kind === "text"
+          ? withParams(safePhoneHref("sms", target.value), [["&body", body]], "?")
+          : safePhoneHref(kind === "call" ? "tel" : "sms", target.value)
       : hrefFor(kind, body);
     if (!href) {
       // Unsafe or malformed destination: show it as inert text rather than opening anything.

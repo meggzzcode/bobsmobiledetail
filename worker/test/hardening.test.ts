@@ -804,6 +804,7 @@ describe("completed vs closed filters", () => {
       closed: 1,
       finished: 2,
       dated: 0,
+      due: 0,
     });
     expect(j.total).toBe(4);
   });

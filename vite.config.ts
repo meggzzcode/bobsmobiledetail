@@ -43,11 +43,24 @@ export default defineConfig({
       { path: "/manager/website" },
       { path: "/manager/more" },
       { path: "/manager/growth" },
-      ...(DEMO ? ["q-1042", "q-1041", "p-207", "q-1039", "q-1033", "q-1030", "p-188"] : []).map(
-        (id) => ({
-          path: `/manager/inquiries/${id}`,
-        }),
-      ),
+      ...(DEMO
+        ? [
+            "q-1042",
+            "q-1041",
+            "q-1045",
+            "q-1046",
+            "q-1047",
+            "q-1048",
+            "p-207",
+            "q-1039",
+            "q-1033",
+            "q-1030",
+            "p-188",
+          ]
+        : []
+      ).map((id) => ({
+        path: `/manager/inquiries/${id}`,
+      })),
       ...(DEMO ? [] : [{ path: "/manager/inquiry" }]),
     ],
     prerender: { enabled: true, autoStaticPathsDiscovery: false, crawlLinks: false },

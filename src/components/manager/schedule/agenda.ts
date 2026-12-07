@@ -72,6 +72,17 @@ export interface AddPrefill {
   date?: string;
   /** What the customer asked for on the website. A preference only, never an appointment. */
   preference?: { label: string; date: string };
+  /** Private notes prefilled for the appointment (extras and the customer's own notes). */
+  notes?: string;
+  /**
+   * AGREED amount (cents) prefilled from the owner's COMMUNICATED quote. It is an agreed appointment amount,
+   * never revenue and never the website estimate.
+   */
+  agreedCents?: number | null;
+  /** Wording for where the agreed amount came from, shown under the price field. */
+  agreedNote?: string;
+  /** The owner's saved DRAFT quote amount: offered as a one-tap choice, never applied silently. */
+  draftQuoteCents?: number | null;
 }
 
 /** Everything useful from a customer record, so the owner types as little as possible. */
@@ -91,11 +102,21 @@ export function prefillFromInquiry(i: Inquiry, today: string): AddPrefill {
             .join(", "),
         }
       : undefined;
+  const notes = [
+    i.extraIds?.length || i.pricing?.extras.length
+      ? `Extras: ${(i.pricing?.extras.map((e) => e.name) ?? i.extraIds ?? []).join(", ")}.`
+      : "",
+    i.notes.trim() ? `Customer notes: ${i.notes.trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 500);
   return {
     ...base,
     vehicle: i.makeModel || i.vehicle,
     service: i.service,
     address: i.location,
+    ...(notes ? { notes } : {}),
     ...(pref ? { preference: pref } : {}),
   };
 }
