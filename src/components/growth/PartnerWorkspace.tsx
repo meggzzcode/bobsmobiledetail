@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { visitLink, newVisitLink } from "@/features/manager/links";
 import { ChevronRight, Mail, MessageSquare, Phone } from "lucide-react";
 import { FollowUpEditor, PartnerPanel } from "@/components/manager/outbound";
 import { LoadGate, formatDay } from "@/components/manager/ui";
@@ -72,20 +73,12 @@ function Workspace({ p }: { p: PartnerInquiry }) {
         <div className={card}>
           <p className="text-[1.1rem] font-semibold text-ink">{next.text}</p>
           {next.kind === "visit" && next.visitId && (
-            <Link
-              to="/manager/visits/$id"
-              params={{ id: next.visitId }}
-              className={btn({ variant: "primary", size: "sm" })}
-            >
+            <Link {...visitLink(next.visitId)} className={btn({ variant: "primary", size: "sm" })}>
               Open the visit
             </Link>
           )}
           {next.kind === "arrange" && (
-            <Link
-              to="/manager/visits/new/$partnerId"
-              params={{ partnerId: p.id }}
-              className={btn({ variant: "primary", size: "sm" })}
-            >
+            <Link {...newVisitLink(p.id)} className={btn({ variant: "primary", size: "sm" })}>
               {g.previous.length ? "Arrange another visit" : "Arrange a visit"}
             </Link>
           )}
@@ -115,8 +108,7 @@ function Workspace({ p }: { p: PartnerInquiry }) {
         <Section id="ws-visit" title="Community visits">
           {current ? (
             <Link
-              to="/manager/visits/$id"
-              params={{ id: current.id }}
+              {...visitLink(current.id)}
               className="flex min-h-16 items-center justify-between gap-3 rounded-lg border-2 border-teal-deep bg-white p-4"
               data-testid="current-visit"
             >
@@ -139,8 +131,7 @@ function Workspace({ p }: { p: PartnerInquiry }) {
             <p className="text-slate">No visit is planned right now.</p>
           )}
           <Link
-            to="/manager/visits/new/$partnerId"
-            params={{ partnerId: p.id }}
+            {...newVisitLink(p.id)}
             className={btn({ variant: current ? "outlineLight" : "primary", size: "sm" })}
           >
             {g.previous.length ? "Arrange another visit" : "Arrange a visit"}
@@ -234,8 +225,7 @@ function Workspace({ p }: { p: PartnerInquiry }) {
             {g.previous.map((v) => (
               <li key={v.id}>
                 <Link
-                  to="/manager/visits/$id"
-                  params={{ id: v.id }}
+                  {...visitLink(v.id)}
                   className="block rounded-lg border border-line-light bg-white p-3"
                 >
                   <span className="block font-semibold text-ink">

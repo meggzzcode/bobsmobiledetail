@@ -20,7 +20,8 @@ import { usePartnerOptions } from "@/features/manager/source";
 import { ContactAction } from "@/components/site/contact";
 import type { Appointment, VisitWithAppointments } from "@/shared/scheduling-types";
 import { btn } from "@/components/site/btn";
-import { visitCounts, visitHref } from "./agenda";
+import { visitCounts } from "./agenda";
+import { visitLink } from "@/features/manager/links";
 
 const quiet =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-input bg-white px-3 text-sm font-semibold text-ink transition-colors duration-(--motion-fast) hover:border-ink";
@@ -187,7 +188,7 @@ export function VisitCard({ visit }: { visit: VisitWithAppointments }) {
           {requested > 0 && ` · ${requested} waiting for your decision`}
         </p>
       </div>
-      <Link to={visitHref(visit.id)} className={`${quiet} w-full sm:w-auto`}>
+      <Link {...visitLink(visit.id)} className={`${quiet} w-full sm:w-auto`}>
         Open visit
       </Link>
     </article>

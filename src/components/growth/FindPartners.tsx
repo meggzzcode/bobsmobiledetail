@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { partnerLink } from "@/features/manager/links";
 import { ExternalLink } from "lucide-react";
 import { useRef, useState } from "react";
 import { btn } from "@/components/site/btn";
@@ -173,8 +174,7 @@ function ProspectCard({
         <p className="text-sm text-ink">
           Saved to My partnerships.{" "}
           <Link
-            to="/manager/partners/$id"
-            params={{ id: saved.id }}
+            {...partnerLink(saved.id)}
             className="font-semibold text-teal-deep underline underline-offset-2"
           >
             Open it

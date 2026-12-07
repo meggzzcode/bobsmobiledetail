@@ -157,6 +157,10 @@ const required = [
   "/manager/inquiries/",
   "/manager/website/",
   "/manager/more/",
+  "/manager/growth/",
+  "/manager/partner/",
+  "/manager/visit/",
+  "/manager/visit-new/",
 ];
 for (const r of required) if (!pages.includes(r)) fail(`missing prerendered page ${r}`);
 for (const f of [

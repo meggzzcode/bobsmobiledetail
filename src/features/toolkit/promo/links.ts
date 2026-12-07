@@ -5,6 +5,7 @@
  */
 import { APP_ENV } from "@/config/demo";
 import { SITE_URL } from "@/config/runtime";
+import { communityPath, quotePath, visitPath } from "@/shared/community-paths";
 
 export type OriginProblem = "missing" | "not_https" | "staging" | "preview_build";
 export interface PromoOrigin {
@@ -41,11 +42,7 @@ export const promoOrigin = (): PromoOrigin => resolvePromoOrigin(SITE_URL, APP_E
 export const PREVIEW_LINK_NOTE =
   "Preview link (not final). Your public website address is not set up yet, so this link will not work for customers. You can copy the wording, but printing and downloading are turned off until the real address is in place.";
 
-/** Public page for a community. Matches the public routes (trailing slash is preserved). */
-export const communityPath = (communityId: string): string =>
-  `/community/${encodeURIComponent(communityId)}/`;
-export const visitPath = (communityId: string, visitPublicId: string): string =>
-  `/community/${encodeURIComponent(communityId)}/visit/${encodeURIComponent(visitPublicId)}/`;
+export { communityPath, visitPath, quotePath } from "@/shared/community-paths";
 
 export const communityUrl = (o: PromoOrigin, communityId: string): string =>
   `${o.origin}${communityPath(communityId)}`;
@@ -53,3 +50,6 @@ export const visitUrl = (o: PromoOrigin, communityId: string, visitPublicId: str
   `${o.origin}${visitPath(communityId, visitPublicId)}`;
 /** A QR code may carry only a final absolute address. */
 export const qrAllowed = (o: PromoOrigin): boolean => o.final;
+/** Absolute partner quote link (`/request-quote/?ref=CODE`). */
+export const referralUrl = (o: PromoOrigin, code: string): string =>
+  `${o.origin}${quotePath(code)}`;

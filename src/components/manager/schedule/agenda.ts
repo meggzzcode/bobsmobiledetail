@@ -59,9 +59,6 @@ export function visitCounts(v: VisitWithAppointments) {
   return { confirmed, requested };
 }
 
-/** The owner-only href of a visit page (route owned by the Growth workspace). */
-export const visitHref = (id: string) => `/manager/visits/${id}` as "/manager";
-
 export interface AddPrefill {
   inquiryId?: string;
   customerName?: string;

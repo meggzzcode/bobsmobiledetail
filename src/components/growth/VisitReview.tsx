@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { partnerLink } from "@/features/manager/links";
 import { MessageSquare, Phone } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LoadGate } from "@/components/manager/ui";
@@ -564,8 +565,7 @@ function Review({ v, partnerName }: { v: VisitWithAppointments; partnerName: str
     <div className="space-y-8 lg:max-w-3xl">
       <div className="space-y-2">
         <Link
-          to="/manager/partners/$id"
-          params={{ id: v.partnerId }}
+          {...partnerLink(v.partnerId)}
           className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4"
         >
           ← {partnerName}
