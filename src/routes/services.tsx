@@ -30,7 +30,7 @@ const CONCERNS = [
     t: "Family-vehicle mess",
     b: "Crumbs, car seats and the back-seat buildup of busy weeks.",
   },
-  { id: "everyday", t: "Everyday dirt", b: "Dust, mud and the general wear of daily driving." },
+  { id: "interior", t: "Everyday dirt", b: "Dust, mud and the general wear of daily driving." },
   {
     id: "both",
     t: "Trucks and larger SUVs",
