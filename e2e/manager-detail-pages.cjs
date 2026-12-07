@@ -28,6 +28,7 @@ const ok = (c, m) => {
   let partnerName = /./;
   if (mode === "live") {
     await page.goto("/manager/inquiries/new/?kind=partnership");
+    await page.waitForLoadState("networkidle"); // let the form hydrate: text typed earlier is reset by hydration
     await page.fill("#add-org", "Birch Hollow Apartments");
     await page.fill("#add-name", "Dana Manager");
     await page.fill("#add-phone", "(404) 555-0188");
