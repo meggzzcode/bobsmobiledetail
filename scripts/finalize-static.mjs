@@ -74,10 +74,11 @@ const managerPages = pages.filter((p) => p.startsWith("/manager"));
 // DEFER_HYDRATION=0 at build time turns it off.
 if (process.env.DEFER_HYDRATION !== "0") {
   let deferred = 0;
-  // Interactive forms (quote, community requests) keep immediate hydration: a tap that lands before the
+  // Interactive forms (quote, partnership inquiry, community requests) keep immediate hydration: a tap that lands before the
   // scripts start is lost, and a customer who is filling a form matters more than the paint of a page
   // that has no hero photograph (e2e/quote-server-errors.cjs caught this on the merged build).
-  const interactive = (x) => x.startsWith("/request-quote") || isCommunityPage(x);
+  const interactive = (x) =>
+    x.startsWith("/request-quote") || x.startsWith("/partnerships") || isCommunityPage(x);
   for (const p of pages.filter((x) => !x.startsWith("/manager") && !interactive(x))) {
     const file = join(OUT, p, "index.html");
     const before = readFileSync(file, "utf8");

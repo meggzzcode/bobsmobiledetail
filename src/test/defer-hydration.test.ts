@@ -42,3 +42,14 @@ describe("deferHydration (post-build performance transform)", () => {
     expect(() => new Function(src as string)).not.toThrow();
   });
 });
+
+describe("pages with forms keep immediate hydration", () => {
+  it("finalize-static never defers the quote, partnership-inquiry or community pages", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("scripts/finalize-static.mjs", "utf8");
+    expect(src).toMatch(
+      /interactive\s*=\s*\(x\)\s*=>\s*x\.startsWith\("\/request-quote"\)\s*\|\|\s*x\.startsWith\("\/partnerships"\)\s*\|\|\s*isCommunityPage\(x\)/,
+    );
+    expect(src).toContain("!interactive(x)");
+  });
+});
