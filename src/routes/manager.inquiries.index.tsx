@@ -111,9 +111,9 @@ function InquiriesPage() {
           <Plus className="size-4" aria-hidden="true" /> Add
         </Link>
       </div>
-      <div className="sticky top-14 z-20 -mx-4 space-y-2 bg-paper px-4 py-2 lg:mx-0 lg:px-0">
-        <div className="space-y-1.5">
-          <label htmlFor="inq-search" className="text-sm font-medium text-slate">
+      <div className="-mx-4 space-y-2 bg-paper px-4 py-1 lg:sticky lg:top-14 lg:z-20 lg:mx-0 lg:px-0 lg:py-2">
+        <div>
+          <label htmlFor="inq-search" className="sr-only">
             Search by name, organization, phone, email or reference
           </label>
           <div className="flex items-start gap-2">
@@ -134,7 +134,7 @@ function InquiriesPage() {
                 maxLength={80}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Name, organization, phone, email…"
+                placeholder="Search customers"
                 className="block min-h-12 w-full rounded-md border border-input bg-white pl-10 pr-11 text-base text-ink placeholder:text-muted-ink focus:border-teal-deep"
               />
               {text && (
@@ -162,7 +162,7 @@ function InquiriesPage() {
           </div>
         </div>
         <nav aria-label="Filter inquiries" className="-mx-4 overflow-x-auto px-4">
-          <ul className="flex gap-2">
+          <ul className="flex gap-1.5">
             {[...FILTERS, ...HIDDEN_FILTERS.filter((h) => h.id === filter)].map((f) => {
               const active = f.id === filter;
               return (
@@ -171,7 +171,7 @@ function InquiriesPage() {
                     to="/manager/inquiries"
                     search={searchFor({ filter: f.id })}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold ${active ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-ink"}`}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold ${active ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-ink"}`}
                   >
                     {f.label}{" "}
                     <span className={active ? "text-white/85" : "text-muted-ink"}>

@@ -18,8 +18,8 @@ export function Logo({
         alt={business.logoAlt}
         className={
           size === "lg"
-            ? "h-20 w-auto max-w-[260px] object-contain"
-            : "h-9 w-auto max-w-[150px] object-contain sm:h-11 sm:max-w-[170px]"
+            ? "h-24 w-auto max-w-[300px] object-contain"
+            : "h-12 w-auto max-w-[190px] object-contain lg:h-14 lg:max-w-[220px]"
         }
       />
     );

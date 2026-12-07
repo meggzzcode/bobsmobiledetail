@@ -80,7 +80,7 @@ function WorkPage() {
                 <div
                   role="group"
                   aria-label="Filter gallery"
-                  className="sticky top-14 z-20 bleed flex gap-5 overflow-x-auto border-b border-line-light bg-paper px-4 sm:static sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+                  className="sticky top-[4.25rem] z-20 bleed flex gap-5 overflow-x-auto border-b border-line-light bg-paper px-4 sm:static sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
                 >
                   {[{ id: undefined, label: "All" }, ...cats].map((c) => (
                     <Link

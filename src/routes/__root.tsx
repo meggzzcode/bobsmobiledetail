@@ -104,7 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: business.name },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#F6F3EC" },
+      { name: "theme-color", content: "#F7F8F6" },
       ...(PRIVATE_PREVIEW ? [{ name: "robots", content: "noindex, nofollow" }] : []),
     ],
     links: [
@@ -149,7 +149,7 @@ function RootComponent() {
   // The owner Business Manager has its own app frame, without the public header, footer or contact bar.
   const isManager = useRouterState({ select: (s) => s.location.pathname.startsWith("/manager") });
   const isQuote = useRouterState({
-    select: (s) => s.location.pathname.startsWith("/request-quote"),
+    select: (s) => /^\/(request-quote|partnerships|community)(\/|$)/.test(s.location.pathname),
   });
 
   if (isManager) {

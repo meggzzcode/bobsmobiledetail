@@ -26,10 +26,10 @@ export interface FlyerModel {
 const W = 850;
 const H = 1100;
 const INK = "#172125";
-const TEAL = "#0F6F72";
-const PAPER = "#FBF8F2";
-const SERIF = "Georgia, 'Times New Roman', serif";
-const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+const TEAL = "#085A63";
+const PAPER = "#F7F8F6";
+const SERIF = "'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif";
+const SANS = "'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif";
 
 export const esc = (s: string): string =>
   s.replace(
@@ -90,11 +90,11 @@ export function flyerSvg(f: FlyerModel): string {
   parts.push(`<rect width="${W}" height="${H}" fill="${PAPER}"/>`);
   parts.push(`<rect width="${W}" height="150" fill="${INK}"/>`);
   parts.push(textBlock([f.businessName], 56, 92, 44, { weight: 700, fill: "#fff", font: SERIF }));
-  parts.push(`<rect x="56" y="108" width="56" height="4" fill="#E0457B"/>`);
+  parts.push(`<rect x="56" y="108" width="56" height="4" fill="#E850CA"/>`);
   parts.push(
     textBlock(["MOBILE DETAILING AT YOUR COMMUNITY"], 56, 136, 15, {
       weight: 700,
-      fill: "#7FD9DB",
+      fill: "#16CBCD",
     }),
   );
   parts.push(textBlock([head], 56, 250, 58, { weight: 700, font: SERIF }));
@@ -143,7 +143,7 @@ export function flyerSvg(f: FlyerModel): string {
   );
   parts.push(
     f.preview
-      ? `<rect x="80" y="${H - 360}" width="210" height="210" fill="#fff" stroke="#9AA3A5" stroke-width="3" stroke-dasharray="10 8"/>${textBlock(["PREVIEW", "QR code appears", "once your website", "address is set"], 185, H - 280, 19, { weight: 700, fill: "#4B5557", anchor: "middle", lh: 26 })}`
+      ? `<rect x="80" y="${H - 360}" width="210" height="210" fill="#fff" stroke="#59605D" stroke-width="3" stroke-dasharray="10 8"/>${textBlock(["PREVIEW", "QR code appears", "once your website", "address is set"], 185, H - 280, 19, { weight: 700, fill: "#2C3538", anchor: "middle", lh: 26 })}`
       : qrSvg(f.url, 80, H - 360, 210),
   );
   parts.push(
@@ -155,7 +155,7 @@ export function flyerSvg(f: FlyerModel): string {
   );
   parts.push(
     textBlock(wrap("Scan the code with your phone camera, or visit:", 34), 320, H - 205, 20, {
-      fill: "#4B5557",
+      fill: "#2C3538",
       lh: 26,
     }),
   );

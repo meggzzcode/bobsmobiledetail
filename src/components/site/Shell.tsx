@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, Phone, MessageSquare, X, Instagram, Facebook, Mail } from "lucide-react";
 import {
   Sheet,
@@ -35,7 +35,7 @@ export function DemoNotice() {
   return (
     <aside aria-label="Site notices" className="empty:hidden">
       {PRIVATE_PREVIEW && (
-        <div className="bg-pink-deep px-4 py-1 text-center text-[11px] font-semibold max-sm:leading-snug text-white sm:py-1.5 sm:text-xs">
+        <div className="bg-pink-deep px-4 py-1 text-center text-xs font-semibold max-sm:leading-snug text-white sm:py-1.5 sm:text-xs">
           {DEMO_MODE ? DEMO_NOTICE : STAGING_NOTICE}
         </div>
       )}
@@ -53,7 +53,7 @@ export function Header() {
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 border-b border-line-light bg-paper">
-      <div className="wrap flex h-14 items-center justify-between gap-4 lg:h-[4.5rem]">
+      <div className="wrap flex h-[4.25rem] items-center justify-between gap-4 lg:h-[5rem]">
         <Link to="/" className="shrink-0 rounded-sm" aria-label={`${business.name} — home`}>
           <Logo />
         </Link>
@@ -102,7 +102,7 @@ export function Header() {
           side="right"
           className="on-dark w-full max-w-sm border-line-dark bg-ink p-0 text-white [&>button]:hidden"
         >
-          <div className="flex h-14 items-center justify-between border-b border-line-dark px-4">
+          <div className="flex h-[4.25rem] items-center justify-between border-b border-line-dark px-4">
             <Logo tone="dark" />
             <SheetClose
               className="grid size-11 place-items-center rounded-full border border-line-dark"
@@ -115,7 +115,7 @@ export function Header() {
           <SheetDescription className="sr-only">Site navigation</SheetDescription>
           <nav
             aria-label="Mobile"
-            className="flex h-[calc(100%-3.5rem)] flex-col overflow-y-auto px-5 pt-2"
+            className="flex h-[calc(100%-4.25rem)] flex-col overflow-y-auto px-5 pt-2"
             style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
           >
             <ul>
@@ -163,30 +163,51 @@ export function Header() {
   );
 }
 
+/** On Home the hero already shows the one primary quote action: the bar waits until it scrolls away. */
+function useHeroCtaVisible(enabled: boolean): boolean {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!enabled || typeof IntersectionObserver === "undefined") {
+      setVisible(false);
+      return;
+    }
+    const el = document.querySelector("[data-hero-cta]");
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setVisible(!!e?.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [enabled]);
+  return visible;
+}
+
 export function MobileBar() {
   // The quote form is the destination of this bar; hide it there so it never covers form controls.
   const path = useRouterState({ select: (st) => st.location.pathname });
   // While a text field has focus the on-screen keyboard is up: hide the bar so it never sits over the
   // field being edited or the submit button.
   const typing = useTyping();
-  if (path.startsWith("/request-quote")) return null;
+  const heroCtaVisible = useHeroCtaVisible(path === "/");
+  // Pages with a form of their own (quote, partnership inquiry, community request) never get the bar,
+  // so it can not sit over an input, a validation message or a submit button.
+  if (/^\/(request-quote|partnerships|community)(\/|$)/.test(path)) return null;
   return (
-    <div
+    <aside
+      aria-label="Contact Bob"
       data-mobilebar
-      hidden={typing}
+      hidden={typing || heroCtaVisible}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line-light bg-paper lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="grid grid-cols-[auto_auto_1fr] gap-2 px-3 py-2">
         <ContactAction
           kind="call"
-          className="flex min-h-12 min-w-[4.25rem] flex-col items-center justify-center gap-0.5 rounded-md border border-ink/25 text-[0.7rem] font-semibold text-ink"
+          className="flex min-h-12 min-w-[4.25rem] flex-col items-center justify-center gap-0.5 rounded-md border border-ink/25 text-xs font-semibold text-ink"
         >
           <Phone className="size-[1.15rem] text-teal-deep" aria-hidden="true" /> Call
         </ContactAction>
         <ContactAction
           kind="text"
-          className="flex min-h-12 min-w-[4.25rem] flex-col items-center justify-center gap-0.5 rounded-md border border-ink/25 text-[0.7rem] font-semibold text-ink"
+          className="flex min-h-12 min-w-[4.25rem] flex-col items-center justify-center gap-0.5 rounded-md border border-ink/25 text-xs font-semibold text-ink"
         >
           <MessageSquare className="size-[1.15rem] text-teal-deep" aria-hidden="true" /> Text
         </ContactAction>
@@ -201,7 +222,7 @@ export function MobileBar() {
           Request a quote <Arrow className="max-[379px]:hidden" />
         </Link>
       </div>
-    </div>
+    </aside>
   );
 }
 

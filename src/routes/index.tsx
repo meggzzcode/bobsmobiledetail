@@ -67,12 +67,12 @@ function Home() {
   const r = business.rating;
   return (
     <>
-      {/* A. Hero: editorial split on ivory. Phones: headline and action first, photograph directly beneath. */}
+      {/* A. Hero: editorial split on the neutral canvas. Phones: headline and action first, photograph directly beneath. */}
       <section className="bg-paper">
         <div className="grid [--gutter:clamp(1rem,5vw,4rem)] max-lg:px-(--gutter) lg:grid-cols-[45fr_55fr]">
-          <div className="min-w-0 pt-6 pb-6 sm:pt-10 lg:flex lg:flex-col lg:justify-center lg:py-14 lg:pr-8 xl:pr-12 lg:pl-[max(var(--gutter),calc((100vw-1240px)/2+var(--gutter)))]">
+          <div className="min-w-0 pt-7 pb-8 sm:pt-10 sm:pb-8 lg:flex lg:flex-col lg:justify-center lg:py-14 lg:pr-8 xl:pr-12 lg:pl-[max(var(--gutter),calc((100vw-1240px)/2+var(--gutter)))]">
             <p className="eyebrow text-teal-deep">{home.hero.eyebrow}</p>
-            <h1 className="h-display mt-3 text-ink">
+            <h1 className="h-display mt-4 text-ink">
               {h1a}
               {h1b && (
                 <>
@@ -81,15 +81,16 @@ function Home() {
                 </>
               )}
             </h1>
-            <p className="mt-3 text-base text-muted-ink lg:hidden">
+            <p className="mt-4 text-[1.0625rem] leading-relaxed text-muted-ink lg:hidden">
               Bob comes to you in {business.areaLabel}. By appointment.
             </p>
             <p className="text-lead mt-5 hidden max-w-md text-muted-ink lg:block">
               {home.hero.lead}
             </p>
-            <div className="mt-5 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 lg:mt-8">
+            <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 lg:mt-8">
               <Link
                 to="/request-quote"
+                data-hero-cta
                 className={btn({ variant: "primary", size: "lg", className: "w-full sm:w-auto" })}
               >
                 {home.hero.primaryCta} <Arrow />
@@ -191,10 +192,10 @@ function Home() {
             </Link>
           </Reveal>
           <div
-            className={`mt-7 grid gap-x-6 gap-y-5 divide-y divide-line-light sm:mt-12 md:gap-y-12 md:divide-y-0 lg:gap-x-10 ${services.length >= 3 ? "md:grid-cols-3 lg:[&>*:nth-child(2)]:mt-14" : "md:grid-cols-2"}`}
+            className={`mt-8 grid items-stretch gap-x-6 gap-y-6 divide-y divide-line-light sm:mt-12 md:gap-y-12 md:divide-y-0 lg:gap-x-10 ${services.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}
           >
             {services.map((s, i) => (
-              <Reveal key={s.id} delay={i * 80} className="max-md:pt-5 max-md:first:pt-0">
+              <Reveal key={s.id} delay={i * 80} className="h-full max-md:pt-6 max-md:first:pt-0">
                 <ServicePanel s={s} index={i} />
               </Reveal>
             ))}
@@ -202,11 +203,11 @@ function Home() {
         </div>
       </section>
 
-      {/* E. Workmanship (charcoal). The owner's photographs are small portraits, so they are shown near
-          their native size as a staggered strip rather than blown up. */}
+      {/* E. Workmanship (charcoal). Photo-forward: the heading sits above one aligned row of the owner's
+          photographs, each shown at its own proportions (never cropped, never blown past its pixels). */}
       <section className="on-dark bg-ink section-y text-white" aria-labelledby="gal-h">
-        <div className="wrap grid gap-8 lg:grid-cols-[4fr_8fr] lg:items-start lg:gap-14">
-          <Reveal className="lg:pt-4">
+        <div className="wrap-wide">
+          <Reveal className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <SectionHead
               id="gal-h"
               eyebrow={home.workmanship.eyebrow}
@@ -218,26 +219,26 @@ function Home() {
             </SectionHead>
             <Link
               to="/our-work"
-              className="group mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-teal underline decoration-teal/40 underline-offset-4 hover:decoration-teal"
+              className="group inline-flex min-h-11 items-center gap-2 self-start font-semibold text-teal underline decoration-teal/40 underline-offset-4 hover:decoration-teal lg:self-auto"
             >
               {home.workmanship.cta} <Arrow />
             </Link>
           </Reveal>
           {lead && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:gap-5">
+            <div className="mt-8 grid items-start gap-4 sm:mt-10 sm:grid-cols-3 lg:gap-6 max-sm:grid-cols-2">
               {featured.map((g, i) => (
                 <Reveal
                   key={g.image}
                   delay={i * 90}
-                  className={`min-w-0 ${i === 0 ? "col-span-2 sm:col-span-1" : ""} ${i === 1 ? "sm:mt-6 lg:mt-10" : ""} ${i === 2 ? "sm:mt-12 lg:mt-20" : ""}`}
+                  className={`min-w-0 ${i === 0 ? "max-sm:col-span-2" : ""}`}
                 >
                   <Photo
                     src={g.image}
                     alt={g.alt}
                     sample={g.illustrative || undefined}
                     fit="natural"
-                    sizes="(min-width: 1024px) 24vw, (min-width: 640px) 48vw, 100vw"
-                    className="photo-lift rounded-sm"
+                    sizes="(min-width: 1024px) 30vw, (min-width: 640px) 33vw, 100vw"
+                    className="photo-lift rounded-sm bg-surface!"
                   />
                   {g.caption && <p className="mt-2 text-sm text-mist">{g.caption}</p>}
                 </Reveal>
@@ -273,12 +274,9 @@ function Home() {
               </li>
             ))}
           </Reveal>
-          <div className="mt-8 flex flex-col gap-4 sm:mt-12 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-ink sm:text-base">{home.howItWorks.notice}</p>
-            <Link to="/request-quote" className={btn({ variant: "primary" })}>
-              {home.howItWorks.cta} <Arrow />
-            </Link>
-          </div>
+          <p className="mt-8 max-w-2xl text-base text-muted-ink sm:mt-12">
+            {home.howItWorks.notice}
+          </p>
         </div>
       </section>
 
@@ -286,7 +284,7 @@ function Home() {
       <Reviews />
 
       {/* H. Meet Bob and service areas */}
-      <section className="bg-stone section-y" aria-labelledby="area-h">
+      <section className="bg-warm section-y" aria-labelledby="area-h">
         <div className="wrap grid gap-8 lg:grid-cols-2 lg:gap-16">
           <Reveal>
             {meetImage && (

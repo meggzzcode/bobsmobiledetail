@@ -146,7 +146,7 @@ export function WebsitePricing({ openDemo }: { openDemo: (title: string) => void
           </ul>
           {pricingConfig.sample && (
             <p className="mt-2 text-xs text-muted-ink">
-              These are sample prices for demonstration only. They are not real prices.
+              These are sample prices, not confirmed prices.
             </p>
           )}
         </div>

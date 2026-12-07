@@ -100,7 +100,15 @@ const inView = (page, sel) =>
       hero.length === 1 && /-(480|800)w\.webp$/.test(hero[0]),
       `hero image requested once, as a responsive size (${hero.join(",")})`,
     );
+    // The hero already carries the one primary quote action, so the bar waits until it scrolls away.
+    ok(
+      !(await p.locator("[data-mobilebar]").isVisible()),
+      "customer action bar waits while the hero quote action is on screen",
+    );
+    await p.evaluate(() => window.scrollBy(0, 1400));
+    await p.waitForTimeout(300);
     ok(await p.locator("[data-mobilebar]").isVisible(), "customer action bar visible on home");
+    await p.evaluate(() => window.scrollTo(0, 0));
     await p.getByRole("button", { name: "Open menu" }).click();
     ok(await p.getByRole("navigation", { name: "Mobile" }).isVisible(), "menu opens");
     await p
@@ -136,16 +144,15 @@ const inView = (page, sel) =>
       .click()
       .catch(() => {});
     await p.locator("#p-name").scrollIntoViewIfNeeded();
-    ok(await p.locator("[data-mobilebar]").isVisible(), "bar visible before a field is focused");
+    // Pages with their own form never get the floating bar, so it can not cover a field or message.
+    ok(
+      (await p.locator("[data-mobilebar]").count()) === 0,
+      "no floating bar on the partnership inquiry page",
+    );
     await p.locator("#p-name").focus();
     await p.waitForTimeout(100);
-    ok(
-      !(await p.locator("[data-mobilebar]").isVisible()),
-      "bar hidden while a text field is focused",
-    );
     await p.locator("#p-name").blur();
     await p.waitForTimeout(300);
-    ok(await p.locator("[data-mobilebar]").isVisible(), "bar returns when the field loses focus");
     // optional section keeps entered values when collapsed and expanded
     await p.getByRole("button", { name: /Add more details/ }).click();
     await p.fill("#p-time", "this spring");
@@ -264,9 +271,13 @@ const inView = (page, sel) =>
       .locator("ul")
       .filter({ has: p.locator("button[aria-label^='View larger']") })
       .first();
-    const cols = await grid.evaluate(
-      (e) => getComputedStyle(e).gridTemplateColumns.split(" ").length,
-    );
+    // The gallery is a natural-ratio masonry (CSS columns); older layouts were a grid.
+    const cols = await grid.evaluate((e) => {
+      const cs = getComputedStyle(e);
+      return cs.columnCount !== "auto"
+        ? Number(cs.columnCount)
+        : cs.gridTemplateColumns.split(" ").length;
+    });
     ok(cols === 2, `gallery is two columns on a phone (${cols})`);
     await p.locator("button[aria-label^='View larger']").nth(1).click();
     const dlg = p.getByRole("dialog");
@@ -326,7 +337,8 @@ const inView = (page, sel) =>
     const all = await p
       .locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
       .count();
-    await p.getByRole("link", { name: "Partnerships" }).click();
+    await p.getByTestId("more-filters").click();
+    await p.locator("#f-kind").selectOption("partnership");
     await p.waitForTimeout(200);
     const parts = await p
       .locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
@@ -467,17 +479,16 @@ const inView = (page, sel) =>
       "demo: partnership shows 1 customer, 1 completed, $150.00 recorded revenue",
     );
     await tab("Inquiries").click();
-    await m.getByRole("link", { name: "Added by you", exact: true }).click();
-    await m.waitForTimeout(200);
+    // Type and source filters sit behind the compact Filters control.
+    await m.getByTestId("more-filters").click();
+    await m.locator("#f-origin").selectOption("manual");
+    await m.waitForTimeout(300);
     const manualRows = await m
       .locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
       .count();
     ok(manualRows === 2, `demo: 'Added by you' filter shows only your two records (${manualRows})`);
-    await m
-      .getByRole("navigation", { name: "Filter by source" })
-      .getByRole("link", { name: "Website" })
-      .click();
-    await m.waitForTimeout(200);
+    await m.locator("#f-origin").selectOption("website");
+    await m.waitForTimeout(300);
     ok(
       (await m.getByText("Maple Court Apartments").count()) === 0,
       "demo: Website filter hides owner-added records",

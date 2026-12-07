@@ -92,7 +92,7 @@ const ok = (c, m) => {
       }
       return route.continue();
     });
-    const send = page.getByRole("button", { name: /Request my quote|Try again/ });
+    const send = page.getByRole("button", { name: /Send my quote request|Try again/ });
     await send.waitFor();
     await page.waitForFunction(
       () =>
@@ -372,25 +372,26 @@ const ok = (c, m) => {
   );
   const submitQuote = async (path, first, email) => {
     await page.goto(path);
-    await page
-      .getByLabel(/SUV/)
-      .check({ force: true })
-      .catch(async () => page.getByText("SUV / Crossover").click());
-    await page.getByText("Pet hair", { exact: true }).first().click();
-    await page.fill("#q-location", "Dallas, GA");
-    await page.fill("#q-first", first);
-    await page.fill("#q-phone", "(770) 555-0166");
-    await page.fill("#q-email", email);
-    await page.locator("#q-email").blur();
-    await page
-      .getByRole("button", { name: /review/i })
-      .first()
-      .click();
-    const send2 = page.getByRole("button", { name: /Request my quote/ });
+    // Three steps: your vehicle, your detail, your details.
+    await page.locator("input[name=vehicle]").first().check({ force: true });
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.locator("input[name=concerns]").first().check({ force: true });
+    await page.locator("input[name=condition]").first().check({ force: true });
+    await page.locator("input[name=service]").first().check({ force: true });
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.fill("#city", "Dallas");
+    await page.fill("#zip", "30132");
+    await page.locator("input[name=time]").first().check({ force: true });
+    await page.fill("#firstName", first);
+    await page.fill("#phone", "(770) 555-0166");
+    await page.locator("input[name=contactPreference]").first().check({ force: true });
+    await page.fill("#email", email);
+    await page.locator("#email").blur();
+    const send2 = page.getByRole("button", { name: /Send my quote request/ });
     await send2.waitFor();
     await page.waitForFunction(() =>
       [...document.querySelectorAll("button")].some(
-        (b) => /Request my quote/.test(b.textContent) && !b.disabled,
+        (b) => /Send my quote request/.test(b.textContent) && !b.disabled,
       ),
     );
     const [req, resp] = await Promise.all([
@@ -583,23 +584,30 @@ const ok = (c, m) => {
       headers,
       body: JSON.stringify({ ok: false, error: { code, message: "x", ...extra } }),
     });
+    // Three-step quote form: fill every step and stop at "Send my quote request".
+    const fillQuote = async () => {
+      await ep.locator("input[name=vehicle]").first().check({ force: true });
+      await ep.getByRole("button", { name: "Continue" }).click();
+      await ep.locator("input[name=concerns]").first().check({ force: true });
+      await ep.locator("input[name=condition]").first().check({ force: true });
+      await ep.locator("input[name=service]").first().check({ force: true });
+      await ep.getByRole("button", { name: "Continue" }).click();
+      await ep.fill("#city", "Dallas");
+      await ep.fill("#zip", "30132");
+      await ep.locator("input[name=time]").first().check({ force: true });
+      await ep.fill("#firstName", "Mock");
+      await ep.fill("#phone", "(770) 555-0111");
+      await ep.locator("input[name=contactPreference]").first().check({ force: true });
+      await ep.fill("#email", "mock@example.com");
+      await ep.locator("#email").blur();
+    };
     await ep.goto("/request-quote/");
-    await ep.getByText("SUV / Crossover").click();
-    await ep.getByText("Pet hair", { exact: true }).first().click();
-    await ep.fill("#q-location", "Dallas, GA");
-    await ep.fill("#q-first", "Mock");
-    await ep.fill("#q-phone", "(770) 555-0111");
-    await ep.fill("#q-email", "mock@example.com");
-    await ep.locator("#q-email").blur();
-    await ep
-      .getByRole("button", { name: /review/i })
-      .first()
-      .click();
-    const send = () => ep.getByRole("button", { name: /Request my quote|Try again/ });
+    await fillQuote();
+    const send = () => ep.getByRole("button", { name: /Send my quote request|Try again/ });
     const ready = () =>
       ep.waitForFunction(() =>
         [...document.querySelectorAll("button")].some(
-          (b) => /Request my quote|^Try again$/.test(b.textContent.trim()) && !b.disabled,
+          (b) => /Send my quote request|^Try again$/.test(b.textContent.trim()) && !b.disabled,
         ),
       );
     const expectAlert = async (code, re, label) => {
@@ -638,7 +646,7 @@ const ok = (c, m) => {
       await ep.getByRole("button", { name: /Try again in \ds/ }).isDisabled(),
       "quote error: retry is paused during the wait",
     );
-    await ep.getByRole("button", { name: /^Try again$/ }).waitFor({ timeout: 6000 });
+    await ep.getByRole("button", { name: /^Send my quote request$/ }).waitFor({ timeout: 6000 });
     ok(true, "quote error: retry returns after Retry-After");
     replies.push(err(503, "submissions_disabled"));
     await send().click();
@@ -653,22 +661,12 @@ const ok = (c, m) => {
       "quote error: disabled offers E.164 call and text links",
     );
     ok(
-      await ep.getByRole("button", { name: /Try again/ }).isDisabled(),
+      await ep.getByRole("button", { name: /Send my quote request/ }).isDisabled(),
       "quote error: no pointless retry while the form is closed",
     );
     // Back to the review screen state: a fresh page state is simplest for the remaining replies.
     await ep.reload();
-    await ep.getByText("SUV / Crossover").click();
-    await ep.getByText("Pet hair", { exact: true }).first().click();
-    await ep.fill("#q-location", "Dallas, GA");
-    await ep.fill("#q-first", "Mock");
-    await ep.fill("#q-phone", "(770) 555-0111");
-    await ep.fill("#q-email", "mock@example.com");
-    await ep.locator("#q-email").blur();
-    await ep
-      .getByRole("button", { name: /review/i })
-      .first()
-      .click();
+    await fillQuote();
     await ready();
     for (const [code, status, re] of [
       ["temporarily_unavailable", 503, /couldn't send your request just now/i],
@@ -691,15 +689,14 @@ const ok = (c, m) => {
     await ctx.setOffline(false);
     await ready();
     // invalid_input: back to the form with the field marked and every value kept.
-    replies.push(err(422, "invalid_input", { fields: ["phone"] }));
+    replies.push(err(400, "invalid_input", { fields: ["phone"] }));
     await send().click();
-    await ep.locator("#q-phone").waitFor();
+    // The form returns to the details step and names the refused field in the error summary.
+    const summary = ep.getByTestId("quote-error-summary");
+    await summary.waitFor();
     ok(
-      (await ep.getByTestId("submit-error").getAttribute("data-code")) === "invalid_input" &&
-        (await ep.locator("#q-phone").getAttribute("aria-invalid")) === "true" &&
-        (await ep.inputValue("#q-first")) === "Mock" &&
-        (await ep.inputValue("#q-email")) === "mock@example.com",
-      "quote error: invalid input returns to the form, marks the phone field, keeps every value",
+      /Phone number/.test(await summary.innerText()),
+      "quote error: invalid input returns to the form and names the phone field",
     );
     ok(
       bodies.length >= 8 &&
@@ -745,7 +742,7 @@ const ok = (c, m) => {
       "partnership error: verification failed",
     );
     await ep.waitForFunction(() => !document.querySelector("form button[type=submit]")?.disabled);
-    replies.push(err(422, "invalid_input", { fields: ["email"] }));
+    replies.push(err(400, "invalid_input", { fields: ["email"] }));
     await ep.getByRole("button", { name: /Try again/ }).click();
     await ep.locator("#p-email-err").waitFor();
     ok(

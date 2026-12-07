@@ -48,6 +48,7 @@ describe("palette tokens exist as plain hex values", () => {
     "ink-2",
     "surface",
     "paper",
+    "warm",
     "stone",
     "teal",
     "teal-deep",
@@ -68,6 +69,9 @@ const TEXT: [string, string, number, string][] = [
   ["slate", "stone", 4.5, "body on stone"],
   ["muted-ink", "paper", 4.5, "secondary text on ivory"],
   ["muted-ink", "stone", 4.5, "secondary text on stone"],
+  ["muted-ink", "warm", 4.5, "secondary text on the warm Meet Bob / testimonial surface"],
+  ["ink", "warm", 4.5, "headings on the warm surface"],
+  ["teal-deep", "warm", 4.5, "links and eyebrows on the warm surface"],
   ["teal-deep", "paper", 4.5, "links and eyebrows on ivory"],
   ["teal-deep", "stone", 4.5, "links and eyebrows on stone"],
   ["paper", "teal-deep", 4.5, "primary button text / text on the teal band"],
@@ -107,7 +111,7 @@ describe("large text and UI parts meet 3:1", () => {
   });
   it("focus ring is visible on every surface", () => {
     // light surfaces: deep-teal ring; dark surfaces: bright-teal ring, ivory halo; teal band: ivory ring
-    for (const bg of ["paper", "stone"]) {
+    for (const bg of ["paper", "warm", "stone"]) {
       expect(ratio(t("teal-deep"), t(bg))).toBeGreaterThanOrEqual(3);
     }
     expect(ratio(WHITE, t("teal-deep"))).toBeGreaterThanOrEqual(3);

@@ -62,7 +62,7 @@ function ManagerLayout() {
       {DEMO_MODE && (
         <aside
           aria-label="Demonstration notice"
-          className="bg-pink-deep px-4 py-1 text-center text-[11px] font-medium max-sm:leading-snug text-white"
+          className="bg-pink-deep px-4 py-1 text-center text-xs font-medium max-sm:leading-snug text-white"
         >
           Business Manager demonstration — sample data only. This page is not protected and nothing
           is saved.
@@ -71,7 +71,7 @@ function ManagerLayout() {
       {STAGING && (
         <aside
           aria-label="Staging notice"
-          className="bg-pink-deep px-4 py-1 text-center text-[11px] font-medium max-sm:leading-snug text-white"
+          className="bg-pink-deep px-4 py-1 text-center text-xs font-medium max-sm:leading-snug text-white"
         >
           Staging — restricted testers only. Use fictional customers; real notifications go only to
           test devices.

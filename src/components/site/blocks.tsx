@@ -152,13 +152,11 @@ export function ServicePanel({
         />
       </Link>
       <div className="flex min-w-0 grow flex-col md:pt-5">
-        <p className="eyebrow text-[0.68rem] text-teal-deep md:text-xs">
+        <p className="eyebrow text-teal-deep">
           {String(index + 1).padStart(2, "0")} · {s.focus}
         </p>
         <h3 className="h-sub mt-1 text-ink md:mt-2">{s.name}</h3>
-        <p className="mt-1.5 line-clamp-2 text-sm text-muted-ink md:mt-2 md:line-clamp-none md:text-base">
-          {s.tagline}
-        </p>
+        <p className="mt-1.5 text-base leading-snug text-muted-ink md:mt-2">{s.tagline}</p>
         <p className="mt-2 text-sm font-semibold text-ink md:mt-3">
           {priceLabel(s)}
           {provisionalPriceLabels() && priceLabel(s) !== QUOTE_PRICE_LABEL && (
@@ -167,19 +165,12 @@ export function ServicePanel({
         </p>
         <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-0 pt-2 md:pt-4">
           <Link
-            to="/request-quote"
-            search={{ service: s.id }}
-            className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-deep underline decoration-teal-deep/40 decoration-1 underline-offset-4 hover:decoration-teal-deep"
-          >
-            Request a quote <Arrow />
-          </Link>
-          <Link
             to="/services"
             hash={s.id}
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-ink underline decoration-line-light decoration-1 underline-offset-4 hover:text-ink hover:decoration-ink"
+            className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-deep underline decoration-teal-deep/40 decoration-1 underline-offset-4 hover:decoration-teal-deep"
           >
-            <span className="md:hidden">Details</span>
-            <span className="hidden md:inline">Explore service</span>
+            <span className="md:hidden">View details</span>
+            <span className="hidden md:inline">Explore service</span> <Arrow />
           </Link>
         </div>
       </div>
@@ -209,7 +200,7 @@ function ServiceRow({ s, index }: { s: Service; index: number }) {
       </div>
       <div className="min-w-0 max-md:contents">
         <div className="max-md:col-start-2 max-md:row-start-1 max-md:self-center">
-          <p className="eyebrow text-[0.68rem] text-teal-deep md:text-xs">
+          <p className="eyebrow text-teal-deep">
             {String(index + 1).padStart(2, "0")} · {s.focus}
           </p>
           <h2 className="mt-1 h-section text-ink max-md:text-[1.7rem] max-md:leading-none md:mt-3">
@@ -321,8 +312,8 @@ export function Reviews() {
           )}
         </Reveal>
         <Reveal delay={80}>
-          <figure className="border-l-2 border-teal-deep pl-5 sm:pl-7">
-            <blockquote className="font-display text-[clamp(1.6rem,1.1rem+2vw,2.6rem)] leading-[1.08] font-bold text-ink">
+          <figure className="rounded-sm border-l-4 border-teal-deep bg-warm py-5 pr-5 pl-5 sm:py-7 sm:pr-8 sm:pl-7">
+            <blockquote className="font-display text-[clamp(1.6rem,1.1rem+2vw,2.6rem)] leading-[1.1] font-bold text-ink">
               “{lead.quote}”
             </blockquote>
             <figcaption className="mt-3 text-sm text-muted-ink">

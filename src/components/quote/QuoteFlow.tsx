@@ -8,6 +8,7 @@ import { Turnstile } from "@/components/site/Turnstile";
 import { SubmitFailure } from "@/features/inquiry/SubmitFailure";
 import { canRetry, useRetryWait, type FailedOutcome } from "@/features/inquiry/errors";
 import {
+  cleanPartnerRef,
   inquirySubmitter,
   newSubmissionId,
   type InquirySubmitter,
@@ -296,7 +297,8 @@ export function QuoteFlow({
           submissionId: submissionId.current,
           pricingVersion: versionToSend,
           seen,
-          partnerRef,
+          // A malformed code is dropped here, never sent (the Worker would reject the whole request).
+          partnerRef: cleanPartnerRef(partnerRef),
         }),
         token,
       );

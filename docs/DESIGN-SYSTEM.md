@@ -12,21 +12,22 @@ Before/after screenshots: `docs/design-refinement/home/`.
 Raw colour values exist in **one place**: the palette block in `:root` of `src/styles.css`. Components use the semantic
 Tailwind names (`bg-paper`, `text-muted-ink`, ...).
 
-| Token                      | Value                 | Use                                                                |
-| -------------------------- | --------------------- | ------------------------------------------------------------------ |
-| `paper`                    | `#F6F3EC` warm ivory  | page background, header, mobile bar                                |
-| `stone`                    | `#E8E7DF` soft stone  | alternate sections, trust strip, quiet panels                      |
-| `ink`                      | `#172125` charcoal    | headings on light, dark sections                                   |
-| `ink-2`                    | `#0F1719`             | footer                                                             |
-| `surface`                  | `#1F2C31`             | raised charcoal (photo placeholders, dark panels)                  |
-| `teal-deep`                | `#085A63`             | principal action and link colour on light; deep-teal CTA band      |
-| `teal`                     | `#16CBCD`             | brand moments and actions on **dark** only                         |
-| `pink`                     | `#E850CA`             | logo rule, accent line, tiny details. Never body or important text |
-| `slate`                    | `#2C3538`             | body copy on light (older pages use `text-slate/80`)               |
-| `muted-ink`                | `#59605D`             | secondary copy on light (5.2:1 or better on paper and stone)       |
-| `mist`                     | `#BCC5C2`             | secondary copy on dark                                             |
-| `line-light` / `line-dark` | `#D9D6CB` / `#2F3E43` | thin dividers                                                      |
-| `pink-deep`                | `#690D58`             | demo notice bar only                                               |
+| Token                      | Value                   | Use                                                                |
+| -------------------------- | ----------------------- | ------------------------------------------------------------------ |
+| `paper`                    | `#F7F8F6` neutral white | page canvas, header, mobile bar                                    |
+| `warm`                     | `#F6F3EC` warm ivory    | sparingly: Meet Bob and testimonial warmth only                    |
+| `stone`                    | `#E9ECE8` cool stone    | alternate sections, trust strip, quiet panels                      |
+| `ink`                      | `#172125` charcoal      | headings on light, dark sections                                   |
+| `ink-2`                    | `#0F1719`               | footer                                                             |
+| `surface`                  | `#1F2C31`               | raised charcoal (photo placeholders, dark panels)                  |
+| `teal-deep`                | `#085A63`               | principal action and link colour on light; deep-teal CTA band      |
+| `teal`                     | `#16CBCD`               | brand moments and actions on **dark** only                         |
+| `pink`                     | `#E850CA`               | logo rule, accent line, tiny details. Never body or important text |
+| `slate`                    | `#2C3538`               | body copy on light (older pages use `text-slate/80`)               |
+| `muted-ink`                | `#59605D`               | secondary copy on light (5.2:1 or better on paper and stone)       |
+| `mist`                     | `#BCC5C2`               | secondary copy on dark                                             |
+| `line-light` / `line-dark` | `#D8DDD9` / `#2F3E43`   | thin dividers                                                      |
+| `pink-deep`                | `#690D58`               | demo notice bar only                                               |
 
 shadcn variables are re-pointed: `--primary` is deep teal, `--secondary/--muted/--accent` are stone, `--ring` deep teal,
 `--input` `#7C837F` (3:1 field border), `--radius` 0.375rem (modest corners).

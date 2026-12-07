@@ -42,6 +42,7 @@
   --color-ink-2: var(--ink-2);
   --color-surface: var(--surface);
   --color-paper: var(--paper);
+  --color-warm: var(--warm);
   --color-teal: var(--teal);
   --color-teal-deep: var(--teal-deep);
   --color-pink: var(--pink);
@@ -101,8 +102,9 @@
    * tokens (bg-paper, bg-stone, bg-ink, text-muted-ink, bg-teal-deep ...). To re-skin the site
    * for another business, change these values (and run `npx vitest run src/test/contrast.test.ts`).
    * Roles:
-   *   paper      warm ivory, main page background
-   *   stone      soft stone, alternate light sections and quiet panels
+   *   paper      neutral white (#F7F8F6), main page canvas
+   *   warm       warm ivory (#F6F3EC), used sparingly: Meet Bob and testimonial warmth only
+   *   stone      cool soft grey, alternate light sections and quiet panels
    *   ink        charcoal: body headings on light, dark sections
    *   ink-2      deepest charcoal (footer)
    *   surface    raised charcoal (cards/bars on ink)
@@ -114,8 +116,9 @@
   --ink: #172125;
   --ink-2: #0f1719;
   --surface: #1f2c31;
-  --paper: #f6f3ec;
-  --stone: #e8e7df;
+  --paper: #f7f8f6;
+  --warm: #f6f3ec;
+  --stone: #e9ece8;
   --teal: #16cbcd;
   --teal-deep: #085a63;
   --pink: #e850ca;
@@ -124,7 +127,7 @@
   --slate: #2c3538;
   --muted-ink: #59605d;
   --line-dark: #2f3e43;
-  --line-light: #d9d6cb;
+  --line-light: #d8ddd9;
 
   /* Motion tokens (see docs/DESIGN-SYSTEM.md). Reduced-motion rules below zero these out. */
   --motion-fast: 180ms;
