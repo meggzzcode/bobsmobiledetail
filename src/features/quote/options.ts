@@ -1,20 +1,31 @@
 export const VEHICLES = [
-  { id: "car", label: "Car / Sedan" },
+  { id: "car", label: "Car / Sedan / Coupe" },
   { id: "suv", label: "SUV / Crossover" },
-  { id: "truck", label: "Truck / Van" },
-  { id: "large-suv", label: "Large SUV / 3-row" },
-  { id: "other", label: "Other" },
+  { id: "truck", label: "Pickup truck" },
+  { id: "large-suv", label: "Large SUV / Van" },
+  { id: "other", label: "Other / Not sure" },
 ] as const;
 
 export const CONCERNS = [
-  { id: "interior", label: "Interior refresh" },
-  { id: "exterior", label: "Exterior cleaning" },
-  { id: "both", label: "Inside and outside" },
+  { id: "exterior", label: "Exterior dirt, pollen or grime" },
+  { id: "interior", label: "Dirty interior or everyday mess" },
   { id: "pet-hair", label: "Pet hair" },
-  { id: "stains", label: "Stains, spills and crumbs" },
+  { id: "stains", label: "Stains or spills" },
+  { id: "both", label: "Inside and outside" },
   { id: "everyday", label: "Everyday dirt" },
-  { id: "unsure", label: "Not sure — help me choose" },
+  { id: "unsure", label: "Not sure — I'd like some advice" },
 ] as const;
+
+/** The concerns the public form offers, in display order ("everyday" is still accepted from older links). */
+export const CONCERN_CHOICES = CONCERNS.filter((c) => c.id !== "everyday");
+
+export const CONDITIONS = [
+  { id: "light", label: "Light cleaning" },
+  { id: "everyday", label: "Everyday use" },
+  { id: "extra", label: "Needs extra attention" },
+  { id: "unsure", label: "Not sure" },
+] as const;
+export type ConditionId = (typeof CONDITIONS)[number]["id"];
 
 export type VehicleId = (typeof VEHICLES)[number]["id"];
 export type ConcernId = (typeof CONCERNS)[number]["id"];

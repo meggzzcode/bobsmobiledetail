@@ -57,5 +57,5 @@ export function Turnstile({
     if (resetKey && widget.current) window.turnstile?.reset(widget.current);
   }, [resetKey]);
   if (DEMO_MODE) return null;
-  return <div ref={box} className="mt-4" aria-label="Spam check" />;
+  return <div ref={box} className="mt-4" role="group" aria-label="Spam check" />;
 }

@@ -168,12 +168,8 @@ function AboutPage() {
                 </AccordionItem>
               ))}
             </Accordion>
-            <Link
-              to="/request-quote"
-              search={{ focus: "location" }}
-              className={btn({ variant: "teal", className: "mt-6" })}
-            >
-              Check my location <Arrow />
+            <Link to="/request-quote" className={btn({ variant: "teal", className: "mt-6" })}>
+              Request a quote <Arrow />
             </Link>
           </div>
         </div>

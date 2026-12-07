@@ -325,13 +325,6 @@ function Home() {
                 …and surrounding areas in Georgia.
               </li>
             </ul>
-            <Link
-              to="/request-quote"
-              search={{ focus: "location" }}
-              className="group mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-deep underline decoration-teal-deep/40 underline-offset-4 hover:decoration-teal-deep"
-            >
-              Check my location <Arrow />
-            </Link>
           </Reveal>
         </div>
       </section>

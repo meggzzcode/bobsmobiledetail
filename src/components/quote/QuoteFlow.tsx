@@ -1,0 +1,671 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { AlertCircle, ArrowLeft, Check, Loader2 } from "lucide-react";
+import { quoteContent, services as contentServices } from "@/content";
+import { DEMO_MODE } from "@/config/demo";
+import { btn } from "@/components/site/btn";
+import { Arrow } from "@/components/site/Arrow";
+import { Turnstile } from "@/components/site/Turnstile";
+import { SubmitFailure } from "@/features/inquiry/SubmitFailure";
+import { canRetry, useRetryWait, type FailedOutcome } from "@/features/inquiry/errors";
+import {
+  inquirySubmitter,
+  newSubmissionId,
+  type InquirySubmitter,
+  type PricingChangedInfo,
+} from "@/features/inquiry/submit";
+import { recordQuoteDemo } from "@/features/manager/from-website";
+import { EMPTY_QUOTE, isoToLocalDate } from "@/features/quote/message";
+import {
+  EMPTY_FORM,
+  FIELD_LABELS,
+  FIELD_STEP,
+  STEP_FIELDS,
+  STEP_TITLES,
+  estimateDisplay,
+  firstInvalidStep,
+  reconcile,
+  serverFieldErrors,
+  toPricedInput,
+  travelNote,
+  validateStep,
+  visibleUpgrade,
+  vehicleLabel,
+  type FieldId,
+  type FormErrors,
+  type QuoteForm,
+  type StepId,
+} from "@/features/quote/flow";
+import { CONCERN_CHOICES, isConcern, type ConcernId } from "@/features/quote/options";
+import {
+  fetchLivePricing,
+  getPublicPricing,
+  quoteView,
+  selectableServices,
+  type PublicPricing,
+} from "@/features/quote/pricing-client";
+import {
+  HELP_ME_CHOOSE,
+  isServiceChosen,
+  isZip,
+  type Estimate,
+  type EstimateSeen,
+  type PricingConfig,
+} from "@/shared/pricing";
+import { EstimatePanel, SpeakToBob } from "./Estimate";
+import { FinalSummary } from "./FinalSummary";
+import { StepDetail } from "./StepDetail";
+import { StepDetails } from "./StepDetails";
+import { StepVehicle } from "./StepVehicle";
+import { Success, type SuccessData } from "./Success";
+
+export interface QuoteFlowProps {
+  /** Stable service id from a service link (?service=...). Preselects, never forces. */
+  initialService?: string | undefined;
+  initialConcern?: string | undefined;
+  /** Partner quote-link code from the address (?ref=...): sent with the request, never shown. */
+  partnerRef?: string | undefined;
+  /** Injection points for tests. Defaults are the real build-time pricing and submitter. */
+  pricing?: PublicPricing;
+  submitter?: InquirySubmitter;
+  fetchLive?: typeof fetchLivePricing;
+}
+
+type Status = { kind: "idle" } | { kind: "sending" } | { kind: "failed"; outcome: FailedOutcome };
+
+/** Set after a `pricing_changed` answer: the customer must review the updated estimate before resending. */
+interface PriceChange {
+  reviewed: boolean;
+  /** The Worker's own answer, used only while the live pricing could not be loaded. */
+  fallback: PricingChangedInfo | null;
+}
+
+const useMediaQuery = (query: string) => {
+  const [m, setM] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setM(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [query]);
+  return m;
+};
+
+const PATCH_FIELD: Partial<Record<keyof QuoteForm, FieldId>> = {
+  vehicle: "vehicle",
+  concerns: "concerns",
+  serviceId: "service",
+  city: "city",
+  zip: "zip",
+  date: "date",
+  firstName: "firstName",
+  phone: "phone",
+  contactPreference: "contactPreference",
+  email: "email",
+};
+
+function focusField(f: FieldId) {
+  const el = document.querySelector<HTMLElement>(`#quote-form [data-field="${f}"]`);
+  if (!el) return;
+  const target = el.matches("input,select,textarea,button")
+    ? el
+    : el.querySelector<HTMLElement>("input:not(:disabled),button,select,textarea");
+  target?.focus();
+}
+
+function initialForm(config: PricingConfig, service?: string, concern?: string): QuoteForm {
+  const ok = service && selectableServices(config).some((s) => s.id === service);
+  const c = isConcern(concern) && CONCERN_CHOICES.some((x) => x.id === concern);
+  return {
+    ...EMPTY_FORM,
+    ...(ok ? { serviceId: service } : {}),
+    ...(c ? { concerns: [concern as ConcernId] } : {}),
+  };
+}
+
+export function QuoteFlow({
+  initialService,
+  initialConcern,
+  partnerRef,
+  pricing: pricingProp,
+  submitter = inquirySubmitter,
+  fetchLive = fetchLivePricing,
+}: QuoteFlowProps) {
+  const [pricing, setPricing] = useState<PublicPricing>(() => pricingProp ?? getPublicPricing());
+  const config = pricing.config;
+  const [form, setForm] = useState<QuoteForm>(() =>
+    initialForm(pricing.config, initialService, initialConcern),
+  );
+  const [step, setStep] = useState<StepId>(1);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [notices, setNotices] = useState<string[]>([]);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [change, setChange] = useState<PriceChange | null>(null);
+  const [done, setDone] = useState<SuccessData | null>(null);
+  const [token, setToken] = useState("");
+  const [tokenResets, setTokenResets] = useState(0);
+  const [announce, setAnnounce] = useState("");
+  const [focusReq, setFocusReq] = useState<{ field: FieldId; n: number } | null>(null);
+  const submissionId = useRef(newSubmissionId());
+  const sending = useRef(false);
+  const topRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const mounted = useRef(false);
+  const desktop = useMediaQuery("(min-width: 1024px)");
+
+  /* ---------------------------------------------------------------- derived pricing view */
+  const zipOk = isZip(form.zip.trim());
+  const view = useMemo(
+    () =>
+      quoteView(config, {
+        vehicle: form.vehicle,
+        serviceId: form.serviceId,
+        extraIds: form.extraIds,
+        zip: zipOk ? form.zip.trim() : undefined,
+      }),
+    [config, form.vehicle, form.serviceId, form.extraIds, form.zip, zipOk],
+  );
+  const fallback = change?.fallback ?? null;
+  const estimate: Estimate = fallback?.estimate ?? view.estimate;
+  const seen: EstimateSeen = fallback?.estimate
+    ? { subtotalCents: fallback.estimate.subtotalCents, totalCents: fallback.estimate.totalCents }
+    : view.seen;
+  const versionToSend = fallback?.pricingVersion ?? pricing.pricingVersion;
+  const serviceName =
+    config.services.find((s) => s.id === form.serviceId)?.name ??
+    (form.serviceId === HELP_ME_CHOOSE ? "Help me choose" : "");
+  const extraNames = useMemo(
+    () => Object.fromEntries(config.extras.map((e) => [e.id, e.name])),
+    [config.extras],
+  );
+  const display = useMemo(
+    () => estimateDisplay(estimate, { vehicle: form.vehicle, serviceName, extraNames }),
+    [estimate, form.vehicle, serviceName, extraNames],
+  );
+  const hasService = !!form.serviceId;
+  const blocked = !!fallback && (!fallback.estimate || fallback.problems.length > 0);
+
+  /* ------------------------------------------------------------------------ state updates */
+  const clearErrorsFor = (keys: (keyof QuoteForm)[]) =>
+    setErrors((e) => {
+      const n = { ...e };
+      for (const k of keys) {
+        const f = PATCH_FIELD[k];
+        if (f) delete n[f];
+      }
+      if (keys.includes("contactPreference")) delete n.email;
+      return n;
+    });
+
+  const patch = useCallback(
+    (p: Partial<QuoteForm>) => {
+      const keys = Object.keys(p) as (keyof QuoteForm)[];
+      const pricingRelevant = keys.some((k) =>
+        ["vehicle", "serviceId", "extraIds", "zip"].includes(k),
+      );
+      let next: QuoteForm = { ...form, ...p };
+      if (keys.some((k) => ["vehicle", "serviceId", "extraIds"].includes(k))) {
+        const r = reconcile(config, next);
+        next = r.form;
+        setNotices(r.notices);
+      }
+      setForm(next);
+      clearErrorsFor(keys);
+      if (pricingRelevant && change?.fallback) setChange({ ...change, fallback: null });
+    },
+    [form, config, change],
+  );
+
+  const chooseService = (id: string, via?: "upgrade") => {
+    // Choosing another service while the upgrade suggestion is showing resolves it (never shown again).
+    patch({
+      serviceId: id,
+      ...(via === "upgrade" || (visibleUpgrade(view, form) && id !== form.serviceId)
+        ? { upgradeResolved: true }
+        : {}),
+    });
+  };
+  const toggleExtra = (id: string) =>
+    patch({
+      extraIds: form.extraIds.includes(id)
+        ? form.extraIds.filter((x) => x !== id)
+        : [...form.extraIds, id],
+    });
+
+  /* --------------------------------------------------------------------------- navigation */
+  const go = useCallback((s: StepId) => {
+    setStep(s);
+    setStatus((st) => (st.kind === "sending" ? st : { kind: "idle" }));
+  }, []);
+
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    topRef.current?.scrollIntoView({ block: "start" });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step, done]);
+
+  useEffect(() => {
+    if (focusReq) focusField(focusReq.field);
+  }, [focusReq]);
+
+  const requestFocus = (field: FieldId) => setFocusReq((r) => ({ field, n: (r?.n ?? 0) + 1 }));
+
+  function next() {
+    const errs = validateStep(step, form, config);
+    setErrors(errs);
+    const first = STEP_FIELDS[step].find((f) => errs[f]);
+    if (first) {
+      requestFocus(first);
+      return;
+    }
+    go((step + 1) as StepId);
+  }
+
+  /* ----------------------------------------------------------------- polite announcements */
+  const announceText = useMemo(
+    () => (step === 1 || !hasService ? "" : `${notices.join(" ")} ${display.announcement}`.trim()),
+    [step, hasService, notices, display.announcement],
+  );
+  useEffect(() => {
+    if (!announceText) return;
+    const t = window.setTimeout(() => setAnnounce(announceText), 700);
+    return () => window.clearTimeout(t);
+  }, [announceText]);
+
+  /* ----------------------------------------------------------------------------- submit */
+  async function send() {
+    if (sending.current) return; // duplicate-tap guard: only one request in flight
+    const bad = firstInvalidStep(form, config);
+    if (bad) {
+      setErrors(bad.errors);
+      go(bad.step);
+      const f = STEP_FIELDS[bad.step].find((x) => bad.errors[x]);
+      if (f) window.setTimeout(() => requestFocus(f), 50);
+      return;
+    }
+    if (blocked || (change && !change.reviewed)) return;
+    sending.current = true;
+    setStatus({ kind: "sending" });
+    let res;
+    try {
+      res = await submitter.submit(
+        toPricedInput(form, {
+          submissionId: submissionId.current,
+          pricingVersion: versionToSend,
+          seen,
+          partnerRef,
+        }),
+        token,
+      );
+    } catch {
+      res = { ok: false as const, error: "network" as const };
+    }
+    if (!res.ok) {
+      setStatus({ kind: "failed", outcome: res });
+      setToken("");
+      setTokenResets((n) => n + 1); // Turnstile tokens are single-use
+      // The server refuses a reused id with changed details: use a fresh id for the next attempt.
+      if (res.error === "conflict") submissionId.current = newSubmissionId();
+      if (res.error === "invalid_input") {
+        const errs = serverFieldErrors(res.fields);
+        const first = (Object.keys(errs) as FieldId[])[0];
+        if (first) {
+          setErrors(errs);
+          const s = (Object.keys(errs) as FieldId[]).map(FIELD_STEP).sort()[0] as StepId;
+          go(s);
+          window.setTimeout(() => requestFocus(first), 50);
+        }
+      }
+      if (res.error === "pricing_changed") await onPricingChanged(res.pricing);
+      sending.current = false;
+      return;
+    }
+    // Success: only after the Worker (or the network-free demo submitter) accepted it.
+    const demo = res.mode === "demo";
+    const ref =
+      res.mode === "live"
+        ? (res.reference ?? "")
+        : `DEMO-${submissionId.current.slice(0, 4).toUpperCase()}`;
+    let inquiryId: string | null = null;
+    if (demo) {
+      const svc = contentServices.find((s) => s.id === form.serviceId)?.name ?? "";
+      inquiryId = recordQuoteDemo(
+        {
+          ...EMPTY_QUOTE,
+          vehicle: form.vehicle,
+          concern: form.concerns[0] ?? "",
+          location: `${form.city} ${form.zip}`,
+          firstName: form.firstName,
+          service: svc,
+          date: form.date,
+          time: form.time,
+          recurring: form.recurring,
+          makeModel: form.makeModel,
+          notes: form.notes,
+          condition: "",
+        },
+        quoteContent.timeWindows,
+      ).id;
+    }
+    setDone({
+      firstName: form.firstName.trim(),
+      reference: ref,
+      demo,
+      vehicle: [vehicleLabel(form.vehicle), form.makeModel.trim()].filter(Boolean).join(" · "),
+      service:
+        form.serviceId === HELP_ME_CHOOSE ? "Help me choose (personalized quote)" : serviceName,
+      location: `${form.city.trim()} ${form.zip.trim()}`,
+      extras: form.extraIds.map((id) => extraNames[id] ?? id),
+      travelStatus:
+        estimate.travel.status === "included"
+          ? "Included"
+          : estimate.travel.status === "fee"
+            ? "Charge included in the estimate"
+            : "To be confirmed",
+      contact: form.contactPreference as SuccessData["contact"],
+      display,
+      inquiryId,
+    });
+    submissionId.current = newSubmissionId();
+    setForm(EMPTY_FORM); // personal details are cleared once accepted
+    setStatus({ kind: "idle" });
+    sending.current = false;
+  }
+
+  async function onPricingChanged(info: PricingChangedInfo | undefined) {
+    let fb: PricingChangedInfo | null = info ?? null;
+    if (!DEMO_MODE) {
+      const live = await fetchLive();
+      if (live) {
+        const cfg = { pricingVersion: live.pricingVersion, config: live.config };
+        setPricing(cfg);
+        const r = reconcile(cfg.config, form);
+        setForm(r.form);
+        setNotices(r.notices);
+        fb = null;
+        const bad = firstInvalidStep(r.form, cfg.config);
+        if (bad && bad.step < 3) {
+          setErrors(bad.errors);
+          go(bad.step);
+        }
+      }
+    }
+    setChange({ reviewed: false, fallback: fb });
+  }
+
+  function reset() {
+    setForm(EMPTY_FORM);
+    setErrors({});
+    setNotices([]);
+    setChange(null);
+    setDone(null);
+    setStatus({ kind: "idle" });
+    setStep(1);
+  }
+
+  const wait = useRetryWait(status.kind === "failed" ? status.outcome : null);
+  const failed = status.kind === "failed" ? status.outcome : null;
+  const isSending = status.kind === "sending";
+  const closed = failed ? !canRetry(failed) : false;
+  const needsToken = !DEMO_MODE && !token;
+  const needsReview = !!change && !change.reviewed;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (step < 3) next();
+    else void send();
+  };
+
+  /* ------------------------------------------------------------------------------- render */
+  if (done)
+    return (
+      <div ref={topRef} className="scroll-mt-24" data-testid="quote-flow">
+        <Success ref={headingRef} data={done} onNew={reset} />
+      </div>
+    );
+
+  const errorKeys = (Object.keys(errors) as FieldId[]).filter((k) => errors[k]);
+  const showAside = desktop && step === 2 && hasService;
+  const inlineEstimate = !desktop && hasService ? <EstimatePanel display={display} /> : null;
+
+  return (
+    <div ref={topRef} className="scroll-mt-24" data-testid="quote-flow">
+      <Progress step={step} onBack={(s) => go(s)} />
+      {/* The single polite live region: estimate changes and removed-extra messages, debounced. */}
+      <div role="status" aria-live="polite" className="sr-only" data-testid="estimate-live">
+        {announce}
+      </div>
+      <div
+        className={`mt-6 grid gap-8 ${showAside ? "lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-12" : ""}`}
+      >
+        <form
+          id="quote-form"
+          noValidate
+          onSubmit={submit}
+          className="mx-auto w-full min-w-0 max-w-2xl"
+        >
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="h-section text-ink outline-none"
+            data-testid="step-heading"
+          >
+            {STEP_TITLES[step]}
+          </h2>
+          {errorKeys.length > 0 && (
+            <div
+              role="alert"
+              data-testid="quote-error-summary"
+              className="mt-4 rounded-md border-2 border-destructive bg-white p-4"
+            >
+              <p className="flex items-center gap-2 font-semibold text-destructive">
+                <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
+                {errorKeys.length === 1
+                  ? "One answer needs attention"
+                  : `${errorKeys.length} answers need attention`}
+              </p>
+              <ul className="mt-2 space-y-0.5">
+                {errorKeys.map((k) => (
+                  <li key={k}>
+                    <a
+                      href={`#${k}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        const s = FIELD_STEP(k);
+                        if (s !== step) go(s);
+                        window.setTimeout(() => requestFocus(k), 30);
+                      }}
+                      className="inline-flex min-h-11 items-center text-ink underline underline-offset-4"
+                    >
+                      {FIELD_LABELS[k]}: {errors[k]}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="mt-6">
+            {step === 1 && <StepVehicle form={form} set={patch} errors={errors} />}
+            {step === 2 && (
+              <StepDetail
+                form={form}
+                set={patch}
+                errors={errors}
+                config={config}
+                view={view}
+                notices={notices}
+                onService={chooseService}
+                onDeclineUpgrade={() => patch({ upgradeResolved: true })}
+                onExtra={toggleExtra}
+                estimateSlot={inlineEstimate}
+              />
+            )}
+            {step === 3 && (
+              <div className="space-y-8">
+                <StepDetails
+                  form={form}
+                  set={patch}
+                  errors={errors}
+                  travelText={travelNote(config, estimate, zipOk)}
+                />
+                {change && (
+                  <div
+                    role="alert"
+                    data-testid="pricing-changed"
+                    className="rounded-md border-2 border-teal-deep bg-white p-4"
+                  >
+                    <p className="font-semibold text-ink">
+                      Prices or options changed while you were filling this in.
+                    </p>
+                    <p className="mt-1 text-slate">
+                      {blocked
+                        ? "Nothing was sent. Please go back to “Your detail” and check your choices."
+                        : "Nothing was sent. Your estimate below is updated. Please review it, then send your request again."}
+                    </p>
+                    {blocked ? (
+                      <button
+                        type="button"
+                        onClick={() => go(2)}
+                        className={btn({ variant: "outlineLight", className: "mt-3" })}
+                      >
+                        Back to your detail
+                      </button>
+                    ) : (
+                      !change.reviewed && (
+                        <button
+                          type="button"
+                          onClick={() => setChange({ ...change, reviewed: true })}
+                          className={btn({ variant: "outlineLight", className: "mt-3" })}
+                        >
+                          I've reviewed the updated estimate
+                        </button>
+                      )
+                    )}
+                  </div>
+                )}
+                <FinalSummary
+                  form={form}
+                  serviceName={serviceName}
+                  extraNames={form.extraIds.map((id) => extraNames[id] ?? id)}
+                  display={display}
+                  onEdit={go}
+                />
+                <Turnstile onToken={setToken} resetKey={tokenResets} />
+                {failed && failed.error !== "pricing_changed" && (
+                  <SubmitFailure outcome={failed} secondsLeft={wait} />
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+            {step > 1 && (
+              <button
+                type="button"
+                onClick={() => go((step - 1) as StepId)}
+                disabled={isSending}
+                className={btn({ variant: "outlineLight", size: "lg" })}
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" /> Back
+              </button>
+            )}
+            {step < 3 ? (
+              <button type="submit" className={btn({ variant: "primary", size: "lg" })}>
+                Continue <Arrow />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={isSending || needsToken || wait > 0 || closed || blocked || needsReview}
+                aria-busy={isSending}
+                className={btn({ variant: "primary", size: "lg" })}
+              >
+                {isSending ? (
+                  <>
+                    <Loader2
+                      className="size-5 animate-spin motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
+                    Sending…
+                  </>
+                ) : wait > 0 ? (
+                  `Try again in ${wait}s`
+                ) : (
+                  "Send my quote request"
+                )}
+              </button>
+            )}
+          </div>
+          {step === 3 && (
+            <p className="mt-3 text-sm text-muted-ink">
+              Sending this is a request for a quote, not a booking or a payment.
+            </p>
+          )}
+          <SpeakToBob className="mt-6" />
+        </form>
+        {showAside && (
+          <aside aria-label="Estimate" className="min-w-0">
+            <div className="lg:sticky lg:top-28">
+              <EstimatePanel display={display} />
+            </div>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void }) {
+  return (
+    <nav aria-label="Quote progress" className="mx-auto max-w-2xl">
+      <p className="sr-only">
+        Step {step} of 3: {STEP_TITLES[step]}
+      </p>
+      <ol className="grid grid-cols-3 gap-2" data-testid="progress">
+        {([1, 2, 3] as StepId[]).map((s) => {
+          const state = s < step ? "done" : s === step ? "current" : "todo";
+          const inner = (
+            <>
+              <span
+                aria-hidden="true"
+                className={`grid size-8 place-items-center rounded-full border-2 text-sm font-semibold ${state === "done" ? "border-teal-deep bg-teal-deep text-white" : state === "current" ? "border-ink bg-ink text-white" : "border-input bg-white text-muted-ink"}`}
+              >
+                {state === "done" ? <Check className="size-4" /> : s}
+              </span>
+              <span
+                className={`text-sm leading-tight ${state === "current" ? "font-semibold text-ink" : "text-slate"}`}
+              >
+                {STEP_TITLES[s]}
+                {state === "done" && <span className="sr-only"> (done, go back to edit)</span>}
+              </span>
+            </>
+          );
+          return (
+            <li
+              key={s}
+              aria-current={state === "current" ? "step" : undefined}
+              className="border-t-4 pt-2"
+              style={{ borderColor: state === "todo" ? "var(--line-light)" : "var(--teal-deep)" }}
+            >
+              {state === "done" ? (
+                <button
+                  type="button"
+                  onClick={() => onBack(s)}
+                  className="flex min-h-11 w-full flex-col items-start gap-1 text-left"
+                >
+                  {inner}
+                </button>
+              ) : (
+                <div className="flex min-h-11 flex-col items-start gap-1">{inner}</div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
