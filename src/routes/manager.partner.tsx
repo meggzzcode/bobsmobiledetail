@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PartnerWorkspace } from "@/components/growth/PartnerWorkspace";
 import { MissingRecord } from "@/components/growth/MissingRecord";
-import { managerHead } from "@/components/manager/ui";
+import { managerHead } from "@/components/manager/head";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { opaqueIdParam } from "@/features/manager/links";
 

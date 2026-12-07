@@ -10,7 +10,7 @@
  * parses them (`parseCommunityPath`). Trailing slashes are optional when parsing. The static host answers
  * every extension-less /community/* path with the shell (see docs/COMMUNITY-LINKS.md).
  */
-import { PARTNER_CODE_RE } from "./inquiry";
+import { PARTNER_CODE_RE } from "./partner-code";
 
 /** Ids are random url-safe strings. Anything else is "not found" without ever calling the API. */
 export const PUBLIC_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;

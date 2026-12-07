@@ -1,11 +1,7 @@
 import { DEMO_MODE } from "@/config/demo";
 import { API_BASE } from "@/config/runtime";
-import {
-  PARTNER_CODE_RE,
-  type InquiryInput,
-  type PartnershipInquiryInput,
-  type QuoteInquiryInput,
-} from "@/shared/inquiry";
+import { cleanPartnerRef } from "@/shared/partner-code";
+import type { InquiryInput, PartnershipInquiryInput, QuoteInquiryInput } from "@/shared/inquiry";
 import type { PartnerState, QuoteState } from "@/features/quote/message";
 import type { Estimate, RemovedExtra, SelectionProblem } from "@/shared/pricing";
 
@@ -193,10 +189,7 @@ export function newSubmissionId(): string {
 
 const timeOrBlank = (t: string) => t as QuoteInquiryInput["time"];
 
-/** A partner quote-link code from the page address, or undefined unless it is well-formed. */
-export function cleanPartnerRef(v: unknown): string | undefined {
-  return typeof v === "string" && PARTNER_CODE_RE.test(v) ? v : undefined;
-}
+export { cleanPartnerRef };
 
 /**
  * `partnerRef` is the optional partner quote-link code from /request-quote?ref=CODE. It is held only

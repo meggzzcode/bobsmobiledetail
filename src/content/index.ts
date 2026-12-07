@@ -1,6 +1,6 @@
 import { APP_ENV, PRIVATE_PREVIEW, STAGING_SHOW_PRICES, type AppEnv } from "@/config/demo";
 import { resolvePricePolicy } from "../../scripts/app-env.mjs";
-import { todayInGeorgia } from "@/shared/inquiry";
+import { todayInGeorgia } from "@/shared/georgia-date";
 import { slugify, withServiceIds } from "@/shared/service-ids";
 import {
   QUOTE_LABEL,

@@ -9,7 +9,7 @@ import {
   useSchedule,
   weekDays,
 } from "@/features/scheduling";
-import { managerHead } from "@/components/manager/ui";
+import { managerHead } from "@/components/manager/head";
 import { AgendaList } from "@/components/manager/schedule/AgendaList";
 import { buildAgenda } from "@/components/manager/schedule/agenda";
 import { useAppointmentFlow } from "@/components/manager/schedule/flow";

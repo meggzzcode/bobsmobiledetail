@@ -1,0 +1,182 @@
+{
+ "before/home": {
+  "runs": 5,
+  "score": [
+   79,
+   79,
+   79,
+   78,
+   79
+  ],
+  "LCP_ms": {
+   "median": 4500.941,
+   "min": 4500.745,
+   "max": 4575.69
+  },
+  "FCP_ms": {
+   "median": 2820.276,
+   "min": 2817.941,
+   "max": 2850.69
+  },
+  "TBT_ms": {
+   "median": 35.5,
+   "min": 30.5,
+   "max": 65
+  },
+  "CLS": {
+   "median": 0,
+   "min": 0,
+   "max": 0
+  }
+ },
+ "before/our-work": {
+  "runs": 5,
+  "score": [
+   82,
+   84,
+   80,
+   83,
+   82
+  ],
+  "LCP_ms": {
+   "median": 3901.478,
+   "min": 3600.753,
+   "max": 4276.82
+  },
+  "FCP_ms": {
+   "median": 2978.213,
+   "min": 2970.807,
+   "max": 3075.753
+  },
+  "TBT_ms": {
+   "median": 34,
+   "min": 32.5,
+   "max": 46.5
+  },
+  "CLS": {
+   "median": 0,
+   "min": 0,
+   "max": 0
+  }
+ },
+ "before/request-quote": {
+  "runs": 5,
+  "score": [
+   85,
+   85,
+   85,
+   85,
+   85
+  ],
+  "LCP_ms": {
+   "median": 3447.04,
+   "min": 3424.683,
+   "max": 3461.012
+  },
+  "FCP_ms": {
+   "median": 3127.876,
+   "min": 3075.827,
+   "max": 3161.012
+  },
+  "TBT_ms": {
+   "median": 33,
+   "min": 26.5,
+   "max": 71
+  },
+  "CLS": {
+   "median": 0,
+   "min": 0,
+   "max": 0
+  }
+ },
+ "after/home": {
+  "runs": 5,
+  "score": [
+   97,
+   95,
+   95,
+   96,
+   95
+  ],
+  "LCP_ms": {
+   "median": 2851.327,
+   "min": 2408.762,
+   "max": 2925.319
+  },
+  "FCP_ms": {
+   "median": 1055.387,
+   "min": 908.762,
+   "max": 1275.479
+  },
+  "TBT_ms": {
+   "median": 33.5,
+   "min": 7,
+   "max": 65
+  },
+  "CLS": {
+   "median": 0,
+   "min": 0,
+   "max": 0
+  }
+ },
+ "after/our-work": {
+  "runs": 5,
+  "score": [
+   97,
+   98,
+   93,
+   99,
+   99
+  ],
+  "LCP_ms": {
+   "median": 2407.23,
+   "min": 2025.027,
+   "max": 3150
+  },
+  "FCP_ms": {
+   "median": 1353.612,
+   "min": 1350.027,
+   "max": 1440
+  },
+  "TBT_ms": {
+   "median": 7,
+   "min": 1,
+   "max": 27
+  },
+  "CLS": {
+   "median": 0,
+   "min": 0,
+   "max": 0
+  }
+ },
+ "after/request-quote": {
+  "runs": 5,
+  "score": [
+   100,
+   100,
+   100,
+   100,
+   100
+  ],
+  "LCP_ms": {
+   "median": 1652.279,
+   "min": 1650.903,
+   "max": 1740
+  },
+  "FCP_ms": {
+   "median": 1052.279,
+   "min": 1050.903,
+   "max": 1140
+  },
+  "TBT_ms": {
+   "median": 48.5,
+   "min": 9,
+   "max": 63.5
+  },
+  "CLS": {
+   "median": 0,
+   "min": 0,
+   "max": 0
+  }
+ }
+}

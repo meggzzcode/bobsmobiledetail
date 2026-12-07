@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { VisitForm } from "@/components/growth/VisitForm";
 import { MissingRecord } from "@/components/growth/MissingRecord";
-import { LoadGate, managerHead } from "@/components/manager/ui";
+import { managerHead } from "@/components/manager/head";
+import { LoadGate } from "@/components/manager/ui";
 import { useInquiry } from "@/features/manager/source";
 import { opaqueIdParam, partnerLink } from "@/features/manager/links";
 import { useHydrated } from "@/hooks/use-hydrated";
