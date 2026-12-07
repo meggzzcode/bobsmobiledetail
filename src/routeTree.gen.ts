@@ -17,6 +17,7 @@ import { Route as PartnershipsRouteImport } from './routes/partnerships'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RequestQuoteRouteImport } from './routes/request-quote'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as CommunitySplatRouteImport } from './routes/community.$'
 import { Route as ManagerIndexRouteImport } from './routes/manager.index'
 import { Route as ManagerGrowthRouteImport } from './routes/manager.growth'
 import { Route as ManagerInquiryRouteImport } from './routes/manager.inquiry'
@@ -64,6 +65,11 @@ const RequestQuoteRoute = RequestQuoteRouteImport.update({
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunitySplatRoute = CommunitySplatRouteImport.update({
+  id: '/community/$',
+  path: '/community/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManagerIndexRoute = ManagerIndexRouteImport.update({
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/request-quote': typeof RequestQuoteRoute
   '/services': typeof ServicesRoute
+  '/community/$': typeof CommunitySplatRoute
   '/manager/growth': typeof ManagerGrowthRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/request-quote': typeof RequestQuoteRoute
   '/services': typeof ServicesRoute
+  '/community/$': typeof CommunitySplatRoute
   '/manager/growth': typeof ManagerGrowthRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/request-quote': typeof RequestQuoteRoute
   '/services': typeof ServicesRoute
+  '/community/$': typeof CommunitySplatRoute
   '/manager/growth': typeof ManagerGrowthRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
@@ -172,6 +181,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/request-quote'
     | '/services'
+    | '/community/$'
     | '/manager/growth'
     | '/manager/inquiry'
     | '/manager/more'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/request-quote'
     | '/services'
+    | '/community/$'
     | '/manager/growth'
     | '/manager/inquiry'
     | '/manager/more'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/request-quote'
     | '/services'
+    | '/community/$'
     | '/manager/growth'
     | '/manager/inquiry'
     | '/manager/more'
@@ -226,6 +238,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RequestQuoteRoute: typeof RequestQuoteRoute
   ServicesRoute: typeof ServicesRoute
+  CommunitySplatRoute: typeof CommunitySplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -284,6 +297,13 @@ declare module '@tanstack/react-router' {
       path: '/services'
       fullPath: '/services'
       preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/community/$': {
+      id: '/community/$'
+      path: '/community/$'
+      fullPath: '/community/$'
+      preLoaderRoute: typeof CommunitySplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manager/': {
@@ -379,6 +399,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RequestQuoteRoute: RequestQuoteRoute,
   ServicesRoute: ServicesRoute,
+  CommunitySplatRoute: CommunitySplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
