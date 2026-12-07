@@ -63,7 +63,7 @@ export function QuoteMessage({
     } catch (e) {
       setError(
         e instanceof QuoteApiError && e.code === "incomplete_quote"
-          ? "This quote still has an unknown amount. Fill it in or type one all-inclusive amount first."
+          ? "Enter your total price, including any travel or additional work, and save it first."
           : "That was not recorded. Check your connection and try again.",
       );
     }
@@ -76,7 +76,7 @@ export function QuoteMessage({
       </h3>
       <div className="space-y-1">
         <label htmlFor="qm-text" className={labelCls}>
-          Edit the message if you like
+          Message (edit it if you like)
         </label>
         <textarea
           id="qm-text"
@@ -128,7 +128,7 @@ export function QuoteMessage({
       <div className="space-y-2 rounded-lg border border-line-light bg-white p-3.5">
         <p className="text-sm text-slate">
           Opening your messages or email does not record anything. After you have really sent it,
-          tell the app:
+          tap below:
         </p>
         {told ? (
           <p className="font-semibold text-ink" data-testid="quote-recorded" role="status">

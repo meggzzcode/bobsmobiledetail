@@ -47,6 +47,15 @@ function ManagerLayout() {
   const newCount = useInquiries().inquiries.filter((i) => i.status === "new").length;
   const [online, setOnline] = useState(true);
   useEffect(() => {
+    // A focused field scrolls into view ABOVE the fixed bottom bar, not under it.
+    const root = document.documentElement;
+    const before = root.style.scrollPaddingBottom;
+    root.style.scrollPaddingBottom = "calc(6rem + env(safe-area-inset-bottom))";
+    return () => {
+      root.style.scrollPaddingBottom = before;
+    };
+  }, []);
+  useEffect(() => {
     registerManagerSw();
     const up = () => setOnline(navigator.onLine);
     up();

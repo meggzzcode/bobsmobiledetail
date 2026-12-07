@@ -9,6 +9,12 @@ const ok = (c, m) => {
 };
 const errors = [];
 const skip = (m) => console.log(`SKIP  ${m}`);
+/** Status lives behind one compact "Change status" control (a sheet), not six buttons on the page. */
+async function setStatus(page, status) {
+  await page.getByTestId("change-status").click();
+  await page.locator(`#status-${status}`).click();
+  await page.waitForTimeout(200);
+}
 
 async function newPage(browser, w = 390, h = 844) {
   const ctx = await browser.newContext({
@@ -349,8 +355,11 @@ const inView = (page, sel) =>
       .first()
       .click();
     await p.waitForURL(/inquiries\/.+/);
-    await p.locator("label:has(#status-contacted)").click();
-    ok(await p.locator("#status-contacted").isChecked(), "status chip selects");
+    await setStatus(p, "contacted");
+    ok(
+      await p.getByText("Contacted", { exact: true }).first().isVisible(),
+      "Change status sets the status shown near the heading",
+    );
     ok(
       (await p.locator("a[href^='tel:'], a[href^='sms:'], a[href^='mailto:']").count()) >= 0,
       "contact actions present",
@@ -438,7 +447,7 @@ const inView = (page, sel) =>
     await m.locator("label:has(input[name=stage][value=service_day_agreed])").click();
     ok(
       (await m.getByTestId("stage-badge").first().innerText()) === "Service day agreed" &&
-        (await m.locator("#status-agreed").isChecked()),
+        (await m.getByText("Appointment agreed", { exact: true }).first().isVisible()),
       "demo: choosing Service day agreed also sets status Appointment agreed",
     );
     await m.getByRole("button", { name: "Create quote link" }).click();
@@ -462,11 +471,10 @@ const inView = (page, sel) =>
     await m.getByRole("button", { name: "Save customer" }).click();
     await m.waitForURL(/inquiries\/qm-demo-\d+/);
     ok(
-      (await m.locator("#referred-by").evaluate((e) => e.selectedOptions[0].textContent)) ===
-        "Maple Court Apartments",
+      /Maple Court Apartments/.test(await m.getByTestId("referral-summary").innerText()),
       "demo: customer added with a partner referral",
     );
-    await m.locator("label:has(#status-completed)").click();
+    await setStatus(m, "completed");
     await m.fill("#c-amount", "150");
     await m.getByRole("button", { name: "Save details" }).click();
     await m.getByText("Saved.", { exact: true }).waitFor();
@@ -710,11 +718,13 @@ const inView = (page, sel) =>
     );
     // detail labels
     await m.goto("/manager/inquiries/p-188/");
+    await m.getByTestId("change-status").click();
     ok(
       /ended without a completed service/i.test(await m.getByTestId("status-help").innerText()),
       "detail: Closed explained as not completed",
     );
     await m.goto("/manager/inquiries/q-1033/");
+    await m.getByTestId("change-status").click();
     ok(
       /service was done/i.test(await m.getByTestId("status-help").innerText()),
       "detail: Completed explained as service done",
@@ -783,11 +793,8 @@ const inView = (page, sel) =>
           "1440px: inquiry rows sit in two columns",
         );
         await d.goto("/manager/inquiries/q-1042/");
-        const dl = await d.locator("dl").first().boundingBox();
-        const st = await d.locator("fieldset").first().boundingBox();
-        const fu = await d.locator("main").getByText("Private notes").boundingBox();
-        ok(fu.x > dl.x + dl.width / 2, "1440px: detail puts notes in the right-hand column");
-        ok(st.x < fu.x, "1440px: status stays with the details on the left");
+        await d.getByTestId("qd-actions").waitFor();
+        ok(await noOverflow(d), "1440px: customer detail has no horizontal overflow");
         await d.goto("/");
         ok(await noOverflow(d), "1440px: public home still has no overflow");
       }

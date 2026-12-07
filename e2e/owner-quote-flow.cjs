@@ -87,14 +87,14 @@ const noOverflow = (page) =>
       ),
     );
     ok(
-      order[0] === "qd-customer" && order.at(-1) === "qd-actions",
-      "detail sections start with customer and end with actions",
+      order[0] === "qd-customer" && order.indexOf("qd-actions") > order.indexOf("qd-contact"),
+      "detail starts with the customer and puts contact before the next steps",
     );
     await shot(page, "inquiry-detail-suv-pet-hair-390", { fullPage: true });
     await tap(page.getByTestId("prepare-quote-open"));
     await page.waitForSelector('[data-testid="prepare-quote"]');
     await shot(page, "prepare-quote-390");
-    await page.getByLabel(/Quote amount/).fill("250");
+    await page.getByLabel(/Your total price/).fill("250");
     await tap(page.getByTestId("save-quote"));
     await page.waitForSelector('[data-testid="quote-message"]');
     await shot(page, "message-actions-390");
@@ -127,8 +127,16 @@ const noOverflow = (page) =>
     ok((await page.getByText(/Appointment saved/).count()) > 0, "appointment saved");
     await tap(page.getByRole("button", { name: /Done|Close/ }).first());
     await page.waitForTimeout(300);
-    // complete the job with no amount: it stays unknown (never the quote, never $0)
-    await tap(page.getByRole("button", { name: /Complete job/ }).first());
+    // The appointment is in the future: the record offers View appointment, and completing it is a deliberate,
+    // confirmed step in the detail ("Complete job early"), never a one-tap button.
+    await tap(page.getByTestId("view-appointment"));
+    ok(
+      (await page.getByRole("button", { name: /^Complete job$/ }).count()) === 0,
+      "upcoming appointment has no plain Complete job button",
+    );
+    await tap(page.getByRole("button", { name: /Complete job early/ }));
+    await page.waitForSelector('[data-testid="complete-early"]');
+    await tap(page.getByLabel(/already done/));
     await page.waitForSelector("#cj-amount");
     ok(
       (await page.locator("#cj-service").inputValue()) !== "",
@@ -171,7 +179,7 @@ const noOverflow = (page) =>
     await page.goto("/manager/inquiries/q-1042/");
     await page.getByTestId("prepare-quote-open").click();
     await page.waitForSelector('[data-testid="prepare-quote"]');
-    await page.getByText(/Itemize this quote/).click();
+    await page.getByText(/Break the price down/).click();
     await axe(page, `${t} prepare quote`);
     ok(await noOverflow(page), `${t}: prepare quote no overflow`);
     if (await page.locator("#pq-miles").count()) {

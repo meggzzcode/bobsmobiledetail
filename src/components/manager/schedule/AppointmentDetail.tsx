@@ -15,7 +15,7 @@ import { ContactAction } from "@/components/site/contact";
 import { InquiryLink } from "@/components/manager/ui";
 import { btn } from "@/components/site/btn";
 import { AddToCalendar, AfterChange } from "./AfterChange";
-import { StatusPill } from "./cards";
+import { StatusPill, hasStarted } from "./cards";
 import { clockOf } from "./time";
 
 const quiet =
@@ -88,6 +88,7 @@ export function AppointmentDetail({
     );
 
   const open = appt.status === "confirmed";
+  const started = hasStarted(appt);
   const rows: [string, string][] = [
     ["Customer", appt.customerName],
     ["Phone", appt.phone],
@@ -166,13 +167,15 @@ export function AppointmentDetail({
 
       {open && (
         <div className="space-y-2">
-          <button
-            type="button"
-            onClick={() => onComplete(appt)}
-            className={btn({ variant: "primary", size: "lg", className: "w-full" })}
-          >
-            <Check className="size-5" aria-hidden="true" /> Complete job
-          </button>
+          {started && (
+            <button
+              type="button"
+              onClick={() => onComplete(appt)}
+              className={btn({ variant: "primary", size: "lg", className: "w-full" })}
+            >
+              <Check className="size-5" aria-hidden="true" /> Complete job
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onEdit(appt)}
@@ -180,6 +183,15 @@ export function AppointmentDetail({
           >
             <PenLine className="size-5" aria-hidden="true" /> Change or reschedule
           </button>
+          {!started && (
+            <button
+              type="button"
+              onClick={() => onComplete(appt)}
+              className={btn({ variant: "outlineLight", size: "lg", className: "w-full" })}
+            >
+              <Check className="size-5" aria-hidden="true" /> Complete job early
+            </button>
+          )}
           <AddToCalendar appt={appt} />
           {confirming ? (
             <div className="space-y-3 rounded-lg border-2 border-destructive bg-white p-4">

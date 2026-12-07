@@ -1,5 +1,6 @@
 import { submissionEnvelopeSchema } from "../../src/shared/inquiry";
 import { REF_RE } from "../../src/shared/outbound";
+import { isFilterId } from "../../src/shared/inquiry-filters";
 import { authenticateOwner, authenticateViewer } from "./auth";
 import { fail, HttpError, json, originAllowed, readJson } from "./http";
 import {
@@ -320,9 +321,19 @@ async function owner(
   }
   if (path === "/api/owner/inquiries" && method === "GET") {
     const f = url.searchParams.get("filter");
+    // An unknown filter is refused: it must never fall through to "everything".
+    if (f && !isFilterId(f)) return fail(400, "invalid", "That list is not available.");
     const filter = f && f !== "all" ? f : null;
     const sp = url.searchParams;
-    if (sp.has("q") || sp.has("limit") || sp.has("offset") || sp.has("kind") || sp.has("origin")) {
+    if (
+      filter === "due" ||
+      filter === "dated" ||
+      sp.has("q") ||
+      sp.has("limit") ||
+      sp.has("offset") ||
+      sp.has("kind") ||
+      sp.has("origin")
+    ) {
       const num = (k: string, d: number) => {
         const n = Number(sp.get(k));
         return sp.has(k) && Number.isFinite(n) ? n : d;
@@ -372,12 +383,22 @@ async function owner(
     if (method === "PATCH") {
       const r = await patchInquiry(env, id, await readJson(req, 8 * 1024));
       if (r === "invalid") return fail(400, "invalid", "The update was not valid.");
+      if (r === "blocked")
+        return fail(
+          409,
+          "bad_state",
+          "This customer has an upcoming appointment. Complete or cancel it first.",
+        );
       return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
     }
     if (method === "DELETE") {
       const done = await deleteInquiryAudited(env, id);
       if (done === "blocked")
-        return fail(409, "bad_state", "Close or cancel this partner's visits before deleting it.");
+        return fail(
+          409,
+          "bad_state",
+          "This record still has upcoming visits or appointments. Complete or cancel them before deleting it.",
+        );
       return done ? json({ ok: true }) : fail(404, "not_found", "Not found.");
     }
   }

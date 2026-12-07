@@ -539,3 +539,164 @@ describe("Home counts equal the filtered list results", () => {
     }
   });
 });
+
+/* ------------------------------------------------------------- manager audit: lists, status, delete */
+
+const ownerWrite = async (method: string, path: string, body?: unknown) =>
+  bridge(path, {
+    method,
+    headers: { "content-type": "application/json", "x-requested-with": "manager" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+const setSql = (id: string, status: string, fu: string | null = null) =>
+  raw()
+    .prepare("UPDATE inquiries SET status = ?, follow_up_date = ? WHERE id = ?")
+    .run(status, fu, id);
+const apptBody = (inquiryId: string, over: Record<string, unknown> = {}) => ({
+  inquiryId,
+  localDate: "2026-12-10",
+  startTime: "09:00",
+  endTime: "11:00",
+  vehicle: "Honda Pilot",
+  service: "Interior Refresh",
+  idempotencyKey: crypto.randomUUID().slice(0, 16),
+  ...over,
+});
+
+describe("inquiry lists: one definition, server-side, never 'everything'", () => {
+  it("every list equals its count; the filter-only request and unknown filters never return everything", async () => {
+    const ids: string[] = [];
+    for (let n = 0; n < 7; n++) ids.push(await submit({}));
+    setSql(ids[0]!, "new");
+    setSql(ids[1]!, "contacted", "2026-12-01");
+    setSql(ids[2]!, "quoted");
+    setSql(ids[3]!, "agreed", TODAY);
+    setSql(ids[4]!, "completed", "2026-12-01");
+    setSql(ids[5]!, "closed");
+    setSql(ids[6]!, "new", "2026-12-20");
+    const list = (f: string, extra = "") =>
+      ownerGet(`/api/owner/inquiries?filter=${f}&today=${TODAY}${extra}`);
+    const all = await list("all", "&limit=100");
+    for (const f of [
+      "new",
+      "follow-up",
+      "due",
+      "arranged",
+      "completed",
+      "closed",
+      "finished",
+      "dated",
+    ]) {
+      const r = await list(f, "&limit=100");
+      expect(r["total"], f).toBe(all["counts"][f]);
+      expect(r["inquiries"].length, f).toBe(all["counts"][f]);
+    }
+    expect(all["counts"]).toMatchObject({
+      new: 2,
+      "follow-up": 2,
+      due: 2, // the overdue contacted one and the agreed one due today; a finished record never counts
+      arranged: 1,
+      completed: 1,
+      closed: 1,
+      finished: 2,
+      dated: 3,
+    });
+    // New is NOT inside Needs a response
+    const nr = (await list("follow-up", "&limit=100"))["inquiries"].map((i: any) => i.status);
+    expect(nr.sort()).toEqual(["contacted", "quoted"]);
+    // legacy filter-only call (no limit/q): "due" is a real list, not everything
+    const due = await ownerGet(`/api/owner/inquiries?filter=due&today=${TODAY}`);
+    expect(due["inquiries"].length).toBe(2);
+    // unsupported filters are refused outright
+    for (const bad of ["bogus", "NEW", "new%20OR%201=1", "__proto__", "constructor"]) {
+      const res = await bridge(`/api/owner/inquiries?filter=${bad}&limit=100`);
+      expect(res.status, bad).toBe(400);
+    }
+    // the demo twin: an unknown filter matches nothing
+    const items = all["inquiries"].map(dtoToInquiry);
+    const local = searchLocal(
+      items,
+      { q: "", filter: "bogus" as never, kind: "all", today: TODAY },
+      100,
+      0,
+    );
+    expect(local.total).toBe(0);
+  });
+});
+
+describe("status changes and deletion never contradict appointments", () => {
+  it("an upcoming appointment blocks Completed/Closed by hand and deletion; finishing or canceling frees them", async () => {
+    const id = await submit({});
+    const o = sched();
+    const a = await o.createPrivate(apptBody(id) as any);
+    expect((await inquiry(id)).status).toBe("agreed");
+    for (const status of ["completed", "closed"]) {
+      const r = await ownerWrite("PATCH", `/api/owner/inquiries/${id}`, { status });
+      expect(r.status, status).toBe(409);
+    }
+    expect((await inquiry(id)).status).toBe("agreed");
+    // other moves stay free (no rigid pipeline)
+    const quoted = await ownerWrite("PATCH", `/api/owner/inquiries/${id}`, { status: "quoted" });
+    expect(quoted.status).toBe(200);
+    await ownerWrite("PATCH", `/api/owner/inquiries/${id}`, { status: "agreed" });
+    expect((await ownerWrite("DELETE", `/api/owner/inquiries/${id}`)).status).toBe(409);
+    expect(raw().prepare("SELECT COUNT(*) n FROM appointments").get().n).toBe(1);
+    // completing the JOB completes the customer: one record, amount unknown (null), no duplicate on retry
+    await o.completeAppointment(a.id, { idempotencyKey: "audit-complete-01" } as any);
+    await o.completeAppointment(a.id, { idempotencyKey: "audit-complete-01" } as any);
+    const done = await inquiry(id);
+    expect(done.status).toBe("completed");
+    expect(done.completion?.amountCents ?? null).toBeNull();
+    expect(raw().prepare("SELECT COUNT(*) n FROM inquiries WHERE status='completed'").get().n).toBe(
+      1,
+    );
+    // reopen and Closed are allowed once the appointment is finished
+    const reopened = await ownerWrite("PATCH", `/api/owner/inquiries/${id}`, {
+      status: "contacted",
+    });
+    expect(reopened.status).toBe(200);
+    // a second appointment blocks Closed again until it is canceled
+    const b = await o.createPrivate(apptBody(id, { localDate: "2026-12-12" }) as any);
+    const blocked = await ownerWrite("PATCH", `/api/owner/inquiries/${id}`, { status: "closed" });
+    expect(blocked.status).toBe(409);
+    await o.cancelAppointment(b.id);
+    const closed = await ownerWrite("PATCH", `/api/owner/inquiries/${id}`, { status: "closed" });
+    expect(closed.status).toBe(200);
+  });
+
+  it("deleting a customer removes ITS appointments only; other customers and the partner stay", async () => {
+    const created = (await (
+      await ownerWrite("POST", "/api/owner/inquiries", {
+        submissionId: crypto.randomUUID(),
+        kind: "partnership",
+        name: "Pat Manager",
+        org: "Maple Court Apartments",
+        phone: "",
+        email: "",
+        location: "",
+        note: "",
+        leadSource: "",
+        leadSourceNote: "",
+        followUpDate: "",
+        stage: "prospect",
+      })
+    ).json()) as any;
+    const pid = created.inquiry?.id as string;
+    expect(pid, JSON.stringify(created)).toBeTruthy();
+    const a = await submit({});
+    const other = await submit({});
+    await ownerWrite("PATCH", `/api/owner/inquiries/${a}`, { partnerId: pid });
+    const o = sched();
+    const job = await o.createPrivate(apptBody(a) as any);
+    await o.createPrivate(apptBody(other, { localDate: "2026-12-11" }) as any);
+    await o.completeAppointment(job.id, { idempotencyKey: "audit-complete-02" } as any);
+    expect((await ownerWrite("DELETE", `/api/owner/inquiries/${a}`)).status).toBe(200);
+    // the finished job's history goes with the record (the app's confirmation says so)
+    const cnt = (id: string) =>
+      raw().prepare("SELECT COUNT(*) n FROM appointments WHERE inquiry_id = ?").get(id).n;
+    expect(cnt(a)).toBe(0);
+    expect(cnt(other)).toBe(1);
+    expect((await ownerGet(`/api/owner/inquiries/${pid}`))["inquiry"]).toBeTruthy();
+    expect((await ownerGet(`/api/owner/inquiries/${other}`))["inquiry"]).toBeTruthy();
+  });
+});

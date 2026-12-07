@@ -1872,6 +1872,12 @@ describe("retention and deletion", () => {
     expect((await pub("POST", "/api/public/status", { token: r.json.statusToken })).status).toBe(
       404,
     );
+    // a customer with an UPCOMING private appointment is not deleted: it would vanish from the schedule
+    expect(
+      (await owner("DELETE", `/api/owner/inquiries/${p.json.appointment.inquiryId}`)).status,
+    ).toBe(409);
+    expect(count("appointments", "kind='private'")).toBe(1);
+    await owner("POST", `/api/owner/appointments/${p.json.appointment.id}/cancel`);
     expect(
       (await owner("DELETE", `/api/owner/inquiries/${p.json.appointment.inquiryId}`)).status,
     ).toBe(200);

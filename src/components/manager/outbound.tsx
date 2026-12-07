@@ -86,12 +86,40 @@ const Err = ({ children }: { children: string }) =>
   ) : null;
 
 /** Follow-up date for any record (a reminder for the owner; nothing is sent automatically). */
-export function FollowUpEditor({ i }: { i: Inquiry }) {
+export function FollowUpEditor({ i, compact = false }: { i: Inquiry; compact?: boolean }) {
   const actions = useInquiryActions();
   const s = useSaver();
   const [value, setValue] = useState(i.followUpDate ?? "");
+  const [editing, setEditing] = useState(false);
   useEffect(() => setValue(i.followUpDate ?? ""), [i.id, i.followUpDate]);
   const save = (v: string) => s.run(() => actions.update(i.id, { followUpDate: v }));
+  // Compact (inquiry detail): a set date shows as one line (overdue stays visible); "Add follow-up" opens the field.
+  if (compact && !editing) {
+    return (
+      <section aria-labelledby="followup-h" className="space-y-1" data-testid="followup-summary">
+        <h2 id="followup-h" className="font-display text-[1.25rem] font-bold text-ink">
+          Follow-up
+        </h2>
+        {i.followUpDate ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <FollowUpTag i={i} />
+            <button type="button" className={small} onClick={() => setEditing(true)}>
+              Change
+            </button>
+          </div>
+        ) : (
+          <button type="button" className={small} onClick={() => setEditing(true)}>
+            Add follow-up
+          </button>
+        )}
+        {i.followUpDate && (i.status === "completed" || i.status === "closed") && (
+          <p className="text-sm text-muted-ink">
+            This record is finished, so it no longer shows in your follow-ups.
+          </p>
+        )}
+      </section>
+    );
+  }
   return (
     <Section
       id="followup-h"
@@ -139,12 +167,42 @@ export function FollowUpEditor({ i }: { i: Inquiry }) {
 }
 
 /** Customer record: which partnership (if any) referred them. */
-export function ReferredBy({ i }: { i: QuoteInquiry }) {
+export function ReferredBy({ i, compact = false }: { i: QuoteInquiry; compact?: boolean }) {
   const options = usePartnerOptions();
   const actions = useInquiryActions();
   const s = useSaver();
+  const [editing, setEditing] = useState(false);
   const current = i.partnerId ?? "";
   const known = options.some((o) => o.id === current);
+  // Compact (inquiry detail): the partner shows as one line, or "Add referral" when there is none.
+  // The attribution itself is kept automatically (website partner links and appointments never clear it).
+  if (compact && !editing) {
+    return (
+      <section aria-labelledby="referred-h" className="space-y-1" data-testid="referral-summary">
+        <h2 id="referred-h" className="font-display text-[1.25rem] font-bold text-ink">
+          Referred by partner
+        </h2>
+        {current ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <InquiryLink
+              id={current}
+              className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+            >
+              Open{" "}
+              {options.find((o) => o.id === current)?.label || i.partnerLabel || "the partnership"}
+            </InquiryLink>
+            <button type="button" className={small} onClick={() => setEditing(true)}>
+              Change
+            </button>
+          </div>
+        ) : (
+          <button type="button" className={small} onClick={() => setEditing(true)}>
+            Add referral
+          </button>
+        )}
+      </section>
+    );
+  }
   return (
     <Section
       id="referred-h"

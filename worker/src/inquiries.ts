@@ -13,6 +13,10 @@ import {
 } from "../../src/shared/inquiry";
 import { dtoToExportRecord, toCsv } from "../../src/shared/csv";
 import {
+  FILTER_STATUSES as SHARED_FILTER_STATUSES,
+  isFilterId,
+} from "../../src/shared/inquiry-filters";
+import {
   checkManualDates,
   checkServiceDays,
   effectiveStage,
@@ -41,6 +45,7 @@ import {
 import {
   cleanupForInquiry,
   hasActiveVisits,
+  hasOpenAppointments,
   KEEP_SCHEDULED_SQL,
   purgeScheduling,
 } from "./scheduling";
@@ -321,19 +326,14 @@ function toDto(r: Row): OwnerInquiryDto {
   };
 }
 
-const FILTER_STATUSES: Record<string, string[]> = {
-  new: ["new"],
-  /** Needs a response: contacted + quoted. An agreed record is NOT waiting on a response (see `arranged`). */
-  "follow-up": ["contacted", "quoted"],
-  /** An appointment is arranged (status agreed). */
-  arranged: ["agreed"],
-  completed: ["completed"],
-  /** Status "closed" ONLY. (Previously "closed" meant completed + closed; that meaning is now "finished".) */
-  closed: ["closed"],
-  finished: ["completed", "closed"],
-};
+/** The shared list definitions (src/shared/inquiry-filters.ts): the same ones Manager Home and the demo store use. */
+const FILTER_STATUSES: Record<string, string[]> = Object.fromEntries(
+  Object.entries(SHARED_FILTER_STATUSES).map(([k, v]) => [k, [...v]]),
+);
 
 export async function listInquiries(env: Env, filter: string | null): Promise<OwnerInquiryDto[]> {
+  // Defense in depth: a filter this list does not know (or that needs the search path) is never "everything".
+  if (filter && !FILTER_STATUSES[filter]) return [];
   const statuses = filter ? FILTER_STATUSES[filter] : undefined;
   const where = statuses ? `WHERE status IN (${statuses.map(() => "?").join(",")})` : "";
   const res = await env.DB.prepare(
@@ -419,6 +419,24 @@ function searchWhere(
 
 /** Owner search over ALL stored inquiries (not just the most recent 200), paginated. */
 export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchResult> {
+  if (o.filter && o.filter !== "all" && !isFilterId(o.filter)) {
+    return {
+      inquiries: [],
+      total: 0,
+      hasMore: false,
+      counts: {
+        all: 0,
+        new: 0,
+        "follow-up": 0,
+        arranged: 0,
+        completed: 0,
+        closed: 0,
+        finished: 0,
+        dated: 0,
+        due: 0,
+      },
+    };
+  }
   const limit = Math.min(MAX_PAGE, Math.max(1, Math.floor(o.limit) || DEFAULT_PAGE));
   const offset = Math.max(0, Math.floor(o.offset) || 0);
   const base = searchWhere(o.q, o.kind, o.origin ?? null);
@@ -557,7 +575,7 @@ export async function patchInquiry(
   id: string,
   raw: unknown,
   now: Date = new Date(),
-): Promise<OwnerInquiryDto | null | "invalid"> {
+): Promise<OwnerInquiryDto | null | "invalid" | "blocked"> {
   const p = ownerPatchSchema.safeParse(raw);
   if (!p.success) return "invalid";
   const d = p.data;
@@ -577,6 +595,17 @@ export async function patchInquiry(
   )
     return "invalid";
   if (isPartner && d.partnerId !== undefined) return "invalid";
+
+  // A customer with an upcoming appointment is not Completed or Closed by hand: finish or cancel the
+  // appointment first, so status, appointment and history never contradict each other.
+  if (
+    !isPartner &&
+    d.status !== undefined &&
+    d.status !== cur.status &&
+    (d.status === "completed" || d.status === "closed") &&
+    (await hasOpenAppointments(env, id))
+  )
+    return "blocked";
 
   const sets: string[] = [];
   const vals: unknown[] = [];
@@ -835,6 +864,9 @@ export async function deleteInquiryAudited(env: Env, id: string): Promise<boolea
   if (!row) return false;
   // A partnership with proposed/confirmed visits has residents depending on it: close or cancel them first.
   if (row.kind === "partnership" && (await hasActiveVisits(env, id))) return "blocked";
+  // A customer with an upcoming appointment is not deleted: the appointment would vanish with the record.
+  // (Finished appointments are history and go with the record, as the confirmation in the app explains.)
+  if (row.kind === "quote" && (await hasOpenAppointments(env, id))) return "blocked";
   const ok = await deleteInquiry(env, id);
   if (ok) await audit(env, "delete_inquiry", id, `${row.kind}/${row.status}`);
   return ok;

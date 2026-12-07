@@ -21,6 +21,10 @@ export function CompleteForm({ appt, onClose }: { appt: Appointment; onClose: ()
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  // An appointment that has not started yet can still be completed early (the work may really be done),
+  // but only after an explicit confirmation.
+  const early = Date.parse(appt.startAt) > Date.now();
+  const [confirmed, setConfirmed] = useState(false);
   const today = todayLocal();
 
   if (done)
@@ -48,6 +52,7 @@ export function CompleteForm({ appt, onClose }: { appt: Appointment; onClose: ()
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy.current || complete.isPending) return;
+    if (early && !confirmed) return setError("Tick the box to confirm the work is done.");
     const cents = dollarsToCents(amount);
     if (cents === "bad") return setError("Enter the amount as dollars, like 125 or 125.50.");
     setError("");
@@ -88,6 +93,27 @@ export function CompleteForm({ appt, onClose }: { appt: Appointment; onClose: ()
           {formatTimeRange(appt.startAt, appt.endAt)}
         </dd>
       </dl>
+      {early && (
+        <div
+          data-testid="complete-early"
+          className="space-y-2 rounded-md border-l-4 border-pink-deep bg-white p-3.5"
+        >
+          <p className="text-sm font-semibold text-ink">This appointment hasn't started yet.</p>
+          <label
+            htmlFor="cj-confirm"
+            className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-ink"
+          >
+            <input
+              id="cj-confirm"
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-[var(--color-teal-deep)]"
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+            />
+            The work for {appt.customerName || "this customer"} is already done.
+          </label>
+        </div>
+      )}
       <div className="space-y-1">
         <label htmlFor="cj-service" className={labelCls}>
           Service done

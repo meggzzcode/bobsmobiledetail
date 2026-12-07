@@ -3,6 +3,7 @@
  * demo submissions; production replaces `inquirySource` with protected, server-backed data.
  */
 export type InquiryStatus = "new" | "contacted" | "quoted" | "agreed" | "completed" | "closed";
+import { FILTER_STATUSES } from "@/shared/inquiry-filters";
 import type { PricingSnapshot } from "@/shared/pricing";
 import type { LogEntry, PartnerStageId, ServiceDay } from "@/shared/outbound";
 
@@ -32,7 +33,7 @@ export const STATUS_ORDER: InquiryStatus[] = [
 
 export const FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "new", label: "New inquiries" },
+  { id: "new", label: "New" },
   { id: "follow-up", label: "Needs a response" },
   { id: "due", label: "Follow-ups due" },
   { id: "arranged", label: "Appointment arranged" },
@@ -58,13 +59,9 @@ export const ORIGIN_FILTERS: { id: OriginFilter; label: string }[] = [
 export function matchesFilter(status: InquiryStatus, f: InquiryFilter): boolean {
   if (f === "dated" || f === "due") return false;
   if (f === "all") return true;
-  if (f === "new") return status === "new";
-  if (f === "completed") return status === "completed";
-  if (f === "closed") return status === "closed";
-  if (f === "finished") return status === "completed" || status === "closed";
-  // A confirmed appointment is not waiting on anything: it has its own list.
-  if (f === "arranged") return status === "agreed";
-  return status === "contacted" || status === "quoted";
+  // One shared definition with the Worker (src/shared/inquiry-filters.ts). An unknown filter matches nothing.
+  const statuses = (FILTER_STATUSES as Record<string, readonly string[]>)[f];
+  return !!statuses && statuses.includes(status);
 }
 
 /** Optional record of the work actually done (owner-entered after completion). */

@@ -1,16 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import {
-  CalendarClock,
-  CalendarPlus,
-  ChevronRight,
-  Inbox,
-  MessageCircleReply,
-  PhoneCall,
-  TrendingUp,
-  UserPlus,
-  Users,
-} from "lucide-react";
+import { CalendarPlus, ChevronRight, PhoneCall, TrendingUp, UserPlus, Users } from "lucide-react";
 import { useInquirySearch, usePartnerOptions } from "@/features/manager/source";
 import { LoadGate, managerHead } from "@/components/manager/ui";
 import { FollowUpsDue, useDueFollowUps } from "@/components/manager/FollowUpsDue";
@@ -87,71 +77,6 @@ function ManagerHome() {
       </header>
 
       <div className="min-w-0 space-y-7">
-        <LoadGate list={list}>
-          <section
-            aria-label="Needs a look"
-            data-testid="home-counts"
-            className="grid grid-cols-3 gap-2"
-          >
-            <Link
-              to="/manager/inquiries"
-              search={{ filter: "new" }}
-              className="on-dark rounded-md bg-ink p-3 text-white transition-colors duration-(--motion-fast) hover:bg-surface"
-            >
-              <span className="flex items-center justify-between gap-1">
-                <span
-                  className="block font-display text-4xl leading-none font-bold text-teal"
-                  data-testid="new-count"
-                >
-                  {newCount}
-                </span>
-                <Inbox className="size-5 text-mist" aria-hidden="true" />
-              </span>
-              <span className="mt-1.5 block text-sm leading-tight font-semibold">
-                New inquiries
-              </span>
-            </Link>
-            <Link
-              to="/manager/inquiries"
-              search={{ filter: "follow-up" }}
-              className="rounded-md border border-line-light bg-white p-3 transition-colors duration-(--motion-fast) hover:border-ink/40"
-            >
-              <span className="flex items-center justify-between gap-1">
-                <span
-                  className="block font-display text-4xl leading-none font-bold text-ink"
-                  data-testid="needs-response-count"
-                >
-                  {needsResponse}
-                </span>
-                <MessageCircleReply className="size-5 text-muted-ink" aria-hidden="true" />
-              </span>
-              <span className="mt-1.5 block text-sm leading-tight font-semibold text-ink">
-                Needs a response
-              </span>
-              <span className="block text-xs leading-tight text-muted-ink">awaiting a reply</span>
-            </Link>
-            <Link
-              to="/manager/inquiries"
-              search={{ filter: "due" }}
-              className="rounded-md border border-line-light bg-white p-3 transition-colors duration-(--motion-fast) hover:border-ink/40"
-            >
-              <span className="flex items-center justify-between gap-1">
-                <span
-                  className="block font-display text-4xl leading-none font-bold text-ink"
-                  data-testid="followup-count"
-                >
-                  {dueCount}
-                </span>
-                <CalendarClock className="size-5 text-muted-ink" aria-hidden="true" />
-              </span>
-              <span className="mt-1.5 block text-sm leading-tight font-semibold text-ink">
-                Follow-ups due
-              </span>
-              <span className="block text-xs leading-tight text-muted-ink">today or overdue</span>
-            </Link>
-          </section>
-        </LoadGate>
-
         <section aria-labelledby="today-h" data-testid="home-today" className="space-y-3">
           <div className="flex items-end justify-between gap-3">
             <h2 id="today-h" className="h-sub text-ink">
@@ -203,6 +128,43 @@ function ManagerHome() {
             <AgendaList items={agenda} onView={flow.openView} onComplete={flow.openComplete} />
           )}
         </section>
+
+        <LoadGate list={list}>
+          <section aria-label="Needs a look" data-testid="home-counts" className="space-y-1.5">
+            <ul className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["new", newCount, "new-count", "New"],
+                  ["follow-up", needsResponse, "needs-response-count", "Needs a response"],
+                  ["due", dueCount, "followup-count", "Follow-ups due"],
+                ] as const
+              ).map(([filter, n, testId, label]) => (
+                <li key={filter}>
+                  <Link
+                    to="/manager/inquiries"
+                    search={{ filter }}
+                    aria-label={`${label}: ${n}. Show the list`}
+                    className="flex min-h-16 flex-col justify-between rounded-md border border-line-light bg-white px-3 py-2 transition-colors duration-(--motion-fast) hover:border-ink/40"
+                  >
+                    <span
+                      className="block font-display text-2xl leading-none font-bold text-ink"
+                      data-testid={testId}
+                    >
+                      {n}
+                    </span>
+                    <span className="block text-xs leading-tight font-semibold text-slate">
+                      {label}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-ink" data-testid="counts-note">
+              Needs a response means contacted or quoted, so it does not include New. A follow-up
+              due can also be one of those.
+            </p>
+          </section>
+        </LoadGate>
 
         {hasAttention && (
           <section aria-labelledby="attn-h" data-testid="home-attention" className="space-y-3">
