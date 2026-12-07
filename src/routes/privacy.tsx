@@ -53,6 +53,46 @@ function PrivacyPage() {
               Appointment dates and times you choose are preferences only, not bookings.
             </p>
           </div>
+          <div id="community-requests">
+            <h2>Community appointment requests</h2>
+            <p className="mt-3">
+              Partner communities have a private page with upcoming detailing visits. These pages
+              are not listed in search engines. To request a time we ask for your name, mobile phone
+              number and vehicle make and model, and, if you wish, your email address, vehicle color
+              and a short note. We do not ask for an account, password, home address, apartment
+              number or payment.
+            </p>
+            {DEMO_MODE ? (
+              <p className="mt-3">
+                In this demonstration, what you type is checked but not stored or sent. A sample
+                request is created instead.
+              </p>
+            ) : (
+              <p className="mt-3">
+                Your details are sent securely to {business.name} and saved in a private inbox that
+                only the owner can open. They are used only to arrange your appointment and to reply
+                to you. Other residents and property staff cannot see them. A spam-check (Cloudflare
+                Turnstile) runs when you send a request.
+              </p>
+            )}
+            <p className="mt-3">
+              On the live website, appointment records are kept for the period in the owner's
+              retention setting and then deleted.
+            </p>
+            <p className="mt-3">
+              After you send a request you get a private status link. It is the only way to check
+              the outcome, and anyone who has it can see your appointment details, so keep it
+              private. The secret part of the link sits after the # sign, so your browser does not
+              send it with the page address. It is sent securely only when the page checks your
+              appointment, and it is removed from the address bar after the page opens. Your
+              reference number alone does not give access.
+            </p>
+            <p className="mt-3">
+              This website does not automatically send residents emails or text messages about
+              requests; Bob contacts you himself. Community pages have no analytics or tracking
+              scripts, and requesting a time does not take payment.
+            </p>
+          </div>
           {DEMO_MODE && (
             <div>
               <h2>On the live website</h2>
