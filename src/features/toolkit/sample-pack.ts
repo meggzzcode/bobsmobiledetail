@@ -68,7 +68,7 @@ export const SAMPLE_PACK: ToolkitPack = {
       firstApproach: "phone",
       firstApproachNote: "Sample: call the leasing office first.",
       checkedOn: "2026-01-01",
-      notes: "PRIVATE sample note that must never reach a prompt.",
+      notes: "PRIVATE sample note that must never appear in a message.",
       followUpNotes: "PRIVATE sample follow-up note.",
     },
     {

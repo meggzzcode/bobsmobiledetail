@@ -12,8 +12,8 @@ appears in app code. The app imports only the fictional `sample-pack.ts`.
    `worker/toolkit-packs/bobs-mobile-detail.json` and import it in the Worker. The browser loader
    (`../../source.ts` `loadToolkitPack`) fetches that path with credentials and validates it with
    `toolkitPackSchema`, so the Worker only needs to return the JSON as-is.
-2. Add `/manager/growth` to `vite.config.ts` `pages` and a link from More.
-3. Pass `onConvert` to `ToolkitApp` to create a partnership record from the `PartnershipSeed`.
+2. `/manager/growth` is in `vite.config.ts` `pages` and linked from More.
+3. "Save to My partnerships" creates a partnership record from the prospect's public facts.
 
 ## Regenerating
 

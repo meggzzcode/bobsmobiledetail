@@ -25,7 +25,7 @@ export const CATEGORY_LABELS: Record<TemplateCategory, string> = {
 const sourcedFact = z.object({ fact: z.string(), sourceUrl: z.string().nullable() });
 export type SourcedFact = z.infer<typeof sourcedFact>;
 
-/** A researched organization. Public fields are safe to put in a prompt; `notes`/`followUpNotes` are private. */
+/** A researched organization (public facts only). `notes`/`followUpNotes` are private and never used in messages. */
 export const prospectSchema = z.object({
   id: z.string(),
   organization: z.string(),
@@ -52,7 +52,7 @@ export const prospectSchema = z.object({
   firstApproach: z.enum(["phone", "email", "in-person"]),
   firstApproachNote: z.string().nullable().default(null),
   checkedOn: z.string(),
-  /** PRIVATE: never used by buildPrompt, fill-from-prospect or the convert seed. */
+  /** PRIVATE: never used by message filling or the convert seed. */
   notes: z.string().optional(),
   followUpNotes: z.string().optional(),
 });
@@ -110,29 +110,12 @@ export const toolkitPackSchema = z.object({
     pricesConfirmed: z.boolean(),
     services: z.array(z.object({ name: z.string(), fromPrice: z.string(), note: z.string() })),
   }),
-  /** The AI assistant prompt with {{placeholders}}; see prompt.ts. */
-  promptTemplate: z.string(),
   prospects: z.array(prospectSchema),
   templates: z.array(messageTemplate),
   objections: z.array(objection),
   proposal: z.array(titledBody),
   checklist: z.array(checklistGroup),
   flyers: z.array(flyer),
-  /** Pipeline / cadence guidance pages. */
-  guide: z.array(titledBody),
-  calculatorDefaults: z.object({
-    vehicles: z.number(),
-    avgPrice: z.number(),
-    suppliesPerVehicle: z.number(),
-    travelExpense: z.number(),
-    laborCost: z.number(),
-    otherExpenses: z.number(),
-    minutesPerVehicle: z.number(),
-    setupMinutes: z.number(),
-    travelAdminMinutes: z.number(),
-    availableHours: z.number(),
-    targetHourly: z.number(),
-  }),
 });
 export type ToolkitPack = z.infer<typeof toolkitPackSchema>;
 
