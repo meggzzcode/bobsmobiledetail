@@ -141,3 +141,162 @@ describe("pending services and display order in the pricing config", () => {
     ]);
   });
 });
+
+describe("identity continuity (stale second editor, rename, duplicate names)", () => {
+  const S = "src/content/services.json";
+  const E = "src/content/extras.json";
+  const run = (
+    now: Record<string, unknown>,
+    before: Record<string, unknown>,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- parsed JSON files of several shapes
+  ): Record<string, any> => {
+    const files: Record<string, string> = {};
+    for (const [k, v] of Object.entries(now)) files[k] = JSON.stringify(v);
+    (ensureIds as (...a: unknown[]) => number)(
+      (f: string) => files[f]!,
+      (f: string, d: string) => void (files[f] = d),
+      false,
+      (f: string) => (f in before ? JSON.stringify(before[f]) : null),
+    );
+    return Object.fromEntries(Object.entries(files).map(([k, v]) => [k, JSON.parse(v)]));
+  };
+
+  it("a stale tab that drops the bot's id gets the SAME id back, not a new one", () => {
+    const out = run(
+      {
+        [S]: { services: [{ id: "svc-aaaaaaaaaaaa", name: "Wash" }, { name: "Wax" }] },
+        [E]: { extras: [] },
+      },
+      {
+        [S]: {
+          services: [
+            { id: "svc-aaaaaaaaaaaa", name: "Wash" },
+            { id: "svc-bbbbbbbbbbbb", name: "Wax" },
+          ],
+        },
+      },
+    );
+    expect(out[S].services[1].id).toBe("svc-bbbbbbbbbbbb");
+  });
+  it("does not restore when the match is ambiguous (two id-less items with one name) and never reuses a present id", () => {
+    const out = run(
+      { [S]: { services: [{ name: "Wax" }, { name: "Wax" }] }, [E]: { extras: [] } },
+      { [S]: { services: [{ id: "svc-bbbbbbbbbbbb", name: "Wax" }] } },
+    );
+    const ids = out[S].services.map((s: { id: string }) => s.id);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids).not.toContain("svc-bbbbbbbbbbbb");
+  });
+  it("renaming a service carries the new name into extras and upgrades that used the old name", () => {
+    const out = run(
+      {
+        [S]: {
+          services: [
+            { id: "svc-aaaaaaaaaaaa", name: "Interior Deep Clean", upgradeTo: "" },
+            { id: "svc-bbbbbbbbbbbb", name: "Exterior Shine", upgradeTo: "Interior Refresh" },
+          ],
+        },
+        [E]: {
+          extras: [
+            {
+              id: "extra-111111111111",
+              name: "Pet hair",
+              appliesTo: ["Interior Refresh"],
+              includedIn: [],
+            },
+          ],
+        },
+      },
+      {
+        [S]: {
+          services: [
+            { id: "svc-aaaaaaaaaaaa", name: "Interior Refresh" },
+            { id: "svc-bbbbbbbbbbbb", name: "Exterior Shine" },
+          ],
+        },
+      },
+    );
+    expect(out[E].extras[0].appliesTo).toEqual(["Interior Deep Clean"]);
+    expect(out[S].services[1].upgradeTo).toBe("Interior Deep Clean");
+    const cfg = buildPricingConfig({
+      services: out[S],
+      extras: out[E],
+      travel: {},
+      showPrices: false,
+      sample: false,
+    });
+    expect(cfg.config.extras[0]!.appliesTo).toEqual(["svc-aaaaaaaaaaaa"]);
+    expect(cfg.issues.filter((i) => /unknown service/.test(i.message))).toEqual([]);
+  });
+  it("a swap of two names is left exactly as typed (cannot be told from hand edits)", () => {
+    const out = run(
+      {
+        [S]: {
+          services: [
+            { id: "svc-aaaaaaaaaaaa", name: "B" },
+            { id: "svc-bbbbbbbbbbbb", name: "A" },
+          ],
+        },
+        [E]: {
+          extras: [{ id: "extra-111111111111", name: "X", appliesTo: ["A"], includedIn: [] }],
+        },
+      },
+      {
+        [S]: {
+          services: [
+            { id: "svc-aaaaaaaaaaaa", name: "A" },
+            { id: "svc-bbbbbbbbbbbb", name: "B" },
+          ],
+        },
+      },
+    );
+    expect(out[E].extras[0].appliesTo).toEqual(["A"]);
+  });
+  it("duplicate names never resolve to a service: the reference fails closed and is reported", () => {
+    const cfg = buildPricingConfig({
+      services: {
+        services: [
+          { id: "svc-aaaaaaaaaaaa", name: "Wash" },
+          { id: "svc-bbbbbbbbbbbb", name: "Wash" },
+        ],
+      },
+      extras: {
+        extras: [{ id: "extra-111111111111", name: "Pet", appliesTo: ["Wash"], includedIn: [] }],
+      },
+      travel: {},
+      showPrices: false,
+      sample: false,
+    });
+    expect(cfg.config.extras[0]!.appliesTo).toEqual(["Wash"]);
+    expect(cfg.issues.some((i) => /unknown service "Wash"/.test(i.message))).toBe(true);
+  });
+  it("a renamed service keeps its gallery and before/after link", () => {
+    const G = "src/content/gallery.json";
+    const files: Record<string, string> = {
+      [S]: JSON.stringify({ services: [{ id: "svc-aaaaaaaaaaaa", name: "Interior Deep Clean" }] }),
+      [E]: JSON.stringify({ extras: [] }),
+      [G]: JSON.stringify({ items: [{ image: "/a.webp", service: "interior-refresh" }] }),
+      "src/content/comparisons.json": JSON.stringify({ items: [{ service: "Interior Refresh" }] }),
+    };
+    (ensureIds as (...a: unknown[]) => number)(
+      (f: string) => {
+        if (!(f in files)) throw Object.assign(new Error("no"), { code: "ENOENT" });
+        return files[f]!;
+      },
+      (f: string, d: string) => void (files[f] = d),
+      false,
+      (f: string) =>
+        f === S
+          ? JSON.stringify({ services: [{ id: "svc-aaaaaaaaaaaa", name: "Interior Refresh" }] })
+          : null,
+    );
+    expect(JSON.parse(files[G]!).items[0].service).toBe("Interior Deep Clean");
+    expect(JSON.parse(files["src/content/comparisons.json"]!).items[0].service).toBe(
+      "Interior Deep Clean",
+    );
+  });
+  it("without a previous version (first run, shallow history) behaviour is unchanged", () => {
+    const out = run({ [S]: { services: [{ name: "New" }] }, [E]: { extras: [] } }, {});
+    expect(out[S].services[0].id).toMatch(/^svc-/);
+  });
+});

@@ -968,6 +968,23 @@ describe("visit decisions", () => {
     expect(st.json.arrival).toBe("Park by the clubhouse.");
   });
 
+  it("a visit with no parking text of its own shows the community's default on the visit page and the confirmed status", async () => {
+    addPartner();
+    const s = await activate();
+    const cid = s.communityId as string;
+    raw().exec(
+      `UPDATE inquiries SET public_arrival = 'Park in the visitor spaces by the pool.' WHERE id = '${PARTNER}'`,
+    );
+    const visit = await mkVisit({ publicArrival: "" });
+    const page = await pub("GET", `/api/public/community/${cid}/visits/${visit.publicId}`);
+    expect(page.json.visit.arrival).toBe("Park in the visitor spaces by the pool.");
+    await owner("POST", `/api/owner/visits/${visit.id}/confirm`);
+    const r = await requestSlot(cid, visit.publicId, 0);
+    const st = await pub("POST", "/api/public/status", { token: r.json.statusToken });
+    expect(st.json.status).toBe("confirmed");
+    expect(st.json.arrival).toBe("Park in the visitor spaces by the pool.");
+  });
+
   it("close without confirming: requests become not_proceeding, the window is released", async () => {
     const { cid, visit } = await setup();
     const r = await requestSlot(cid, visit.publicId, 0);

@@ -7,7 +7,7 @@ import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
 import { CONTACT_LABELS, photoMessage, type EstimateDisplay } from "@/features/quote/flow";
 import type { ContactPreference } from "@/shared/inquiry";
-import { EstimateLines, SpeakToBob } from "./Estimate";
+import { EstimateLines } from "./Estimate";
 
 export interface SuccessData {
   firstName: string;
@@ -196,7 +196,6 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
             in his Business Manager (shown with fictional contact details).
           </p>
         )}
-        <SpeakToBob className="mt-6" only="call" />
       </div>
     );
   },

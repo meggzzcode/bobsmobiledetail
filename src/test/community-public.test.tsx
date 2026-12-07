@@ -533,6 +533,28 @@ describe("status page", () => {
     );
   });
 
+  it("a second private link in the same tab replaces the first at once and never shows the first reservation", async () => {
+    window.sessionStorage.clear();
+    open(`#${TOKENS.requested}`);
+    mount(<StatusPage />);
+    expect(await screen.findByTestId("status-requested")).toBeVisible();
+    await waitFor(() =>
+      expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).toBe(TOKENS.requested),
+    );
+    cleanup();
+    // another link opened in this tab (same browser session): the old token is dropped as soon as the new one is read,
+    // so even a refresh before the server answers cannot fall back to the first reservation
+    open("#AAAAAAAAAAAAAAAAAAAA");
+    mount(<StatusPage />);
+    expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).not.toBe(
+      TOKENS.requested,
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." }),
+    ).toBeVisible();
+    expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).toBeNull();
+  });
+
   it("ignores a token in the path or query string (fragment only)", async () => {
     const spy = vi.spyOn(demoPublicScheduling, "getStatus");
     window.history.replaceState(null, "", `/community/status/?token=${TOKENS.requested}`);

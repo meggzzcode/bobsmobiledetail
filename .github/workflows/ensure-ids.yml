@@ -42,6 +42,9 @@ jobs:
       - name: Write missing ids and push
         env:
           PROCESS_CMD: node scripts/ensure-service-ids.mjs
+          # the commit before the owner's save: lets the job restore an id a stale editor tab dropped and carry a
+          # service rename into extras/upgrades
+          IDS_BEFORE_SHA: ${{ github.event.before }}
           COMMIT_MESSAGE: "Add permanent ids [skip ids]"
-          COMMIT_PATHS: "src/content/services.json src/content/extras.json"
+          COMMIT_PATHS: "src/content/services.json src/content/extras.json src/content/gallery.json src/content/comparisons.json"
         run: bash scripts/commit-media.sh "${{ github.ref_name }}"

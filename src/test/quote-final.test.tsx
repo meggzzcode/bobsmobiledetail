@@ -277,7 +277,7 @@ describe("labels and acknowledgment wording", () => {
     expect(screen.getByRole("button", { name: "Copy message" })).toBeInTheDocument();
   });
 
-  it("offers one Text Bob action and one Call Bob link, never two of each", async () => {
+  it("offers one Text Bob action here; Call Bob lives in the page footer, not repeated beside it", async () => {
     await reachSuccess();
     const actions = [...document.querySelectorAll("a,button")].map(
       (e) => `${e.textContent} ${e.getAttribute("aria-label") ?? ""}`,
@@ -285,7 +285,7 @@ describe("labels and acknowledgment wording", () => {
     const texts = actions.filter((t) => /Text Bob/i.test(t));
     const calls = actions.filter((t) => /Call Bob/i.test(t));
     expect(texts.length).toBe(1); // "Text Bob photos"
-    expect(calls.length).toBe(1);
+    expect(calls.length).toBe(0); // the compact footer (every quote page, rendered by the shell) carries Call/Text Bob
   });
 
   it("a live success shows the reference the server returned and no demonstration shortcut", async () => {

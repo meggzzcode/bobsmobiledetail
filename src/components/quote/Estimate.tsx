@@ -1,4 +1,3 @@
-import { ContactAction } from "@/components/site/contact";
 import type { EstimateDisplay } from "@/features/quote/flow";
 
 /** The estimate breakdown. Unknown parts are labelled, never shown as zero; a subtotal is never called a total. */
@@ -49,31 +48,5 @@ export function EstimatePanel({
         <EstimateLines display={display} />
       </div>
     </section>
-  );
-}
-
-/** Restrained "talk to Bob" line. Honors demonstration mode through ContactAction. */
-export function SpeakToBob({
-  className = "",
-  only,
-}: {
-  className?: string;
-  /** "call": one link only (where a Text Bob action already sits on the same screen). */
-  only?: "call";
-}) {
-  const link =
-    "font-semibold text-teal-deep underline underline-offset-4 inline-flex min-h-11 items-center";
-  return (
-    <p className={`flex flex-wrap items-center gap-x-3 text-sm text-muted-ink ${className}`}>
-      <span>Prefer to speak directly with Bob?</span>
-      <ContactAction kind="call" className={link}>
-        Call Bob
-      </ContactAction>
-      {only !== "call" && (
-        <ContactAction kind="text" className={link}>
-          Text Bob
-        </ContactAction>
-      )}
-    </p>
   );
 }

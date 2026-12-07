@@ -219,6 +219,8 @@ function publicVisit(
   taken: Set<number>,
   submissionsOpen: boolean,
   now: string,
+  /** The community's default arrival/parking text: used when this visit has none of its own. */
+  defaultArrival = "",
 ): PublicVisit {
   const svc = visitService(v);
   const bookable =
@@ -244,7 +246,7 @@ function publicVisit(
     priceCents: svc.priceCents,
     durationMin: svc.durationMin,
     slots,
-    arrival: v.public_arrival,
+    arrival: v.public_arrival.trim() || defaultArrival,
     bookingOpen: submissionsOpen && slots.some((s) => s.available),
   };
 }
@@ -278,7 +280,9 @@ export async function getPublicCommunity(
       env,
       rows.map((r) => r.id),
     );
-    visits = rows.map((v) => publicVisit(v, taken.get(v.id) ?? new Set(), submissionsOpen, now));
+    visits = rows.map((v) =>
+      publicVisit(v, taken.get(v.id) ?? new Set(), submissionsOpen, now, p.public_arrival),
+    );
   }
   return {
     communityId: p.community_id,
@@ -314,7 +318,7 @@ export async function getPublicVisit(
       quoteRef: p.partner_link_code ?? null,
       contactPhone: CONTACT_PHONE,
     },
-    visit: publicVisit(v, taken.get(v.id) ?? new Set(), submissionsOpen, now),
+    visit: publicVisit(v, taken.get(v.id) ?? new Set(), submissionsOpen, now, p.public_arrival),
   };
 }
 
@@ -345,6 +349,7 @@ interface StatusRow {
   deadline_at: string;
   visit_end: string;
   public_arrival: string;
+  community_arrival: string;
   service_json: string;
   community_id: string | null;
   public_name: string;
@@ -365,7 +370,7 @@ export async function statusByToken(
   const hash = await sha256Hex(token);
   const r = await env.DB.prepare(
     `SELECT a.public_ref, a.status, a.start_at, a.end_at, v.public_id AS visit_public_id, v.status AS visit_status,
-            v.close_reason, v.local_date, v.deadline_at, v.end_at AS visit_end, v.public_arrival, v.service_json,
+            v.close_reason, v.local_date, v.deadline_at, v.end_at AS visit_end, v.public_arrival, p.public_arrival AS community_arrival, v.service_json,
             p.community_id, p.public_name, p.details, p.partner_link_code
        FROM appointments a JOIN visits v ON v.id = a.visit_id JOIN inquiries p ON p.id = v.partner_id
       WHERE a.token_hash = ? AND a.kind = 'community'`,
@@ -391,7 +396,7 @@ export async function statusByToken(
     serviceName: svc.name,
     priceCents: svc.priceCents,
     deadlineAt: r.deadline_at,
-    arrival: showArrival ? r.public_arrival : "",
+    arrival: showArrival ? r.public_arrival.trim() || r.community_arrival || "" : "",
     contactPhone: CONTACT_PHONE,
     communityId: r.community_id,
     quoteRef: r.partner_link_code ?? null,

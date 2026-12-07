@@ -283,8 +283,8 @@ function History({ i, all }: { i: Inquiry; all: Inquiry[] }) {
       </h2>
       <p className="text-sm text-muted-ink">
         {i.kind === "partnership"
-          ? "Same phone, email or exact organization name. It could be the same group, or a different one with the same name. This is a guess, not proof, and nothing is merged."
-          : "Same phone or email — may be the same customer. This is a guess, not proof."}
+          ? "Same phone, email or organization name. It may be the same group or just a similar name, so nothing is merged."
+          : "Same phone or email, so this may be the same customer. A matching number or email doesn't prove it, so check before treating them as one."}
       </p>
       <ul className="space-y-2">
         {h.matches.map((m) => (

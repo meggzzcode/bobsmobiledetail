@@ -55,7 +55,7 @@ import {
   type EstimateSeen,
   type PricingConfig,
 } from "@/shared/pricing";
-import { EstimatePanel, SpeakToBob } from "./Estimate";
+import { EstimatePanel } from "./Estimate";
 import { FinalSummary } from "./FinalSummary";
 import { StepDetail } from "./StepDetail";
 import { StepDetails } from "./StepDetails";
@@ -822,7 +822,6 @@ export function QuoteFlow({
               Sending this is a request for a quote, not a booking or a payment.
             </p>
           )}
-          <SpeakToBob className="mt-6" />
         </form>
         {showAside && (
           <aside aria-label="Estimate" className="min-w-0">

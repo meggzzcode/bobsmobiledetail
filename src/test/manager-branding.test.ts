@@ -49,9 +49,9 @@ describe("manager branding", () => {
     expect(h).not.toContain("<b>");
   });
 
-  it("header uses the logo only when approved, with the aria-label and text fallback", () => {
+  it("header uses the logo only when approved (same rule as the public site: held files show only in private demo/staging), with the aria-label and text fallback", () => {
     const s = read("src/routes/manager.tsx");
-    expect(s).toContain("approvedUploads.includes(business.logo)");
+    expect(s).toContain("isApprovedImage(business.logo)");
     expect(s).toContain("alt={business.logoAlt}");
     expect(s).toContain('aria-label="Bob\'s Business Manager home"');
     // Brand strings come from one config object, not from the component.

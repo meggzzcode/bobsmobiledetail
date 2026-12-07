@@ -448,7 +448,9 @@ describe("workflow files", () => {
     }
   });
   it("the id job only commits the two id files, tags its commit, and skips its own commit", () => {
-    expect(ids).toMatch(/COMMIT_PATHS: "src\/content\/services\.json src\/content\/extras\.json"/);
+    expect(ids).toMatch(
+      /COMMIT_PATHS: "src\/content\/services\.json src\/content\/extras\.json src\/content\/gallery\.json src\/content\/comparisons\.json"/,
+    );
     expect(ids).toMatch(/\[skip ids\]/);
     expect(ids).toMatch(/workflow_dispatch/);
     expect(ids).toMatch(/bash scripts\/commit-media\.sh/);

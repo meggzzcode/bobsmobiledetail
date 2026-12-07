@@ -34,7 +34,9 @@ export default function StatusPage() {
       const t = takeFragmentToken();
       if (t) {
         const valid = STATUS_TOKEN_RE.test(t);
-        if (!valid) clearStoredStatusToken();
+        // A new link replaces whatever this tab held, at once: until the server has accepted the new token a refresh
+        // must never fall back to ANOTHER reservation's token.
+        clearStoredStatusToken();
         setToken(valid ? t : null);
       } else setToken((prev) => prev ?? readStoredStatusToken()); // a refresh: the fragment is gone
     };

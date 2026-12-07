@@ -6,7 +6,7 @@ import { managerHead } from "@/components/manager/head";
 import { DEMO_MODE, STAGING } from "@/config/demo";
 import { registerManagerSw } from "@/features/manager/pwa";
 import { useEffect, useState } from "react";
-import { approvedUploads, business } from "@/content";
+import { business, isApprovedImage } from "@/content";
 import { managerBrand } from "@/config/brand";
 
 export const Route = createFileRoute("/manager")({
@@ -102,7 +102,7 @@ function ManagerLayout() {
             className="flex min-w-0 items-center gap-2 leading-none"
             aria-label="Bob's Business Manager home"
           >
-            {business.logo && approvedUploads.includes(business.logo) ? (
+            {business.logo && isApprovedImage(business.logo) ? (
               <>
                 <img
                   src={business.logo}
