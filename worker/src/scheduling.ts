@@ -1143,6 +1143,18 @@ export async function cancelVisit(
       `UPDATE appointments SET status = 'canceled', updated_at = ? WHERE visit_id = ? AND status IN ('requested','confirmed')
          AND EXISTS (SELECT 1 FROM visits WHERE id = ? AND status = 'canceled' AND closed_at = ?)`,
     ).bind(now, id, id, now),
+    // Residents whose LAST confirmed appointment just went away are no longer "agreed" (a provisional request
+    // never was one): back to Quote given when a quote was communicated, otherwise Contacted.
+    env.DB.prepare(
+      `UPDATE inquiries SET updated_at = ?,
+         status = CASE WHEN EXISTS (SELECT 1 FROM quotes q WHERE q.inquiry_id = inquiries.id AND q.status = 'communicated')
+                       THEN 'quoted' ELSE 'contacted' END
+       WHERE kind = 'quote' AND status = 'agreed'
+         AND id IN (SELECT inquiry_id FROM appointments WHERE visit_id = ? AND status = 'canceled' AND updated_at = ?)
+         AND EXISTS (SELECT 1 FROM visits WHERE id = ? AND status = 'canceled' AND closed_at = ?)
+         AND NOT EXISTS (SELECT 1 FROM appointments o WHERE o.inquiry_id = inquiries.id
+                         AND o.kind IN ('private','community') AND o.status = 'confirmed')`,
+    ).bind(now, id, now, id, now),
   ]);
   if (!res[0]?.meta?.changes) {
     await needVisit(env, id);

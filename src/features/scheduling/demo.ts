@@ -545,6 +545,20 @@ function reserve(
 }
 
 // ---- owner client ----
+/**
+ * The customer's LAST confirmed appointment going away takes "agreed" back to a status that is true (Quote given when a
+ * quote was communicated, otherwise Contacted). A provisional resident request is not an agreement.
+ */
+async function releaseAgreed(s: State, inquiryId: string | null | undefined): Promise<void> {
+  if (!inquiryId || inquirySource.get(inquiryId)?.status !== "agreed") return;
+  const stillBooked = s.appts.some(
+    (x) => x.inquiryId === inquiryId && x.kind !== "block" && x.status === "confirmed",
+  );
+  if (stillBooked) return;
+  const q = (await demoOwnerQuotes.get(inquiryId).catch(() => null))?.quote;
+  setStatus(inquiryId, q?.status === "communicated" ? "quoted" : "contacted");
+}
+
 export const demoOwnerScheduling: OwnerSchedulingClient = {
   async getSchedule(from, to): Promise<Schedule> {
     const s = st();
@@ -652,18 +666,7 @@ export const demoOwnerScheduling: OwnerSchedulingClient = {
     if (a.status === "completed")
       return fail("bad_state", "A completed appointment cannot be canceled.");
     touch(a, "canceled");
-    // Same as the Worker: the customer's LAST open appointment going away takes "agreed" back to a status that is
-    // true (Quote given when a quote was communicated, otherwise Contacted).
-    if (a.inquiryId && inquirySource.get(a.inquiryId)?.status === "agreed") {
-      const inquiryId = a.inquiryId;
-      const stillBooked = s.appts.some(
-        (x) => x.inquiryId === inquiryId && x.kind !== "block" && x.status === "confirmed", // a provisional resident request is not an agreement
-      );
-      if (!stillBooked) {
-        const q = (await demoOwnerQuotes.get(inquiryId).catch(() => null))?.quote;
-        setStatus(inquiryId, q?.status === "communicated" ? "quoted" : "contacted");
-      }
-    }
+    await releaseAgreed(s, a.inquiryId);
     return clone(a);
   },
 
@@ -807,7 +810,13 @@ export const demoOwnerScheduling: OwnerSchedulingClient = {
     v.status = "confirmed";
     v.confirmedAt = nowIso();
     for (const a of s.appts)
-      if (a.visitId === v.id && a.status === "requested") touch(a, "confirmed");
+      if (a.visitId === v.id && a.status === "requested") {
+        touch(a, "confirmed");
+        // Same as the Worker: a confirmed resident appointment moves an open record to "agreed".
+        const cur = a.inquiryId ? inquirySource.get(a.inquiryId)?.status : undefined;
+        if (a.inquiryId && (cur === "new" || cur === "contacted" || cur === "quoted"))
+          setStatus(a.inquiryId, "agreed");
+      }
     return visitView(s, v);
   },
   async closeVisit(id) {
@@ -831,9 +840,14 @@ export const demoOwnerScheduling: OwnerSchedulingClient = {
     v.status = "canceled";
     v.closeReason = "owner_canceled";
     v.closedAt = nowIso();
+    const affected: string[] = [];
     for (const a of s.appts)
-      if (a.visitId === v.id && (a.status === "requested" || a.status === "confirmed"))
+      if (a.visitId === v.id && (a.status === "requested" || a.status === "confirmed")) {
         touch(a, "canceled");
+        if (a.inquiryId) affected.push(a.inquiryId);
+      }
+    // Same as the Worker: a resident whose LAST confirmed appointment went away is no longer "agreed".
+    for (const id of new Set(affected)) await releaseAgreed(s, id);
     return visitView(s, v);
   },
   async addManualReservation(visitId, input: ManualReservationInput) {

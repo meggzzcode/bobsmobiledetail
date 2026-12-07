@@ -270,6 +270,21 @@ describe("community requests", () => {
     expect(c.appointments[0]!.status).toBe("canceled");
     expect(c.available).toBe(4);
   });
+  it("canceling a confirmed visit takes a resident's record back from 'agreed' (demo twin of the Worker)", async () => {
+    const { v, pid } = await open();
+    await owner.addManualReservation(v.id, {
+      slotIndex: 0,
+      newCustomer: { name: "Fictional Resident", phone: "(770) 555-0777" },
+      vehicle: "Sample car",
+      idempotencyKey: "k-agreed-1",
+    } as never);
+    const prov = (await owner.getVisit(v.id)).appointments[0]!;
+    expect(inquirySource.get(prov.inquiryId!)!.status).not.toBe("agreed"); // a provisional request is no agreement
+    await owner.confirmVisit(v.id);
+    expect(inquirySource.get(prov.inquiryId!)!.status).toBe("agreed");
+    await owner.cancelVisit(v.id);
+    expect(inquirySource.get(prov.inquiryId!)!.status).toBe("contacted");
+  });
   it("visit can be edited only before requests exist", async () => {
     const { v, pid } = await open();
     const u = await owner.updateVisit(v.id, { startTime: "13:00", endTime: "15:00" });

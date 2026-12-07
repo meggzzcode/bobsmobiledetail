@@ -48,7 +48,7 @@ beforeEach(() => {
 async function call(method: string, path: string, body: unknown, owner: boolean) {
   const headers: Record<string, string> = { "cf-connecting-ip": `10.1.0.${++ip % 250}` };
   if (method !== "GET") {
-    headers.origin = ORIGIN;
+    headers["origin"] = ORIGIN;
     headers["content-type"] = "application/json";
     if (owner) headers["x-requested-with"] = "manager";
   }
@@ -437,5 +437,43 @@ describe("concurrency matrix", () => {
     expect(one("SELECT COUNT(*) n FROM inquiries WHERE completion_appointment_id = ?", id).n).toBe(
       1,
     );
+  });
+
+  it("canceling a confirmed visit returns each resident record from 'agreed' unless another confirmed appointment keeps it; close/expire never made anyone agreed", async () => {
+    const cid = await setup();
+    const phoneOf = (ref: string) =>
+      one("SELECT phone FROM appointments WHERE public_ref = ?", ref).phone as string;
+    const stat = (ref: string) =>
+      one(
+        "SELECT i.status s FROM inquiries i JOIN appointments a ON a.inquiry_id = i.id WHERE a.public_ref = ?",
+        ref,
+      ).s as string;
+    // a proposed visit that is closed: provisional residents were never 'agreed'
+    const vClosed = await mkVisit({
+      localDate: "2026-12-14",
+      endTime: "14:00",
+      deadlineLocalDate: "2026-12-12",
+    });
+    const p = await req(cid, vClosed, 0);
+    expect(stat(p.json.ref)).toBe("contacted");
+    await owner("POST", `/api/owner/visits/${vClosed.id}/close`);
+    expect(stat(p.json.ref)).toBe("contacted");
+    // a confirmed visit that is canceled
+    const v = await mkVisit();
+    const a = await req(cid, v, 0);
+    const b = await req(cid, v, 1);
+    await owner("POST", `/api/owner/visits/${v.id}/confirm`);
+    expect(stat(a.json.ref)).toBe("agreed");
+    // b also holds a second confirmed appointment on another visit (same phone): stays agreed after the first is canceled
+    const v2 = await mkVisit({
+      localDate: "2026-12-18",
+      endTime: "14:00",
+      deadlineLocalDate: "2026-12-16",
+    });
+    await req(cid, v2, 0, { phone: phoneOf(b.json.ref) });
+    await owner("POST", `/api/owner/visits/${v2.id}/confirm`);
+    await owner("POST", `/api/owner/visits/${v.id}/cancel`);
+    expect(stat(a.json.ref)).toBe("contacted"); // last confirmed appointment gone
+    expect(stat(b.json.ref)).toBe("agreed"); // a second confirmed appointment keeps it
   });
 });

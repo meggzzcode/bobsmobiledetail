@@ -274,7 +274,8 @@ export function VisitForm({
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium text-slate">Decide by</legend>
         <p className="text-xs text-muted-ink">
-          Residents can request times until then. Once you confirm, they can book remaining times until then too. It must be before the visit.
+          Residents can request times until then. Once you confirm, they can book remaining times
+          until then too. It must be before the visit.
         </p>
         <div className="grid grid-cols-2 gap-4">
           <Field id="v-deadline-date" label="Deadline date" error={errs.deadlineDate}>
@@ -408,10 +409,7 @@ export function VisitForm({
               }
             />
             <Row k="Total appointments" v={String(slots.length || result.slots || 0)} />
-            <Row
-              k="Decision by"
-              v={deadlineIso ? deadlineText({ deadlineAt: deadlineIso }) : ""}
-            />
+            <Row k="Decision by" v={deadlineIso ? deadlineText({ deadlineAt: deadlineIso }) : ""} />
             <Row k="Conflicts" v={conflicts.length ? conflicts.join(" ") : "None"} />
           </dl>
         )}
