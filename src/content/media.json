@@ -1,4 +1,20 @@
 {
   "demoShowUploads": true,
+  "heldUploads": [
+    "/uploads/bobs-mobile-detail-logo.webp",
+    "/uploads/work/audi-q3-front.webp",
+    "/uploads/work/black-suv.webp",
+    "/uploads/work/black-truck.webp",
+    "/uploads/work/bronco-sport-rear.webp",
+    "/uploads/work/foam-coupe.webp",
+    "/uploads/work/foam-sedan.webp",
+    "/uploads/work/interior-wipe.webp",
+    "/uploads/work/tacoma-front.webp",
+    "/uploads/work/tacoma-interior.webp",
+    "/uploads/work/tacoma-rear-seat.webp",
+    "/uploads/work/tacoma-wheel.webp",
+    "/uploads/work/wagoneer-beige.webp",
+    "/uploads/work/wagoneer-white.webp"
+  ],
   "approvedUploads": []
 }

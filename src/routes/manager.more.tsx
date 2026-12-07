@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BellRing, ChevronRight, TrendingUp } from "lucide-react";
+import { BellRing, ChevronRight, Image, TrendingUp } from "lucide-react";
 import { resetManager, updateSettings, useManager } from "@/features/manager/store";
 import { DemoPill, Panel, formatWhen, managerHead } from "@/components/manager/ui";
 import { btn } from "@/components/site/btn";
@@ -239,6 +239,25 @@ function MorePage() {
                 </>
               )}
             </Panel>
+          </div>
+
+          <div id="website-photos" className="scroll-mt-24">
+            <Link
+              to="/manager/website"
+              data-testid="website-photos-link"
+              className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-lg border border-line-light bg-white p-4 hover:border-ink/40"
+            >
+              <Image className="size-6 text-teal-deep" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block font-display text-[1.35rem] font-bold leading-tight text-ink">
+                  Edit my website photos
+                </span>
+                <span className="block text-sm text-slate">
+                  Add or change the photos and videos on your website.
+                </span>
+              </span>
+              <ChevronRight className="size-5 text-muted-ink" aria-hidden="true" />
+            </Link>
           </div>
 
           <div id="grow" className="scroll-mt-24">

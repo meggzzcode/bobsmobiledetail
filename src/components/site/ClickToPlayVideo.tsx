@@ -1,31 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
-import { isApprovedImage } from "@/content";
-import {
-  rejectedMedia,
-  videoManifest,
-  type RejectedMedia,
-  type VideoEntry,
-  type VideoManifest,
-} from "@/lib/media";
+import { usableVideo } from "@/content";
+import type { RejectedMedia, VideoManifest } from "@/lib/media";
 
-/**
- * The poster of a clip that may be shown: the clip is in the video manifest (the processing step has
- * seen it and made a poster), the owner has confirmed it (same rule as photos), and it was not rejected.
- */
-export function usableVideo(
-  src: string | undefined,
-  manifest: VideoManifest = videoManifest,
-  rejected: RejectedMedia[] = rejectedMedia,
-  approved: (s: string) => boolean = (s) => isApprovedImage(s),
-): VideoEntry | undefined {
-  const s = src?.trim();
-  if (!s) return undefined;
-  const e = manifest[s];
-  if (!e || !e.poster) return undefined;
-  if (rejected.some((r) => r.path === s)) return undefined;
-  return approved(s) ? e : undefined;
-}
+export { usableVideo };
 
 interface Props {
   src: string;
@@ -40,11 +18,16 @@ interface Props {
  * Tap-to-play clip. Before the tap there is only the poster picture and a button: no <video>, no
  * download. After the tap a normal video with controls starts (plays inline on phones, preload
  * none). Never autoplays, never loops in the background, never reacts to scrolling. Renders nothing
- * when the clip is unknown, unconfirmed or rejected, so the page just shows its still photo.
+ * when the clip is unknown, has no poster, is not publishable or was rejected, so the page just shows its still photo.
  */
 export function ClickToPlayVideo({ src, label, className = "", manifest, rejected }: Props) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  // Playback starts only because the visitor tapped the poster button (no autoplay attribute anywhere).
+  useEffect(() => {
+    if (playing) void videoRef.current?.play?.()?.catch?.(() => undefined);
+  }, [playing]);
   const entry = usableVideo(src, manifest, rejected);
   if (!entry || failed) return null;
   const ratio = entry.w && entry.h ? `${entry.w} / ${entry.h}` : "16 / 9";
@@ -61,7 +44,7 @@ export function ClickToPlayVideo({ src, label, className = "", manifest, rejecte
           controls
           playsInline
           preload="none"
-          autoPlay
+          ref={videoRef}
           aria-label={label}
           onError={() => setFailed(true)}
           className="absolute inset-0 size-full bg-ink object-contain"
@@ -71,7 +54,7 @@ export function ClickToPlayVideo({ src, label, className = "", manifest, rejecte
           type="button"
           onClick={() => setPlaying(true)}
           aria-label={`Play video: ${label}`}
-          className="group absolute inset-0 block size-full"
+          className="group absolute inset-0 block size-full focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
         >
           <img
             src={entry.poster}

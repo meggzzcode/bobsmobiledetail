@@ -1,5 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { business, gallery, galleryIntro, home, isApprovedImage, services } from "@/content";
+import {
+  business,
+  featuredPhotos,
+  gallery,
+  galleryIntro,
+  home,
+  isApprovedImage,
+  services,
+} from "@/content";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
@@ -49,7 +57,7 @@ function splitTagline(t: string): [string, string] {
 }
 
 function Home() {
-  const featured = gallery.filter((g) => g.featured).slice(0, 3);
+  const featured = featuredPhotos(gallery);
   const [lead] = featured;
   const [h1a, h1b] = splitTagline(business.tagline);
   const meet = business.meetBob;
@@ -227,11 +235,9 @@ function Home() {
                     src={g.image}
                     alt={g.alt}
                     sample={g.illustrative || undefined}
-                    ratio=""
-                    fit="smart"
-                    fitFrame={i === 0 ? { base: "16 / 10", sm: "4 / 5" } : "4 / 5"}
+                    fit="natural"
                     sizes="(min-width: 1024px) 24vw, (min-width: 640px) 48vw, 100vw"
-                    className={`photo-lift rounded-sm ${i === 0 ? "aspect-[16/10] sm:aspect-[4/5]" : "aspect-[4/5]"}`}
+                    className="photo-lift rounded-sm"
                   />
                   {g.caption && <p className="mt-2 text-sm text-mist">{g.caption}</p>}
                 </Reveal>
@@ -288,7 +294,6 @@ function Home() {
                 src={meetImage}
                 alt={`${meet.heading}`}
                 ratio="4 / 3"
-                fit="smart"
                 sizes="(min-width: 1024px) 40vw, 100vw"
                 className="mb-6 rounded-sm"
               />

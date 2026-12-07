@@ -38,33 +38,80 @@ export const rejectedMedia: RejectedMedia[] = Array.isArray(report.rejected)
   : [];
 export const photoLastGood = lastGoodRaw as LastGood;
 
-/** A frame ratio string ("4 / 5", "16/10", "1.5") as width / height, or undefined when unreadable. */
-export function parseRatio(r: string | undefined): number | undefined {
-  if (!r) return undefined;
-  const m = r.trim().match(/^(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+(?:\.\d+)?))?$/);
-  if (!m) return undefined;
-  const a = Number(m[1]);
-  const b = m[2] === undefined ? 1 : Number(m[2]);
-  return a > 0 && b > 0 ? a / b : undefined;
-}
-
-/** How far a photo's shape may differ from its frame before the whole photo is shown instead of a crop. */
-export const SMART_FIT_TOLERANCE = 0.25;
-
-export type FitMode = "cover" | "contain";
+/** Section limits for the public site (enforced in src/content/index.ts, not only in the CMS). */
+export const GALLERY_PHOTO_CAP = 12;
+export const GALLERY_VIDEO_CAP = 2;
+export const FEATURED_CAP = 3;
 
 /**
- * "smart" framing decision. Photo and frame shapes within ~25% of each other: cover (a gentle crop).
- * Further apart: contain (the whole photo, on a blurred copy of itself). Unknown photo size or an
- * unreadable frame ratio: cover, the long-standing behaviour. The literal frames "contain"/"cover" force a mode.
+ * The build's publish gate (written by the processing step; gitignored; see docs/MEDIA-WORKFLOW.md).
+ * `publishable: null` or no file at all means the gate is inactive and nothing extra is filtered.
  */
-export function smartFitMode(
-  entry: Pick<ImageEntry, "w" | "h"> | undefined,
-  frame: string | undefined,
-): FitMode {
-  if (frame === "contain" || frame === "cover") return frame;
-  const fa = parseRatio(frame);
-  if (!entry || !entry.w || !entry.h || !fa) return "cover";
-  const pa = entry.w / entry.h;
-  return Math.max(pa, fa) / Math.min(pa, fa) - 1 > SMART_FIT_TOLERANCE ? "contain" : "cover";
+export interface PublishGate {
+  publishable: string[] | null;
+  pending: string[];
+  rejected: RejectedMedia[];
+}
+const strings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+
+/** Reads the optional generated gate file tolerantly: anything unreadable counts as "no gate". */
+export function readPublishGate(raw: unknown): PublishGate {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    publishable: Array.isArray(o["publishable"]) ? strings(o["publishable"]) : null,
+    pending: strings(o["pending"]),
+    rejected: Array.isArray(o["rejected"])
+      ? (o["rejected"] as unknown[]).filter(
+          (r): r is RejectedMedia =>
+            !!r &&
+            typeof (r as RejectedMedia).path === "string" &&
+            typeof (r as RejectedMedia).reason === "string",
+        )
+      : [],
+  };
+}
+const gateFiles = import.meta.glob("./media-publishable.generated.json", {
+  eager: true,
+  import: "default",
+}) as Record<string, unknown>;
+export const publishGate: PublishGate = readPublishGate(Object.values(gateFiles)[0]);
+
+/** Everything the build could not use: the processing report plus the publish gate, one line per file. */
+export function allRejected(
+  a: RejectedMedia[] = rejectedMedia,
+  b: RejectedMedia[] = publishGate.rejected,
+): RejectedMedia[] {
+  const seen = new Set<string>();
+  return [...a, ...b].filter((r) => (seen.has(r.path) ? false : (seen.add(r.path), true)));
+}
+
+/** Gallery tiles keep the photo's own shape between these width/height ratios (2:3 to 16:9). */
+export const TILE_MIN_RATIO = 2 / 3;
+export const TILE_MAX_RATIO = 16 / 9;
+/** Frame used when a photo's size is not in the manifest (cropped, as before). */
+export const TILE_UNKNOWN_RATIO = 4 / 5;
+
+export interface TileLayout {
+  /** Width / height of the tile. */
+  ratio: number;
+  /** True when the photo is shown whole inside a neutral frame because it is beyond the clamp. */
+  framed: boolean;
+  /** Never display wider than the photo's own pixels. */
+  maxWidth?: number;
+  /** False when the size is unknown (the photo is covered into a default frame). */
+  known: boolean;
+}
+
+/**
+ * Natural-proportion decision for gallery tiles. An ordinary portrait (3:4) or landscape (4:3) photo
+ * keeps its own shape, uncropped. Only extreme shapes beyond 2:3 .. 16:9 are contained in a clamped
+ * frame. Unknown size: a 4:5 cover frame. Small photos are never shown wider than their native width.
+ */
+export function tileLayout(entry: Pick<ImageEntry, "w" | "h"> | undefined): TileLayout {
+  if (!entry || !(entry.w > 0) || !(entry.h && entry.h > 0))
+    return { ratio: TILE_UNKNOWN_RATIO, framed: false, known: false };
+  const raw = entry.w / entry.h;
+  const ratio = Math.min(TILE_MAX_RATIO, Math.max(TILE_MIN_RATIO, raw));
+  return { ratio, framed: ratio !== raw, maxWidth: entry.w, known: true };
 }
