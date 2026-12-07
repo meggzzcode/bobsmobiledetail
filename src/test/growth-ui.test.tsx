@@ -317,7 +317,7 @@ describe("Visit review", () => {
     fireEvent.change(screen.getByLabelText("Customer name"), {
       target: { value: "Sample Walk-in" },
     });
-    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "(770) 555-0188" } });
+    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "(770) 555-0199" } });
     fireEvent.change(screen.getByLabelText("Vehicle"), { target: { value: "Fictional Truck" } });
     fireEvent.click(screen.getByRole("button", { name: "Save reservation" }));
     await waitFor(() => expect(screen.getByText("Sample Walk-in")).toBeInTheDocument());
