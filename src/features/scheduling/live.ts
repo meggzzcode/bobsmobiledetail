@@ -89,6 +89,12 @@ function makeCall(owner: boolean, { base = API_BASE, fetcher }: Opts) {
   };
 }
 
+/** The Worker spreads payload fields next to `ok`; drop the envelope flag. */
+function unok<T extends { ok?: boolean }>(body: T): Omit<T, "ok"> {
+  const { ok: _ok, ...rest } = body;
+  return rest;
+}
+
 export function createLiveOwnerScheduling(opts: Opts = {}): OwnerSchedulingClient {
   const call = makeCall(true, opts);
   const post = <T>(path: string, body: unknown = {}) => call<T>("POST", path, body);
@@ -96,12 +102,12 @@ export function createLiveOwnerScheduling(opts: Opts = {}): OwnerSchedulingClien
   const V = "/api/owner/visits";
   return {
     getSchedule: async (from, to) =>
-      (
-        await call<{ schedule: Schedule }>(
+      unok(
+        await call<Schedule & { ok?: boolean }>(
           "GET",
           `/api/owner/schedule?from=${enc(from)}&to=${enc(to)}`,
-        )
-      ).schedule,
+        ),
+      ),
     createPrivate: async (input) =>
       (await post<{ appointment: Appointment }>(A, input)).appointment,
     updateAppointment: async (id, patch) =>
@@ -141,25 +147,25 @@ export function createLiveOwnerScheduling(opts: Opts = {}): OwnerSchedulingClien
       (await post<{ appointment: Appointment }>(`${A}/${enc(id)}/move`, { slotIndex })).appointment,
     getCommunitySettings: async (partnerId) =>
       (
-        await call<{ community: CommunitySettings }>(
+        await call<{ settings: CommunitySettings }>(
           "GET",
           `/api/owner/partners/${enc(partnerId)}/community`,
         )
-      ).community,
+      ).settings,
     saveCommunitySettings: async (partnerId, patch) =>
       (
-        await call<{ community: CommunitySettings }>(
+        await call<{ settings: CommunitySettings }>(
           "PATCH",
           `/api/owner/partners/${enc(partnerId)}/community`,
           patch,
         )
-      ).community,
+      ).settings,
     activateCommunity: async (partnerId) =>
       (
-        await post<{ community: CommunitySettings }>(
+        await post<{ settings: CommunitySettings }>(
           `/api/owner/partners/${enc(partnerId)}/community/activate`,
         )
-      ).community,
+      ).settings,
     getCommunityService: async () =>
       (await call<{ service: CommunityService | null }>("GET", "/api/owner/community-service"))
         .service,
@@ -177,7 +183,7 @@ export function createLivePublicScheduling(
   const C = (id: string) => `/api/public/community/${enc(id)}`;
   return {
     getCommunity: async (id) =>
-      (await call<{ community: PublicCommunity }>("GET", C(id))).community,
+      unok(await call<PublicCommunity & { ok?: boolean }>("GET", C(id))),
     getVisit: async (id, visitId) =>
       call<{ community: Omit<PublicCommunity, "visits">; visit: PublicVisit }>(
         "GET",
@@ -185,20 +191,23 @@ export function createLivePublicScheduling(
       ).then(({ community, visit }) => ({ community, visit })),
     requestSlot: async (id, visitId, input: ResidentRequestInput) => {
       const turnstileToken = input.turnstileToken ?? (await token());
-      return (
-        await call<{ result: ResidentRequestResult }>(
+      return unok(
+        await call<ResidentRequestResult & { ok?: boolean }>(
           "POST",
           `${C(id)}/visits/${enc(visitId)}/requests`,
           {
             ...input,
             turnstileToken,
           },
-        )
-      ).result;
+        ),
+      );
     },
     getStatus: async (t) =>
-      (await call<{ status: ResidentStatusView }>("POST", "/api/public/status", { token: t }))
-        .status,
+      unok(
+        await call<ResidentStatusView & { ok?: boolean }>("POST", "/api/public/status", {
+          token: t,
+        }),
+      ),
   };
 }
 
