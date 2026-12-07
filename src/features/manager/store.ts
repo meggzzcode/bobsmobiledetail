@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { DEMO_MODE } from "@/config/demo";
+import { normalizePhone } from "@/shared/normalize";
 import { SAMPLE_INQUIRIES, SAMPLE_NOTIFICATIONS } from "./sample-inquiries";
 import {
   MAX_LOG_ENTRIES,
@@ -266,4 +267,59 @@ export function setRetentionLocal(r: Pick<RetentionSettings, "mode" | "days">) {
 }
 export function resetManager() {
   set(initial);
+}
+
+/**
+ * Scheduling demo: one customer record per phone number (normalized, so formats match), created
+ * without an inbox notification. Returns the existing record when the phone is already known.
+ * Scheduling, Inquiries and history therefore share one source of truth.
+ */
+export function findOrCreateCustomerLocal(
+  c: { name: string; phone: string; email?: string; vehicle?: string },
+  now: Date = new Date(),
+): Inquiry {
+  const key = normalizePhone(c.phone);
+  const hit = key
+    ? state.inquiries.find((i) => i.kind === "quote" && normalizePhone(i.phone) === key)
+    : undefined;
+  if (hit) return hit;
+  seq += 1;
+  const full: Inquiry = {
+    kind: "quote",
+    id: `qm-demo-${seq}`,
+    origin: "manual-demo",
+    addedBy: "manual",
+    receivedAt: now.toISOString(),
+    status: "contacted",
+    note: "",
+    name: c.name,
+    phone: c.phone,
+    email: c.email ?? "",
+    location: "",
+    notes: "",
+    leadSource: "",
+    leadSourceNote: "",
+    followUpDate: "",
+    vehicle: "",
+    makeModel: c.vehicle ?? "",
+    concern: "",
+    service: "",
+    condition: "",
+    preferredDate: "",
+    preferredTime: "",
+    flexibleDates: false,
+    recurring: false,
+    partnerId: null,
+  };
+  set({ ...state, inquiries: [full, ...state.inquiries] });
+  return full;
+}
+/** Points a customer record at the partnership that brought the work (completed community visits). */
+export function setCustomerPartnerLocal(id: string, partnerId: string | null) {
+  set({
+    ...state,
+    inquiries: state.inquiries.map((i) =>
+      i.id === id && i.kind === "quote" ? { ...i, partnerId } : i,
+    ),
+  });
 }
