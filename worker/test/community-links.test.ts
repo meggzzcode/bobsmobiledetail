@@ -200,3 +200,21 @@ describe(`staging Worker: resident community links (${REAL ? "real build output"
     expect(body).toMatch(/<meta[^>]+name="referrer"[^>]+no-referrer/);
   });
 });
+
+describe("staging Worker: Content-Security-Policy is guaranteed on HTML responses", () => {
+  it("adds the CSP itself to every HTML page, whatever the assets layer did", async () => {
+    for (const p of ["/community/", "/request-quote/", "/manager/"]) {
+      const r = await get(p, owner);
+      expect(r.status, p).toBe(200);
+      const csp = r.headers.get("content-security-policy") ?? "";
+      expect(csp, p).toContain("default-src 'self'");
+      expect(csp, p).toContain("https://challenges.cloudflare.com");
+      expect(csp, p).toContain("frame-ancestors 'none'");
+    }
+  });
+
+  it("does not put an HTML policy on non-HTML assets", async () => {
+    const r = await get("/assets/app.js", owner);
+    if (r.status === 200) expect(r.headers.get("content-security-policy")).toBeNull();
+  });
+});

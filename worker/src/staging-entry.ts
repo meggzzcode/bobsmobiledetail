@@ -3,6 +3,7 @@
  * the Business Manager and the inquiry API on one workers.dev origin, behind a staging sign-in.
  * Production keeps using worker/src/index.ts directly (Cloudflare Access). See docs/STAGING.md.
  */
+import { buildCsp } from "../../scripts/lib/csp.mjs";
 import { handle, type Deps } from "./index";
 import { purgeExpired } from "./inquiries";
 import {
@@ -171,9 +172,19 @@ async function serveCommunityShell(
   return assets.fetch(req); // no shell in this build: behave exactly like before (the asset 404)
 }
 
+/**
+ * The site CSP is written into `_headers` at build time, but whether Workers Static Assets applies `_headers` to
+ * responses fetched through the ASSETS binding while this Worker runs first is not something the repository can
+ * prove. So the Worker itself guarantees it: every HTML response leaves with the CSP, whatever the assets layer did.
+ * (Staging is same-origin, so no extra connect-src origin is needed.)
+ */
+const SITE_CSP = buildCsp({ apiBase: "" });
+
 function withHeaders(r: Response): Response {
   const h = new Headers(r.headers);
   for (const [k, v] of Object.entries(SEC)) h.set(k, v);
+  if ((h.get("content-type") ?? "").includes("text/html"))
+    h.set("content-security-policy", SITE_CSP);
   h.delete("etag");
   h.delete("last-modified");
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
