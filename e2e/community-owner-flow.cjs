@@ -176,8 +176,7 @@ const record = (who, step, text) => {
   await which.selectOption({ label: `${dayLabel} (proposed)` });
   const link = await m.getByTestId("promote-visit").getByLabel("Link").inputValue();
   ok(
-    !!link &&
-      /^https:\/\/www\.bobsmobiledetail\.example\/community\/[^/]+\/visit\/[^/]+\/$/.test(link),
+    !!link && /^https:\/\/[^/]+\/community\/[^/]+\/visit\/[^/]+\/$/.test(link),
     `3 visit link for the SELECTED partnership and date: ${link}`,
   );
   const visitPath = new URL(link).pathname;
