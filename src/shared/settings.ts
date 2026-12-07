@@ -56,6 +56,7 @@ export interface HealthDto {
  *   finished   completed + closed  (the OLD meaning of "closed"; use for backward compatibility)
  *   dated      open records that have a follow-up date
  *   due        dated AND the follow-up date is today or earlier (`today` = YYYY-MM-DD, Georgia; defaults to the server's Georgia date)
+ * Any other value is refused with 400 `invalid_filter` (never "everything"). Definition: src/shared/inquiry-filters.ts.
  */
 export const INQUIRY_FILTER_IDS = [
   "all",

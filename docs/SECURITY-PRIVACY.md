@@ -37,3 +37,11 @@ Device loss: remove the device's push subscription by signing out in the app, re
 The generated `_headers` (scripts/finalize-static.mjs, built by `scripts/lib/csp.mjs`) sends one CSP for every page: `default-src 'self'`; `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com` (inline hydration scripts change every build, so no hash list is possible on a static host); `frame-src https://challenges.cloudflare.com`; `connect-src 'self' <Worker API origin from VITE_API_BASE> https://challenges.cloudflare.com` (Turnstile needs the script, the challenge iframe and its connections); `img-src 'self' data: blob:`; `style-src 'self' 'unsafe-inline'`; `font-src 'self' data:`; `worker-src`/`manifest-src 'self'` (Manager app); `frame-ancestors 'none'`; `object-src 'none'`; `base-uri`/`form-action 'self'`. The header string is covered by `worker/test/csp-and-gate.test.ts`.
 
 **Not verified on the hosted site:** that Cloudflare Pages / Workers Static Assets apply `_headers` exactly as written, and that no page logs a CSP violation in a real browser (open the console on `/`, `/request-quote/`, `/manager/` after sign-in and submit a quote with the real Turnstile widget). If a legitimate resource is blocked, add its exact origin in `scripts/lib/csp.mjs` and rebuild; do not remove the policy.
+
+## Final backend audit additions (local; see `docs/AUDIT-BACKEND.md`)
+
+- **Rate limiting fails closed on a hosted Worker:** with neither the rate-limit binding nor `RATE_SALT`, `ENVIRONMENT = production | staging` refuses public submissions (429) instead of running unthrottled. Confirm `RATE_SALT` exists before launch.
+- **Unsupported owner list filters are 400** (`invalid_filter`), never "everything".
+- **Idempotency keys** reused for different content are refused, never silently replayed.
+- **Response headers by layer** (staging single Worker vs production Pages + JSON-only Worker) and the `curl -I` acceptance checklist: `docs/HOSTED-ACCEPTANCE.md` section 7.
+- Owner/reviewer isolation is tested for every `/api/owner/*` route (anonymous and reviewer: 401, no data, nothing written).

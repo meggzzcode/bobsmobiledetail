@@ -526,7 +526,16 @@ export async function createPrivate(
     "SELECT * FROM appointments WHERE idempotency_key = ?",
     b.idempotencyKey,
   );
-  if (prior) return toAppointment(prior);
+  if (prior) {
+    // The same key with a DIFFERENT appointment is a client bug or a collision, never a silent "success".
+    const w = windowOf(b.localDate, b.startTime, b.endTime, b.durationMin);
+    if (prior.kind !== "private" || prior.start_at !== w.startAt || prior.end_at !== w.endAt)
+      throw new SchedError(
+        "conflict",
+        "That request id was already used for a different appointment.",
+      );
+    return toAppointment(prior);
+  }
   const { startAt, endAt } = windowOf(b.localDate, b.startTime, b.endTime, b.durationMin);
   const cust = await resolveCustomer(env, b, true);
   // Agreed amount: an explicit price (or explicit null = none) always wins; otherwise an appointment arranged
@@ -626,7 +635,15 @@ export async function createBlock(
     "SELECT * FROM appointments WHERE idempotency_key = ?",
     b.idempotencyKey,
   );
-  if (prior) return toAppointment(prior);
+  if (prior) {
+    const w = windowOf(b.localDate, b.startTime, b.endTime);
+    if (prior.kind !== "block" || prior.start_at !== w.startAt || prior.end_at !== w.endAt)
+      throw new SchedError(
+        "conflict",
+        "That request id was already used for different blocked time.",
+      );
+    return toAppointment(prior);
+  }
   const { startAt, endAt } = windowOf(b.localDate, b.startTime, b.endTime);
   const id = newId("A");
   for (let attempt = 0; ; attempt++) {
@@ -894,7 +911,19 @@ export async function createVisit(
     "SELECT * FROM visits WHERE idempotency_key = ?",
     v.idempotencyKey,
   );
-  if (prior) return withAppointments(env, prior);
+  if (prior) {
+    // Compared on the identity of the visit (partnership + start), not re-planned: a legitimate retry made after
+    // the deadline has passed must still replay the original.
+    let sameStart = false;
+    try {
+      sameStart = prior.start_at === localToUtc(v.localDate, v.startTime);
+    } catch {
+      /* an invalid time can never equal a stored one */
+    }
+    if (prior.partner_id !== v.partnerId || !sameStart)
+      throw new SchedError("conflict", "That request id was already used for a different visit.");
+    return withAppointments(env, prior);
+  }
   const plan = planVisit(v, now);
   const id = newId("V");
   for (let attempt = 0; ; attempt++) {
@@ -1155,7 +1184,8 @@ export async function bookSlot(env: Env, b: BookingInput): Promise<BookingResult
       b.idempotencyKey,
     );
     if (!prior) return null;
-    if (prior.visit_id !== b.visit.id) throw invalid("That request id was already used.");
+    if (prior.visit_id !== b.visit.id || prior.slot_index !== b.slotIndex)
+      throw invalid("That request id was already used.");
     let token: string | null = null;
     if (b.withToken) {
       // The token is stored only as a hash, so a retry cannot be handed the original: it gets a fresh one

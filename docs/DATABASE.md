@@ -69,17 +69,27 @@ All owner-authenticated (Access JWT + allowlist in production, owner session on 
 
 ### Status filters (`GET /api/owner/inquiries?filter=`)
 
-| filter id   | Statuses                        | Notes                                                        |
-| ----------- | ------------------------------- | ------------------------------------------------------------ |
-| `all`       | every record                    | same as no filter                                            |
-| `new`       | `new`                           |                                                              |
-| `follow-up` | `contacted`, `quoted`, `agreed` |                                                              |
-| `completed` | `completed`                     | NEW                                                          |
-| `closed`    | `closed` ONLY                   | CHANGED: previously also included completed                  |
-| `finished`  | `completed` + `closed`          | the OLD meaning of `closed`, kept for backward compatibility |
-| `dated`     | open records with a follow-up   |                                                              |
+ONE definition: `src/shared/inquiry-filters.ts` (the Worker's SQL, the counts and Manager Home all use it; the demo Manager's `matchesInquiryFilter` is tested against it in `worker/test/audit-backend.test.ts`).
 
-Search responses carry `counts: { all, new, "follow-up", completed, closed, finished, dated }` (for the current search and kind). `GET /api/owner/summary` adds `completed` and `finished`; its `closed` keeps the legacy meaning (completed + closed). Shared ids: `INQUIRY_FILTER_IDS` in `src/shared/settings.ts`.
+| filter id   | Selects                                                         | Manager label        |
+| ----------- | --------------------------------------------------------------- | -------------------- |
+| `all`       | every record (same as no filter)                                | All                  |
+| `new`       | status `new`                                                    | New inquiries        |
+| `follow-up` | `contacted`, `quoted` (an `agreed` record is NOT waiting)       | Needs a response     |
+| `due`       | has a follow-up date on or before `today`, not completed/closed | Follow-ups due       |
+| `arranged`  | `agreed`                                                        | Appointment arranged |
+| `completed` | `completed`                                                     | Completed            |
+| `closed`    | `closed` ONLY                                                   | Closed               |
+| `finished`  | `completed` + `closed` (old meaning of `closed`; not a chip)    | (address only)       |
+| `dated`     | has a follow-up date, not completed/closed (not a chip)         | (address only)       |
+
+**An unsupported value is never "everything":** any other `filter` (including an empty one, other letter case, or `constructor`/`__proto__`), an unknown `kind` (only `all|quote|partnership`) or `origin` (only `all|website|manual`) answers **400 `invalid_filter`** on both the paged and the non-paged list. `today` is `YYYY-MM-DD` (Georgia); it defaults to the Worker's Georgia date.
+
+Search responses carry `counts: { all, new, "follow-up", arranged, completed, closed, finished, dated, due }` (for the current search and kind, ignoring the chip itself); a chip's count always equals the `total` of the same filter, across every page (tested). `GET /api/owner/summary` carries `new`, `followUp`, `arranged`, `completed`, `finished`, `total` (its `closed` keeps the legacy completed + closed meaning) and equals the counts above.
+
+### Deletion cascade (`DELETE /api/owner/inquiries/:id`, retention purge)
+
+One atomic batch (all or nothing). **Deleted:** the inquiry; its appointments (a customer's, and for a partnership the appointments of its visits); a partnership's visits; the inquiry's owner quote draft/communicated quote; its notification-log rows. **Kept:** every OTHER inquiry (there is no separate customer table: a returning customer's history is the set of inquiries sharing a phone/email, so deleting one record only removes that record from the others' history); customers referred by a deleted partnership stay and only lose the link (`partner_id` NULL); the audit row (reference and `kind/status` only). **Blocked:** a partnership with a proposed/confirmed visit answers 409 `bad_state`. The retention purge skips any inquiry that still has a requested/confirmed appointment or proposed/confirmed visit. A customer with an upcoming confirmed appointment CAN be deleted by the owner (the Manager asks for confirmation): the appointment disappears with them. Deleting loses that customer's amounts and notes permanently; export first if needed.
 
 ### Phone links
 

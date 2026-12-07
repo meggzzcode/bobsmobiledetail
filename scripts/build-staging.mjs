@@ -3,6 +3,14 @@
 import { spawnSync } from "node:child_process";
 import { STAGING } from "./staging-config.mjs";
 
+if (process.env.GATE_REQUIRED) {
+  // GATE_REQUIRED is a local REHEARSAL override of the schema gate (scripts/check-schema-gate.mjs). A real build
+  // must never run with it, or a stray variable could weaken the gate.
+  console.error(
+    "[build-staging] GATE_REQUIRED is set. Unset it: a real build always uses REQUIRED_SCHEMA.",
+  );
+  process.exit(2);
+}
 const env = { ...process.env, ...STAGING.build };
 delete env.VITE_DEMO_MODE; // staging is selected by VITE_APP_ENV only; never inherit a launch switch
 const sh = process.platform === "win32";

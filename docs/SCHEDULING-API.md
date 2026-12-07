@@ -10,7 +10,7 @@ Code: `worker/src/scheduling.ts` (rules, SQL), `worker/src/community.ts` (settin
 - Success: `{ "ok": true, ... }`. Failure: `{ "ok": false, "code", "message", "error": { "code", "message" } }` (the nested copy matches the older routes). `invalid` adds `fields: string[]`; `conflict` adds `conflicts: string[]` (human-readable).
 - All responses are `Cache-Control: no-store`, `Referrer-Policy: no-referrer`. Public responses also carry `X-Robots-Tag: noindex, nofollow`.
 - Owner routes sit under `/api/owner` and use the existing owner authentication, `Origin` + `X-Requested-With: manager` on writes, and the schema guard (503 `schema_outdated` until migration 0006 is applied). A staging reviewer session is not an owner: it gets 401 on every one of them, like every other owner route (existing behaviour).
-- Idempotency: every create takes an `idempotencyKey` (`[A-Za-z0-9_-]{8,80}`). Repeating it returns the original row (200 instead of 201); nothing is duplicated.
+- Idempotency: every create takes an `idempotencyKey` (`[A-Za-z0-9_-]{8,80}`). Repeating it with the SAME content returns the original row (200 instead of 201); nothing is duplicated. Reusing a key for DIFFERENT content (another start time or partnership for appointments, blocks and visits; another slot or visit for a resident request) is refused (409 `conflict` / `invalid`), never answered with the original as if the new request had succeeded (`worker/test/audit-backend.test.ts`).
 
 ### Error codes
 

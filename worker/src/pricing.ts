@@ -52,6 +52,17 @@ export function canonicalPricing(
     sample: staging,
   });
   const built = { config, version: pricingVersionOf(config), issues };
+  // An invalid configuration never throws and never charges 0 (invalid amounts become "not priced", an invalid
+  // travel table becomes "confirm individually"); it is reported ONCE per isolate so it shows in the Worker logs.
+  // Owner-edited business settings only (service/zone names): no customer data is ever in `issues`.
+  if (issues.length)
+    console.warn(
+      JSON.stringify({
+        evt: "pricing_config_issues",
+        count: issues.length,
+        where: issues.slice(0, 10).map((i) => i.where),
+      }),
+    );
   cache.set(key, built);
   return built;
 }

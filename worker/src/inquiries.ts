@@ -44,6 +44,7 @@ import {
   KEEP_SCHEDULED_SQL,
   purgeScheduling,
 } from "./scheduling";
+import { FILTER_STATUSES, FINISHED_STATUSES, statusesFor } from "../../src/shared/inquiry-filters";
 import { effectiveRetention, envRetention } from "./settings";
 import type { Env } from "./types";
 
@@ -321,25 +322,25 @@ function toDto(r: Row): OwnerInquiryDto {
   };
 }
 
-const FILTER_STATUSES: Record<string, string[]> = {
-  new: ["new"],
-  /** Needs a response: contacted + quoted. An agreed record is NOT waiting on a response (see `arranged`). */
-  "follow-up": ["contacted", "quoted"],
-  /** An appointment is arranged (status agreed). */
-  arranged: ["agreed"],
-  completed: ["completed"],
-  /** Status "closed" ONLY. (Previously "closed" meant completed + closed; that meaning is now "finished".) */
-  closed: ["closed"],
-  finished: ["completed", "closed"],
-};
-
-export async function listInquiries(env: Env, filter: string | null): Promise<OwnerInquiryDto[]> {
-  const statuses = filter ? FILTER_STATUSES[filter] : undefined;
-  const where = statuses ? `WHERE status IN (${statuses.map(() => "?").join(",")})` : "";
+export async function listInquiries(
+  env: Env,
+  filter: string | null,
+  today: string | null = null,
+): Promise<OwnerInquiryDto[]> {
+  const statuses = statusesFor(filter);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(today ?? "") ? (today as string) : todayInGeorgia();
+  const clause = statuses
+    ? `status IN (${statuses.map(() => "?").join(",")})`
+    : filter === "due"
+      ? DUE_SQL
+      : filter === "dated"
+        ? DATED_SQL
+        : "";
+  const dated = filter === "due" || filter === "dated";
   const res = await env.DB.prepare(
-    `SELECT ${COLS} FROM inquiries ${where} ORDER BY created_at DESC LIMIT 200`,
+    `SELECT ${COLS} FROM inquiries ${clause ? `WHERE ${clause}` : ""} ORDER BY ${dated ? "follow_up_date ASC, " : ""}created_at DESC LIMIT 200`,
   )
-    .bind(...(statuses ?? []))
+    .bind(...(statuses ?? []), ...(filter === "due" ? [day] : []))
     .all<Row>();
   return (res.results ?? []).map(toDto);
 }
@@ -383,7 +384,7 @@ export interface SearchResult {
 }
 
 /** Records with a follow-up date that are not finished (completed/closed records never nag). */
-const DATED_SQL = "follow_up_date IS NOT NULL AND status NOT IN ('completed','closed')";
+const DATED_SQL = `follow_up_date IS NOT NULL AND status NOT IN (${FINISHED_STATUSES.map((x) => `'${x}'`).join(",")})`;
 
 const DUE_SQL = `${DATED_SQL} AND follow_up_date <= ?`;
 
@@ -430,7 +431,7 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
     .all<{ status: string; n: number }>();
   const by: Record<string, number> = {};
   for (const r of grouped.results ?? []) by[r.status] = r.n;
-  const sum = (ss: string[]) => ss.reduce((a, x) => a + (by[x] ?? 0), 0);
+  const sum = (ss: readonly string[]) => ss.reduce((a, x) => a + (by[x] ?? 0), 0);
   const datedRow = await env.DB.prepare(
     `SELECT COUNT(*) AS n FROM inquiries WHERE ${[base.sql, DATED_SQL].filter(Boolean).join(" AND ")}`,
   )
@@ -455,7 +456,7 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
   };
   const due = o.filter === "due";
   const dated = o.filter === "dated" || due;
-  const statuses = o.filter && !dated ? FILTER_STATUSES[o.filter] : undefined;
+  const statuses = o.filter && !dated ? statusesFor(o.filter) : undefined;
   const total = due ? counts.due : dated ? counts.dated : statuses ? sum(statuses) : counts.all;
   const clauses = [
     base.sql,
@@ -812,19 +813,41 @@ export async function audit(
 
 /** Raw delete (used by retention too). Manual owner deletion goes through `deleteInquiryAudited`. */
 export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
-  // Scheduling rows go with the record (appointments of a customer; visits of a partnership): no orphans.
-  await cleanupForInquiry(env, id).catch(noSchedulingTables);
-  await env.DB.prepare("DELETE FROM quotes WHERE inquiry_id = ?")
-    .bind(id)
-    .run()
-    .catch(noSchedulingTables); // a database older than 0007 has no quotes table
-  // Customer records referred by this partnership are KEPT; only their link is cleared.
-  await env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?")
-    .bind(id)
-    .run();
-  const res = await env.DB.prepare("DELETE FROM inquiries WHERE id = ?").bind(id).run();
-  await env.DB.prepare("DELETE FROM notification_log WHERE inquiry_id = ?").bind(id).run();
-  return !!res.meta?.changes;
+  // ONE atomic batch (D1 runs a batch in a single transaction): either the record and everything that hangs off
+  // it go together, or nothing changes. Cascade (docs/AUDIT-BACKEND.md "Deletion cascade"):
+  //   deleted:  the inquiry; its appointments; a partnership's visits and their appointments; its quote drafts;
+  //             its notification-log rows.
+  //   KEPT:     every OTHER inquiry (a returning customer's other records are untouched; there is no separate
+  //             customer table), whose `partner_id` is only cleared when the partnership itself is deleted.
+  const stmts = [
+    env.DB.prepare("DELETE FROM appointments WHERE inquiry_id = ?").bind(id),
+    env.DB.prepare(
+      "DELETE FROM appointments WHERE visit_id IN (SELECT id FROM visits WHERE partner_id = ?)",
+    ).bind(id),
+    env.DB.prepare("DELETE FROM visits WHERE partner_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM quotes WHERE inquiry_id = ?").bind(id),
+    env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM notification_log WHERE inquiry_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM inquiries WHERE id = ?").bind(id),
+  ];
+  try {
+    const out = await env.DB.batch(stmts);
+    return !!out[out.length - 1]?.meta?.changes;
+  } catch (e) {
+    // A database older than 0006/0007 has no scheduling/quote tables (retention can run before a migration).
+    if (!/no such table/i.test(String((e as Error)?.message ?? e))) throw e;
+    await cleanupForInquiry(env, id).catch(noSchedulingTables);
+    await env.DB.prepare("DELETE FROM quotes WHERE inquiry_id = ?")
+      .bind(id)
+      .run()
+      .catch(noSchedulingTables);
+    await env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?")
+      .bind(id)
+      .run();
+    const res = await env.DB.prepare("DELETE FROM inquiries WHERE id = ?").bind(id).run();
+    await env.DB.prepare("DELETE FROM notification_log WHERE inquiry_id = ?").bind(id).run();
+    return !!res.meta?.changes;
+  }
 }
 
 /** Manual, owner-initiated permanent deletion with an audit entry (reference + kind/status only). */

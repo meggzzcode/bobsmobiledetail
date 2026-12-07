@@ -22,6 +22,11 @@ import {
   storeInquiry,
   summary,
 } from "./inquiries";
+import {
+  INQUIRY_KINDS,
+  INQUIRY_ORIGINS,
+  isInquiryFilterId,
+} from "../../src/shared/inquiry-filters";
 import { canonicalPricing } from "./pricing";
 import { checkQuotePricing } from "./quote-pricing";
 import { ownerQuotes } from "./quotes";
@@ -319,9 +324,25 @@ async function owner(
     return json({ ok: true, inquiry: r.inquiry }, r.duplicate ? 200 : 201);
   }
   if (path === "/api/owner/inquiries" && method === "GET") {
-    const f = url.searchParams.get("filter");
-    const filter = f && f !== "all" ? f : null;
     const sp = url.searchParams;
+    // An unsupported filter / type / source is a 400, never "everything" (docs/AUDIT-BACKEND.md, finding F-66).
+    const f = sp.get("filter");
+    if (f !== null && !isInquiryFilterId(f)) return fail(400, "invalid_filter", "Unknown filter.");
+    const kindParam = sp.get("kind");
+    if (
+      kindParam !== null &&
+      kindParam !== "all" &&
+      !(INQUIRY_KINDS as readonly string[]).includes(kindParam)
+    )
+      return fail(400, "invalid_filter", "Unknown type.");
+    const originParam = sp.get("origin");
+    if (
+      originParam !== null &&
+      originParam !== "all" &&
+      !(INQUIRY_ORIGINS as readonly string[]).includes(originParam)
+    )
+      return fail(400, "invalid_filter", "Unknown source.");
+    const filter = f && f !== "all" ? f : null;
     if (sp.has("q") || sp.has("limit") || sp.has("offset") || sp.has("kind") || sp.has("origin")) {
       const num = (k: string, d: number) => {
         const n = Number(sp.get(k));
@@ -338,7 +359,7 @@ async function owner(
       });
       return json({ ok: true, ...r });
     }
-    return json({ ok: true, inquiries: await listInquiries(env, filter) });
+    return json({ ok: true, inquiries: await listInquiries(env, filter, sp.get("today")) });
   }
   const h = /^\/api\/owner\/inquiries\/([^/]+)\/history$/.exec(path);
   if (h && method === "GET") {

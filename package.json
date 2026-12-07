@@ -16,6 +16,9 @@
     "typecheck": "tsc --noEmit -p .",
     "worker:dev": "wrangler dev --config worker/wrangler.toml",
     "build:staging": "node scripts/build-staging.mjs",
+    "check:schema": "node scripts/check-schema-gate.mjs",
+    "predeploy:staging": "node scripts/check-schema-gate.mjs --strict",
+    "deploy:staging": "node scripts/build-staging.mjs && npx wrangler@4.170.0 deploy -c worker/wrangler.staging.toml",
     "setup:staging": "node scripts/setup-staging.mjs",
     "check:public-output": "node scripts/scan-public-output.mjs",
     "test:e2e": "node scripts/run-e2e.mjs"

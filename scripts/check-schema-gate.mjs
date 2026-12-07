@@ -15,7 +15,16 @@
  *   GATE_STRICT=true        missing credentials FAIL the build (default: loud warning, exit 0)
  *   GATE_SOFT_FAIL=true     credentials present but the check itself could not run (network/permission):
  *                           warn and exit 0 instead of failing (default: fail closed)
- * Exit codes: 0 ok / skipped, 1 database behind, 2 could not verify (fail closed or strict).
+ *
+ * Flags (CLI):
+ *   --strict        same as GATE_STRICT=true (missing credentials fail). Used by `npm run deploy:staging`.
+ *   --require <n>   REHEARSAL: compare the database against <n> instead of REQUIRED_SCHEMA. Still strictly
+ *                   read-only (the same single SELECT), so it can be run against the REAL database to prove, safely,
+ *                   that the gate passes (n <= database version) or blocks (n > database version), without
+ *                   deploying or changing anything. Also read from GATE_REQUIRED, but `npm run build:staging`
+ *                   REFUSES to run while GATE_REQUIRED is set, so a leftover variable can never weaken a real build.
+ *                   A rehearsal result is labelled "REHEARSAL" and never authorises a deployment.
+ * Exit codes: 0 ok / skipped, 1 database behind, 2 could not verify (fail closed or strict / bad arguments).
  */
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -48,11 +57,29 @@ export async function runGate({
   fetcher = fetch,
   read = (p) => readFileSync(p, "utf8"),
   log = () => {},
+  strict: strictFlag = false,
+  require: requireFlag = undefined,
 }) {
-  const strict = env.GATE_STRICT === "true";
-  const required = parseRequiredSchema(read(SCHEMA_SRC));
-  if (required === null)
+  const strict = strictFlag || env.GATE_STRICT === "true";
+  const real = parseRequiredSchema(read(SCHEMA_SRC));
+  if (real === null)
     return { code: 2, message: `Could not read REQUIRED_SCHEMA from ${SCHEMA_SRC}.` };
+  const override = requireFlag ?? (env.GATE_REQUIRED ? env.GATE_REQUIRED : undefined);
+  let required = real;
+  let rehearsal = false;
+  if (override !== undefined) {
+    if (!/^\d{1,4}$/.test(String(override)))
+      return {
+        code: 2,
+        message: `--require / GATE_REQUIRED must be a whole number, got "${String(override).slice(0, 20)}".`,
+      };
+    required = Number(override);
+    rehearsal = true;
+    log(
+      `REHEARSAL: comparing the database with schema ${required} instead of REQUIRED_SCHEMA ${real}. Read-only. This result does NOT authorise a deployment.`,
+    );
+  }
+  const tag = rehearsal ? "REHEARSAL " : "";
   const toml = parseToml(read(WRANGLER_TOML));
   const token = env.CLOUDFLARE_API_TOKEN;
   const account = env.CLOUDFLARE_ACCOUNT_ID || toml.accountId;
@@ -116,15 +143,39 @@ export async function runGate({
     return {
       code: 1,
       message:
-        `SCHEMA GATE FAILED: the database is at schema ${version} but this Worker needs ${required}. ` +
+        `${tag}SCHEMA GATE FAILED: the database is at schema ${version} but this Worker needs ${required}. ` +
         `Apply the pending migrations first (docs/MIGRATION-HANDOFF.md), then rebuild. The previous Worker stays live.`,
     };
-  return { code: 0, message: `schema gate ok: database at ${version}, Worker needs ${required}.` };
+  return {
+    code: 0,
+    message: `${tag}schema gate ok: database at ${version}, ${rehearsal ? `rehearsal requires ${required} (real Worker needs ${real})` : `Worker needs ${required}`}.`,
+  };
+}
+
+/** CLI arguments: `--strict`, `--require <n>` / `--require=<n>`. Anything else is an error (exit 2), never ignored. */
+export function parseArgs(argv) {
+  const out = { strict: false, require: undefined, error: null };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--strict") out.strict = true;
+    else if (a === "--require") out.require = argv[++i] ?? "";
+    else if (a.startsWith("--require=")) out.require = a.slice("--require=".length);
+    else
+      out.error = `Unknown argument "${String(a).slice(0, 30)}". Use --strict and/or --require <n>.`;
+  }
+  return out;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.error) {
+    console.error(`[schema-gate] ${args.error}`);
+    process.exit(2);
+  }
   const { code, message } = await runGate({
     env: process.env,
+    strict: args.strict,
+    require: args.require,
     log: (m) => console.warn(`[schema-gate] ${m}`),
   });
   (code === 0 ? console.log : console.error)(`[schema-gate] ${message}`);

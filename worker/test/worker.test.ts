@@ -352,8 +352,15 @@ describe("owner inquiry management", () => {
   });
   it("is safe against SQL injection in ids and filters", async () => {
     await seed(1);
+    // An unsupported filter is refused (400), never "everything" and never interpreted as SQL.
     const r = await send(await ownerReq("/api/owner/inquiries?filter=new'%20OR%201=1--"));
-    expect(((await r.json()) as { inquiries: unknown[] }).inquiries).toHaveLength(1);
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { inquiries?: unknown }).inquiries).toBeUndefined();
+    const r2 = await send(
+      await ownerReq("/api/owner/inquiries?filter=new&limit=5&q=%27%20OR%201=1--"),
+    );
+    expect(r2.status).toBe(200);
+    expect(((await r2.json()) as { inquiries: unknown[] }).inquiries).toHaveLength(0);
     expect((await send(await ownerReq("/api/owner/inquiries/Q-1'%20OR%20'1'='1"))).status).toBe(
       404,
     );
