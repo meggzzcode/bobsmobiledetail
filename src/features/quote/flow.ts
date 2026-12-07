@@ -308,20 +308,20 @@ export function estimateDisplay(
 /** A short note about travel for the location step (never a made-up distance or fee). */
 export function travelNote(config: PricingConfig, estimate: Estimate, zipOk: boolean): string {
   const t = config.travel;
-  if (!config.showPrices) return "Travel charge to be confirmed.";
+  if (!config.showPrices) return "Travel charge to be confirmed by Bob.";
   if (estimate.travel.status === "included") return "Travel is included.";
   if (estimate.travel.status === "fee")
     return `Travel charge: ${formatCents(estimate.travel.cents ?? 0)}.`;
   if (t.kind === "mileage") {
     const inc = t.includedMiles > 0 ? `${t.includedMiles} miles included, then ` : "";
-    return `Travel charge to be confirmed. Travel is based on distance (${inc}${formatCents(t.perMileCents)} per mile, ${t.basis === "round-trip" ? "round trip" : "one way"}). Bob will confirm it.`;
+    return `Travel charge to be confirmed by Bob. It is based on distance (${inc}${formatCents(t.perMileCents)} per mile, ${t.basis === "round-trip" ? "round trip" : "one way"}).`;
   }
   if (t.kind === "zip") {
     return zipOk
-      ? "Travel charge to be confirmed. Bob will confirm any applicable travel charge."
+      ? "Travel charge to be confirmed by Bob."
       : "Enter your ZIP code to see any known travel charge.";
   }
-  return "Travel charge to be confirmed. Bob will confirm any applicable travel charge.";
+  return "Travel charge to be confirmed by Bob.";
 }
 
 /* ----------------------------------------------------------------------------------- validation */

@@ -42,19 +42,11 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
         setCopied("no");
       }
     }
-    const rows: [string, string][] = [
-      ["Reference", data.reference],
-      ["Vehicle", data.vehicle],
-      ["Service", data.service],
-      ["Location", data.location],
-      ...(data.extras.length ? ([["Extras", data.extras.join(", ")]] as [string, string][]) : []),
-      ["Travel", data.travelStatus],
-      ["Contact by", CONTACT_LABELS[data.contact]],
-    ];
+    const [showMsg, setShowMsg] = useState(false);
     return (
       <div className="mx-auto max-w-2xl" data-testid="quote-success">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="grid size-12 place-items-center rounded-full border-2 border-teal-deep text-teal-deep">
+          <span className="grid size-11 place-items-center rounded-full border-2 border-teal-deep text-teal-deep">
             <Check className="size-6" aria-hidden="true" />
           </span>
           {data.demo ? (
@@ -67,70 +59,80 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
             </span>
           ) : null}
         </div>
-        <h2 ref={headingRef} tabIndex={-1} className="h-section mt-5 text-ink outline-none">
+        <h2 ref={headingRef} tabIndex={-1} className="h-section mt-4 text-ink outline-none">
           Thanks, {data.firstName}!
         </h2>
-        <p className="mt-3 text-lg text-slate" role="status">
+        <p className="mt-2 text-lg text-slate" role="status">
           {data.demo
             ? "This is a demonstration, so your request was not actually sent. On the live website, Bob will be in touch to discuss your detail."
             : "Your quote request has been received. Bob will be in touch to discuss your detail."}
         </p>
 
-        <dl className="mt-6 divide-y divide-line-light rounded-md border border-line-light bg-white px-4 text-[0.95rem]">
-          {rows.map(([l, v]) => (
-            <div key={l} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 py-2.5">
-              <dt className="text-muted-ink">{l}</dt>
-              <dd className="min-w-0 break-words font-semibold text-ink">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-4 rounded-md border border-line-light bg-white p-4">
-          <p className="font-semibold text-ink">Estimate</p>
-          <EstimateLines display={data.display} />
-        </div>
+        <p
+          className="mt-4 rounded-md border border-line-light bg-white px-4 py-3"
+          data-testid="success-reference"
+        >
+          <span className="block text-sm text-muted-ink">Your reference</span>
+          <span className="block font-display text-2xl font-bold tracking-wide text-ink">
+            {data.reference}
+          </span>
+        </p>
 
-        <section aria-labelledby="next-h" className="mt-8">
-          <h3 id="next-h" className="font-display text-2xl font-bold text-ink">
+        <section
+          aria-label="Your request"
+          className="mt-3 rounded-md border border-line-light bg-white p-4"
+          data-testid="success-summary"
+        >
+          <p className="font-semibold text-ink">
+            {data.service}
+            <span className="font-normal text-slate"> · {data.vehicle}</span>
+          </p>
+          {data.extras.length > 0 && (
+            <p className="text-sm text-slate">Extras: {data.extras.join(", ")}</p>
+          )}
+          <p className="text-sm text-slate">
+            {data.location} · travel {data.travelStatus.toLowerCase()} · contact by{" "}
+            {CONTACT_LABELS[data.contact].toLowerCase()}
+          </p>
+          <div className="mt-2 border-t border-line-light pt-2">
+            <EstimateLines display={data.display} />
+          </div>
+        </section>
+
+        <section aria-labelledby="next-h" className="mt-6">
+          <h3 id="next-h" className="font-display text-xl font-bold text-ink">
             What happens next
           </h3>
-          <ol className="mt-3 space-y-3">
+          <ol className="mt-2 space-y-2">
             {NEXT.map((t, i) => (
               <li key={t} className="flex items-start gap-3 text-ink">
                 <span
                   aria-hidden="true"
-                  className="grid size-7 shrink-0 place-items-center rounded-full bg-teal-deep text-sm font-semibold text-white"
+                  className="grid size-6 shrink-0 place-items-center rounded-full bg-teal-deep text-sm font-semibold text-white"
                 >
                   {i + 1}
                 </span>
-                <span className="pt-0.5">{t}</span>
+                <span>{t}</span>
               </li>
             ))}
           </ol>
-          <p className="mt-3 text-sm text-muted-ink">
+          <p className="mt-2 text-sm text-muted-ink">
             Nothing is booked until you and Bob have agreed on a time.
           </p>
         </section>
 
         <section
           aria-labelledby="photos-h"
-          className="mt-8 rounded-md border border-line-light bg-stone p-4"
+          className="mt-6 rounded-md border border-line-light bg-stone p-3.5"
         >
-          <h3
-            id="photos-h"
-            className="flex items-center gap-2 font-display text-xl font-bold text-ink"
-          >
+          <h3 id="photos-h" className="flex items-center gap-2 font-semibold text-ink">
             <Camera className="size-5 text-teal-deep" aria-hidden="true" /> Photos help (optional)
           </h3>
-          <p className="mt-1 text-slate">
-            If you'd like, text Bob a few photos of the vehicle. The message below is ready to send.
+          <p className="mt-1 text-sm text-slate">
+            Text Bob a few photos of the vehicle, with your reference in the message. Bob has not
+            received any photos yet.
           </p>
-          <p
-            className="mt-2 rounded border border-line-light bg-white p-3 text-sm text-ink"
-            data-testid="photo-message"
-          >
-            {message}
-          </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <ContactAction
               kind="text"
               body={message}
@@ -143,16 +145,34 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
               <Copy className="size-4" aria-hidden="true" /> Copy message
             </button>
           </div>
-          <p className="mt-2 min-h-5 text-sm text-slate" role="status">
+          <button
+            type="button"
+            aria-expanded={showMsg}
+            aria-controls="photo-msg"
+            onClick={() => setShowMsg((v) => !v)}
+            className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
+          >
+            {showMsg ? "Hide message" : "Show message"}
+          </button>
+          {showMsg && (
+            <p
+              id="photo-msg"
+              className="rounded border border-line-light bg-white p-3 text-sm text-ink"
+              data-testid="photo-message"
+            >
+              {message}
+            </p>
+          )}
+          <p className="min-h-5 text-sm text-slate" role="status">
             {copied === "yes"
               ? "Message copied."
               : copied === "no"
-                ? "Copying isn't available here. Select the message above and copy it."
+                ? "Copying isn't available here. Show the message, select it and copy it."
                 : ""}
           </p>
         </section>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <Link to="/" className={btn({ variant: "primary", size: "lg" })}>
             Return home <Arrow />
           </Link>

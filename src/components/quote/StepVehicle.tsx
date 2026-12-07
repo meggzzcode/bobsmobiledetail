@@ -22,7 +22,7 @@ export function StepVehicle({ form, set, errors }: StepProps) {
           <Tag kind="Required" />
         </legend>
         <p id="vehicle-hint" className="mt-0.5 text-sm text-muted-ink">
-          Pick the closest match. If you're not sure, choose “Other / Not sure”.
+          Pick the closest match, or “Other / Not sure”.
         </p>
         <FieldError id="vehicle-err" msg={errors.vehicle} />
         <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -32,7 +32,7 @@ export function StepVehicle({ form, set, errors }: StepProps) {
             return (
               <label
                 key={v.id}
-                className={`relative flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border px-2 py-3 text-center transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${checked ? "border-teal-deep bg-white font-semibold text-ink shadow-[inset_0_0_0_2px_var(--teal-deep)]" : "border-input bg-white text-ink hover:border-ink"} ${v.id === "other" ? "col-span-2 sm:col-span-1" : ""}`}
+                className={`relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border px-2 py-2.5 text-center transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${checked ? "border-teal-deep bg-stone font-semibold text-ink shadow-[inset_0_0_0_2px_var(--teal-deep)]" : "border-input bg-white text-ink hover:border-ink"} ${v.id === "other" ? "col-span-2 sm:col-span-1" : ""}`}
               >
                 <input
                   type="radio"
@@ -65,7 +65,7 @@ export function StepVehicle({ form, set, errors }: StepProps) {
         label="Make and model"
         tag="Optional"
         error={errors.makeModel}
-        hint="For example, Ford F-150. It helps Bob prepare; nothing else about the vehicle is needed."
+        hint="For example, Ford F-150. Helps Bob prepare; you can skip it."
       >
         {(p) => (
           <input
