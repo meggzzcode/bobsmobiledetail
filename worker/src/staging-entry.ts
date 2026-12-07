@@ -92,7 +92,17 @@ function loginPage(msg = "", next = "/", status = 200, extra: Record<string, str
 }
 
 const PUBLIC_ASSET = [/^\/manager\/manifest\.webmanifest$/, /^\/manager\/icons\/[\w.-]+$/]; // needed to install the app; no private content
-const needsOwner = (p: string) => p === "/manager" || p.startsWith("/manager/");
+const needsOwner = (p: string) => {
+  // The static-assets layer may decode percent-escapes, and an owner path must not become reachable by spelling
+  // it differently: judge the raw path AND the decoded, lower-cased one. An undecodable path is owner-only.
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(p).toLowerCase();
+  } catch {
+    return true;
+  }
+  return [p, decoded].some((x) => x === "/manager" || x.startsWith("/manager/"));
+};
 
 export async function stagingFetch(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
   const url = new URL(req.url);

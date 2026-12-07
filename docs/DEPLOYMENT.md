@@ -22,7 +22,9 @@ Build command `npm run build:static` · output directory `.output/public` · `NO
 | `VITE_API_BASE`           | –              | empty for same-origin `/api`                      |
 | `VITE_CMS_URL`            | –              | Pages CMS URL for "Edit my website"               |
 
-Demo builds write `robots.txt` Disallow-all and noindex; production builds write a sitemap. `_headers` (security headers, `/manager/*` no-store + noindex) is generated; its effect on Pages is UNVERIFIED.
+Demo builds write `robots.txt` Disallow-all and noindex; production builds write a sitemap. `_headers` (security headers incl. the CSP, `/manager/*` no-store + noindex, `/community/*` noindex + no-referrer) and `_redirects` are generated; their effect on Pages is UNVERIFIED (`docs/HOSTED-ACCEPTANCE.md` sections 7.5 and 16).
+
+`_redirects` contains exactly three rewrite rules for the resident community links (trailing-slash shapes, no splat): a missing file under `/community/` is a real 404, never the HTML shell. `/api/*` is routed to the Worker (JSON only) and never rewritten.
 
 ## 2. Worker and D1 (`worker/`)
 
@@ -35,8 +37,11 @@ npx wrangler secret put ACCESS_AUD
 npx wrangler secret put OWNER_EMAILS          # comma-separated owner emails
 npx wrangler secret put RATE_SALT
 npx wrangler secret put VAPID_PRIVATE_JWK     # only if push is enabled
-npx wrangler deploy
+cd ..
+npm run deploy:production                      # schema gate (worker/wrangler.toml) then the pinned wrangler deploy
 ```
+
+Deploy the Worker ONLY with `npm run deploy:production`: it runs the pre-deployment schema gate first (`scripts/check-schema-gate.mjs --config production`, fail-closed: it refuses while a `REPLACE_*` value remains, without a D1-read token in `GATE_D1_TOKEN`, or while the production database is older than `REQUIRED_SCHEMA`). A bare `wrangler deploy` bypasses the gate and is not a supported route. Install with `bun install --frozen-lockfile` (the repository has `bun.lock` only).
 
 Replace every `REPLACE_*` in `wrangler.toml`. Route the Worker at `<domain>/api/*` so the site, API and Access share one origin. `SUBMISSIONS_ENABLED` and `PUSH_ENABLED` ship `"false"`; the public endpoint returns 503 until set to `"true"`.
 
@@ -50,4 +55,4 @@ Owner confirms prices (`pricesConfirmed`), photo permissions (`approvedUploads`)
 
 ## Database migrations and releases
 
-Apply D1 migrations (`worker/migrations/0001`-`0005`) BEFORE deploying a Worker that needs them, using the browser-only process in `docs/MIGRATION-HANDOFF.md`; the Worker refuses database requests with a 503 until `schema_meta.version` matches. Client handover steps are in `docs/HANDOVER.md`; notification setup (`VAPID_PRIVATE_JWK`, not `VAPID_PRIVATE_KEY`) in `docs/NOTIFICATIONS.md`. After a production build run `npm run check:public-output`.
+Apply D1 migrations (`worker/migrations/0001`-`0007`) BEFORE deploying a Worker that needs them, using the browser-only process in `docs/MIGRATION-HANDOFF.md`; the Worker refuses database requests with a 503 until `schema_meta.version` matches. Client handover steps are in `docs/HANDOVER.md`; notification setup (`VAPID_PRIVATE_JWK`, not `VAPID_PRIVATE_KEY`) in `docs/NOTIFICATIONS.md`. After a production build run `npm run check:public-output`.

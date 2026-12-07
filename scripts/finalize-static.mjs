@@ -166,6 +166,7 @@ const headers = [
   "",
   "/community/*",
   "  X-Robots-Tag: noindex, nofollow",
+  "  Referrer-Policy: no-referrer", // private status links: header-level, in addition to the page meta
   "",
 ];
 if (PREVIEW) headers.splice(2, 0, "  X-Robots-Tag: noindex, nofollow");
