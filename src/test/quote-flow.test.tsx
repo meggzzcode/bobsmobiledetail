@@ -138,7 +138,16 @@ describe("pricing display (pure)", () => {
     expect(zoneB.e.totalCents).toBe(9500);
     const out = run(SAMPLE_TRAVEL.zip, "99999");
     expect(out.e.totalCents).toBeNull();
-    expect(out.d.rows.at(-1)).toMatchObject({ label: "Estimated subtotal", value: "$75" });
+    // Travel still to be confirmed is read AFTER the subtotal: it is not part of it.
+    expect(out.d.rows.map((r) => r.label)).toEqual([
+      "Exterior Shine — Car / Sedan / Coupe",
+      "Estimated subtotal",
+      "Travel",
+    ]);
+    expect(out.d.rows[1]).toMatchObject({ label: "Estimated subtotal", value: "$75" });
+    expect(out.d.note).toBe(
+      "Bob will confirm travel and your final price before your appointment.",
+    );
     const mile = run(SAMPLE_TRAVEL.mileage, "30141");
     expect(mile.e.totalCents).toBeNull();
     expect(mile.e.travel.status).toBe("to-confirm");
@@ -261,7 +270,9 @@ describe("quote flow", () => {
     expect(screen.queryByText(/Estimated total/)).toBeNull();
     click(radio(/Help me choose/));
     expect(screen.queryByText(/Estimated (total|subtotal)/)).toBeNull();
-    expect(screen.getByTestId("estimate-personalized")).toBeInTheDocument();
+    expect(screen.getByTestId("estimate-note")).toHaveTextContent(
+      "Bob will prepare a personalized quote. No price is estimated here.",
+    );
   });
 
   it("'Not sure' is exclusive and recommends without selecting", () => {
@@ -277,36 +288,84 @@ describe("quote flow", () => {
     expect(check(/Not sure — I'd like some advice/)).not.toBeChecked();
   });
 
-  it("offers one upgrade, never preselected, and not again once declined or another service is chosen", () => {
+  it("offers one upgrade between services with the same focus, never preselected, and not again once declined or another service is chosen", () => {
     toStep2();
     expect(screen.queryByTestId("upgrade")).toBeNull();
-    click(radio(/Exterior Shine/));
+    click(radio(/Interior Refresh/));
     const up = screen.getByTestId("upgrade");
     expect(up).toHaveTextContent("$200");
-    expect(up).toHaveTextContent("$115 more than Exterior Shine ($85)");
+    expect(up).toHaveTextContent("$55 more than Interior Refresh ($145)");
     expect(radio(/Thorough Clean/)).not.toBeChecked();
     click(screen.getByRole("button", { name: /No thanks/ }));
     expect(screen.queryByTestId("upgrade")).toBeNull();
-    click(radio(/Interior Refresh/));
+    expect(radio(/Interior Refresh/)).toBeChecked(); // declining keeps the selection
+    click(radio(/Exterior Shine/));
+    expect(screen.queryByTestId("upgrade")).toBeNull();
+  });
+
+  it("an exterior service is never offered an interior-focused 'more thorough option' (different scope)", () => {
+    toStep2();
+    click(radio(/Exterior Shine/));
     expect(screen.queryByTestId("upgrade")).toBeNull();
   });
 
   it("choosing another service while the upgrade shows resolves it for good", () => {
     toStep2();
-    click(radio(/Exterior Shine/));
-    expect(screen.getByTestId("upgrade")).toBeInTheDocument();
     click(radio(/Interior Refresh/));
-    expect(screen.queryByTestId("upgrade")).toBeNull();
+    expect(screen.getByTestId("upgrade")).toBeInTheDocument();
     click(radio(/Exterior Shine/));
+    expect(screen.queryByTestId("upgrade")).toBeNull();
+    click(radio(/Interior Refresh/));
     expect(screen.queryByTestId("upgrade")).toBeNull();
   });
 
   it("accepting the upgrade switches service and updates the estimate", () => {
     toStep2();
-    click(radio(/Exterior Shine/));
+    click(radio(/Interior Refresh/));
     click(screen.getByRole("button", { name: /Switch to Thorough Clean/ }));
     expect(radio(/Thorough Clean/)).toBeChecked();
     expect(screen.getByTestId("est-service")).toHaveTextContent("$200");
+  });
+
+  it("Exterior Shine plus pet hair: no switch is offered, the gap is explained and the selection is kept", () => {
+    toStep2();
+    click(check(/Pet hair/));
+    click(radio(/Exterior Shine/));
+    const note = screen.getByTestId("coverage-note");
+    expect(note).toHaveTextContent("You mentioned pet hair.");
+    expect(note).toHaveTextContent("Exterior Shine is focused on the outside");
+    expect(note).toHaveTextContent("Bob can recommend the right combination");
+    expect(screen.queryByTestId("upgrade")).toBeNull();
+    expect(radio(/Exterior Shine/)).toBeChecked();
+    expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
+    // no claim when the service matches what was asked
+    click(radio(/Interior Refresh/));
+    expect(screen.queryByTestId("coverage-note")).toBeNull();
+  });
+
+  it("Inside and outside is never answered with an interior-focused 'good starting point'", () => {
+    toStep2();
+    click(check(/Inside and outside/));
+    const rec = screen.getByTestId("recommendation");
+    expect(rec).toHaveTextContent("Bob recommend the right combination");
+    expect(rec).not.toHaveTextContent("Thorough Clean");
+    expect(screen.queryByText("Suggested")).toBeNull();
+  });
+
+  it("concerns: Inside and outside replaces the general interior/exterior chips; narrowing removes it", () => {
+    toStep2();
+    click(check(/Dirty interior/));
+    click(check(/Pet hair/));
+    click(check(/Inside and outside/));
+    expect(check(/Dirty interior/)).not.toBeChecked();
+    expect(check(/Pet hair/)).toBeChecked(); // specific answers are kept
+    click(check(/Exterior dirt/));
+    expect(check(/Inside and outside/)).not.toBeChecked();
+    expect(check(/Exterior dirt/)).toBeChecked();
+    // no concern, in any combination, adds anything to the estimate
+    click(radio(/Interior Refresh/));
+    expect(screen.getByTestId("est-service")).toHaveTextContent("$145");
+    expect(screen.queryByTestId("est-extra:sample-pet-hair")).toBeNull();
   });
 
   it("extras: none preselected, price shown first, removed with a visible message when incompatible", () => {
@@ -493,24 +552,123 @@ describe("quote flow", () => {
     expect(screen.queryByTestId("quote-error-summary")).toBeNull();
   });
 
-  it("summary Edit returns to the right step and keeps every unrelated answer", () => {
+  it("summary Edit returns to the right step, keeps every unrelated answer and goes straight back to the summary", () => {
     render(<QuoteFlow />);
     click(radio("SUV / Crossover"));
+    typeInto("Make and model", "Ford Escape");
     cont();
     toStep3();
     fillStep3("Text");
     click(screen.getByRole("button", { name: "Edit vehicle" }));
     expect(screen.getByTestId("step-heading")).toHaveTextContent("Your vehicle");
+    // Make/model typed earlier never decides the pricing category: the choice made here does.
+    expect(screen.getByLabelText(/^Make and model/)).toHaveValue("Ford Escape");
     click(radio("Pickup truck"));
-    cont();
-    expect(radio(/Interior Refresh/)).toBeChecked();
-    expect(check(/^Pet hair$/)).toBeChecked();
-    expect(screen.getByTestId("price-interior-refresh")).toHaveTextContent("$150");
-    cont();
+    expect(screen.getByLabelText(/^Make and model/)).toHaveValue("Ford Escape");
+    expect(screen.queryByRole("button", { name: /^Continue/ })).toBeNull();
+    click(screen.getByTestId("return-to-summary"));
+    // Back on the summary after ONE tap: steps 2 is not repeated, nothing was asked again.
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your details");
     expect(screen.getByLabelText(/^City/)).toHaveValue("Hiram");
+    expect(screen.getByLabelText(/^First name/)).toHaveValue("Sam");
     expect(screen.getByTestId("summary-estimate")).toHaveTextContent("$150");
+    expect(screen.getByTestId("final-summary")).toHaveTextContent("Pickup truck");
+    expect(screen.getByTestId("final-summary")).toHaveTextContent("Ford Escape");
+    expect(screen.getByTestId("final-summary")).toHaveTextContent("Interior Refresh");
     click(screen.getByRole("button", { name: "Edit service" }));
     expect(screen.getByTestId("step-heading")).toHaveTextContent("Your detail");
+    expect(radio(/Interior Refresh/)).toBeChecked();
+    expect(check(/^Pet hair$/)).toBeChecked();
+  });
+
+  it("'Back to summary' never sends the request (the button that replaces it is a different element)", () => {
+    const { submitter, submit } = fake();
+    render(<QuoteFlow submitter={submitter} />);
+    click(radio("SUV / Crossover"));
+    cont();
+    toStep3();
+    fillStep3("Text");
+    click(screen.getByRole("button", { name: "Edit vehicle" }));
+    const back = screen.getByTestId("return-to-summary");
+    click(back);
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your details");
+    // The button now on screen is the Send button, a new element: a tap on Back must not have reached it.
+    expect(screen.getByRole("button", { name: /Send my quote request/ })).not.toBe(back);
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("editing the service from the summary changes the estimate, then returns in one tap", () => {
+    render(<QuoteFlow />);
+    click(radio("SUV / Crossover"));
+    cont();
+    toStep3();
+    fillStep3("Call");
+    click(screen.getByRole("button", { name: "Edit service" }));
+    click(radio(/Exterior Shine/));
+    click(screen.getByTestId("return-to-summary"));
+    expect(screen.getByTestId("summary-estimate")).toHaveTextContent("$85");
+    expect(screen.getByTestId("summary-estimate")).not.toHaveTextContent("$145");
+    expect(radio("Call")).toBeChecked();
+  });
+
+  it("a new vehicle that makes the chosen service unavailable explains it and returns to the service, not the start", () => {
+    // Fictional: this service is not offered for pickups.
+    const cfg: PricingConfig = {
+      ...base.config,
+      services: base.config.services.map((s) =>
+        s.id === "interior-refresh"
+          ? { ...s, prices: { ...s.prices, truck: { status: "unavailable" } } }
+          : s,
+      ),
+    };
+    render(<QuoteFlow pricing={{ ...base, config: cfg }} />);
+    click(radio("SUV / Crossover"));
+    cont();
+    toStep3();
+    fillStep3("Text");
+    click(screen.getByRole("button", { name: "Edit vehicle" }));
+    click(radio("Pickup truck"));
+    click(screen.getByTestId("return-to-summary"));
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your detail");
+    expect(screen.getByTestId("quote-notices")).toHaveTextContent(
+      "Interior Refresh isn't offered for this vehicle, so it was cleared.",
+    );
+    expect(check(/^Pet hair$/)).toBeChecked(); // the concern is kept
+    click(radio(/Exterior Shine/));
+    click(screen.getByTestId("return-to-summary"));
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your details");
+    expect(screen.getByLabelText(/^City/)).toHaveValue("Hiram");
+    expect(screen.getByTestId("final-summary")).toHaveTextContent("Exterior Shine");
+  });
+
+  it("an extra that no longer applies after editing the service is removed with a visible message on the summary", () => {
+    render(<QuoteFlow />);
+    click(radio("SUV / Crossover"));
+    cont();
+    click(check(/Pet hair/));
+    click(radio(/Thorough Clean/));
+    click(check(/Pet hair removal/));
+    cont();
+    fillStep3("Text");
+    expect(screen.getByTestId("summary-estimate")).toHaveTextContent("+$40");
+    click(screen.getByRole("button", { name: "Edit service" }));
+    click(radio(/Exterior Shine/));
+    click(screen.getByTestId("return-to-summary"));
+    expect(screen.getByTestId("quote-notices")).toHaveTextContent(/removed Pet hair removal/);
+    expect(screen.getByTestId("summary-estimate")).not.toHaveTextContent("+$40");
+  });
+
+  it("editing from the summary with an invalid answer shows the error and stays on that step", () => {
+    render(<QuoteFlow />);
+    click(radio("SUV / Crossover"));
+    cont();
+    toStep3();
+    fillStep3("Text");
+    click(screen.getByRole("button", { name: "Edit service" }));
+    click(check(/^Pet hair$/)); // unchecks the only concern
+    click(screen.getByTestId("return-to-summary"));
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your detail");
+    expect(screen.getByTestId("quote-error-summary")).toBeInTheDocument();
   });
 
   it("summary separates the website estimate from Bob's final price and never shows a subtotal as a total", () => {
@@ -520,10 +678,14 @@ describe("quote flow", () => {
     toStep3();
     const est = screen.getByTestId("summary-estimate");
     expect(est).toHaveTextContent("Website estimate");
-    expect(est).toHaveTextContent("Bob will confirm the final price");
     expect(est).toHaveTextContent("Estimated subtotal");
     expect(est).not.toHaveTextContent("Estimated total");
-    expect(est).toHaveTextContent("Not a final total");
+    expect(est).toHaveTextContent("Travel");
+    expect(est).toHaveTextContent("To be confirmed");
+    expect(est).toHaveTextContent(
+      "Bob will confirm travel and your final price before your appointment.",
+    );
+    expect(est).not.toHaveTextContent("Not a final total");
   });
 
   it("the recommendation is only a hint until a service is chosen, and never chooses", () => {
@@ -558,7 +720,8 @@ describe("quote flow", () => {
     expect(panel).toHaveTextContent("$145");
     expect(panel).toHaveTextContent("Travel");
     expect(panel).toHaveTextContent("To be confirmed");
-    expect(panel).toHaveTextContent("Not a final total");
+    expect(panel).toHaveTextContent("Estimated subtotal");
+    expect(panel).toHaveTextContent("Bob will confirm travel and your final price");
   });
 
   it("keeps every answer and reuses the submission id when a send fails", async () => {
@@ -769,19 +932,161 @@ describe("quote flow", () => {
       expect(f.calls[1]!.estimateSeen).toEqual(f.calls[0]!.estimateSeen);
       expect(f.calls[1]!.pricingVersion).toBe(f.calls[0]!.pricingVersion);
     });
+  });
 
-    it("a conflict gets a fresh submission id so the user is never stuck", async () => {
-      const f = fake({ ok: false, error: "conflict" }, { ok: true, mode: "demo" });
+  /* Duplicate-inquiry safety: a lost answer, repeated taps, an edited resend, a deliberate second request. */
+  describe("uncertain result and duplicate protection", () => {
+    const sendForm = () => fireEvent.submit(document.getElementById("quote-form")!);
+    async function toSend(f: ReturnType<typeof fake>) {
       render(<QuoteFlow submitter={f.submitter} />);
       click(radio("SUV / Crossover"));
       cont();
       toStep3();
       fillStep3("Text");
+    }
+
+    it("a lost answer keeps the id: the unchanged resend is the same request and shows the original reference", async () => {
+      const f = fake(
+        { ok: false, error: "network" },
+        { ok: true, mode: "live", reference: "Q-ORIGINAL" },
+      );
+      await toSend(f);
       sendForm();
-      await waitFor(() => expect(screen.getByTestId("submit-error")).toBeInTheDocument());
+      const err = await screen.findByTestId("submit-error");
+      expect(err).toHaveTextContent(/may already have reached Bob/);
+      expect(err).toHaveTextContent(/will not be sent twice/);
       sendForm();
-      await waitFor(() => expect(screen.getByTestId("quote-success")).toBeInTheDocument());
+      expect(await screen.findByTestId("quote-success")).toHaveTextContent("Q-ORIGINAL");
+      expect(f.calls[1]!.submissionId).toBe(f.calls[0]!.submissionId);
+      expect(f.calls[1]).toEqual(f.calls[0]);
+    });
+
+    it("repeated taps while a send is in flight send exactly one request", async () => {
+      let release: (o: SubmitOutcome) => void = () => {};
+      const submit = vi.fn(
+        () =>
+          new Promise<SubmitOutcome>((r) => {
+            release = r;
+          }),
+      );
+      render(<QuoteFlow submitter={{ submit } as InquirySubmitter} />);
+      click(radio("SUV / Crossover"));
+      cont();
+      toStep3();
+      fillStep3("Text");
+      sendForm();
+      sendForm();
+      sendForm();
+      expect(submit).toHaveBeenCalledTimes(1);
+      await act(async () => release({ ok: true, mode: "live", reference: "Q-ONCE2345" }));
+      expect(await screen.findByTestId("quote-success")).toHaveTextContent("Q-ONCE2345");
+      expect(submit).toHaveBeenCalledTimes(1);
+    });
+
+    it("an edited resend after a lost answer is a decision, never a silent second request", async () => {
+      const f = fake({ ok: false, error: "network" }, { ok: false, error: "conflict" });
+      await toSend(f);
+      sendForm();
+      await screen.findByTestId("submit-error");
+      fireEvent.change(screen.getByLabelText(/^First name/), { target: { value: "Samuel" } });
+      sendForm();
+      const panel = await screen.findByTestId("earlier-request");
+      expect(panel).toHaveTextContent("already received an earlier version");
+      expect(panel).not.toHaveTextContent(/Q-[A-Z0-9]{8}/); // the server reveals nothing on a conflict
+      expect(f.calls).toHaveLength(2);
+      expect(f.calls[1]!.submissionId).toBe(f.calls[0]!.submissionId);
+      // Nothing more is sent until the customer chooses, and every answer is still here.
+      expect(screen.getByLabelText(/^First name/)).toHaveValue("Samuel");
+      expect(f.submit).toHaveBeenCalledTimes(2);
+      expect(screen.queryByTestId("quote-success")).toBeNull();
+    });
+
+    it("keeping the earlier request replays the ORIGINAL answers under the same id and acknowledges that request", async () => {
+      const f = fake(
+        { ok: false, error: "network" },
+        { ok: false, error: "conflict" },
+        { ok: true, mode: "live", reference: "Q-EARLIER2" },
+      );
+      await toSend(f);
+      sendForm();
+      await screen.findByTestId("submit-error");
+      fireEvent.change(screen.getByLabelText(/^First name/), { target: { value: "Samuel" } });
+      sendForm();
+      await screen.findByTestId("earlier-request");
+      click(screen.getByTestId("keep-earlier"));
+      const ok = await screen.findByTestId("quote-success");
+      expect(ok).toHaveTextContent("Q-EARLIER2");
+      expect(ok).toHaveTextContent("Thanks, Sam!"); // the name that was actually sent first
+      expect(f.calls).toHaveLength(3);
+      expect(f.calls[2]).toEqual(f.calls[0]); // the same request, byte for byte: the server's replay, not a new record
+      expect(f.calls[2]!.firstName).toBe("Sam");
+    });
+
+    it("if recovering the earlier reference fails, the customer is told and can try again; nothing is lost", async () => {
+      const f = fake(
+        { ok: false, error: "network" },
+        { ok: false, error: "conflict" },
+        { ok: false, error: "network" },
+      );
+      await toSend(f);
+      sendForm();
+      await screen.findByTestId("submit-error");
+      fireEvent.change(screen.getByLabelText(/^First name/), { target: { value: "Samuel" } });
+      sendForm();
+      await screen.findByTestId("earlier-request");
+      click(screen.getByTestId("keep-earlier"));
+      expect(await screen.findByTestId("submit-error")).toHaveTextContent(/lost the connection/);
+      expect(screen.queryByTestId("quote-success")).toBeNull();
+      expect(screen.getByLabelText(/^First name/)).toHaveValue("Samuel");
+    });
+
+    it("sending the changes as a new request is deliberate: a fresh id, and both requests are stated", async () => {
+      const f = fake(
+        { ok: false, error: "network" },
+        { ok: false, error: "conflict" },
+        { ok: true, mode: "live", reference: "Q-SECOND234" },
+      );
+      await toSend(f);
+      sendForm();
+      await screen.findByTestId("submit-error");
+      fireEvent.change(screen.getByLabelText(/^First name/), { target: { value: "Samuel" } });
+      sendForm();
+      await screen.findByTestId("earlier-request");
+      click(screen.getByTestId("send-as-new"));
+      expect(screen.getByTestId("separate-request")).toHaveTextContent(/separate request/);
+      expect(f.submit).toHaveBeenCalledTimes(2);
+      sendForm();
+      expect(await screen.findByTestId("quote-success")).toHaveTextContent("Q-SECOND234");
+      expect(f.calls[2]!.submissionId).not.toBe(f.calls[0]!.submissionId);
+      expect(f.calls[2]!.firstName).toBe("Samuel");
+    });
+
+    it("starting a new request after success uses a new id", async () => {
+      const f = fake(
+        { ok: true, mode: "live", reference: "Q-FIRST2345" },
+        { ok: true, mode: "live", reference: "Q-SECOND234" },
+      );
+      await toSend(f);
+      sendForm();
+      await screen.findByTestId("quote-success");
+      click(screen.getByRole("button", { name: /Start a new request/ }));
+      click(radio("Car / Sedan / Coupe"));
+      cont();
+      toStep3();
+      fillStep3("Call");
+      sendForm();
+      expect(await screen.findByTestId("quote-success")).toHaveTextContent("Q-SECOND234");
       expect(f.calls[1]!.submissionId).not.toBe(f.calls[0]!.submissionId);
+    });
+
+    it("keeps the id in memory only: no browser storage holds it", async () => {
+      const f = fake({ ok: false, error: "network" });
+      await toSend(f);
+      sendForm();
+      await screen.findByTestId("submit-error");
+      const id = f.calls[0]!.submissionId;
+      expect(JSON.stringify({ ...window.localStorage })).not.toContain(id);
+      expect(JSON.stringify({ ...window.sessionStorage })).not.toContain(id);
     });
   });
 

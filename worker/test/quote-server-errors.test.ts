@@ -362,11 +362,11 @@ describe("a refusal stores nothing; the corrected retry stores exactly one", () 
     expect(count()).toBe(1);
   });
 
-  it("an id whose first send WAS stored but is resent with changed details answers conflict: the form takes a fresh id", async () => {
+  it("an id whose first send WAS stored but is resent with changed details answers conflict (the customer then decides; see duplicate-submission.test.ts)", async () => {
     const id = crypto.randomUUID();
     expect(await submitter.submit(good({ submissionId: id }), "tok")).toMatchObject({ ok: true });
     const changed = await submitter.submit(good({ submissionId: id, notes: "changed" }), "tok");
-    expect(changed).toMatchObject({ ok: false, error: "conflict" }); // QuoteFlow then issues a new id
+    expect(changed).toMatchObject({ ok: false, error: "conflict" });
     expect(count()).toBe(1);
   });
 

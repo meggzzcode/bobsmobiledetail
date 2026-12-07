@@ -1,10 +1,22 @@
+/**
+ * The pricing categories (fixed: they are what the price matrix is keyed by). `examples` is a short plain-language
+ * hint for the two categories people most often mix up; it comes from no outside service and names no brand.
+ */
 export const VEHICLES = [
   { id: "car", label: "Car / Sedan / Coupe" },
-  { id: "suv", label: "SUV / Crossover" },
+  { id: "suv", label: "SUV / Crossover", examples: "Crossovers and most five-seat SUVs" },
   { id: "truck", label: "Pickup truck" },
-  { id: "large-suv", label: "Large SUV / Van" },
+  {
+    id: "large-suv",
+    label: "Large SUV / Van",
+    examples: "Three-row SUVs, minivans and full-size vans",
+  },
   { id: "other", label: "Other / Not sure" },
 ] as const;
+
+/** The examples line for a vehicle category, or "". */
+export const vehicleExamples = (id: string): string =>
+  (VEHICLES.find((v) => v.id === id) as { examples?: string } | undefined)?.examples ?? "";
 
 export const CONCERNS = [
   { id: "exterior", label: "Exterior dirt, pollen or grime" },

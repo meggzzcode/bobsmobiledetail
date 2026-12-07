@@ -31,6 +31,22 @@ export interface CategoryPrice {
 }
 export type ServicePrices = Partial<Record<PriceCategory, CategoryPrice>>;
 
+export type ServiceScope = "interior" | "exterior" | "both" | "unknown";
+
+/**
+ * The area a service is focused on, read from the owner's "Focus" text (for example "Interior", "Exterior",
+ * "Interior with extra attention", "Inside and outside"). Anything that names neither area is "unknown".
+ */
+export function scopeFromFocus(focus: unknown): ServiceScope {
+  const t = typeof focus === "string" ? focus.toLowerCase() : "";
+  const inner = /\b(interior|inside|cabin)\b/.test(t);
+  const outer = /\b(exterior|outside)\b/.test(t);
+  if (inner && outer) return "both";
+  if (inner) return "interior";
+  if (outer) return "exterior";
+  return "unknown";
+}
+
 export interface PricingService {
   /** Stable id (never changes when the service is renamed). */
   id: string;
@@ -45,6 +61,12 @@ export interface PricingService {
   order: number;
   /** Stable id of the next package up ("" = none). Never implies what is included. */
   upgradeTo: string;
+  /**
+   * What area the owner says this service is focused on (derived from the editable "Focus" text; "unknown" or
+   * absent when it says nothing usable). Recommendations and upgrades use ONLY this: unknown scope never
+   * produces a claim.
+   */
+  scope?: ServiceScope;
   /** Per vehicle category. An empty object means "not configured": the legacy display text may apply. */
   prices: ServicePrices;
   /** Old single "$75" text. DISPLAY ONLY: never a vehicle price, never used in an estimate. */
@@ -628,47 +650,86 @@ export const CONCERN_TO_AREA: Record<string, "interior" | "exterior" | "both" | 
     unsure: "unsure",
     everyday: "none", // everyday dirt carries no signal about where: it never forces a package
   };
-export const SERVICE_FOR_AREA = {
-  interior: "interior-refresh",
-  exterior: "exterior-shine",
-  both: "thorough-clean",
-} as const;
-
 export interface Recommendation {
   /** A stable service id that is visible and available, or HELP_ME_CHOOSE. */
   serviceId: string;
   /** The concern ids that decided it (for the UI's "because you told us ..."). */
   basis: string[];
+  /**
+   * Why there is no single service: "unsure" (the customer asked for advice), "combination" (they need the inside
+   * AND the outside and no configured service is focused on both: Bob recommends the right combination), or
+   * "none" (nothing conclusive, or the matching service is hidden, unavailable or has no stated focus).
+   */
+  reason?: "unsure" | "combination" | "none";
 }
 
+/** The areas a customer's concerns point at. "everyday" carries no signal about where. */
+export function areasFromConcerns(concerns: readonly string[]): Set<"interior" | "exterior"> {
+  const out = new Set<"interior" | "exterior">();
+  for (const c of concerns) {
+    const a = CONCERN_TO_AREA[c];
+    if (a === "interior" || a === "both") out.add("interior");
+    if (a === "exterior" || a === "both") out.add("exterior");
+  }
+  return out;
+}
+
+type Recommendable = Pick<PricingService, "id" | "visible" | "available"> &
+  Partial<Pick<PricingService, "scope" | "order">>;
+
 /**
- * Deterministic starting suggestion from the customer's concerns. It only points at a package; it never says
- * what the package includes. exterior → exterior-shine; interior/pet-hair/stains → interior-refresh;
- * both/inside-and-outside, or interior-type AND exterior together → thorough-clean; unsure (or nothing
- * conclusive, or the target package is hidden/unavailable) → help-me-choose.
+ * Deterministic starting suggestion from the customer's concerns, driven by what each configured service says it
+ * is focused on (`scope`). It only points at a service; it never says what the service includes.
+ *  - exterior only: the first offered exterior-focused service; interior/pet-hair/stains only: the first
+ *    interior-focused one.
+ *  - the inside AND the outside (Inside and outside, or interior-type plus exterior): a service focused on both
+ *    when one is configured; otherwise no single service is claimed to cover both: "combination" (Bob
+ *    recommends the right combination).
+ *  - Not sure, nothing conclusive, or no matching offered service: help-me-choose.
+ * A service whose focus is unknown is never recommended.
  */
 export function recommendService(
   concerns: readonly string[],
-  services: readonly Pick<PricingService, "id" | "visible" | "available">[],
+  services: readonly Recommendable[],
 ): Recommendation {
-  const none: Recommendation = { serviceId: HELP_ME_CHOOSE, basis: [] };
-  if (concerns.includes("unsure")) return { serviceId: HELP_ME_CHOOSE, basis: ["unsure"] };
-  const areas = concerns.map((c) => CONCERN_TO_AREA[c]).filter((a) => a && a !== "none");
-  const interior = areas.includes("interior");
-  const exterior = areas.includes("exterior");
-  const both = areas.includes("both") || (interior && exterior);
-  const target = both
-    ? SERVICE_FOR_AREA.both
-    : interior
-      ? SERVICE_FOR_AREA.interior
-      : exterior
-        ? SERVICE_FOR_AREA.exterior
-        : "";
-  if (!target) return none;
-  const ok = services.some((s) => s.id === target && s.visible && s.available);
-  return ok
-    ? { serviceId: target, basis: concerns.filter((c) => CONCERN_TO_AREA[c] !== "none") }
-    : none;
+  const none: Recommendation = { serviceId: HELP_ME_CHOOSE, basis: [], reason: "none" };
+  if (concerns.includes("unsure"))
+    return { serviceId: HELP_ME_CHOOSE, basis: ["unsure"], reason: "unsure" };
+  const areas = areasFromConcerns(concerns);
+  if (areas.size === 0) return none;
+  const basis = concerns.filter((c) => CONCERN_TO_AREA[c] !== "none");
+  const offered = services
+    .filter((s) => s.visible && s.available)
+    .sort((x, y) => (x.order ?? 0) - (y.order ?? 0));
+  const want: ServiceScope =
+    areas.size === 2 ? "both" : areas.has("interior") ? "interior" : "exterior";
+  const hit = offered.find((s) => s.scope === want);
+  if (hit) return { serviceId: hit.id, basis };
+  return { serviceId: HELP_ME_CHOOSE, basis, reason: want === "both" ? "combination" : "none" };
+}
+
+/** A part of the customer's request that the selected service is not focused on (no claim when unknown). */
+export interface CoverageGap {
+  /** The area the customer mentioned that the chosen service does not focus on. */
+  missing: "interior" | "exterior";
+  /** The service's own stated focus. */
+  scope: "interior" | "exterior";
+}
+
+/**
+ * Whether the selected service leaves out something the customer asked for. Only a service with a KNOWN focus
+ * can leave something out; an unknown focus says nothing. Used to explain, never to change the selection.
+ */
+export function coverageGap(
+  config: Pick<PricingConfig, "services">,
+  serviceId: string,
+  concerns: readonly string[],
+): CoverageGap | null {
+  const svc = findService(config, serviceId);
+  if (!svc || (svc.scope !== "interior" && svc.scope !== "exterior")) return null;
+  const areas = areasFromConcerns(concerns);
+  const other = svc.scope === "interior" ? "exterior" : "interior";
+  return areas.has(other) ? { missing: other, scope: svc.scope } : null;
 }
 
 /* ------------------------------------------------------------------------------------- upgrade */
@@ -681,6 +742,21 @@ export interface TierUpgrade {
   toCents: number;
   /** toCents - fromCents, always positive. */
   differenceCents: number;
+}
+
+/**
+ * An upgrade is only an upgrade when the next service keeps what the customer asked for: it must have the same
+ * stated focus, or be focused on both areas. An unknown focus on either side proves nothing, so no upgrade is
+ * offered. A service with a different focus is an alternative, never an upgrade.
+ */
+export function upgradePreservesScope(
+  from: Pick<PricingService, "scope">,
+  to: Pick<PricingService, "scope">,
+): boolean {
+  const f = from.scope;
+  const t = to.scope;
+  if (!f || !t || f === "unknown" || t === "unknown") return false;
+  return t === f || t === "both";
 }
 
 /**
@@ -697,6 +773,7 @@ export function nextTierUpgrade(
   if (!from || !from.upgradeTo || from.upgradeTo === from.id) return null;
   const to = findService(config, from.upgradeTo);
   if (!to || !to.visible || !to.available || !from.visible || !from.available) return null;
+  if (!upgradePreservesScope(from, to)) return null;
   const a = priceFor(from, vehicle, { showPrices: config.showPrices });
   const b = priceFor(to, vehicle, { showPrices: config.showPrices });
   if (a.state !== "priced" || b.state !== "priced" || b.cents <= a.cents) return null;

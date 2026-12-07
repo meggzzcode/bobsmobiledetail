@@ -19,9 +19,12 @@ export const SAMPLE_PRICES: Readonly<Record<string, Record<PriceCategory, number
   "thorough-clean": { car: 17500, suv: 20000, truck: 22500, "large-suv": 25000 },
 };
 
-/** Sample package ladder. Only the link; it makes no claim about what any package includes. */
+/**
+ * Sample package ladder. Only the link; it makes no claim about what any package includes. It links ONLY
+ * services with the same configured focus (Interior Refresh and Thorough Clean are both interior-focused);
+ * Exterior Shine has no sample upgrade because no other exterior-focused service is configured.
+ */
 export const SAMPLE_UPGRADES: Readonly<Record<string, string>> = {
-  "exterior-shine": "thorough-clean",
   "interior-refresh": "thorough-clean",
 };
 

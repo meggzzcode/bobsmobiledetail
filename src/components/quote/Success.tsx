@@ -129,8 +129,7 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
             <Camera className="size-5 text-teal-deep" aria-hidden="true" /> Photos help (optional)
           </h3>
           <p className="mt-1 text-sm text-slate">
-            Text Bob a few photos of the vehicle, with your reference in the message. Bob has not
-            received any photos yet.
+            Want to help Bob assess your vehicle? Text him a few photos with your request reference.
           </p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <ContactAction
@@ -197,7 +196,7 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
             in his Business Manager (shown with fictional contact details).
           </p>
         )}
-        <SpeakToBob className="mt-6" />
+        <SpeakToBob className="mt-6" only="call" />
       </div>
     );
   },

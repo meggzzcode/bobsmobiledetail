@@ -14,6 +14,7 @@ import {
   DEFAULT_TRAVEL,
   PRICE_CATEGORIES,
   dollarsToCents,
+  scopeFromFocus,
   zoneConflicts,
   type CategoryPrice,
   type MileageBasis,
@@ -126,6 +127,7 @@ export function normalizeServices(
         hidePrice: s["hidePrice"] === true,
         order: s["order"] as number,
         upgradeTo,
+        scope: scopeFromFocus(s["focus"]),
         prices,
         legacy: { mode: str(s["priceMode"]), price: str(s["price"]) },
       };

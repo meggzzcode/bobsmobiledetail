@@ -704,16 +704,26 @@ async function openReferral(page) {
     for (const [code, status, re] of [
       ["temporarily_unavailable", 503, /couldn't send your request just now/i],
       ["schema_outdated", 503, /being updated/i],
-      ["conflict", 409, /couldn't be completed as sent/i],
     ]) {
       replies.push(err(status, code));
       await send().click();
       await expectAlert(code, re, code.replace("_", " "));
       await ready();
     }
+    // conflict: the customer is asked, never silently resent (keep the earlier request, or send a new one).
+    replies.push(err(409, "conflict"));
+    await send().click();
+    await ep.getByTestId("earlier-request").waitFor();
+    ok(
+      (await ep.getByTestId("keep-earlier").isVisible()) &&
+        (await ep.getByTestId("send-as-new").isVisible()),
+      "quote error: conflict offers keep the earlier request or send as a new one",
+    );
+    await ep.getByTestId("send-as-new").click();
+    await ready();
     replies.push("abort");
     await send().click();
-    await expectAlert("network", /couldn't reach the server/i, "network failure while online");
+    await expectAlert("network", /lost the connection/i, "network failure while online");
     await ready();
     await ctx.setOffline(true);
     replies.push("abort");

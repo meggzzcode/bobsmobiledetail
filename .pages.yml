@@ -197,7 +197,11 @@ content:
           - { name: tagline, label: "Short line", type: string }
           - { name: description, label: "Description", type: text }
           - { name: bestFor, label: "Best for", type: string }
-          - { name: focus, label: "Focus (e.g. Interior)", type: string }
+          - {
+              name: focus,
+              label: "Focus (Interior, Exterior, or Interior and exterior; used to recommend and to offer upgrades)",
+              type: string,
+            }
           - { name: image, label: "Photo", type: image }
           - { name: imageAlt, label: "Photo description", type: string }
           - { name: inclusions, label: "What's included", type: string, list: true }

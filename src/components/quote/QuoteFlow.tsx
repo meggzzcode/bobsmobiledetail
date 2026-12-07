@@ -5,6 +5,7 @@ import { DEMO_MODE } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { Turnstile } from "@/components/site/Turnstile";
+import { EarlierRequest } from "@/features/inquiry/EarlierRequest";
 import { SubmitFailure } from "@/features/inquiry/SubmitFailure";
 import { canRetry, useRetryWait, type FailedOutcome } from "@/features/inquiry/errors";
 import {
@@ -13,9 +14,11 @@ import {
   newSubmissionId,
   type InquirySubmitter,
   type PricingChangedInfo,
+  type SubmitOutcome,
 } from "@/features/inquiry/submit";
 import { recordQuoteDemo } from "@/features/manager/from-website";
 import { EMPTY_QUOTE, isoToLocalDate } from "@/features/quote/message";
+import type { QuoteInquiryInput } from "@/shared/inquiry";
 import {
   EMPTY_FORM,
   FIELD_LABELS,
@@ -58,6 +61,7 @@ import { StepDetail } from "./StepDetail";
 import { StepDetails } from "./StepDetails";
 import { StepVehicle } from "./StepVehicle";
 import { Success, type SuccessData } from "./Success";
+import { Notices } from "./ui";
 
 export interface QuoteFlowProps {
   /** Stable service id from a service link (?service=...). Preselects, never forces. */
@@ -166,7 +170,24 @@ export function QuoteFlow({
   const [tokenResets, setTokenResets] = useState(0);
   const [announce, setAnnounce] = useState("");
   const [focusReq, setFocusReq] = useState<{ field: FieldId; n: number } | null>(null);
+  /**
+   * The random id of this request (no personal data; held in memory only). It stays the same while the outcome
+   * of a send is uncertain, so the server recognises a resend of the same request and answers with the original
+   * reference instead of storing a second one. It changes only after success, or when the customer deliberately
+   * chooses to send their changes as a new request.
+   */
   const submissionId = useRef(newSubmissionId());
+  /** What was shown for the FIRST send under the current id, kept to acknowledge that request if it was stored. */
+  const firstSent = useRef<{
+    id: string;
+    /** The exact request sent first (kept in memory only, like the form), so it can be acknowledged by replaying it. */
+    input: QuoteInquiryInput;
+    data: Omit<SuccessData, "reference" | "demo" | "inquiryId">;
+  } | null>(null);
+  const [separate, setSeparate] = useState(false);
+  const [keeping, setKeeping] = useState(false);
+  /** True while the customer is changing an earlier answer from the summary: Continue becomes "back to summary". */
+  const [fromSummary, setFromSummary] = useState(false);
   const sending = useRef(false);
   const topRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -262,6 +283,7 @@ export function QuoteFlow({
     (s: StepId) => {
       onStepChange?.(s);
       setStep(s);
+      if (s === 3) setFromSummary(false);
       setStatus((st) => (st.kind === "sending" ? st : { kind: "idle" }));
     },
     [onStepChange],
@@ -317,6 +339,33 @@ export function QuoteFlow({
     go((step + 1) as StepId);
   }
 
+  /**
+   * After changing an answer from the summary: check THIS step, then go straight back to the summary. If the
+   * change made another earlier answer invalid (for example a new vehicle the chosen service is not offered
+   * for), go to that step instead; the notice there says why. Nothing else is asked again.
+   */
+  function returnToSummary() {
+    const errs = validateStep(step, form, config);
+    setErrors((e) => {
+      const keep = { ...e };
+      for (const f of STEP_FIELDS[step]) delete keep[f];
+      return { ...keep, ...errs };
+    });
+    const first = STEP_FIELDS[step].find((f) => errs[f]);
+    if (first) {
+      requestFocus(first);
+      return;
+    }
+    for (const s of [1, 2] as StepId[]) {
+      if (s === step) continue;
+      if (Object.keys(validateStep(s, form, config)).length) {
+        go(s);
+        return;
+      }
+    }
+    go(3);
+  }
+
   /* ----------------------------------------------------------------- polite announcements */
   const announceText = useMemo(
     () => (step === 1 || !hasService ? "" : `${notices.join(" ")} ${display.announcement}`.trim()),
@@ -342,18 +391,19 @@ export function QuoteFlow({
     if (blocked || (change && !change.reviewed)) return;
     sending.current = true;
     setStatus({ kind: "sending" });
+    const sentData = snapshot();
+    const input = toPricedInput(form, {
+      submissionId: submissionId.current,
+      pricingVersion: versionToSend,
+      seen,
+      // A malformed code is dropped here, never sent (the Worker would reject the whole request).
+      partnerRef: cleanPartnerRef(partnerRef),
+    });
+    if (firstSent.current?.id !== submissionId.current)
+      firstSent.current = { id: submissionId.current, input, data: sentData };
     let res;
     try {
-      res = await submitter.submit(
-        toPricedInput(form, {
-          submissionId: submissionId.current,
-          pricingVersion: versionToSend,
-          seen,
-          // A malformed code is dropped here, never sent (the Worker would reject the whole request).
-          partnerRef: cleanPartnerRef(partnerRef),
-        }),
-        token,
-      );
+      res = await submitter.submit(input, token);
     } catch {
       res = { ok: false as const, error: "network" as const };
     }
@@ -361,13 +411,14 @@ export function QuoteFlow({
       setStatus({ kind: "failed", outcome: res });
       setToken("");
       setTokenResets((n) => n + 1); // Turnstile tokens are single-use
-      // The server refuses a reused id with changed details: use a fresh id for the next attempt.
-      if (res.error === "conflict") submissionId.current = newSubmissionId();
+      // The id is KEPT on every failure: after an uncertain result (lost answer) a resend must be recognised as
+      // the same request. A `conflict` means the earlier version WAS stored; the customer decides what to do
+      // (see EarlierRequest), and a new id is only issued if they choose to send the changes as a new request.
       if (res.error === "invalid_input") {
         // The server refused named fields: nothing was stored, every answer is kept. Show the errors, go to
         // the earliest step that has one and focus its first field once that step has rendered. The same
         // submission id is kept: a refused submission was never stored, so the corrected retry is the first.
-        const errs = serverFieldErrors(res.fields);
+        const errs = serverFieldErrors(res.fields, form);
         const bad = (Object.keys(errs) as FieldId[]).map(FIELD_STEP);
         const s = Math.min(...bad) as StepId;
         const first = STEP_FIELDS[s].find((f) => errs[f]);
@@ -406,11 +457,14 @@ export function QuoteFlow({
         quoteContent.timeWindows,
       ).id;
     }
-    onStepChange?.(3);
-    setDone({
+    finish({ ...sentData, reference: ref, demo, inquiryId });
+    sending.current = false;
+  }
+
+  /** Everything the acknowledgment shows about the request being sent (taken at the moment of sending). */
+  function snapshot(): Omit<SuccessData, "reference" | "demo" | "inquiryId"> {
+    return {
       firstName: form.firstName.trim(),
-      reference: ref,
-      demo,
       vehicle: [vehicleLabel(form.vehicle), form.makeModel.trim()].filter(Boolean).join(" · "),
       service:
         form.serviceId === HELP_ME_CHOOSE ? "Help me choose (personalized quote)" : serviceName,
@@ -424,12 +478,53 @@ export function QuoteFlow({
             : "To be confirmed",
       contact: form.contactPreference as SuccessData["contact"],
       display,
-      inquiryId,
-    });
+    };
+  }
+
+  /** Shows the acknowledgment and clears the request (personal details are dropped once it is accepted). */
+  function finish(d: SuccessData) {
+    onStepChange?.(3);
+    setDone(d);
     submissionId.current = newSubmissionId();
-    setForm(EMPTY_FORM); // personal details are cleared once accepted
+    firstSent.current = null;
+    setSeparate(false);
+    setForm(EMPTY_FORM);
     setStatus({ kind: "idle" });
+  }
+
+  /**
+   * The customer keeps the earlier request the server already stored. The server tells nothing on a conflict, so
+   * the ORIGINAL answers are sent again under the same id: the server's idempotent replay answers with the
+   * original reference (no new record), and THAT request is acknowledged.
+   */
+  async function keepEarlier() {
+    const first = firstSent.current;
+    if (!first || sending.current) return;
+    sending.current = true;
+    setKeeping(true);
+    let res: SubmitOutcome;
+    try {
+      res = await submitter.submit(first.input, token);
+    } catch {
+      res = { ok: false, error: "network" };
+    }
+    setKeeping(false);
     sending.current = false;
+    if (res.ok && res.mode === "live" && res.reference) {
+      finish({ ...first.data, reference: res.reference, demo: false, inquiryId: null });
+      return;
+    }
+    setStatus({ kind: "failed", outcome: res.ok ? { ok: false, error: "rejected" } : res });
+    setToken("");
+    setTokenResets((n) => n + 1);
+  }
+
+  /** A deliberate, separate request: a fresh id, so the server stores the changed answers as a new inquiry. */
+  function sendAsNew() {
+    submissionId.current = newSubmissionId();
+    firstSent.current = null;
+    setSeparate(true);
+    setStatus({ kind: "idle" });
   }
 
   async function onPricingChanged(info: PricingChangedInfo | undefined) {
@@ -454,6 +549,8 @@ export function QuoteFlow({
   }
 
   function reset() {
+    firstSent.current = null;
+    setSeparate(false);
     setForm(EMPTY_FORM);
     setErrors({});
     setNotices([]);
@@ -473,8 +570,10 @@ export function QuoteFlow({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (step < 3) next();
-    else void send();
+    if (step < 3) {
+      if (fromSummary) returnToSummary();
+      else next();
+    } else void send();
   };
 
   /* ------------------------------------------------------------------------------- render */
@@ -608,12 +707,14 @@ export function QuoteFlow({
                     )}
                   </div>
                 )}
+                <Notices notices={notices} />
                 <FinalSummary
                   form={form}
                   serviceName={serviceName}
                   extraNames={form.extraIds.map((id) => extraNames[id] ?? id)}
                   display={display}
                   onEdit={(s, field) => {
+                    setFromSummary(true);
                     go(s);
                     requestFocus(field);
                   }}
@@ -634,8 +735,28 @@ export function QuoteFlow({
                   </p>
                 )}
                 <Turnstile onToken={setToken} resetKey={tokenResets} />
-                {failed && failed.error !== "pricing_changed" && (
-                  <SubmitFailure outcome={failed} secondsLeft={wait} />
+                {failed?.error === "conflict" ? (
+                  <EarlierRequest
+                    onKeep={() => void keepEarlier()}
+                    onSendNew={sendAsNew}
+                    busy={keeping}
+                    waiting={needsToken}
+                  />
+                ) : (
+                  failed &&
+                  failed.error !== "pricing_changed" && (
+                    <SubmitFailure outcome={failed} secondsLeft={wait} />
+                  )
+                )}
+                {separate && !failed && (
+                  <p
+                    role="status"
+                    data-testid="separate-request"
+                    className="rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
+                  >
+                    Your changes will be sent as a new, separate request. Bob will also see your
+                    earlier one.
+                  </p>
                 )}
               </div>
             )}
@@ -653,11 +774,28 @@ export function QuoteFlow({
               </button>
             )}
             {step < 3 ? (
-              <button type="submit" className={btn({ variant: "primary", size: "lg" })}>
-                Continue <Arrow />
-              </button>
+              fromSummary ? (
+                <button
+                  key="return"
+                  type="button"
+                  onClick={returnToSummary}
+                  data-testid="return-to-summary"
+                  className={btn({ variant: "primary", size: "lg" })}
+                >
+                  Back to summary <Arrow />
+                </button>
+              ) : (
+                <button
+                  key="continue"
+                  type="submit"
+                  className={btn({ variant: "primary", size: "lg" })}
+                >
+                  Continue <Arrow />
+                </button>
+              )
             ) : (
               <button
+                key="send"
                 type="submit"
                 disabled={isSending || needsToken || wait > 0 || closed || blocked || needsReview}
                 aria-busy={isSending}

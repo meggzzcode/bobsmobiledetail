@@ -69,7 +69,12 @@ const FIELD = {
   extras: { step: 2, err: "extras-err", label: "Optional extras", msg: /extras can't be added/ },
   interests: { step: 2, err: "interests-err", label: "Other interests", msg: /two options/ },
   city: { step: 3, err: "city-err", label: "City", msg: /check your city/ },
-  zip: { step: 3, err: "zip-err", label: "ZIP code", msg: /5-digit ZIP/ },
+  zip: {
+    step: 3,
+    err: "zip-err",
+    label: "ZIP code",
+    msg: /5-digit ZIP|couldn't use this ZIP code/,
+  },
   date: {
     step: 3,
     err: "date-err",
@@ -78,14 +83,24 @@ const FIELD = {
   },
   time: { step: 3, err: "time-err", label: "Preferred time", msg: /preferred time again/ },
   firstName: { step: 3, err: "firstName-err", label: "First name", msg: /check your first name/ },
-  phone: { step: 3, err: "phone-err", label: "Phone number", msg: /10-digit phone/ },
+  phone: {
+    step: 3,
+    err: "phone-err",
+    label: "Phone number",
+    msg: /couldn't use this phone number|10-digit phone/,
+  },
   contactPreference: {
     step: 3,
     err: "pref-err",
     label: "How to reach you",
     msg: /how you'd like Bob to reach you again/,
   },
-  email: { step: 3, err: "email-err", label: "Email", msg: /email address like/ },
+  email: {
+    step: 3,
+    err: "email-err",
+    label: "Email",
+    msg: /couldn't use this email address|email address like/,
+  },
   notes: { step: 3, err: "notes-err", label: "Notes", msg: /too long/ },
   request: {
     step: 3,
@@ -436,15 +451,8 @@ async function openPage(ctx, mutate, opts = {}) {
     const text = await resp.text();
     log.push({ sent, status: resp.status(), body: text });
     if (first && opts.lostResponse) {
-      // The Worker really stored it; the customer never hears (answer lost on the way back).
-      return route.fulfill({
-        status: 503,
-        contentType: "application/json",
-        body: JSON.stringify({
-          ok: false,
-          error: { code: "temporarily_unavailable", message: "x" },
-        }),
-      });
+      // The Worker really stored it; the customer never hears (the connection drops on the way back).
+      return route.abort("connectionreset");
     }
     return route.fulfill({ status: resp.status(), headers: resp.headers(), body: text });
   });
@@ -706,50 +714,92 @@ async function runPricing(browser, vp, session, name, mutate) {
   await page.close();
 }
 
-/** The first send IS stored but the answer is lost on the way back. */
-async function runLost(browser, vp, session, changed) {
-  const label = `${vp.width}px lost answer, ${changed ? "details changed before retry" : "retry unchanged"}`;
+/**
+ * The first send IS stored but the answer is lost on the way back (the connection drops).
+ *   mode "unchanged": the customer taps Send again -> the server replays: one inquiry, the original reference.
+ *   mode "keep":      the customer edits, resends, is told an earlier version exists, and keeps the earlier request:
+ *                     the ORIGINAL answers are replayed -> one inquiry, the original reference.
+ *   mode "new":       the customer edits, resends, and deliberately sends the changes as a new request -> two inquiries.
+ */
+async function runLost(browser, vp, session, mode) {
+  const label = `${vp.width}px lost answer, ${mode}`;
   const { page, log } = await openPage(session.ctx, null, { lostResponse: true });
   await fillAll(page);
   const stored0 = await session.total();
   await sendEnabled(page);
   await send(page).click();
-  await page.getByTestId("submit-error").waitFor({ timeout: 8000 });
+  const err = await page
+    .getByTestId("submit-error")
+    .waitFor({ timeout: 8000 })
+    .then(() => page.getByTestId("submit-error").innerText());
+  ok(
+    /may already have reached Bob/.test(err) && /not be sent twice/.test(err),
+    `${label}: the message says the request may already have reached Bob and will not be sent twice`,
+  );
   ok(
     (await session.total()) === stored0 + 1,
     `${label}: the first send was stored although the answer was lost`,
   );
-  if (changed) await retype(page.locator("#notes"), "Gate code is 4321");
+  const originalRef = JSON.parse(log[0].body).reference;
+  if (mode !== "unchanged") await retype(page.locator("#notes"), "Gate code is 4321");
   await sendEnabled(page);
   await send(page).click();
-  if (changed) {
-    await page.waitForFunction(
-      () =>
-        document.querySelector("[data-testid=submit-error]")?.getAttribute("data-code") ===
-        "conflict",
-      null,
-      { timeout: 8000 },
-    );
-    ok(log[1].status === 409, `${label}: the Worker answered conflict (same id, changed details)`);
-    ok((await session.total()) === stored0 + 1, `${label}: conflict stored nothing`);
-    await sendEnabled(page);
-    await send(page).click();
-    await page.getByTestId("quote-success").waitFor({ timeout: 8000 });
-    ok(
-      log[2].sent.submissionId !== log[0].sent.submissionId && log[2].status === 201,
-      `${label}: the next attempt got a fresh id and succeeded: the customer is never stuck`,
-    );
-    ok(
-      (await session.total()) === stored0 + 2,
-      `${label}: KNOWN LIMITATION: two inquiries (the first, whose answer was lost, and the changed resend)`,
-    );
-  } else {
+  if (mode === "unchanged") {
     await page.getByTestId("quote-success").waitFor({ timeout: 8000 });
     ok(
       log[1].status === 200 && log[1].sent.submissionId === log[0].sent.submissionId,
       `${label}: replay answered as a duplicate (200)`,
     );
+    ok(
+      (await page.getByTestId("success-reference").innerText()).includes(originalRef),
+      `${label}: the acknowledgment shows the ORIGINAL reference ${originalRef}`,
+    );
     ok((await session.total()) === stored0 + 1, `${label}: still exactly one inquiry`);
+  } else {
+    await page.getByTestId("earlier-request").waitFor({ timeout: 8000 });
+    ok(log[1].status === 409, `${label}: the Worker answered conflict (same id, changed details)`);
+    ok(
+      !/Q-[A-Z0-9]{8}/.test(log[1].body),
+      `${label}: the conflict answer reveals no reference or detail`,
+    );
+    ok((await session.total()) === stored0 + 1, `${label}: the conflict stored nothing`);
+    ok(
+      (await page.locator("#notes").inputValue()) === "Gate code is 4321",
+      `${label}: the edited answers are still there while the customer decides`,
+    );
+    if (mode === "keep") {
+      await page.getByTestId("keep-earlier").click();
+      await page.getByTestId("quote-success").waitFor({ timeout: 8000 });
+      ok(
+        log[2].sent.submissionId === log[0].sent.submissionId &&
+          JSON.stringify(log[2].sent) === JSON.stringify(log[0].sent) &&
+          log[2].status === 200,
+        `${label}: the ORIGINAL request was replayed under the same id and answered as a duplicate`,
+      );
+      ok(
+        (await page.getByTestId("success-reference").innerText()).includes(originalRef),
+        `${label}: the acknowledgment shows the original reference ${originalRef}`,
+      );
+      ok((await session.total()) === stored0 + 1, `${label}: still exactly one inquiry`);
+    } else {
+      await page.getByTestId("send-as-new").click();
+      await page.getByTestId("separate-request").waitFor();
+      await sendEnabled(page);
+      await send(page).click();
+      await page.getByTestId("quote-success").waitFor({ timeout: 8000 });
+      ok(
+        log[2].sent.submissionId !== log[0].sent.submissionId && log[2].status === 201,
+        `${label}: deliberate: a fresh id was used and the request was stored as a new one`,
+      );
+      ok(
+        !(await page.getByTestId("success-reference").innerText()).includes(originalRef),
+        `${label}: the new request has its own reference`,
+      );
+      ok(
+        (await session.total()) === stored0 + 2,
+        `${label}: two inquiries, by the customer's explicit choice`,
+      );
+    }
   }
   await page.close();
 }
@@ -792,12 +842,10 @@ async function runLost(browser, vp, session, changed) {
         "pricing_changed (estimate mismatch)",
         (i) => (i.estimateSeen = { subtotalCents: 1, totalCents: null }),
       ).catch((e) => ok(false, `pricing estimate: ${String(e.message).split("\n")[0]}`));
-      await runLost(browser, vp, session, false).catch((e) =>
-        ok(false, `lost unchanged: ${String(e.message).split("\n")[0]}`),
-      );
-      await runLost(browser, vp, session, true).catch((e) =>
-        ok(false, `lost changed: ${String(e.message).split("\n")[0]}`),
-      );
+      for (const mode of ["unchanged", "keep", "new"])
+        await runLost(browser, vp, session, mode).catch((e) =>
+          ok(false, `lost ${mode}: ${String(e.stack).split("\n").slice(0, 2).join(" | ")}`),
+        );
     }
     await session.ctx.close();
   }

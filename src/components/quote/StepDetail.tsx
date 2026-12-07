@@ -3,6 +3,7 @@ import { Info } from "lucide-react";
 import { services as contentServices } from "@/content";
 import { CONCERN_CHOICES, CONDITIONS } from "@/features/quote/options";
 import {
+  coverageNote,
   serviceAvailability,
   servicePriceText,
   toggleConcern,
@@ -18,7 +19,7 @@ import {
   type PricingConfig,
 } from "@/shared/pricing";
 import { btn } from "@/components/site/btn";
-import { Chip, FieldError, Tag, Tile } from "./ui";
+import { Chip, FieldError, Notices, Tag, Tile } from "./ui";
 import type { StepProps } from "./StepVehicle";
 
 interface Props extends StepProps {
@@ -55,6 +56,7 @@ export function StepDetail({
   const upgrade = visibleUpgrade(view, form);
   const upgradeTo = upgrade ? offered.find((s) => s.id === upgrade.toId) : null;
   const fromName = offered.find((s) => s.id === form.serviceId)?.name ?? "";
+  const gap = coverageNote(config, form.serviceId, form.concerns);
 
   const chosen = isServiceChosen(form.serviceId) || form.serviceId === HELP_ME_CHOOSE;
   const legend = "text-[1.0625rem] font-semibold text-ink";
@@ -139,6 +141,11 @@ export function StepDetail({
               <>
                 Based on what you've selected, <strong>{recService.name}</strong> may be a good
                 starting point.
+              </>
+            ) : rec.reason === "combination" ? (
+              <>
+                The inside and the outside may need more than one service. “Help me choose” below
+                lets Bob recommend the right combination.
               </>
             ) : (
               <>Not sure yet? “Help me choose” below lets Bob help you pick the right detail.</>
@@ -239,6 +246,17 @@ export function StepDetail({
         </div>
       </fieldset>
 
+      {/* A chosen service that is focused on one area while the customer mentioned the other: explain, never switch */}
+      {gap && (
+        <p
+          data-testid="coverage-note"
+          className="flex gap-2.5 rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
+        >
+          <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+          <span>{gap}</span>
+        </p>
+      )}
+
       {/* One optional upgrade suggestion at a time */}
       {upgrade && upgradeTo && (
         <section
@@ -281,10 +299,7 @@ export function StepDetail({
           data-field="extras"
           aria-describedby={errors.extras ? "extras-err" : undefined}
         >
-          <legend className={legend}>
-            Optional extras
-            <Tag kind="Optional" />
-          </legend>
+          <legend className={legend}>Optional extras</legend>
           <p className="mt-0.5 text-sm text-muted-ink">Nothing is added unless you choose it.</p>
           <FieldError id="extras-err" msg={errors.extras} />
           <div className="mt-2.5 grid gap-2">
@@ -319,19 +334,7 @@ export function StepDetail({
         </fieldset>
       )}
 
-      {notices.length > 0 && (
-        <div
-          data-testid="quote-notices"
-          className="space-y-1 rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
-        >
-          {notices.map((n) => (
-            <p key={n} className="flex gap-2.5">
-              <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
-              <span>{n}</span>
-            </p>
-          ))}
-        </div>
-      )}
+      <Notices notices={notices} />
 
       {/* The live estimate sits right under the choices that drive it (phones; desktop has a side column) */}
       {chosen ? estimateSlot : null}

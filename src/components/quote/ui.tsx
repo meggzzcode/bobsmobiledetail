@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertCircle, Check } from "lucide-react";
+import { AlertCircle, Check, Info } from "lucide-react";
 
 /** Shared text-input styling: 48px tall, visible focus (global :focus-visible ring), error border. */
 export const INPUT =
@@ -19,6 +19,24 @@ export function FieldError({ id, msg }: { id: string; msg?: string | undefined }
       </span>
     </p>
   ) : null;
+}
+
+/** Plain-language messages about anything that was removed or cleared after a change (never silent). */
+export function Notices({ notices }: { notices: string[] }) {
+  if (!notices.length) return null;
+  return (
+    <div
+      data-testid="quote-notices"
+      className="space-y-1 rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
+    >
+      {notices.map((n) => (
+        <p key={n} className="flex gap-2.5">
+          <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+          <span>{n}</span>
+        </p>
+      ))}
+    </div>
+  );
 }
 
 /** "Optional" / "Required" marker inside the label so it is read together with it. */
