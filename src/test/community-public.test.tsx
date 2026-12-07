@@ -490,6 +490,49 @@ describe("status page", () => {
     expect(text()).not.toContain(TOKENS.requested);
   });
 
+  it("a refresh keeps working: the token is kept for this tab only, after success, and cleared when refused", async () => {
+    window.sessionStorage.clear();
+    open(`#${TOKENS.requested}`);
+    mount(<StatusPage />);
+    expect(await screen.findByTestId("status-requested")).toBeVisible();
+    expect(window.location.hash).toBe(""); // still stripped from the address bar
+    await waitFor(() =>
+      expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).toBe(TOKENS.requested),
+    );
+    cleanup();
+    // refresh: no fragment any more
+    open("");
+    mount(<StatusPage />);
+    expect(await screen.findByTestId("status-requested")).toBeVisible();
+    cleanup();
+    // an unknown token is refused and nothing is kept
+    window.sessionStorage.clear();
+    open("#AAAAAAAAAAAAAAAAAAAA");
+    mount(<StatusPage />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." }),
+    ).toBeVisible();
+    expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).toBeNull();
+    cleanup();
+    // a second tab (empty storage) with no fragment: the generic message, no request made
+    const spy = vi.spyOn(demoPublicScheduling, "getStatus");
+    open("");
+    mount(<StatusPage />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." }),
+    ).toBeVisible();
+    expect(spy).not.toHaveBeenCalled();
+    // a stored token the server no longer knows is cleared
+    cleanup();
+    window.sessionStorage.setItem("bmd.community.status-token.v1", "BBBBBBBBBBBBBBBBBBBB");
+    open("");
+    mount(<StatusPage />);
+    await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." });
+    await waitFor(() =>
+      expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).toBeNull(),
+    );
+  });
+
   it("ignores a token in the path or query string (fragment only)", async () => {
     const spy = vi.spyOn(demoPublicScheduling, "getStatus");
     window.history.replaceState(null, "", `/community/status/?token=${TOKENS.requested}`);
@@ -593,7 +636,9 @@ describe("privacy and partnerships copy", () => {
         `src/components/community/${f}.${f === "lib" ? "ts" : "tsx"}`,
         "utf8",
       );
-      expect(src, f).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
+      expect(src, f).not.toMatch(/localStorage|indexedDB|document\.cookie/);
+      // the ONLY storage is the tab-scoped private status token (lib.ts), never resident details
+      if (f !== "lib") expect(src, f).not.toMatch(/sessionStorage/);
       expect(src, f).not.toMatch(/console\.(log|info|debug)/);
       expect(src, f).not.toMatch(/https?:\/\/(?!maps\.apple)/);
     }

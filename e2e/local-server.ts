@@ -16,6 +16,10 @@ const PORT = Number(process.env.PORT ?? 4180);
 const ROOT = process.env.E2E_ROOT ?? ".output/public"; // E2E_ROOT lets several builds be served from one checkout
 const ORIGIN = `http://localhost:${PORT}`;
 const db = makeDb();
+// Test-only clock: GET /__e2e/advance?minutes=N moves the Worker's clock (a script restores it afterwards with a negative value) so a script can pass a
+// decision deadline without waiting. Exists only in this local harness, never in the Worker.
+let clockOffsetMs = 0;
+const workerNow = () => new Date(Date.now() + clockOffsetMs);
 const mockFetch = (async (u: string) =>
   String(u).includes("turnstile")
     ? new Response(JSON.stringify({ success: true }))
@@ -98,6 +102,12 @@ createServer(async (req, res) => {
     res.end(Buffer.from(await r.arrayBuffer()));
     return;
   }
+  if (url.pathname === "/__e2e/advance") {
+    clockOffsetMs += Number(url.searchParams.get("minutes") ?? 0) * 60_000;
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ now: workerNow().toISOString() }));
+    return;
+  }
   if (url.pathname.startsWith("/api/")) {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
@@ -111,7 +121,7 @@ createServer(async (req, res) => {
         ...(body && req.method !== "GET" ? { body } : {}),
       }),
       env as never,
-      { fetcher: mockFetch },
+      { fetcher: mockFetch, now: workerNow },
     );
     res.writeHead(r.status, Object.fromEntries(r.headers));
     res.end(Buffer.from(await r.arrayBuffer()));

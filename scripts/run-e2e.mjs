@@ -116,6 +116,11 @@ try {
   ]);
   run("live-flow (live build, real Worker code)", "e2e/live-flow.cjs", [live]);
   run(
+    "community-owner-flow (live build: the sixteen community scenarios)",
+    "e2e/community-owner-flow.cjs",
+    [live],
+  );
+  run(
     "quote-server-errors (staging Worker, real rejections)",
     "e2e/quote-server-errors.cjs",
     [quoteErrors],

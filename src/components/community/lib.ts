@@ -15,7 +15,7 @@ import { SchedulingApiError } from "@/features/scheduling/types";
 // prints (Growth promo) and the shell that opens them can never drift apart.
 export { PUBLIC_ID_RE, STATUS_TOKEN_RE, parseCommunityPath } from "@/shared/community-paths";
 export type { CommunityRoute } from "@/shared/community-paths";
-import { statusPath } from "@/shared/community-paths";
+import { statusPath, STATUS_TOKEN_RE } from "@/shared/community-paths";
 
 export const communityHref = (communityId: string) =>
   `/community/${encodeURIComponent(communityId)}`;
@@ -58,6 +58,36 @@ export function takeFragmentToken(): string | null {
     /* some embedded browsers refuse history changes: the token still stays out of every request URL */
   }
   return raw;
+}
+
+/**
+ * Refresh support. The fragment is removed from the address bar after it is read, so the token is kept for THIS
+ * TAB ONLY in sessionStorage (cleared when the tab closes, never shared with other tabs or sent anywhere except
+ * the body of POST /api/public/status). It is stored only after the server accepted it, and cleared as soon as the
+ * server says the link is invalid, expired or unknown.
+ */
+export const STATUS_TOKEN_STORAGE_KEY = "bmd.community.status-token.v1";
+export function readStoredStatusToken(): string | null {
+  try {
+    const t = window.sessionStorage.getItem(STATUS_TOKEN_STORAGE_KEY);
+    return t && STATUS_TOKEN_RE.test(t) ? t : null;
+  } catch {
+    return null;
+  }
+}
+export function storeStatusToken(token: string): void {
+  try {
+    window.sessionStorage.setItem(STATUS_TOKEN_STORAGE_KEY, token);
+  } catch {
+    /* storage blocked: refresh then needs the original link */
+  }
+}
+export function clearStoredStatusToken(): void {
+  try {
+    window.sessionStorage.removeItem(STATUS_TOKEN_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
 }
 
 // ---------------------------------------------------------------- display

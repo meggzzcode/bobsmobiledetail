@@ -12,6 +12,9 @@ import {
   STATUS_TOKEN_RE,
   isNotFound,
   takeFragmentToken,
+  readStoredStatusToken,
+  storeStatusToken,
+  clearStoredStatusToken,
   appointmentText,
   communityHref,
   deadlineShort,
@@ -29,8 +32,11 @@ export default function StatusPage() {
   useEffect(() => {
     const read = () => {
       const t = takeFragmentToken();
-      if (t) setToken(STATUS_TOKEN_RE.test(t) ? t : null);
-      else setToken((prev) => prev ?? null);
+      if (t) {
+        const valid = STATUS_TOKEN_RE.test(t);
+        if (!valid) clearStoredStatusToken();
+        setToken(valid ? t : null);
+      } else setToken((prev) => prev ?? readStoredStatusToken()); // a refresh: the fragment is gone
     };
     read();
     // Pasting another private link into the same tab only changes the fragment.
@@ -38,6 +44,10 @@ export default function StatusPage() {
     return () => window.removeEventListener("hashchange", read);
   }, []);
   const q = useResidentStatus(token ?? undefined);
+  useEffect(() => {
+    if (token && q.isSuccess) storeStatusToken(token);
+    else if (token && q.isError && isNotFound(q.error)) clearStoredStatusToken();
+  }, [token, q.isSuccess, q.isError, q.error]);
 
   if (token === undefined || (token && q.isPending))
     return <LoadingPanel label="Checking your appointment" />;
