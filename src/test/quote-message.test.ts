@@ -145,10 +145,14 @@ describe("business manager demo journey", () => {
     expect(matchesFilter("closed", "finished")).toBe(true);
     expect(matchesFilter("quoted", "finished")).toBe(false);
   });
-  it("groups statuses into New, Awaiting follow-up and Closed", () => {
+  it("groups statuses into New, Needs a response, Appointment arranged and Closed", () => {
     expect(matchesFilter("new", "new")).toBe(true);
     expect(matchesFilter("quoted", "follow-up")).toBe(true);
-    expect(matchesFilter("agreed", "follow-up")).toBe(true);
+    expect(matchesFilter("contacted", "follow-up")).toBe(true);
+    // A confirmed appointment is not waiting on a response.
+    expect(matchesFilter("agreed", "follow-up")).toBe(false);
+    expect(matchesFilter("agreed", "arranged")).toBe(true);
+    expect(matchesFilter("quoted", "arranged")).toBe(false);
     expect(matchesFilter("new", "closed")).toBe(false);
   });
 });

@@ -1,0 +1,195 @@
+import { Link } from "@tanstack/react-router";
+import {
+  Ban,
+  Check,
+  CircleDashed,
+  MapPin,
+  MessageSquare,
+  Navigation,
+  Phone,
+  Users,
+} from "lucide-react";
+import {
+  directionsUrl,
+  formatMoney,
+  formatTimeRange,
+  ownerAppointmentLabel,
+  ownerVisitLabel,
+} from "@/features/scheduling";
+import { usePartnerOptions } from "@/features/manager/source";
+import { ContactAction } from "@/components/site/contact";
+import type { Appointment, VisitWithAppointments } from "@/shared/scheduling-types";
+import { btn } from "@/components/site/btn";
+import { visitCounts, visitHref } from "./agenda";
+
+const quiet =
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-input bg-white px-3 text-sm font-semibold text-ink transition-colors duration-(--motion-fast) hover:border-ink";
+
+/** Status is always words plus an icon, never colour alone. */
+export function StatusPill({
+  label,
+  tone,
+}: {
+  label: string;
+  tone: "confirmed" | "proposed" | "done" | "muted";
+}) {
+  const cls = {
+    confirmed: "border-teal-deep bg-teal-deep text-white",
+    proposed: "border-dashed border-pink-deep bg-white text-pink-deep",
+    done: "border-teal-deep/40 bg-teal-deep/10 text-teal-deep",
+    muted: "border-dashed border-input bg-transparent text-muted-ink",
+  }[tone];
+  const Icon = tone === "proposed" ? CircleDashed : tone === "muted" ? Ban : Check;
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${cls}`}
+    >
+      <Icon className="size-3.5" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+/** A private appointment: who, when, where, and the few things Bob does next. */
+export function AppointmentCard({
+  appt,
+  onView,
+  onComplete,
+}: {
+  appt: Appointment;
+  onView: (a: Appointment) => void;
+  onComplete: (a: Appointment) => void;
+}) {
+  const done = appt.status === "completed";
+  const what = [appt.vehicle, appt.service].filter(Boolean).join(" · ");
+  return (
+    <article
+      aria-label={`${appt.customerName || "Appointment"}, ${formatTimeRange(appt.startAt, appt.endAt)}`}
+      className="space-y-3 rounded-lg border border-l-4 border-line-light border-l-teal bg-white p-3.5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold text-ink">{formatTimeRange(appt.startAt, appt.endAt)}</p>
+        <StatusPill label={ownerAppointmentLabel(appt.status)} tone={done ? "done" : "confirmed"} />
+      </div>
+      <div className="min-w-0">
+        <h3 className="truncate font-display text-[1.35rem] leading-tight font-bold text-ink">
+          {appt.customerName || "Customer"}
+        </h3>
+        {what && <p className="text-sm text-slate">{what}</p>}
+        {appt.address && (
+          <p className="mt-0.5 flex items-start gap-1.5 text-sm text-slate">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-teal-deep" aria-hidden="true" />
+            <span className="min-w-0 break-words">{appt.address}</span>
+          </p>
+        )}
+        {appt.priceCents !== null && (
+          <p className="text-sm text-muted-ink">Agreed price {formatMoney(appt.priceCents)}</p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {appt.phone && (
+          <>
+            <ContactAction
+              kind="call"
+              target={{ name: appt.customerName, value: appt.phone }}
+              className={quiet}
+              ariaLabel={`Call ${appt.customerName}`}
+            >
+              <Phone className="size-4 text-teal-deep" aria-hidden="true" /> Call
+            </ContactAction>
+            <ContactAction
+              kind="text"
+              target={{ name: appt.customerName, value: appt.phone }}
+              className={quiet}
+              ariaLabel={`Text ${appt.customerName}`}
+            >
+              <MessageSquare className="size-4 text-teal-deep" aria-hidden="true" /> Text
+            </ContactAction>
+          </>
+        )}
+        {appt.address && (
+          <a
+            href={directionsUrl(appt.address)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={quiet}
+            aria-label={`Directions to ${appt.customerName}`}
+          >
+            <Navigation className="size-4 text-teal-deep" aria-hidden="true" /> Directions
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={() => onView(appt)}
+          className={quiet}
+          aria-label={`View appointment for ${appt.customerName}`}
+        >
+          View
+        </button>
+      </div>
+      {appt.status === "confirmed" && (
+        <button
+          type="button"
+          onClick={() => onComplete(appt)}
+          className={btn({ variant: "primary", size: "sm", className: "w-full" })}
+        >
+          <Check className="size-4" aria-hidden="true" /> Complete job
+        </button>
+      )}
+    </article>
+  );
+}
+
+/** Blocked time (supplies run, lunch). Plain, not tappable. */
+export function BlockRow({ appt }: { appt: Appointment }) {
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-dashed border-input bg-white px-3.5 py-3 text-sm text-slate">
+      <Ban className="size-4 shrink-0 text-muted-ink" aria-hidden="true" />
+      <span className="font-semibold text-ink">{formatTimeRange(appt.startAt, appt.endAt)}</span>
+      <span className="min-w-0 truncate">Blocked{appt.notes ? `: ${appt.notes}` : ""}</span>
+    </div>
+  );
+}
+
+/**
+ * A community visit is ONE card, however many neighbours booked. Proposed is dashed and magenta so it
+ * never looks like a firm commitment.
+ */
+export function VisitCard({ visit }: { visit: VisitWithAppointments }) {
+  const partners = usePartnerOptions();
+  const name = partners.find((p) => p.id === visit.partnerId)?.label || "Community visit";
+  const { confirmed, requested } = visitCounts(visit);
+  const proposed = visit.status === "proposed";
+  const tone = proposed
+    ? "proposed"
+    : visit.status === "confirmed"
+      ? "confirmed"
+      : visit.status === "completed"
+        ? "done"
+        : "muted";
+  return (
+    <article
+      aria-label={`Community visit, ${name}, ${formatTimeRange(visit.startAt, visit.endAt)}`}
+      className={`space-y-2 rounded-lg border border-l-4 bg-white p-3.5 ${proposed ? "border-dashed border-pink-deep/60 border-l-pink" : "border-line-light border-l-pink"}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-semibold text-ink">{formatTimeRange(visit.startAt, visit.endAt)}</p>
+        <StatusPill label={ownerVisitLabel(visit.status)} tone={tone} />
+      </div>
+      <div className="min-w-0">
+        <p className="eyebrow text-pink-deep">Community visit</p>
+        <h3 className="truncate font-display text-[1.35rem] leading-tight font-bold text-ink">
+          {name}
+        </h3>
+        <p className="mt-0.5 flex items-center gap-1.5 text-sm text-slate">
+          <Users className="size-4 shrink-0 text-pink-deep" aria-hidden="true" />
+          {confirmed} confirmed
+          {requested > 0 && ` · ${requested} waiting for your decision`}
+        </p>
+      </div>
+      <Link to={visitHref(visit.id)} className={`${quiet} w-full sm:w-auto`}>
+        Open visit
+      </Link>
+    </article>
+  );
+}

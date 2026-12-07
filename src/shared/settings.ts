@@ -49,7 +49,8 @@ export interface HealthDto {
  * Status filters understood by GET /api/owner/inquiries?filter=...
  *   all        every record (same as no filter)
  *   new        status new
- *   follow-up  contacted + quoted + agreed
+ *   follow-up  contacted + quoted (needs a response)
+ *   arranged   agreed (an appointment is arranged)
  *   completed  status completed
  *   closed     status closed ONLY (previously "closed" also included completed)
  *   finished   completed + closed  (the OLD meaning of "closed"; use for backward compatibility)
@@ -59,6 +60,7 @@ export const INQUIRY_FILTER_IDS = [
   "all",
   "new",
   "follow-up",
+  "arranged",
   "completed",
   "closed",
   "finished",

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { Bell, Home, Inbox, Globe, Menu, Plus, TrendingUp, X } from "lucide-react";
+import { Bell, CalendarDays, Home, Inbox, Menu, Plus, TrendingUp, X } from "lucide-react";
 import { dismissToast, markRead, useManager } from "@/features/manager/store";
 import { useInquiries } from "@/features/manager/source";
 import { managerHead } from "@/components/manager/ui";
@@ -36,8 +36,8 @@ export const Route = createFileRoute("/manager")({
 
 const TABS = [
   { to: "/manager", label: "Home", icon: Home, exact: true },
+  { to: "/manager/schedule", label: "Schedule", icon: CalendarDays, exact: false },
   { to: "/manager/inquiries", label: "Inquiries", icon: Inbox, exact: false },
-  { to: "/manager/website", label: "Website", icon: Globe, exact: false },
   { to: "/manager/more", label: "More", icon: Menu, exact: false },
 ] as const;
 
@@ -108,7 +108,7 @@ function ManagerLayout() {
               <span className="flex items-center gap-3">
                 <span className="block font-display text-[1.9rem] leading-none font-bold tracking-[0.01em] text-white">
                   {managerBrand.wordmark.top}
-                </span>
+                </span>{" "}
                 <span aria-hidden="true" className="h-7 w-px bg-pink" />
                 <span className="block font-sans text-[0.62rem] leading-tight font-semibold tracking-[0.2em] text-teal uppercase">
                   {managerBrand.wordmark.bottom}
@@ -204,7 +204,8 @@ function ManagerLayout() {
                 to="/manager/inquiries/new"
                 className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold text-slate transition-colors duration-(--motion-fast) hover:bg-stone"
               >
-                <Plus className="size-4 text-teal-deep" aria-hidden="true" /> Add a lead or partner
+                <Plus className="size-4 text-teal-deep" aria-hidden="true" /> Add a customer or
+                partner
               </Link>
             </li>
             <li>
@@ -212,7 +213,7 @@ function ManagerLayout() {
                 to="/manager/growth"
                 className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold text-slate transition-colors duration-(--motion-fast) hover:bg-stone"
               >
-                <TrendingUp className="size-4 text-teal-deep" aria-hidden="true" /> Grow my business
+                <TrendingUp className="size-4 text-teal-deep" aria-hidden="true" /> Grow My Business
               </Link>
             </li>
           </ul>

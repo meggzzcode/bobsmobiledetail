@@ -37,6 +37,7 @@ export default defineConfig({
       // Owner Business Manager. Demo: sample inquiry pages. Live: one static /manager/inquiry page;
       // the record is loaded from the protected API using ?id=.
       { path: "/manager" },
+      { path: "/manager/schedule" },
       { path: "/manager/inquiries" },
       { path: "/manager/inquiries/new" },
       { path: "/manager/website" },

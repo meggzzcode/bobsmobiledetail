@@ -64,6 +64,7 @@ export function searchLocal(
     all: base.length,
     new: count("new"),
     "follow-up": count("follow-up"),
+    arranged: count("arranged"),
     completed: count("completed"),
     closed: count("closed"),
     finished: count("finished"),
