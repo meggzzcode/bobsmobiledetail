@@ -642,6 +642,7 @@ const inView = (page, sel) =>
     );
     await m.getByTestId("growth-find").click();
     await m.waitForURL(/section=find/);
+    await m.getByRole("button", { name: "Add partner", exact: true }).click();
     await m.getByLabel("Organization name").fill("Sample Auto Repair");
     await m.getByRole("button", { name: "Add to My partnerships" }).click();
     const added = m.getByRole("link", { name: "Open Sample Auto Repair" });

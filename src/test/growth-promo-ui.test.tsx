@@ -23,7 +23,7 @@ describe("promotional materials with a final public address", () => {
     expect((within(link).getByLabelText("Link") as HTMLInputElement).value).toBe(url);
     expect(within(link).queryByText(/Preview link \(not final\)/)).toBeNull();
     expect(within(link).getByRole("button", { name: "Copy link" })).toBeInTheDocument();
-    expect(within(link).getByText(/visits Oak Ridge Commons/)).toBeInTheDocument();
+    expect(within(link).getByText(/right here at Oak Ridge Commons/)).toBeInTheDocument();
     fireEvent.click(within(intents).getByRole("button", { name: /Get a QR code/ }));
     const qr = await screen.findByTestId("promote-qr");
     fireEvent.change(within(qr).getByLabelText("Where should the QR code lead?"), {

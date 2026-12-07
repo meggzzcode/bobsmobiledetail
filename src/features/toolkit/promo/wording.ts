@@ -60,15 +60,15 @@ export function announcement(
       `Confirmed: ${c.businessName} will be at ${c.communityName} on ${when}.`,
       `${priceLine(v)}.`,
       v.available > 0
-        ? `${v.available} appointment time${v.available === 1 ? "" : "s"} still available. Request yours: ${c.visitUrl}`
+        ? `${v.available} appointment time${v.available === 1 ? "" : "s"} still available. Book a time: ${c.visitUrl}`
         : `All appointment times are taken. See the community page for future dates: ${c.communityUrl}`,
     ].join("\n");
   if (state === "proposed")
     return [
       `Proposed community visit: ${c.businessName} is planning to detail vehicles at ${c.communityName} on ${when}.`,
       `${priceLine(v)}.`,
-      `Request your appointment time by ${deadlineText(v)}: ${c.visitUrl}`,
-      "This visit is proposed. It is confirmed once the requests have been reviewed.",
+      `Request a time: ${c.visitUrl}`,
+      `Decision by ${deadlineText(v)}. A time you request is provisional until the visit is confirmed.`,
     ].join("\n");
   // Closed, expired, canceled: never promote the visit itself.
   if (v.status === "canceled")
@@ -80,7 +80,7 @@ export function announcement(
 export function communityShareText(
   c: Pick<ShareCtx, "businessName" | "communityName" | "communityUrl">,
 ): string {
-  return `${c.businessName} visits ${c.communityName} from time to time. See upcoming dates and request an appointment time: ${c.communityUrl}`;
+  return `Convenient mobile detailing from ${c.businessName}, right here at ${c.communityName}. Choose an upcoming visit and select a time that works for you: ${c.communityUrl}`;
 }
 
 /** Message the owner may send to one customer after a decision. Never mentions demand. */

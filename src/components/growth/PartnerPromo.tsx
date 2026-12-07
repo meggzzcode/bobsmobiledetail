@@ -23,6 +23,12 @@ import type { CommunitySettings, VisitWithAppointments } from "@/shared/scheduli
 import { Notice } from "./kit";
 import { PromoPanel } from "./PromoPanel";
 
+function durationText(min: number): string {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  return min % 60 ? `${h} hr ${min % 60} min` : `${h} hr`;
+}
+
 const noYear = (d: string) => formatLocalDateLong(d).replace(/,\s*\d{4}$/, "");
 
 export function visitFlyer(
@@ -42,6 +48,8 @@ export function visitFlyer(
     time: formatTimeRange(v.startAt, v.endAt),
     service: v.service.name,
     price: formatMoney(v.service.priceCents),
+    duration: `about ${durationText(v.service.durationMin)}`,
+    ...(s.publicWorkArea ? { workArea: s.publicWorkArea } : {}),
     status: st,
     deadline: deadlineText(v),
   };

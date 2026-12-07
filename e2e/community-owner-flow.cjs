@@ -42,6 +42,7 @@ const georgia = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New
   // 1. Create the partnership (Find new partners -> Add a potential partner)
   await m.goto("/manager/growth/");
   await tap(m.getByTestId("growth-find"));
+  await m.getByRole("button", { name: "Add partner", exact: true }).click();
   await m.getByLabel("Organization name").fill("Fictional Oaks Apartments");
   await tap(m.getByRole("button", { name: "Add to My partnerships" }));
   await tap(m.getByRole("link", { name: "Open Fictional Oaks Apartments" }));

@@ -80,6 +80,15 @@ describe("Growth overview and its three views", () => {
 
   it("adding a potential partner needs only a name", async () => {
     await renderAt("/manager/growth/?section=find");
+    // researched opportunities come first; manual entry is one compact action
+    const researched = await screen.findByRole("heading", { name: "Researched near you" });
+    const toggle = screen.getByRole("button", { name: "Add partner" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Organization name")).toBeNull();
+    expect(
+      researched.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(toggle);
     const add = await screen.findByRole("button", { name: "Add to My partnerships" });
     fireEvent.click(add);
     expect(await screen.findByText("Enter the name of the organization.")).toBeInTheDocument();
@@ -93,7 +102,7 @@ describe("Growth overview and its three views", () => {
     expect(
       await screen.findByRole("link", { name: "Open Sample Auto Repair" }),
     ).toBeInTheDocument();
-    expect((screen.getByLabelText("Organization name") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByLabelText("Organization name")).toBeNull(); // form closes after saving
   });
 
   it("categories are compact; choosing one shows its public search links and guidance", async () => {

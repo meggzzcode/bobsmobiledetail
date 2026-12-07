@@ -101,7 +101,7 @@ export const RESIDENT_APPOINTMENT_LABEL: Record<AppointmentStatus, string> = {
   not_proceeding: "Visit not proceeding",
 };
 export const RESIDENT_VISIT_LABEL: Record<PublicVisitStatus, string> = {
-  proposed: "Requests open",
+  proposed: "Proposed",
   confirmed: "Confirmed",
   completed: "Completed",
   closed: "Visit not proceeding",

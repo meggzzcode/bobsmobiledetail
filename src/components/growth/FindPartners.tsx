@@ -215,6 +215,7 @@ function ProspectCard({
 
 function AddPartner({ onSaved }: { onSaved: (p: SavedPartner) => void }) {
   const { add, saving } = useAddRecord();
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [last, setLast] = useState<SavedPartner | null>(null);
@@ -232,6 +233,7 @@ function AddPartner({ onSaved }: { onSaved: (p: SavedPartner) => void }) {
       const rec = await add(input);
       id.current = crypto.randomUUID();
       setName("");
+      setOpen(false);
       const saved = { id: rec.id, org: name.trim() };
       setLast(saved);
       onSaved(saved);
@@ -242,31 +244,50 @@ function AddPartner({ onSaved }: { onSaved: (p: SavedPartner) => void }) {
     }
   }
   return (
-    <form
-      onSubmit={(e) => void submit(e)}
-      className="space-y-3 rounded-lg border border-line-light bg-white p-4"
-      noValidate
-      aria-labelledby="add-partner-h"
-    >
-      <h2 id="add-partner-h" className="font-display text-[1.3rem] font-bold text-ink">
-        Add a potential partner
-      </h2>
-      <p className="text-sm text-slate">Only the name is needed. Add everything else later.</p>
-      <Field id="new-partner-name" label="Organization name" error={error}>
-        <input
-          id="new-partner-name"
-          className={field}
-          value={name}
-          maxLength={120}
-          autoComplete="off"
-          aria-invalid={!!error}
-          aria-describedby={error ? "new-partner-name-err" : undefined}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </Field>
-      <button type="submit" disabled={saving} className={btn({ variant: "primary", size: "sm" })}>
-        Add to My partnerships
+    <div className="space-y-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="add-partner-form"
+        onClick={() => setOpen((o) => !o)}
+        className={btn({ variant: "outlineLight", size: "sm" })}
+        data-testid="add-partner-toggle"
+      >
+        Add partner
       </button>
+      {open && (
+        <form
+          id="add-partner-form"
+          onSubmit={(e) => void submit(e)}
+          className="space-y-3 rounded-lg border border-line-light bg-white p-4"
+          noValidate
+          aria-labelledby="add-partner-h"
+        >
+          <h2 id="add-partner-h" className="font-display text-[1.3rem] font-bold text-ink">
+            Add a potential partner
+          </h2>
+          <p className="text-sm text-slate">Only the name is needed. Add everything else later.</p>
+          <Field id="new-partner-name" label="Organization name" error={error}>
+            <input
+              id="new-partner-name"
+              className={field}
+              value={name}
+              maxLength={120}
+              autoComplete="off"
+              aria-invalid={!!error}
+              aria-describedby={error ? "new-partner-name-err" : undefined}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          <button
+            type="submit"
+            disabled={saving}
+            className={btn({ variant: "primary", size: "sm" })}
+          >
+            Add to My partnerships
+          </button>
+        </form>
+      )}
       <div role="status" aria-live="polite">
         {last && (
           <p className="text-sm text-ink">
@@ -280,7 +301,7 @@ function AddPartner({ onSaved }: { onSaved: (p: SavedPartner) => void }) {
           </p>
         )}
       </div>
-    </form>
+    </div>
   );
 }
 
@@ -392,8 +413,6 @@ export function FindPartners({
         </p>
       )}
 
-      <AddPartner onSaved={(p) => setAdded((a) => [...a, p])} />
-
       {pack.prospects.length > 0 && (
         <section aria-labelledby="researched-h" className="space-y-3">
           <h2 id="researched-h" className="font-display text-[1.3rem] font-bold text-ink">
@@ -419,6 +438,8 @@ export function FindPartners({
           </ul>
         </section>
       )}
+
+      <AddPartner onSaved={(p) => setAdded((a) => [...a, p])} />
 
       <section aria-labelledby="look-h" className="space-y-3">
         <h2 id="look-h" className="font-display text-[1.3rem] font-bold text-ink">

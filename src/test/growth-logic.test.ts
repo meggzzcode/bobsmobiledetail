@@ -24,7 +24,7 @@ import {
   visitPath,
   visitUrl,
 } from "@/features/toolkit/promo/links";
-import { flyerSvg } from "@/features/toolkit/promo/flyer";
+import { flyerSvg, wrapUrl } from "@/features/toolkit/promo/flyer";
 import {
   CLOSED_TEXT,
   announcement,
@@ -323,7 +323,9 @@ describe("promotion links and wording", () => {
     expect(p).toMatch(/Proposed community visit/);
     expect(p).toContain(ctx.visitUrl);
     expect(p).toMatch(/\$65 per vehicle/);
-    expect(p).toMatch(/not confirmed|is proposed/);
+    expect(p).toMatch(/provisional until the visit is confirmed/);
+    expect(p).toMatch(/Decision by/);
+    expect(p).not.toMatch(/Request your appointment time/);
     const c = announcement(confirmed, ctx, NOW);
     expect(c).toMatch(/^Confirmed:/);
     expect(c).not.toMatch(/proposed/i);
@@ -361,15 +363,47 @@ describe("promotion links and wording", () => {
     const svg = flyerSvg(base);
     expect(svg).toContain("Friday, December 11");
     expect(svg).toContain("$65 per vehicle");
-    expect(svg).toContain("Request your");
-    expect(svg).toContain("appointment time");
+    expect(svg).toContain("Request a time");
+    expect(svg).toContain("Decision by Wednesday, December 9, 12:00 PM");
     expect(svg).toContain("Oak &lt;Ridge&gt; &amp; Co");
     expect(svg).toContain("www.example.org/community/c1/visit/v1/");
     expect(svg).toContain('shape-rendering="crispEdges"');
     const preview = flyerSvg({ ...base, preview: true });
     expect(preview).not.toContain('shape-rendering="crispEdges"');
     expect(preview).toContain("PREVIEW");
-    expect(flyerSvg({ ...base, kind: "community" })).toContain("visits Oak");
+    expect(flyerSvg({ ...base, kind: "community" })).toContain("Right here at Oak");
+  });
+});
+
+describe("flyer address", () => {
+  it("breaks a long address at slashes so no line is cut off, and loses no characters", () => {
+    const u = "www.bobsmobiledetail.example/community/ABCDEFGHJKLM/visit/NPQRSTUVWX/";
+    const lines = wrapUrl(u, 40);
+    expect(lines.join("")).toBe(u);
+    expect(Math.max(...lines.map((l) => l.length))).toBeLessThanOrEqual(40);
+    const huge = "a".repeat(95);
+    expect(wrapUrl(huge, 40).join("")).toBe(huge);
+  });
+  it("visit flyers say Request a time (proposed) or Book a time (confirmed) with the matching deadline", () => {
+    const base = {
+      kind: "visit" as const,
+      businessName: "B",
+      phone: "1",
+      communityName: "Oak",
+      url: "https://x.example/community/c1/visit/v1/",
+      date: "Friday",
+      time: "noon",
+      service: "S",
+      price: "$65",
+      deadline: "Wed",
+    };
+    const p = flyerSvg({ ...base, status: "proposed" });
+    expect(p).toContain("Request a time");
+    expect(p).toContain("Decision by Wed");
+    const c = flyerSvg({ ...base, status: "confirmed" });
+    expect(c).toContain("Book a time");
+    expect(c).toContain("Book by Wed");
+    expect(c).not.toContain("Decision by");
   });
 });
 
