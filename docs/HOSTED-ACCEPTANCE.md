@@ -301,4 +301,34 @@ If `/community/typo.png` answers 200 on production Pages, STOP and report: the r
 
 ## 18. Items contributed by other areas
 
-(The lead fills this section when merging the area reports: Quote, Manager, Growth, Website management.)
+Fictional data only; submissions and notifications stay disabled except where an item says an authorized,
+time-boxed submissions window is needed. Full wording per area: `docs/FINAL-QUOTE.md`, `FINAL-MANAGER.md`,
+`FINAL-GROWTH.md`, `FINAL-WEBSITE.md` ("Hosted acceptance items").
+
+### 18.1 Quote form (needs an authorized submissions window on staging)
+1. Send a quote, go offline right after the tap, reopen and tap Send again: exactly one inquiry in the Manager, same reference.
+2. Same, but edit a field before resending: the "earlier request" panel appears. "Keep the earlier request" gives the original reference and still ONE inquiry; "Send as a new request" gives two (the customer's deliberate choice).
+3. Edit a vehicle from the summary on a real phone: "Back to summary" returns without sending anything.
+4. After any price or Focus edit, the Worker and the site report the same `pricingVersion`.
+5. With the real travel settings (once the owner provides them) the summary reads Included, a fee, or "to be confirmed" exactly as configured. Note: the CMS `zips` field must be a list, not a comma string (a string silently means "no zones", so travel stays unknown).
+6. Real-device keyboard and screen-reader pass of the three steps and the earlier-request panel.
+
+### 18.2 Manager
+1. PATCH `status:"agreed"` with no confirmed appointment returns 409 `needs_appointment` on the hosted Worker behind Access.
+2. Cancelling the only confirmed appointment of an agreed customer on staging returns it to Quote provided or Contacted.
+3. Real iPhone: Change status opens Arrange appointment (agreed) or Complete job (completed) and the first principal action is visible without scrolling past the summary.
+
+### 18.3 Growth and community
+1. Real D1 under true concurrency: two phones request the same time within a second; exactly one succeeds.
+2. Status page refresh on real iOS Safari after opening a real private link (token kept in tab-scoped sessionStorage); a second tab shows the generic message.
+3. Print a flyer on paper and scan the QR with a phone; the address is fully visible.
+4. Decision-deadline expiry on the real clock (lazy expiry on the first read after the deadline).
+
+### 18.4 Website management, ids and media
+1. H1: save a new service with no id. The `Ensure permanent ids` run succeeds, an `Add permanent ids [skip ids]` commit appears, Workers Builds builds that bot commit (not only the owner's commit), the "Finishing your new service" note disappears and the service becomes requestable. Do not assume the bot commit deploys: observe it.
+2. H2: repeat for a new extra and for two same-name services saved together.
+3. H3/H4: stale-draft behaviour in the hosted editor, including a stale second tab saving an item back without its id (the id job would assign a different one); the hidden Permanent ID field is preserved on save and accepted empty for a new item.
+4. H5: the branch the build watches equals the branches the two workflows list (engineering branch and `main`).
+5. H6: the six editor entry names appear exactly as listed on the Website page; add per-entry links only if the hosted app has stable addresses.
+6. H7: media on the hosted pipeline in a PRIVATE repository: HEIC, MOV, a too-small replacement (previous image kept), a 13th photo (refused), no original in the public output.
+7. H8: GitHub Actions and Workers Builds usage limits; do not authorize paid capacity.
