@@ -96,7 +96,7 @@ artifact, not an obstruction (the Manager agent checked real viewport behaviour)
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | tsc                                     | clean                                                                                                                                                                                                                                             |
 | eslint (src, worker, scripts, e2e)      | 0 errors (about 35 pre-existing react-refresh warnings)                                                                                                                                                                                           |
-| vitest                                  | 78 files, 1484 passed, 1 skipped (manager-branding icon test: the logo is not approved, so the manifest icon stays unset)                                                                                                                         |
+| vitest                                  | 78 files, 1493 passed, 1 skipped (manager-branding icon test: the logo is not approved, so the manifest icon stays unset)                                                                                                                         |
 | `npm run test:e2e`                      | 10 of 10 scripts pass: mobile-flow, manager-detail-pages (demo and live), community-links (Pages emulation and staging Worker), live-flow, community-owner-flow (16 scenarios), quote-server-errors, quote-scenarios (demo and staging live form) |
 | Additional scripts run by their authors | quote-behaviour, quote-travel (three travel policies), owner-quote-flow (axe 390/320/1440)                                                                                                                                                        |
 | `build:static`, `check:public-output`   | pass                                                                                                                                                                                                                                              |
@@ -183,6 +183,13 @@ build (never `CLOUDFLARE_API_TOKEN`), and the staging owner access key. No secre
 
 ## Frozen commit
 
-Verified from a fresh clone at `2bcd2ea` (tsc, eslint, build, public-output, vitest 1484 passed / 1 skipped, e2e 10 of 10).
-The freeze commit (this file's commit, documentation only, tagged `rc-final-cycle`) is the release candidate: `git log -1 --format=%h rc-final-cycle`.
-After this point only genuine hosted-acceptance defects reopen development.
+Verified from a fresh clone and a fresh install at `a6019e5` (tsc, eslint 0 errors, build, public-output, vitest 78 files /
+1493 passed / 1 skipped, `npm run test:e2e` 10 of 10 scripts). Honest note on the e2e run: the first full run of that clone
+used a non-default `E2E_PORT_BASE=4960` and `live-flow` and `community-links` (staging) failed at sign-in and the first API
+call; the cause was not isolated (port choice or the sandbox, nothing in the product failed in the other eight scripts). The
+same commit then passed all 10 scripts on the default ports (4890 to 4893), which is the documented way to run them. The
+freeze commit (this file's commit, documentation only, tagged `rc-final-cycle`) is the release candidate:
+`git log -1 --format=%h rc-final-cycle`. No performance-relevant file changed after the measurements in `PERFORMANCE.md`
+(the later edits are the Manager header logo rule, quote-page link removal, wording and the Worker's parking fallback), so
+those numbers stand; hosted re-measurement is still required. After this point only genuine hosted-acceptance defects
+reopen development.
