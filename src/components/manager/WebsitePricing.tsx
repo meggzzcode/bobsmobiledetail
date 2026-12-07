@@ -8,7 +8,7 @@ import { PRICE_CATEGORIES, categoryPrice, deriveStartingPrice } from "@/shared/p
 import type { PriceCategory, TravelPolicy } from "@/shared/pricing";
 
 const CATEGORY_LABEL: Record<PriceCategory, string> = {
-  car: "Car / Sedan",
+  car: "Car / Sedan / Coupe",
   suv: "SUV / Crossover",
   truck: "Truck / Van",
   "large-suv": "Large SUV / 3-row",

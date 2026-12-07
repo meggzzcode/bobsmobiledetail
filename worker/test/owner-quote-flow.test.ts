@@ -189,7 +189,7 @@ describe("owner detail data for the sample inquiry shapes (live DTO -> Manager m
       }),
     );
     expect(sedan.kind === "quote" && sedan.pricing?.serviceCents).toBe(7500);
-    expect(sedan.kind === "quote" && sedan.vehicle).toBe("Car / Sedan");
+    expect(sedan.kind === "quote" && sedan.vehicle).toBe("Car / Sedan / Coupe");
 
     const suv = await inquiry(
       await submit({
