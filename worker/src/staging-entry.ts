@@ -138,7 +138,37 @@ export async function stagingFetch(req: Request, env: Env, deps: Deps = {}): Pro
   if (path.startsWith("/api/")) return withHeaders(await handle(req, env, deps));
   if (needsOwner(path) && role !== "owner") return text(403, "Owner access required.");
   if (req.method !== "GET" && req.method !== "HEAD") return text(405, "Method not allowed.");
+  if (isCommunityShellPath(path))
+    return withHeaders(await serveCommunityShell(req, env.ASSETS, url));
   return withHeaders(await env.ASSETS.fetch(req));
+}
+
+/**
+ * Dynamic public pages (/community/{communityId}/..., /community/status/#token) cannot be prerendered one
+ * by one, so every extension-less path under /community/ is served by the ONE prerendered shell page
+ * (/community/index.html) and the client router takes over. This runs only AFTER the staging session gate
+ * above, so the shell is as private as every other staging page; paths with a file extension (real or
+ * missing assets) and every path outside /community/ keep the normal asset lookup and its 404.
+ */
+export function isCommunityShellPath(path: string): boolean {
+  if (path !== "/community" && !path.startsWith("/community/")) return false;
+  const last = path.split("/").filter(Boolean).pop() ?? "";
+  return !/\.[A-Za-z0-9]{1,8}$/.test(last);
+}
+
+async function serveCommunityShell(
+  req: Request,
+  assets: NonNullable<Env["ASSETS"]>,
+  url: URL,
+): Promise<Response> {
+  // The exact prerendered page first (served at the directory URL); fall back to the file name.
+  for (const p of ["/community/", "/community/index.html"]) {
+    const r = await assets.fetch(
+      new Request(new URL(p, url), { method: req.method, headers: req.headers }),
+    );
+    if (r.status === 200) return r;
+  }
+  return assets.fetch(req); // no shell in this build: behave exactly like before (the asset 404)
 }
 
 function withHeaders(r: Response): Response {

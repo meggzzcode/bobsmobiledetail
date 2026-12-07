@@ -19,6 +19,7 @@ import { join, relative } from "node:path";
 
 import { checkContent } from "./check-content.mjs";
 import { resolveAppEnv } from "./app-env.mjs";
+import { COMMUNITY_SHELL_PAGE, redirectLines } from "./lib/redirects.mjs";
 
 const OUT = ".output/public";
 const ENV = resolveAppEnv(process.env.VITE_APP_ENV, process.env.VITE_DEMO_MODE);
@@ -44,7 +45,9 @@ function* walk(dir) {
 const pages = [...walk(OUT)]
   .filter((f) => f.endsWith("index.html"))
   .map((f) => "/" + relative(OUT, f).replace(/index\.html$/, ""));
-const publicPages = pages.filter((p) => !p.startsWith("/manager"));
+// /community/ is the shell for private per-community links: noindex, never in the sitemap.
+const isCommunityPage = (p) => p.startsWith("/community");
+const publicPages = pages.filter((p) => !p.startsWith("/manager") && !isCommunityPage(p));
 const managerPages = pages.filter((p) => p.startsWith("/manager"));
 
 // ---- 404 page (static, brand-styled, works without JavaScript) ----
@@ -82,9 +85,20 @@ const headers = [
   "/manager/manifest.webmanifest",
   "  Content-Type: application/manifest+json",
   "",
+  "/community/*",
+  "  X-Robots-Tag: noindex, nofollow",
+  "",
 ];
 if (PREVIEW) headers.splice(2, 0, "  X-Robots-Tag: noindex, nofollow");
 appendFileSync(join(OUT, "_headers"), headers.join("\n"));
+
+// ---- _redirects: dynamic community URLs are served by the one prerendered shell page ----
+const redirects = redirectLines(pages);
+if (redirects.length) writeFileSync(join(OUT, "_redirects"), redirects.join("\n") + "\n");
+else if (PROD)
+  console.warn(
+    `[finalize] warning: no prerendered ${COMMUNITY_SHELL_PAGE} shell page, so /community/* links will 404 (add it to vite.config.ts pages).`,
+  );
 
 // ---- robots + sitemap ----
 if (PREVIEW) {
@@ -141,13 +155,15 @@ const noindex = /<meta[^>]+name="robots"[^>]+noindex/i;
 for (const p of pages) {
   const html = readFileSync(join(OUT, p, "index.html"), "utf8");
   const isManager = p.startsWith("/manager");
-  if ((PREVIEW || isManager) && !noindex.test(html)) fail(`${p} must be noindex`);
-  if (PROD && !isManager && noindex.test(html)) fail(`${p} is noindex in a production build`);
+  const isCommunity = isCommunityPage(p);
+  if ((PREVIEW || isManager || isCommunity) && !noindex.test(html)) fail(`${p} must be noindex`);
+  if (PROD && !isManager && !isCommunity && noindex.test(html))
+    fail(`${p} is noindex in a production build`);
   if (!DEMO && /Sample Oaks|\(sample\)|jordan\.sample|demo\.customer@example/.test(html))
     fail(`${p} contains demo sample data in a production build`);
   if (!DEMO && isManager && /demonstration|not protected/i.test(html))
     fail(`${p} still shows demo wording in production`);
-  if (PROD && !isManager && !html.includes(`<link rel="canonical" href="${SITE}`))
+  if (PROD && !isManager && !isCommunity && !html.includes(`<link rel="canonical" href="${SITE}`))
     fail(`${p} lacks an absolute canonical URL`);
   if (PROD) {
     const uploads = [...html.matchAll(/(?:src|href)="(\/uploads\/[^"]+)"/g)].map((m) => m[1]);
