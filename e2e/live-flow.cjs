@@ -409,7 +409,8 @@ async function openReferral(page) {
     await page.locator("input[name=time]").first().check({ force: true });
     await page.fill("#firstName", first);
     await page.fill("#phone", "(770) 555-0166");
-    await page.locator("input[name=contactPreference]").first().check({ force: true });
+    // The email field appears when Email is the preferred way to reach the customer.
+    await page.getByRole("radio", { name: /^Email/ }).check({ force: true });
     await page.fill("#email", email);
     await page.locator("#email").blur();
     const send2 = page.getByRole("button", { name: /Send my quote request/ });
