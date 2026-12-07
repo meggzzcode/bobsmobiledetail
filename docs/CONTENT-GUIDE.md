@@ -1,9 +1,11 @@
 # Editing the website (Pages CMS)
 
 1. Go to https://app.pagescms.org and sign in with the GitHub account that owns the site.
-2. Open the site's repository. You'll see four main areas:
+2. Open the site's repository. The Manager's **My website** page lists the same areas in the same order:
    - **Photos & Logo** — logo, homepage/about/partnership photos, gallery photos, before & after pairs.
-   - **Services & Prices** — add, edit, hide or reorder services; choose "Request a quote", "Starting at…" or "Fixed price".
+   - **Services & Prices** — add, edit, hide or reorder services; a price per vehicle type.
+   - **Optional Extras** — add-ons, and which services they go with (type the service name).
+   - **Travel Charges** — confirm with each customer, included, one flat fee, ZIP zones or per mile.
    - **Business Information** — phone, email, introduction, hours, service areas, social links, rating, FAQ.
    - **Special Offers** — an announcement bar with an optional end date.
 3. Click **Save**. The live site updates in about a minute.
@@ -38,7 +40,7 @@ Every service has a permanent ID (for example `exterior-shine`, `interior-refres
 - **How a new service or extra gets its id (automatic, no developer).** A new item is saved without an id. The GitHub Action **Ensure permanent ids** (`.github/workflows/ensure-ids.yml`, patterned on Process uploaded media) runs on the deploy branch when `src/content/services.json` or `extras.json` changes, runs `scripts/ensure-service-ids.mjs`, and commits an opaque id such as `svc-3fa91c0b72de` (extras: `extra-...`) with the message `Add permanent ids [skip ids]`. This normally takes about a minute. The id is **never derived from the name or the list position**, so renaming, reordering, hiding, or two services with the same name can never change or collide ids. If the same id is somehow used twice, the first item keeps it and the later copy gets a new one.
 - **Until the id is written** the new service is listed on the website but cannot be priced, requested in the quote form, or linked; the website helper never has to do anything by hand. `scripts/check-content.mjs` (run by the build) warns about such an item and FAILS the build on a duplicated or malformed id.
 - **Order.** The website shows services in the order of the list in the editor: drag to reorder; a new service is added at the end. There is no number to type (the old "Display order" box was removed; a leftover value in the file is ignored).
-- Extras use the same ids (`appliesTo` / `includedIn` refer to service ids; each extra has its own id). Gallery photos, before-and-after pairs, `?service=<id>` links, vehicle prices and stored quote snapshots all use these ids.
+- Extras use the same ids (each extra has its own id). Because the owner never sees ids, an extra's `appliesTo` / `includedIn` and a service's `upgradeTo` are typed as the **service name** as written in Services & Prices; `resolveServiceRef` (`src/shared/pricing-content.ts`) turns the name into the permanent id when the site and the Worker build the pricing config (an exact id still works). A name that matches no service, or two, is never guessed: the extra is not offered and Manager > My website says so. After renaming a service, update the name in the extra too. Gallery photos, before-and-after pairs, `?service=<id>` links, vehicle prices and stored quote snapshots all use these ids.
 - Hide or discontinue a service with **Show on website** off instead of deleting it. A hidden, deleted or unknown ID never breaks anything: an old quote link just opens the normal quote form, and a gallery photo or comparison that points at it stays visible without a link.
 - Quote requests store the service **name as the customer saw it** (a snapshot), not the ID, so historical inquiries are unaffected by renames, hiding or deletion.
 

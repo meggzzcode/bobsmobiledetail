@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Route as LayoutRoute } from "@/routes/manager";
 import { Route as HomeRoute } from "@/routes/manager.index";
 import { InquiryDetail } from "@/components/manager/InquiryDetail";
-import { WebsitePricing } from "@/components/manager/WebsitePricing";
+import { StartingPrices, TravelNow } from "@/components/manager/WebsitePricing";
 import { getOwnerQuotes, demoOwnerQuotes } from "@/features/quote/owner-quote";
 import { searchLocal } from "@/features/manager/search";
 import { inquirySource, resetManager, setStatus } from "@/features/manager/store";
@@ -222,12 +222,13 @@ describe("Home counts", () => {
 });
 
 describe("Website pricing guidance", () => {
-  it("links to the three CMS collections and shows derived starting prices read-only", () => {
-    const opened: string[] = [];
-    render(<WebsitePricing openDemo={(t) => opened.push(t)} />);
-    for (const t of ["Services & Prices", "Optional Extras", "Travel Policy"])
-      fireEvent.click(screen.getByRole("button", { name: new RegExp(t.replace("&", "&")) }));
-    expect(opened).toEqual(["Services & Prices", "Optional Extras", "Travel Policy"]);
+  it("shows derived starting prices and the travel summary read-only", () => {
+    render(
+      <>
+        <StartingPrices />
+        <TravelNow />
+      </>,
+    );
     const rows = within(screen.getByTestId("starting-prices")).getAllByTestId("starting-price");
     const shown = pricingConfig.services.filter((s) => s.visible);
     expect(rows).toHaveLength(shown.length);

@@ -205,7 +205,7 @@ const noOverflow = (page) =>
     if (w === 1440) {
       await page.keyboard.press("Escape");
       await page.goto("/manager/website/");
-      await page.waitForSelector('[data-testid="website-pricing"]');
+      await page.waitForSelector('[data-testid="website-areas"]');
       await shot(page, "website-pricing-guidance-1440", { fullPage: true });
       await axe(page, `${t} website pricing`);
     }

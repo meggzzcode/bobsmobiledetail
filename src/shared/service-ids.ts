@@ -31,3 +31,15 @@ export function withServiceIds<T extends { id: string }>(list: T[]): T[] {
     return { ...s, id };
   });
 }
+
+/**
+ * Names of items that are saved but have no usable permanent id yet (missing, blank or duplicated), i.e. the ones
+ * the publishing helper has not finished. A build made from such content knows this for certain; it cannot know
+ * whether a later build already fixed it, so callers describe it as "being finished", never as "published".
+ */
+export function pendingNames(list: { id?: unknown; name?: unknown }[]): string[] {
+  const resolved = withServiceIds(list.map((s) => ({ id: typeof s.id === "string" ? s.id : "" })));
+  return list
+    .filter((s, i) => !resolved[i]!.id && typeof s.name === "string" && s.name.trim())
+    .map((s) => String(s.name).trim());
+}

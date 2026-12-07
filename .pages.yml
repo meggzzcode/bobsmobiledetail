@@ -341,7 +341,7 @@ content:
             }
           - {
               name: upgradeTo,
-              label: "Suggested upgrade (permanent ID of another service)",
+              label: "Suggested upgrade (name of another service)",
               type: string,
               description: "Optional. Shows 'upgrade to ...' with the honest price difference only when both prices for the vehicle are set. Says nothing about what is included.",
             }
@@ -402,30 +402,68 @@ content:
               description: "A blank price means 'to be confirmed', never $0.",
             }
           - name: vehicleAmounts
-            label: "Different price for a vehicle (optional)"
+            label: "Different price for a vehicle, in dollars (optional)"
             type: object
+            description: "Leave a box empty to use the price above for that vehicle."
             fields:
-              - { name: car, label: "Car / Sedan", type: string }
-              - { name: suv, label: "SUV / Crossover", type: string }
-              - { name: truck, label: "Truck / Van", type: string }
-              - { name: large-suv, label: "Large SUV / 3-row", type: string }
+              - {
+                  name: car,
+                  label: "Car / Sedan",
+                  type: string,
+                  pattern:
+                    {
+                      regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                      message: "Dollars only, e.g. 40 or 40.50",
+                    },
+                }
+              - {
+                  name: suv,
+                  label: "SUV / Crossover",
+                  type: string,
+                  pattern:
+                    {
+                      regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                      message: "Dollars only, e.g. 40 or 40.50",
+                    },
+                }
+              - {
+                  name: truck,
+                  label: "Truck / Van",
+                  type: string,
+                  pattern:
+                    {
+                      regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                      message: "Dollars only, e.g. 40 or 40.50",
+                    },
+                }
+              - {
+                  name: large-suv,
+                  label: "Large SUV / 3-row",
+                  type: string,
+                  pattern:
+                    {
+                      regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                      message: "Dollars only, e.g. 40 or 40.50",
+                    },
+                }
           - {
               name: appliesTo,
-              label: "Offered with these services (permanent IDs)",
+              label: "Offered with these services",
               type: string,
               list: true,
+              description: "Type each service name exactly as written in Services & Prices, for example Interior Refresh. If you rename a service, update it here too.",
             }
           - {
               name: includedIn,
-              label: "Already included in these services (permanent IDs)",
+              label: "Already included in these services",
               type: string,
               list: true,
-              description: "An extra is never offered or charged with a service listed here.",
+              description: "Type the service name as written in Services & Prices. An extra is never offered or charged with a service listed here.",
             }
 
   # ───────────── Travel policy ─────────────
   - name: travel
-    label: "Travel Policy"
+    label: "Travel Charges"
     type: file
     path: src/content/travel.json
     format: json
