@@ -125,7 +125,10 @@ export default function CommunityPage({ communityId }: { communityId: string }) 
               Need your vehicle detailed sooner? Request a private detail.
             </p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <a href={privateQuoteHref(communityId)} className={btn({ variant: "primary" })}>
+              <a
+                href={privateQuoteHref(c.quoteRef ?? undefined)}
+                className={btn({ variant: "primary" })}
+              >
                 Request a private detail
               </a>
               <CallBob phone={c.contactPhone} />
@@ -146,7 +149,7 @@ export default function CommunityPage({ communityId }: { communityId: string }) 
               <p className="text-slate">
                 Need your vehicle detailed sooner, or something more thorough?{" "}
                 <a
-                  href={privateQuoteHref(communityId)}
+                  href={privateQuoteHref(c.quoteRef ?? undefined)}
                   className="font-semibold text-teal-deep underline underline-offset-4"
                 >
                   Request a private detail

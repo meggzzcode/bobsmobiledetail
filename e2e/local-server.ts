@@ -117,7 +117,9 @@ createServer(async (req, res) => {
     res.end(Buffer.from(await r.arrayBuffer()));
     return;
   }
-  const p = normalize(decodeURIComponent(url.pathname));
+  // Pages `_redirects` rule: every extension-less /community/* path is answered by the one shell (200).
+  const rewritten = /^\/community\/[^.]+$/.test(url.pathname) ? "/community/" : url.pathname;
+  const p = normalize(decodeURIComponent(rewritten));
   let file = join(ROOT, p);
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
   if (!existsSync(file) || !statSync(file).isFile()) {

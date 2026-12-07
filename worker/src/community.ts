@@ -37,13 +37,14 @@ interface PartnerRow {
   public_name: string;
   public_work_area: string;
   public_arrival: string;
+  partner_link_code: string | null;
   private_access: string;
   permission_notes: string;
   utilities: string;
   address: string;
 }
 const PARTNER_COLS =
-  "id, details, community_id, community_enabled, public_name, public_work_area, public_arrival, private_access, permission_notes, utilities, address";
+  "id, details, community_id, community_enabled, public_name, public_work_area, public_arrival, partner_link_code, private_access, permission_notes, utilities, address";
 
 const orgOf = (r: Pick<PartnerRow, "details">): string => {
   try {
@@ -283,6 +284,7 @@ export async function getPublicCommunity(
     communityId: p.community_id,
     name: publicNameOf(p),
     workArea: p.public_work_area,
+    quoteRef: p.partner_link_code ?? null,
     visits,
     contactPhone: CONTACT_PHONE,
   };
@@ -309,6 +311,7 @@ export async function getPublicVisit(
       communityId: p.community_id,
       name: publicNameOf(p),
       workArea: p.public_work_area,
+      quoteRef: p.partner_link_code ?? null,
       contactPhone: CONTACT_PHONE,
     },
     visit: publicVisit(v, taken.get(v.id) ?? new Set(), submissionsOpen, now),
@@ -346,6 +349,7 @@ interface StatusRow {
   community_id: string | null;
   public_name: string;
   details: string;
+  partner_link_code: string | null;
 }
 
 /**
@@ -362,7 +366,7 @@ export async function statusByToken(
   const r = await env.DB.prepare(
     `SELECT a.public_ref, a.status, a.start_at, a.end_at, v.public_id AS visit_public_id, v.status AS visit_status,
             v.close_reason, v.local_date, v.deadline_at, v.end_at AS visit_end, v.public_arrival, v.service_json,
-            p.community_id, p.public_name, p.details
+            p.community_id, p.public_name, p.details, p.partner_link_code
        FROM appointments a JOIN visits v ON v.id = a.visit_id JOIN inquiries p ON p.id = v.partner_id
       WHERE a.token_hash = ? AND a.kind = 'community'`,
   )
@@ -390,6 +394,7 @@ export async function statusByToken(
     arrival: showArrival ? r.public_arrival : "",
     contactPhone: CONTACT_PHONE,
     communityId: r.community_id,
+    quoteRef: r.partner_link_code ?? null,
     visitId: r.visit_public_id,
   };
 }

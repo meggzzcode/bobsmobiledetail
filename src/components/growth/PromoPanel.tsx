@@ -39,7 +39,7 @@ export function QrCode({ url, label }: { url: string; label: string }) {
   );
 }
 
-function FlyerCard({
+export function FlyerCard({
   model,
   fileName,
   final,
@@ -146,6 +146,72 @@ function FlyerCard({
   );
 }
 
+export function PreviewNotice() {
+  return (
+    <Notice tone="warn">
+      <strong>Preview link (not final).</strong>{" "}
+      {PREVIEW_LINK_NOTE.replace(/^Preview link \(not final\)\.\s*/, "")}
+    </Notice>
+  );
+}
+
+/** The link itself, readable and copyable. */
+export function LinkBlock({ idBase, url, title }: { idBase: string; url: string; title: string }) {
+  return (
+    <div className="space-y-2">
+      <div className="space-y-1">
+        <label htmlFor={`${idBase}-link`} className={labelCls}>
+          Link
+        </label>
+        <input
+          id={`${idBase}-link`}
+          readOnly
+          value={url}
+          onFocus={(e) => e.currentTarget.select()}
+          className={`${field} font-mono text-sm`}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <CopyButton text={url} label="Copy link" />
+        <ShareButton text={title} url={url} title={title} label="Share link" />
+      </div>
+    </div>
+  );
+}
+
+/** Ready-to-share wording for a link. The owner copies or shares it; nothing is sent. */
+export function MessageBlock({ shareText, title }: { shareText: string; title: string }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="font-semibold text-ink">Ready-to-share message</h3>
+      <pre
+        tabIndex={0}
+        aria-label="Ready-to-share message"
+        className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-secondary p-3 font-sans text-[0.95rem] leading-relaxed text-ink"
+      >
+        {shareText}
+      </pre>
+      <div className="flex flex-wrap gap-2">
+        <CopyButton text={shareText} label="Copy message" variant="outlineLight" />
+        <ShareButton text={shareText} title={title} label="Share message" />
+      </div>
+    </div>
+  );
+}
+
+/** QR code, with the exact address it opens printed beneath so it can be checked by eye. */
+export function QrBlock({ url, title }: { url: string; title: string }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="font-semibold text-ink">QR code</h3>
+      <QrCode url={url} label={`QR code for ${title}`} />
+      <p className="break-all text-sm text-slate" data-testid="qr-target">
+        Opens: {url}
+      </p>
+    </div>
+  );
+}
+
 /**
  * Everything the owner can share for one link: the link, ready-to-share wording, a QR code and a
  * flyer. Not-final links are marked and cannot be printed or downloaded.
@@ -172,50 +238,13 @@ export function PromoPanel({
     <div className={card} data-testid="promo-panel">
       <h3 className="font-display text-[1.3rem] font-bold leading-tight text-ink">{title}</h3>
       {note && <p className="text-sm text-slate">{note}</p>}
-      {!final && (
-        <Notice tone="warn">
-          <strong>Preview link (not final).</strong>{" "}
-          {PREVIEW_LINK_NOTE.replace(/^Preview link \(not final\)\.\s*/, "")}
-        </Notice>
-      )}
-      <div className="space-y-1">
-        <label htmlFor={`${idBase}-link`} className={labelCls}>
-          Link
-        </label>
-        <input
-          id={`${idBase}-link`}
-          readOnly
-          value={url}
-          onFocus={(e) => e.currentTarget.select()}
-          className={`${field} font-mono text-sm`}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <CopyButton text={url} label="Copy link" />
-        <ShareButton text={shareText} url={url} title={title} label="Share link" />
-      </div>
-      <div className="space-y-2">
-        <h4 className="font-semibold text-ink">Ready-to-share message</h4>
-        <pre
-          tabIndex={0}
-          className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-secondary p-3 font-sans text-[0.95rem] leading-relaxed text-ink"
-        >
-          {shareText}
-        </pre>
-        <div className="flex flex-wrap gap-2">
-          <CopyButton text={shareText} label="Copy message" variant="outlineLight" />
-          <ShareButton text={shareText} title={title} label="Share message" />
-        </div>
-      </div>
-      {final ? (
-        <div className="space-y-2">
-          <h4 className="font-semibold text-ink">QR code</h4>
-          <QrCode url={url} label={`QR code for ${title}`} />
-        </div>
-      ) : null}
+      {!final && <PreviewNotice />}
+      <LinkBlock idBase={idBase} url={url} title={title} />
+      <MessageBlock shareText={shareText} title={title} />
+      {final ? <QrBlock url={url} title={title} /> : null}
       {flyer && (
         <div className="space-y-2">
-          <h4 className="font-semibold text-ink">Flyer</h4>
+          <h3 className="font-semibold text-ink">Flyer</h3>
           <FlyerCard model={flyer} fileName={`${idBase}-flyer`} final={final} />
         </div>
       )}

@@ -109,6 +109,7 @@ export default function VisitPage({
           <LiveVisit
             v={v}
             communityId={communityId}
+            quoteRef={community.quoteRef}
             communityName={community.name}
             phone={community.contactPhone}
             free={free}
@@ -116,7 +117,7 @@ export default function VisitPage({
             onSuccess={success}
           />
         ) : (
-          <ClosedVisit v={v} home={home} communityId={communityId} />
+          <ClosedVisit v={v} home={home} quoteRef={community.quoteRef} />
         )}
       </Body>
     </>
@@ -153,6 +154,7 @@ function VisitDetails({ v, communityName }: { v: PublicVisit; communityName: str
 function LiveVisit({
   v,
   communityId,
+  quoteRef,
   communityName,
   phone,
   free,
@@ -161,6 +163,7 @@ function LiveVisit({
 }: {
   v: PublicVisit;
   communityId: string;
+  quoteRef?: string | null | undefined;
   communityName: string;
   phone: string;
   free: number;
@@ -189,7 +192,10 @@ function LiveVisit({
             You're welcome to request an individual detailing appointment, or check the community
             page for future dates.
           </p>
-          <NextSteps communityHref={communityPath(communityId)} attribution={communityId} />
+          <NextSteps
+            communityHref={communityPath(communityId)}
+            attribution={quoteRef ?? undefined}
+          />
         </Note>
       ) : !v.bookingOpen ? (
         <Note role="status">
@@ -201,7 +207,12 @@ function LiveVisit({
         </Note>
       ) : (
         <Suspense fallback={<LoadingPanel label="Loading request form" />}>
-          <RequestForm communityId={communityId} visit={v} onSuccess={onSuccess} />
+          <RequestForm
+            communityId={communityId}
+            quoteRef={quoteRef}
+            visit={v}
+            onSuccess={onSuccess}
+          />
         </Suspense>
       )}
     </div>
@@ -211,11 +222,11 @@ function LiveVisit({
 function ClosedVisit({
   v,
   home,
-  communityId,
+  quoteRef,
 }: {
   v: PublicVisit;
   home: string;
-  communityId: string;
+  quoteRef?: string | null | undefined;
 }) {
   const completed = v.status === "completed";
   return (
@@ -236,7 +247,7 @@ function ClosedVisit({
               : NOT_GOING_AHEAD}
         </p>
       </Note>
-      <NextSteps communityHref={home} attribution={communityId} />
+      <NextSteps communityHref={home} attribution={quoteRef ?? undefined} />
     </div>
   );
 }

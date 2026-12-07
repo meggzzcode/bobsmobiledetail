@@ -629,17 +629,19 @@ const inView = (page, sel) =>
     // Growth (three sections) -> add a potential partner (name only) -> its workspace page (?id=)
     await m.getByTestId("growth-link").click();
     await m.waitForURL(/\/manager\/growth\/?$/);
-    await m.getByRole("heading", { level: 1, name: "Growth" }).waitFor();
-    const sections = await m.locator("main h2").allInnerTexts();
+    await m.getByRole("heading", { level: 1, name: "Grow My Business" }).waitFor();
+    const entries = await m.locator("main li a").allInnerTexts();
     ok(
       ["My partnerships", "Find new partners", "Promote your business"].every((h) =>
-        sections.includes(h),
+        entries.some((e) => e.includes(h)),
       ) && !/calculator|chatgpt|ai prompt/i.test(await m.locator("main").innerText()),
-      "growth: exactly the three sections, no calculator or AI prompt",
+      "growth: overview with exactly the three entries, no calculator or AI prompt",
     );
+    await m.getByTestId("growth-find").click();
+    await m.waitForURL(/section=find/);
     await m.getByLabel("Organization name").fill("Sample Auto Repair");
     await m.getByRole("button", { name: "Add to My partnerships" }).click();
-    const added = m.getByRole("link", { name: /Sample Auto Repair/ }).first();
+    const added = m.getByRole("link", { name: "Open Sample Auto Repair" });
     await added.waitFor();
     await added.click();
     await m.waitForURL(/\/manager\/partner\/?\?id=/);

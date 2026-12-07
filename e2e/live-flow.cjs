@@ -974,16 +974,19 @@ async function openReferral(page) {
     await gp.goto("/manager/more/");
     await gp.getByTestId("growth-link").click();
     await gp.waitForURL(/\/manager\/growth\/?$/);
-    await gp.getByRole("heading", { level: 1, name: "Growth" }).waitFor();
-    const gsections = await gp.locator("main h2").allInnerTexts();
+    await gp.getByRole("heading", { level: 1, name: "Grow My Business" }).waitFor();
+    const gentries = await gp.locator("main li a").allInnerTexts();
     ok(
       ["My partnerships", "Find new partners", "Promote your business"].every((h) =>
-        gsections.includes(h),
+        gentries.some((e) => e.includes(h)),
       ) && !/calculator|chatgpt|ai prompt/i.test(await gp.locator("main").innerText()),
-      "growth (live): the three sections, no calculator or AI prompt",
+      "growth (live): overview with the three entries, no calculator or AI prompt",
     );
+    await gp.getByTestId("growth-find").click();
+    await gp.waitForURL(/section=find/);
     const prospect = gp.getByTestId("prospect").first();
     await prospect.waitFor();
+    await prospect.getByText("Details, message and save").click();
     await prospect.getByRole("button", { name: "Save to My partnerships" }).click();
     await prospect.getByText(/Saved to My partnerships/).waitFor();
     await prospect.getByRole("link", { name: "Open it" }).click();

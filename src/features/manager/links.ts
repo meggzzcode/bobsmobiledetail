@@ -18,3 +18,43 @@ export const newVisitLink = (partnerId: string) => ({
   to: "/manager/visit-new" as const,
   search: { partnerId },
 });
+
+/** The three Growth views, one static page: /manager/growth/?section=… (no section = the overview). */
+export type GrowthSection = "partnerships" | "find" | "promote";
+export const GROWTH_SECTIONS: GrowthSection[] = ["partnerships", "find", "promote"];
+export type PromoteIntent = "visit" | "flyer" | "link" | "qr" | "review" | "referral";
+export const PROMOTE_INTENTS: PromoteIntent[] = [
+  "visit",
+  "flyer",
+  "link",
+  "qr",
+  "review",
+  "referral",
+];
+
+export interface GrowthSearch {
+  section?: GrowthSection;
+  partner?: string;
+  visit?: string;
+  intent?: PromoteIntent;
+}
+
+/** Search validator for /manager/growth: keeps well-formed values, drops anything else. */
+export function growthSearch(s: Record<string, unknown>): GrowthSearch {
+  const out: GrowthSearch = {};
+  const section = GROWTH_SECTIONS.find((x) => x === s["section"]);
+  if (section) out.section = section;
+  const partner = opaqueIdParam(s["partner"]);
+  if (partner) out.partner = partner;
+  const visit = opaqueIdParam(s["visit"]);
+  if (visit) out.visit = visit;
+  const intent = PROMOTE_INTENTS.find((x) => x === s["intent"]);
+  if (intent) out.intent = intent;
+  return out;
+}
+
+/** Link to one Growth view (or the overview when no section is given). */
+export const growthLink = (section?: GrowthSection, extra: Omit<GrowthSearch, "section"> = {}) => ({
+  to: "/manager/growth" as const,
+  search: section ? { section, ...extra } : {},
+});

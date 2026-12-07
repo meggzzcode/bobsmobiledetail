@@ -10,52 +10,76 @@ afterEach(() => unfreezeClock());
 const headings = (level: number) =>
   screen.getAllByRole("heading", { level }).map((h) => h.textContent?.trim());
 
-describe("Growth home", () => {
-  it("has exactly three sections, and surfaces the visit that needs a decision", async () => {
+describe("Growth overview and its three views", () => {
+  it("is a short overview with three numbered entries and the decision that is waiting", async () => {
     await renderAt("/manager/growth/");
-    await screen.findByRole("heading", { level: 2, name: "My partnerships" });
-    expect(
-      headings(2).filter((h) =>
-        ["My partnerships", "Find new partners", "Promote your business"].includes(h ?? ""),
-      ),
-    ).toEqual(["My partnerships", "Find new partners", "Promote your business"]);
-    // no fourth top-level section
-    const mainH2 = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(mainH2).toEqual(["My partnerships", "Find new partners", "Promote your business"]);
-    const attention = await screen.findByTestId("needs-attention");
+    await screen.findByRole("heading", { level: 1, name: "Grow My Business" });
+    for (const t of ["growth-partnerships", "growth-find", "growth-promote"])
+      expect(await screen.findByTestId(t)).toBeInTheDocument();
+    expect(screen.getByTestId("growth-find")).toHaveTextContent(/2 researched places/);
+    const attention = await screen.findByTestId("growth-attention");
     expect(within(attention).getByText("Review Friday's proposed visit")).toBeInTheDocument();
+    // nothing from the three views is rendered on the overview
+    expect(screen.queryAllByTestId("prospect")).toHaveLength(0);
     expect(screen.queryByText(/calculator|chatgpt|AI prompt/i)).toBeNull();
   });
 
-  it("researched prospects never claim interest, hide a disputed phone, and save once", async () => {
-    await renderAt("/manager/growth/");
+  it("My partnerships: attention first, then proposed, confirmed, conversations; history collapsed", async () => {
+    await renderAt("/manager/growth/?section=partnerships");
+    await screen.findByRole("heading", { level: 1, name: "My partnerships" });
+    const attention = await screen.findByTestId("needs-attention");
+    expect(within(attention).getByText("Review Friday's proposed visit")).toBeInTheDocument();
+    const order = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent?.replace(/\s*\(\d+\)$/, ""));
+    expect(order[0]).toBe("Needs your attention");
+    const previous = screen.getByText(/Previous visits and results/).closest("details")!;
+    expect(previous.open).toBe(false);
+    // no research on the list
+    expect(screen.queryByText(/Why it may be relevant/)).toBeNull();
+    expect(screen.queryByTestId("prospect")).toBeNull();
+  });
+
+  it("researched prospects never claim interest, show a short card, and keep details behind one control", async () => {
+    await renderAt("/manager/growth/?section=find");
     const cards = await screen.findAllByTestId("prospect");
     expect(cards).toHaveLength(2);
     expect(within(cards[0]!).getByText("Researched · not contacted")).toBeInTheDocument();
-    expect(within(cards[0]!).getByText(/Who to ask for:/)).toBeInTheDocument();
-    expect(within(cards[0]!).getByText(/Why it may be relevant:/)).toBeInTheDocument();
+    expect(within(cards[0]!).getAllByText(/Why it may be relevant:/)).toHaveLength(2); // card + full text in details
     expect(within(cards[0]!).getByText(/Next step:/)).toBeInTheDocument();
-    expect(within(cards[0]!).getByText(/Things to confirm first/)).toBeInTheDocument();
+    const details = within(cards[0]!).getByTestId("prospect-details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(within(details).getByText(/Who to ask for:/)).toBeInTheDocument();
+    expect(within(details).getByText(/Things to confirm first/)).toBeInTheDocument();
+    // a disputed phone is never chosen for the owner
     expect(within(cards[1]!).getByText(/Phone not confirmed/)).toBeInTheDocument();
     expect(within(cards[1]!).queryByRole("link", { name: /^Call/ })).toBeNull();
-    // verification dates exist but are collapsed
-    const details = within(cards[0]!)
+    const research = within(cards[0]!)
       .getByText(/Research details and dates checked/)
       .closest("details")!;
-    expect(details.open).toBe(false);
+    expect(research.open).toBe(false);
     fireEvent.click(within(cards[0]!).getByRole("button", { name: "Save to My partnerships" }));
     await waitFor(() =>
       expect(within(cards[0]!).getByText(/Saved to My partnerships/)).toBeInTheDocument(),
     );
     expect(within(cards[0]!).queryByRole("button", { name: "Save to My partnerships" })).toBeNull();
-    // it now appears under My partnerships as a prospect
+  });
+
+  it("a saved prospect appears under Saved prospects in My partnerships", async () => {
+    const { router } = await renderAt("/manager/growth/?section=find");
+    const cards = await screen.findAllByTestId("prospect");
+    fireEvent.click(within(cards[0]!).getByRole("button", { name: "Save to My partnerships" }));
+    await waitFor(() =>
+      expect(within(cards[0]!).getByText(/Saved to My partnerships/)).toBeInTheDocument(),
+    );
+    await router.navigate({ to: "/manager/growth", search: { section: "partnerships" } });
     expect(
-      await screen.findByRole("heading", { level: 3, name: "Prospects (1)" }),
+      await screen.findByRole("heading", { level: 2, name: "Saved prospects (1)" }),
     ).toBeInTheDocument();
   });
 
   it("adding a potential partner needs only a name", async () => {
-    await renderAt("/manager/growth/");
+    await renderAt("/manager/growth/?section=find");
     const add = await screen.findByRole("button", { name: "Add to My partnerships" });
     fireEvent.click(add);
     expect(await screen.findByText("Enter the name of the organization.")).toBeInTheDocument();
@@ -64,33 +88,74 @@ describe("Growth home", () => {
     });
     fireEvent.click(add);
     await waitFor(() =>
-      expect(screen.getByRole("link", { name: /Sample Auto Repair/ })).toBeInTheDocument(),
+      expect(screen.queryByText("Enter the name of the organization.")).toBeNull(),
     );
+    expect(
+      await screen.findByRole("link", { name: "Open Sample Auto Repair" }),
+    ).toBeInTheDocument();
+    expect((screen.getByLabelText("Organization name") as HTMLInputElement).value).toBe("");
   });
 
-  it("lists the partner categories with public search links and no invented contacts", async () => {
-    await renderAt("/manager/growth/");
+  it("categories are compact; choosing one shows its public search links and guidance", async () => {
+    await renderAt("/manager/growth/?section=find");
     await screen.findByText("Who to look for");
     for (const c of [
       "Apartment communities",
       "HOAs and neighborhoods",
+      "Rental home communities",
       "Workplaces and office parks",
       "Small fleets",
       "Complementary automotive businesses",
+      "Local businesses",
     ])
-      expect(screen.getByText(c)).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /Local map search/ }).length).toBeGreaterThan(5);
+      expect(screen.getByRole("button", { name: c })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryAllByRole("link", { name: /Local map search/ })).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Small fleets" }));
+    expect(screen.getByRole("button", { name: "Small fleets" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getAllByRole("link", { name: /Local map search/ })).toHaveLength(1);
   });
 
-  it("shows a preview marker (not final) instead of print/download when no public address is set", async () => {
-    await renderAt("/manager/growth/");
-    const summary = await screen.findByText("Sample Oaks Apartments", { selector: "summary" });
-    fireEvent.click(summary);
-    const panel = (await screen.findAllByTestId("promo-panel"))[0]!;
-    expect(within(panel).getByText(/Preview link \(not final\)/)).toBeInTheDocument();
-    expect(within(panel).queryByRole("button", { name: /Print flyer/ })).toBeNull();
-    expect(within(panel).queryByRole("button", { name: /Download picture/ })).toBeNull();
-    expect(within(panel).queryByRole("img", { name: /^QR code/ })).toBeNull();
+  it("Promote is organized by intent and shows a preview marker (not final) with no public address", async () => {
+    await renderAt("/manager/growth/?section=promote");
+    await screen.findByRole("heading", { level: 1, name: "Promote your business" });
+    const intents = await screen.findByTestId("promote-intents");
+    for (const t of [
+      "Share an upcoming community visit",
+      "Create a flyer",
+      "Share the community booking link",
+      "Get a QR code",
+      "Ask a customer for a review",
+      "Share a referral message",
+    ])
+      expect(within(intents).getByRole("button", { name: new RegExp(t) })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+    fireEvent.click(within(intents).getByRole("button", { name: /Get a QR code/ }));
+    expect(await screen.findByText(/Preview link \(not final\)/)).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /^QR code/ })).toBeNull();
+    fireEvent.click(within(intents).getByRole("button", { name: /Create a flyer/ }));
+    expect(screen.queryByRole("button", { name: /Print flyer/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Download picture/ })).toBeNull();
+  });
+
+  it("Promote: the visit link and message come from the selected partnership's visit", async () => {
+    await renderAt("/manager/growth/?section=promote&partner=p-207&intent=visit");
+    const panel = await screen.findByTestId("promote-visit");
+    const link = within(panel).getByLabelText("Link") as HTMLInputElement;
+    expect(link.value).toMatch(/\/community\/[^/]+\/visit\/[^/]+\/$/);
+    // the wording carries the same published address as the link field
+    expect(panel.querySelector("pre")!.textContent).toContain(link.value);
+  });
+
+  it("Promote: review and referral messages need no partnership and invent no review link", async () => {
+    await renderAt("/manager/growth/?section=promote&intent=review");
+    const items = await screen.findAllByTestId("resource");
+    expect(items.map((r) => r.textContent).join(" ")).toMatch(/Review request/);
+    expect(screen.getAllByText(/\{\{reviewUrl\}\}/).length).toBeGreaterThan(0);
   });
 });
 

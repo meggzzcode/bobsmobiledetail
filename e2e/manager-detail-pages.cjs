@@ -95,7 +95,7 @@ const ok = (c, m) => {
 
   // In-app navigation produces the same URL shapes.
   if (mode === "demo") {
-    await page.goto("/manager/growth/");
+    await page.goto("/manager/growth/?section=partnerships");
     await page.locator('a[href*="/manager/partner"]').first().click();
     await page.waitForURL(/\/manager\/partner\/?\?id=/);
     ok(true, `growth -> ${new URL(page.url()).pathname}${new URL(page.url()).search}`);

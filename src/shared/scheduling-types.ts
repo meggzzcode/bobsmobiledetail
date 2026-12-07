@@ -113,6 +113,8 @@ export interface PublicCommunity {
   communityId: string;
   name: string;
   workArea: string;
+  /** The partnership's public quote-link code (`/request-quote/?ref=`), when it has one. Public by design. */
+  quoteRef?: string | null;
   visits: PublicVisit[]; // proposed/confirmed upcoming, chronological; empty => inactive state
   contactPhone: string; // Bob's public phone (business.json)
 }
@@ -148,6 +150,8 @@ export interface ResidentStatusView {
   arrival: string; // public arrival text (shown mainly once confirmed)
   contactPhone: string;
   communityId: string;
+  /** The partnership's public quote-link code, so the private-quote alternative keeps attribution. */
+  quoteRef?: string | null;
   visitId: string;
 }
 

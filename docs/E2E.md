@@ -4,15 +4,16 @@
 Cloudflare, a real database, notifications or real submissions. Needs `playwright` + Chromium (a global install is
 fine; the runner adds `npm root -g` to `NODE_PATH`). Ports 4890-4893 (`E2E_PORT_BASE` moves them).
 
-| Script                                           | Target                                                                                | Covers                                                                 |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `e2e/mobile-flow.cjs <url>`                      | demo build (`e2e/pages-server.mjs`)                                                   | phone layout, forms, owner demo, Growth (three sections)               |
-| `e2e/live-flow.cjs <url>`                        | live build + `e2e/local-server.ts` (real Worker code, in-memory D1, mocked Turnstile) | submissions, owner inbox, PWA/offline, Growth                          |
-| `e2e/manager-detail-pages.cjs <url> demo\|live`  | either                                                                                | direct open + refresh of `/manager/partner/`, `/visit/`, `/visit-new/` |
-| `e2e/community-links.cjs <url> pages\|staging`   | demo build via Pages emulation; staging build via the staging Worker entry            | resident links, see COMMUNITY-LINKS.md                                 |
-| `e2e/quote-scenarios.cjs <url> [--live]`         | demo build, or the staging-like live build                                            | the five customer scenarios: taps, typed fields, step heights          |
-| `e2e/quote-behaviour.cjs <url> [--closed=<url>]` | staging-like live build (+ a second server with `SUBMISSIONS_ENABLED=false`)          | step scroll/focus, keyboard viewport, slow network, retry, Turnstile   |
-| `e2e/quote-server-errors.cjs <url>`              | staging Worker entry + a live (non-demo) build, needs `E2E_OWNER_KEY` (below)         | public quote form vs REAL server rejections (below)                    |
+| Script                                           | Target                                                                                | Covers                                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `e2e/mobile-flow.cjs <url>`                      | demo build (`e2e/pages-server.mjs`)                                                   | phone layout, forms, owner demo, Growth (three sections)                                |
+| `e2e/live-flow.cjs <url>`                        | live build + `e2e/local-server.ts` (real Worker code, in-memory D1, mocked Turnstile) | submissions, owner inbox, PWA/offline, Growth                                           |
+| `e2e/community-owner-flow.cjs <url> [videoDir]`  | live build + `e2e/local-server.ts`                                                    | owner community-visit workflow, two residents racing for one time, confirm and complete |
+| `e2e/manager-detail-pages.cjs <url> demo\|live`  | either                                                                                | direct open + refresh of `/manager/partner/`, `/visit/`, `/visit-new/`                  |
+| `e2e/community-links.cjs <url> pages\|staging`   | demo build via Pages emulation; staging build via the staging Worker entry            | resident links, see COMMUNITY-LINKS.md                                                  |
+| `e2e/quote-scenarios.cjs <url> [--live]`         | demo build, or the staging-like live build                                            | the five customer scenarios: taps, typed fields, step heights                           |
+| `e2e/quote-behaviour.cjs <url> [--closed=<url>]` | staging-like live build (+ a second server with `SUBMISSIONS_ENABLED=false`)          | step scroll/focus, keyboard viewport, slow network, retry, Turnstile                    |
+| `e2e/quote-server-errors.cjs <url>`              | staging Worker entry + a live (non-demo) build, needs `E2E_OWNER_KEY` (below)         | public quote form vs REAL server rejections (below)                                     |
 
 Build recipes (what the runner does): demo = `npm run build:static`; live-like =
 `VITE_DEMO_MODE=false VITE_SITE_URL=https://example.test VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run build:static`
