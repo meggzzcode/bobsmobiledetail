@@ -22,10 +22,11 @@ SELECT
   (SELECT count(*) FROM pragma_table_info('inquiries') WHERE name = 'phone_norm') AS has_0003,
   (SELECT count(*) FROM pragma_table_info('inquiries') WHERE name = 'origin')     AS has_0004,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_meta') AS has_0005,
+  (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'visits') AS has_0006,
   (SELECT count(*) FROM inquiries) AS inquiry_rows;
 ```
 
-`has_0003`, `has_0004`, `has_0005` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
+`has_0003`, `has_0004`, `has_0005`, `has_0006` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
 
 ## How to apply (preferred: Wrangler's migration runner; console paste is a fallback)
 Cowork's 2026-12-03 inspection found `d1_migrations` holds only `0001` and `0002`. **Use the runner**, because it records each file in `d1_migrations`; text pasted into the D1 console is not recorded, so a later runner call would then try to re-add the same columns and fail. Also, a rendered GitHub page collapses repeated spaces, so SQL copied from it corrupts the `org_norm` backfill (it replaces runs of spaces): always use the exact file from a checkout of the branch.
@@ -224,7 +225,7 @@ CREATE INDEX idx_audit_at ON audit_log (at);
 Verify:
 
 ```sql
-SELECT version FROM schema_meta WHERE id = 1;                                -- 5
+SELECT version FROM schema_meta WHERE id = 1;                                -- 5 (6 once 0006 is applied)
 SELECT count(*) AS settings_rows FROM settings;                              -- 0 (no behaviour change yet)
 SELECT count(*) AS rows_now FROM inquiries;                                  -- unchanged
 SELECT sql LIKE '%update_settings%' AS audit_ok FROM sqlite_master WHERE name = 'audit_log'; -- 1
@@ -234,11 +235,159 @@ SELECT count(*) AS odd FROM inquiries WHERE org_norm LIKE '%  %' OR org_norm LIK
 
 Rollback: `worker/migrations/rollback/0005_down.sql`. Deploy a Worker built for schema 4 BEFORE rolling the database back (a schema-5 Worker answers 503 against a rolled-back database, by design).
 
-## Release order for the current bundle (0003 + 0004 + 0005, then the Worker)
+## Migration 0006 — scheduling (appointments, community visits; rebuilds `audit_log`; schema version 6)
 
-1. **Staging database** (`bobs-detail-db-staging`): run "Where am I?"; back up; apply the missing migrations in number order (0003, then 0004, then 0005), running each verification block after each one.
-2. Confirm `SELECT version FROM schema_meta;` = 5.
-3. **Only now** let the Worker deploy (merge/push; Workers Builds deploys automatically) or deploy by hand. Open `GET /api/owner/health` as the owner: `schema` must show `{version: 5, required: 5, ok: true}`, `database: "ok"`.
+Adds the `appointments` and `visits` tables, the community-settings columns on `inquiries` (on partnership rows), `inquiries.completion_appointment_id`, and widens the `audit_log` CHECK. Nothing existing is changed or dropped, so the previous Worker keeps working. Design and API: `docs/SCHEDULING-API.md`.
+
+SQL (the exact contents of `worker/migrations/0006_scheduling.sql`):
+
+```sql
+-- Scheduling: owner-arranged appointments, time blocks and on-demand community visits.
+-- ADDITIVE and backward compatible: no existing column or row is changed; the only rebuilt table is
+-- audit_log (to widen its CHECK, same pattern as 0004/0005, every row copied). The previous Worker keeps
+-- working against this schema (expand step). Apply BEFORE deploying the Worker that needs it.
+-- Apply (only with the owner's go-ahead): wrangler d1 migrations apply <database> --remote
+-- Rollback: worker/migrations/rollback/0006_down.sql
+
+-- ---- Community settings live on the PARTNERSHIP row (inquiries.kind = 'partnership') ----
+-- community_id is a stable random public id (generated once by the owner's "activate"), never derived from
+-- the organization name, so renaming the organization never changes the public link. NULL = not activated.
+ALTER TABLE inquiries ADD COLUMN community_id      TEXT;
+ALTER TABLE inquiries ADD COLUMN community_enabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE inquiries ADD COLUMN public_name       TEXT NOT NULL DEFAULT '';  -- shown on public pages
+ALTER TABLE inquiries ADD COLUMN public_work_area  TEXT NOT NULL DEFAULT '';  -- public
+ALTER TABLE inquiries ADD COLUMN public_arrival    TEXT NOT NULL DEFAULT '';  -- public default arrival text
+ALTER TABLE inquiries ADD COLUMN private_access    TEXT NOT NULL DEFAULT '';  -- OWNER ONLY (gate codes etc.)
+ALTER TABLE inquiries ADD COLUMN permission_notes  TEXT NOT NULL DEFAULT '';  -- OWNER ONLY
+ALTER TABLE inquiries ADD COLUMN utilities         TEXT NOT NULL DEFAULT '';  -- OWNER ONLY
+ALTER TABLE inquiries ADD COLUMN address           TEXT NOT NULL DEFAULT '';  -- OWNER ONLY
+-- Which appointment produced this row's completion (job record). UNIQUE: one completion row per appointment,
+-- so repeated taps/retries can never create a duplicate completion.
+ALTER TABLE inquiries ADD COLUMN completion_appointment_id TEXT;
+CREATE UNIQUE INDEX idx_inquiries_community_id ON inquiries (community_id) WHERE community_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_inquiries_completion_appt ON inquiries (completion_appointment_id) WHERE completion_appointment_id IS NOT NULL;
+
+-- ---- Community visits (a dated visit the owner proposes to a partnership) ----
+-- All instants are UTC ISO strings with milliseconds (src/shared/scheduling.ts) so they compare as text.
+CREATE TABLE visits (
+  id              TEXT PRIMARY KEY,                        -- V-XXXXXXXX (owner API)
+  public_id       TEXT NOT NULL UNIQUE,                    -- random id used in public URLs
+  partner_id      TEXT NOT NULL,                           -- inquiries.id of the partnership (no FK, see 0004)
+  status          TEXT NOT NULL DEFAULT 'proposed'
+                  CHECK (status IN ('draft','proposed','confirmed','completed','closed','canceled')),
+  close_reason    TEXT CHECK (close_reason IS NULL OR close_reason IN ('owner_closed','deadline','owner_canceled')),
+  local_date      TEXT NOT NULL,                           -- YYYY-MM-DD (Georgia)
+  start_at        TEXT NOT NULL,                           -- property window start (UTC)
+  end_at          TEXT NOT NULL CHECK (end_at > start_at),
+  deadline_at     TEXT NOT NULL,                           -- decision deadline (UTC)
+  service_json    TEXT NOT NULL,                           -- snapshot of the community service at publish
+  slots_json      TEXT NOT NULL,                           -- snapshot of the generated slots at publish
+  public_arrival  TEXT NOT NULL DEFAULT '',
+  rev             INTEGER NOT NULL DEFAULT 0,              -- bumped on every edit; guards bookings against a concurrent edit
+  idempotency_key TEXT UNIQUE,
+  created_at      TEXT NOT NULL,
+  updated_at      TEXT NOT NULL,
+  confirmed_at    TEXT,
+  closed_at       TEXT
+);
+CREATE INDEX idx_visits_status_deadline ON visits (status, deadline_at);
+CREATE INDEX idx_visits_partner ON visits (partner_id, start_at);
+CREATE INDEX idx_visits_window ON visits (start_at, end_at);
+
+-- ---- Appointments: private jobs, blocks, and one row per resident slot request in a community visit ----
+CREATE TABLE appointments (
+  id               TEXT PRIMARY KEY,                       -- A-XXXXXXXX
+  kind             TEXT NOT NULL CHECK (kind IN ('private','community','block')),
+  status           TEXT NOT NULL
+                   CHECK (status IN ('requested','confirmed','completed','canceled','not_proceeding')),
+  inquiry_id       TEXT,                                   -- customer record; NULL only for blocks
+  visit_id         TEXT,                                   -- community appointments only
+  slot_index       INTEGER,                                -- community appointments only
+  start_at         TEXT NOT NULL,
+  end_at           TEXT NOT NULL CHECK (end_at > start_at),
+  local_date       TEXT NOT NULL,
+  customer_name    TEXT NOT NULL DEFAULT '',               -- snapshot (owner views only)
+  phone            TEXT NOT NULL DEFAULT '',               -- snapshot (owner views only)
+  vehicle          TEXT NOT NULL DEFAULT '',
+  vehicle_color    TEXT NOT NULL DEFAULT '',
+  service          TEXT NOT NULL DEFAULT '',
+  price_cents      INTEGER,                                -- agreed/published price snapshot; NOT revenue
+  address          TEXT NOT NULL DEFAULT '',
+  notes            TEXT NOT NULL DEFAULT '',
+  amount_cents     INTEGER,                                -- actual amount charged; NULL = unknown (never 0/price)
+  completed_at     TEXT,
+  completion_key   TEXT,                                   -- idempotency key of the completion call
+  public_ref       TEXT NOT NULL UNIQUE,                   -- BMD-XXXXX, shown to residents, authorizes nothing
+  token_hash       TEXT UNIQUE,                            -- sha256 hex of the resident status token (token never stored)
+  idempotency_key  TEXT UNIQUE,
+  created_at       TEXT NOT NULL,
+  updated_at       TEXT NOT NULL,
+  CHECK (kind <> 'community' OR (visit_id IS NOT NULL AND slot_index IS NOT NULL)),
+  CHECK (kind = 'block' OR inquiry_id IS NOT NULL)
+);
+CREATE INDEX idx_appointments_window ON appointments (start_at, end_at);
+CREATE INDEX idx_appointments_inquiry ON appointments (inquiry_id);
+CREATE INDEX idx_appointments_visit ON appointments (visit_id, status);
+-- Backstop for slot uniqueness: one active appointment per (visit, slot). The conditional INSERT is the
+-- primary guard; this index makes a double booking impossible even if that logic were bypassed.
+CREATE UNIQUE INDEX idx_appointments_active_slot ON appointments (visit_id, slot_index)
+  WHERE visit_id IS NOT NULL AND status IN ('requested','confirmed','completed');
+
+-- audit_log: allow the new owner actions (rebuilt; every existing row copied unchanged; still no customer data).
+CREATE TABLE audit_log_new (
+  id     INTEGER PRIMARY KEY AUTOINCREMENT,
+  at     TEXT NOT NULL,
+  action TEXT NOT NULL CHECK (action IN ('delete_inquiry','export_csv','create_inquiry','partner_link_code','update_settings','visit_create','visit_confirm','visit_close','visit_cancel','community_activate')),
+  ref    TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL DEFAULT ''
+);
+INSERT INTO audit_log_new (id, at, action, ref, detail) SELECT id, at, action, ref, detail FROM audit_log;
+DROP TABLE audit_log;
+ALTER TABLE audit_log_new RENAME TO audit_log;
+CREATE INDEX idx_audit_at ON audit_log (at);
+
+UPDATE schema_meta SET version = 6 WHERE id = 1;
+```
+
+Verify:
+
+```sql
+SELECT version FROM schema_meta WHERE id = 1;                                -- 6
+SELECT count(*) AS visit_rows FROM visits;                                   -- 0
+SELECT count(*) AS appointment_rows FROM appointments;                       -- 0
+SELECT count(*) AS community_cols FROM pragma_table_info('inquiries') WHERE name IN ('community_id','community_enabled','public_name','public_work_area','public_arrival','private_access','permission_notes','utilities','address','completion_appointment_id'); -- 10
+SELECT sql LIKE '%visit_confirm%' AS audit6_ok FROM sqlite_master WHERE name = 'audit_log'; -- 1
+SELECT count(*) AS rows_after_0006 FROM inquiries;                           -- unchanged
+```
+
+Rollback: `worker/migrations/rollback/0006_down.sql` (DESTROYS every appointment, block, visit and community setting; inquiry rows stay). Deploy a Worker built for schema 5 BEFORE rolling the database back.
+
+## Pre-deployment schema gate (Workers Builds)
+
+`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts`. Run as the first build step, a failure stops the build, so **the previous Worker stays live** instead of a new Worker being deployed against a database it cannot use. (The Worker's own runtime guard, rule 4, still protects any other path.)
+
+The one-line change for Cowork (Worker > Settings > Builds > Build command; this repository does NOT change it):
+
+```text
+bun install --frozen-lockfile && node scripts/check-schema-gate.mjs && bun run build:staging
+```
+
+Inputs: `CLOUDFLARE_API_TOKEN` (a token that can read D1; build variable/secret), `CLOUDFLARE_ACCOUNT_ID` (falls back to `account_id` in `worker/wrangler.staging.toml`), the database id (read from `worker/wrangler.staging.toml`, override `D1_DATABASE_ID`). Behaviour:
+
+| Situation | Result |
+| --- | --- |
+| database version >= required | exit 0, build continues |
+| database version < required (or no `schema_meta`) | **exit 1**, build fails, previous Worker stays live |
+| token/account/database id missing | loud warning, exit 0; with `GATE_STRICT=true` exit 2 (build fails) |
+| credentials present but the API call fails (401/403, network) | exit 2 (fails closed); `GATE_SOFT_FAIL=true` downgrades to a warning |
+
+The token is never printed. **NOT verified** (cannot be checked from this repository): whether Workers Builds exposes `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` to the build step (the build token Cloudflare creates for Workers Builds may not be exposed as an environment variable; you may need to add a dedicated build variable/secret), which token scope the D1 query endpoint requires (expected: D1 read; confirm in the dashboard), and that Workers Builds runs the build command exactly as written. Until the credentials are confirmed the gate only warns; turn on `GATE_STRICT=true` once a real build has shown `schema gate ok` in its log.
+
+## Release order for the current bundle (0003 + 0004 + 0005 + 0006, then the Worker)
+
+1. **Staging database** (`bobs-detail-db-staging`): run "Where am I?"; back up; apply the missing migrations in number order (0003, then 0004, then 0005, then 0006), running each verification block after each one.
+2. Confirm `SELECT version FROM schema_meta;` = 6.
+3. **Only now** let the Worker deploy (merge/push; Workers Builds deploys automatically) or deploy by hand. Open `GET /api/owner/health` as the owner: `schema` must show `{version: 6, required: 6, ok: true}`, `database: "ok"`.
 4. Run the staging acceptance checklist (`docs/STAGING.md`): submit a fictional quote, find it by name/phone/email, set Completed, check the new Completed/Closed filters, save a retention setting and confirm the audit row (`SELECT action, detail FROM audit_log ORDER BY id DESC LIMIT 3;` shows `update_settings`).
 5. **Production database:** repeat 1-4 only after staging passed and the owner approved in writing. Production keeps `SUBMISSIONS_ENABLED`, `PUSH_ENABLED` and the other launch gates exactly as the owner set them; a migration never changes them.
 6. Record, per client database: which migrations, when, by whom, the verification results, the Worker version live afterwards.

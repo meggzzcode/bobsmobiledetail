@@ -22,8 +22,10 @@ export async function allowSubmission(
   env: Env,
   ip: string | null,
   nowSec = Math.floor(Date.now() / 1000),
+  opts: { scope?: string; max?: number } = {},
 ): Promise<boolean> {
-  const who = ip ?? "unknown";
+  const who = `${opts.scope ? `${opts.scope}|` : ""}${ip ?? "unknown"}`;
+  const max = opts.max ?? MAX_PER_WINDOW;
   if (env.SUBMIT_LIMITER) {
     const { success } = await env.SUBMIT_LIMITER.limit({
       key: await hashKey(env.RATE_SALT ?? "s", who),
@@ -38,7 +40,7 @@ export async function allowSubmission(
   )
     .bind(bucket, since)
     .first<{ n: number }>();
-  if ((row?.n ?? 0) >= MAX_PER_WINDOW) return false;
+  if ((row?.n ?? 0) >= max) return false;
   await env.DB.batch([
     env.DB.prepare("INSERT INTO rate_events (bucket, at) VALUES (?, ?)").bind(bucket, nowSec),
     env.DB.prepare("DELETE FROM rate_events WHERE at < ?").bind(nowSec - 86_400),

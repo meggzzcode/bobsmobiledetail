@@ -16,7 +16,7 @@ const K_MODE = "retention_mode";
 const K_DAYS = "retention_days";
 const K_TURNSTILE = "turnstile_last";
 
-async function getSetting(env: Env, key: string): Promise<string | null> {
+export async function getSetting(env: Env, key: string): Promise<string | null> {
   try {
     const r = await env.DB.prepare("SELECT value FROM settings WHERE key = ?")
       .bind(key)
@@ -27,7 +27,7 @@ async function getSetting(env: Env, key: string): Promise<string | null> {
   }
 }
 
-async function putSetting(env: Env, key: string, value: string, at: Date = new Date()) {
+export async function putSetting(env: Env, key: string, value: string, at: Date = new Date()) {
   await env.DB.prepare(
     `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,

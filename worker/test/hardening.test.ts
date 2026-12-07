@@ -540,8 +540,10 @@ describe("public submission error classes", () => {
 
 describe("schema-version guard", () => {
   it("the Worker requires the version the newest migration writes", () => {
-    const sql = readFileSync("worker/migrations/0005_settings_schema.sql", "utf8");
-    expect(sql).toMatch(new RegExp(`VALUES \\(1, ${REQUIRED_SCHEMA}\\)`));
+    const sql = readFileSync("worker/migrations/0006_scheduling.sql", "utf8");
+    expect(sql).toMatch(
+      new RegExp(`UPDATE schema_meta SET version = ${REQUIRED_SCHEMA} WHERE id = 1`),
+    );
     expect(
       (raw().prepare("select version from schema_meta where id=1").get() as Json).version,
     ).toBe(REQUIRED_SCHEMA);
@@ -585,7 +587,9 @@ describe("schema-version guard", () => {
     env.DB = db;
     expect((await submit(quote())).status).toBe(503);
     db.raw.exec(readFileSync("worker/migrations/0005_settings_schema.sql", "utf8"));
-    expect((await submit(quote(), undefined, "5.5.5.5")).status).toBe(201);
+    expect((await submit(quote(), undefined, "5.5.5.5")).status).toBe(503); // 0005 alone is now behind
+    db.raw.exec(readFileSync("worker/migrations/0006_scheduling.sql", "utf8"));
+    expect((await submit(quote(), undefined, "6.6.6.6")).status).toBe(201);
   });
 });
 

@@ -25,6 +25,7 @@ import {
 import { notifyOwnerDevices, notifyOwnerEmail } from "./push";
 import { allowSubmission, RATE_RETRY_AFTER_SEC } from "./ratelimit";
 import { REQUIRED_SCHEMA, schemaStatus } from "./schema";
+import { ownerScheduling, publicScheduling } from "./scheduling-routes";
 import { effectiveRetention, lastTurnstile, recordTurnstile, saveRetention } from "./settings";
 import { verifyTurnstileClass } from "./turnstile";
 import type { Env } from "./types";
@@ -38,6 +39,8 @@ export interface Deps {
   fetcher?: typeof fetch;
   /** Lets the runtime keep notification work alive after the response (ctx.waitUntil). */
   waitUntil?: (p: Promise<unknown>) => void;
+  /** Testable clock for deadline logic (defaults to the real time). */
+  now?: () => Date;
 }
 
 export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<Response> {
@@ -45,6 +48,10 @@ export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<R
   const path = url.pathname.replace(/\/+$/, "") || "/";
   try {
     if (path === "/api/inquiries" && req.method === "POST") return await submit(req, env, deps);
+    if (path.startsWith("/api/public/")) {
+      const r = await publicScheduling(req, env, deps, path);
+      if (r) return r;
+    }
     if (path.startsWith("/api/owner/") || path === "/api/owner")
       return await owner(req, env, deps, path, url);
     return fail(404, "not_found", "Not found.");
@@ -307,10 +314,12 @@ async function owner(
       if (r === "invalid") return fail(400, "invalid", "The update was not valid.");
       return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
     }
-    if (method === "DELETE")
-      return (await deleteInquiryAudited(env, id))
-        ? json({ ok: true })
-        : fail(404, "not_found", "Not found.");
+    if (method === "DELETE") {
+      const done = await deleteInquiryAudited(env, id);
+      if (done === "blocked")
+        return fail(409, "bad_state", "Close or cancel this partner's visits before deleting it.");
+      return done ? json({ ok: true }) : fail(404, "not_found", "Not found.");
+    }
   }
   if (path === "/api/owner/push/config" && method === "GET")
     return json({
@@ -330,6 +339,8 @@ async function owner(
       return json({ ok: true });
     }
   }
+  const sched = await ownerScheduling(req, env, deps, path, url);
+  if (sched) return sched;
   return fail(404, "not_found", "Not found.");
 }
 

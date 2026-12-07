@@ -9,7 +9,7 @@
  */
 import type { Env } from "./types";
 
-export const REQUIRED_SCHEMA = 5;
+export const REQUIRED_SCHEMA = 6;
 
 export interface SchemaStatus {
   version: number;

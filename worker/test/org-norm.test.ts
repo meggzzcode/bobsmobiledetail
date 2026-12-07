@@ -144,6 +144,8 @@ describe("migration 0005 on a database at schema 0004", () => {
     expect(after.length).toBe(before.length);
     const strip = ({ org_norm: _o, ...rest }: any) => rest;
     expect(after.map(strip)).toEqual(before.map(strip));
+    // the Worker now needs schema 6: apply 0006 (additive) before exercising the API
+    db.raw.exec(readFileSync("worker/migrations/0006_scheduling.sql", "utf8"));
 
     // search finds old records by name, org, email, phone
     const ids = async (q: string) =>

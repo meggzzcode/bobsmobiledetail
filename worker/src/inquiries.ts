@@ -36,6 +36,12 @@ import {
   normalizePhone,
   searchGroups,
 } from "../../src/shared/normalize";
+import {
+  cleanupForInquiry,
+  hasActiveVisits,
+  KEEP_SCHEDULED_SQL,
+  purgeScheduling,
+} from "./scheduling";
 import { effectiveRetention, envRetention } from "./settings";
 import type { Env } from "./types";
 
@@ -692,7 +698,16 @@ export async function partnerActivity(env: Env, id: string): Promise<PartnerActi
 export async function audit(
   env: Env,
   action:
-    "delete_inquiry" | "export_csv" | "create_inquiry" | "partner_link_code" | "update_settings",
+    | "delete_inquiry"
+    | "export_csv"
+    | "create_inquiry"
+    | "partner_link_code"
+    | "update_settings"
+    | "visit_create"
+    | "visit_confirm"
+    | "visit_close"
+    | "visit_cancel"
+    | "community_activate",
   ref: string,
   detail: string,
   now: Date = new Date(),
@@ -704,6 +719,8 @@ export async function audit(
 
 /** Raw delete (used by retention too). Manual owner deletion goes through `deleteInquiryAudited`. */
 export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
+  // Scheduling rows go with the record (appointments of a customer; visits of a partnership): no orphans.
+  await cleanupForInquiry(env, id).catch(noSchedulingTables);
   // Customer records referred by this partnership are KEPT; only their link is cleared.
   await env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?")
     .bind(id)
@@ -714,11 +731,13 @@ export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
 }
 
 /** Manual, owner-initiated permanent deletion with an audit entry (reference + kind/status only). */
-export async function deleteInquiryAudited(env: Env, id: string): Promise<boolean> {
+export async function deleteInquiryAudited(env: Env, id: string): Promise<boolean | "blocked"> {
   const row = await env.DB.prepare("SELECT kind, status FROM inquiries WHERE id = ?")
     .bind(id)
     .first<{ kind: string; status: string }>();
   if (!row) return false;
+  // A partnership with proposed/confirmed visits has residents depending on it: close or cancel them first.
+  if (row.kind === "partnership" && (await hasActiveVisits(env, id))) return "blocked";
   const ok = await deleteInquiry(env, id);
   if (ok) await audit(env, "delete_inquiry", id, `${row.kind}/${row.status}`);
   return ok;
@@ -772,6 +791,11 @@ export async function removeSubscription(env: Env, endpoint: unknown): Promise<v
   await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").bind(endpoint).run();
 }
 
+/** A database older than migration 0006 has no scheduling tables; that is fine for cleanup. */
+function noSchedulingTables(e: unknown): void {
+  if (!/no such table/i.test(String((e as Error)?.message ?? e))) throw e;
+}
+
 export type RetentionMode = "days" | "indefinite";
 /** Retention policy from the ENVIRONMENT only (the default while the owner has saved no setting). */
 export function retentionPolicy(env: Env): { mode: RetentionMode; days: number } {
@@ -788,12 +812,19 @@ export async function purgeExpired(env: Env, now: Date = new Date()): Promise<vo
   const { mode, days } = await effectiveRetention(env);
   if (mode === "days") {
     const cutoff = new Date(now.getTime() - days * 86_400_000).toISOString();
-    const old = await env.DB.prepare(
-      "SELECT id FROM inquiries WHERE status IN ('completed','closed') AND updated_at < ?",
-    )
-      .bind(cutoff)
-      .all<{ id: string }>();
+    const sel = (extra: string) =>
+      env.DB.prepare(
+        `SELECT id FROM inquiries WHERE status IN ('completed','closed') AND updated_at < ?${extra}`,
+      )
+        .bind(cutoff)
+        .all<{ id: string }>();
+    // Records that still matter to the schedule are never aged out (a database older than 0006 has no
+    // scheduling tables, so fall back to the plain rule there).
+    const old = await sel(` AND ${KEEP_SCHEDULED_SQL}`).catch(() => sel(""));
     for (const r of old.results ?? []) await deleteInquiry(env, r.id);
+    await purgeScheduling(env, now.toISOString(), cutoff).catch(noSchedulingTables);
+  } else {
+    await purgeScheduling(env, now.toISOString(), null).catch(noSchedulingTables);
   }
   const sec = Math.floor(now.getTime() / 1000);
   await env.DB.prepare("DELETE FROM rate_events WHERE at < ?")
