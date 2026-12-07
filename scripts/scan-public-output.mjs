@@ -5,6 +5,9 @@
  *   - the growth toolkit pack (real prospect names, addresses, phones, emails, pack markers, template text)
  *   - secret-like material (private keys, JWKs with a private part, tokens, secret variable NAMES)
  *   - secret/credential files shipped by accident
+ *   - photo/video privacy and hygiene (scanMedia): no EXIF/GPS/XMP in any JPEG/PNG/WebP, no GPS tag in any
+ *     MP4, every file under uploads/ is the processor's output, a manifest-listed derivative or an allowed
+ *     static file (no raw originals, .heic/.mov or stray files), and per-type size caps
  * It prints WHICH rule matched in WHICH file, never the matched text.
  *
  *   npm run build:static && npm run check:public-output
@@ -14,8 +17,19 @@
  * The business's OWN phone/email are public by design and are not treated as markers (only prospects' are).
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { basename, join, relative, resolve } from "node:path";
+import { basename, extname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+
+import {
+  DEFAULT_LIMITS,
+  DERIVED_RE,
+  STATIC_EXT,
+  PUBLISHED_RASTER,
+  listedDerivatives,
+  loadLimits,
+  readManifests,
+  sha256,
+} from "./publish-gate.mjs";
 
 export const DEFAULT_DIR = ".output/public";
 export const DEFAULT_PACK = "src/features/toolkit/clients/bobs-mobile-detail/pack.json";
@@ -137,6 +151,135 @@ export function packMarkers(pack) {
   return markers;
 }
 
+const RASTER_META = /\.(jpe?g|png|webp)$/i;
+const GPS_XMP = /GPS|geo:/i;
+
+/** Metadata findings (labels only, never contents) for a JPEG/PNG/WebP buffer. */
+export function imageMetadata(buf) {
+  const out = [];
+  const u32 = (b, o, le) => (le ? b.readUInt32LE(o) : b.readUInt32BE(o));
+  const u16 = (b, o, le) => (le ? b.readUInt16LE(o) : b.readUInt16BE(o));
+  const exifHasGps = (tiff) => {
+    try {
+      const le = tiff.toString("latin1", 0, 2) === "II";
+      const ifd = u32(tiff, 4, le);
+      const n = u16(tiff, ifd, le);
+      for (let i = 0; i < n; i++) if (u16(tiff, ifd + 2 + i * 12, le) === 0x8825) return true;
+    } catch {
+      /* malformed: reported as plain EXIF */
+    }
+    return false;
+  };
+  const exif = (tiff) => {
+    out.push("EXIF metadata");
+    if (exifHasGps(tiff)) out.push("GPS location (EXIF GPS IFD)");
+  };
+  const xmp = (text) => out.push(GPS_XMP.test(text) ? "XMP geo location" : "XMP metadata");
+  if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+    let pos = 2;
+    while (pos + 4 <= buf.length && buf[pos] === 0xff) {
+      const marker = buf[pos + 1];
+      if (marker === 0xda || marker === 0xd9) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+        pos += 2;
+        continue;
+      }
+      const len = buf.readUInt16BE(pos + 2);
+      const seg = buf.subarray(pos + 4, pos + 2 + len);
+      if (marker === 0xe1) {
+        if (seg.toString("latin1", 0, 6) === "Exif\0\0") exif(seg.subarray(6));
+        else if (seg.toString("latin1", 0, 28) === "http://ns.adobe.com/xap/1.0/")
+          xmp(seg.toString("latin1"));
+      }
+      pos += 2 + len;
+    }
+  } else if (buf.length > 8 && buf.toString("latin1", 0, 8) === "\x89PNG\r\n\x1a\n") {
+    let pos = 8;
+    while (pos + 12 <= buf.length) {
+      const len = buf.readUInt32BE(pos);
+      const type = buf.toString("latin1", pos + 4, pos + 8);
+      const data = buf.subarray(pos + 8, pos + 8 + len);
+      if (type === "eXIf") exif(data);
+      if (
+        (type === "iTXt" || type === "tEXt") &&
+        data.toString("latin1", 0, 17) === "XML:com.adobe.xmp"
+      )
+        xmp(data.toString("latin1"));
+      if (type === "IEND") break;
+      pos += 12 + len;
+    }
+  } else if (
+    buf.length > 12 &&
+    buf.toString("latin1", 0, 4) === "RIFF" &&
+    buf.toString("latin1", 8, 12) === "WEBP"
+  ) {
+    let pos = 12;
+    while (pos + 8 <= buf.length) {
+      const type = buf.toString("latin1", pos, pos + 4);
+      const len = buf.readUInt32LE(pos + 4);
+      const data = buf.subarray(pos + 8, pos + 8 + len);
+      if (type === "EXIF")
+        exif(data.toString("latin1", 0, 6) === "Exif\0\0" ? data.subarray(6) : data);
+      if (type === "XMP ") xmp(data.toString("latin1"));
+      pos += 8 + len + (len % 2);
+    }
+  }
+  return out;
+}
+
+/**
+ * Photo/video findings for a built output directory. `root` holds the processor's src/lib manifests.
+ * @returns {{ file: string, rule: string }[]}
+ */
+export function scanMedia({ dir = DEFAULT_DIR, root = ".", limitsPath = DEFAULT_LIMITS } = {}) {
+  const limits = loadLimits(limitsPath);
+  const m = readManifests(root);
+  const listed = listedDerivatives(m, [...Object.keys(m.variants), ...Object.keys(m.videos)]);
+  const findings = [];
+  const abs = resolve(dir);
+  for (const file of walk(dir)) {
+    const rel = relative(abs, resolve(file)).replace(/\\/g, "/");
+    const add = (rule) => findings.push({ file: rel, rule });
+    const ext = extname(file).toLowerCase();
+    const size = statSync(file).size;
+    if (size > MAX_BYTES) add("file is over Cloudflare's 25 MiB static asset limit");
+    const inUploads = rel.startsWith("uploads/");
+    const url = "/" + rel;
+    if (inUploads) {
+      const name = basename(file);
+      if (name.startsWith(".")) add("hidden file under uploads/");
+      else if (DERIVED_RE.test(name)) {
+        if (!listed.has(url)) add("uploads/ file is not a manifest-listed derivative");
+      } else if (STATIC_EXT.has(ext)) {
+        if (size > limits.staticMaxBytes) add("static file over its size cap");
+      } else if (PUBLISHED_RASTER.has(ext) || ext === ".mp4") {
+        if (m.state[url] !== sha256(file))
+          add("uploads/ file is not the processed output (raw original or unprocessed file)");
+      } else add(`uploads/ file type ${ext || "(none)"} must not be published`);
+      const cap =
+        ext === ".mp4"
+          ? limits.video.outputMaxBytes
+          : ext === ".png"
+            ? limits.photo.outputMaxBytes.png
+            : PUBLISHED_RASTER.has(ext)
+              ? limits.photo.outputMaxBytes.jpeg
+              : null;
+      if (cap && size > cap) add(`file is over the public size cap (${Math.round(cap / 1024)} KB)`);
+    }
+    if (RASTER_META.test(file)) {
+      for (const label of imageMetadata(readFileSync(file))) add(`image carries ${label}`);
+    } else if (inUploads && ext === ".mp4") {
+      const b = readFileSync(file);
+      if (b.includes(Buffer.from([0xa9, 0x78, 0x79, 0x7a])) || b.includes("ISO6709"))
+        add("video carries a GPS location tag");
+    }
+  }
+  const seen = new Set();
+  return findings.filter((f) =>
+    seen.has(f.file + "|" + f.rule) ? false : seen.add(f.file + "|" + f.rule),
+  );
+}
+
 function* walk(dir) {
   for (const e of readdirSync(dir)) {
     const p = join(dir, e);
@@ -149,7 +292,12 @@ function* walk(dir) {
  * @param {{ dir?: string, packPath?: string }} [opts]
  * @returns {{ file: string, rule: string }[]}  findings (empty = clean). Matched text is never included.
  */
-export function scanPublicOutput({ dir = DEFAULT_DIR, packPath = DEFAULT_PACK } = {}) {
+export function scanPublicOutput({
+  dir = DEFAULT_DIR,
+  packPath = DEFAULT_PACK,
+  root = ".",
+  limitsPath = DEFAULT_LIMITS,
+} = {}) {
   if (!existsSync(dir)) throw new Error(`Output directory not found: ${dir} (run the build first)`);
   const markers = existsSync(packPath)
     ? packMarkers(JSON.parse(readFileSync(packPath, "utf8")))
@@ -170,6 +318,7 @@ export function scanPublicOutput({ dir = DEFAULT_DIR, packPath = DEFAULT_PACK } 
     for (const [label, re] of SECRET_PATTERNS)
       if (re.test(text)) add(file, `secret-like: ${label}`);
   }
+  findings.push(...scanMedia({ dir, root, limitsPath }));
   // one finding per (file, rule)
   const seen = new Set();
   return findings.filter((f) =>
@@ -194,5 +343,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     for (const f of findings) console.error(`  - ${f.file}: ${f.rule}`);
     process.exit(1);
   }
-  console.log(`[scan-public-output] OK: no growth-pack data or secret-like material in ${dir}.`);
+  console.log(
+    `[scan-public-output] OK: no growth-pack data, secret-like material, photo metadata or unprocessed uploads in ${dir}.`,
+  );
 }

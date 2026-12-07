@@ -1,0 +1,20 @@
+{
+  "_comment": "ONE place for every media limit (bytes). Read by scripts/process-uploads.py, scripts/publish-gate.mjs, scripts/scan-public-output.mjs; documented in docs/MEDIA-PIPELINE.md. Reasons: GitHub blocks pushed files over 100 MiB; Cloudflare static assets allow 25 MiB per file; an iPhone 1080p clip is about 70-105 MB per minute.",
+  "photo": {
+    "sourceMaxBytes": 41943040,
+    "maxPixels": 200000000,
+    "longEdge": 2400,
+    "outputMaxBytes": { "jpeg": 1572864, "webp": 1572864, "png": 3145728 }
+  },
+  "video": {
+    "sourceMaxBytes": 94371840,
+    "maxSeconds": 60,
+    "outputMaxBytes": 15728640,
+    "tiers": [
+      { "crf": 28, "maxShortSide": 720 },
+      { "crf": 32, "maxShortSide": 720 },
+      { "crf": 35, "maxShortSide": 540 }
+    ]
+  },
+  "staticMaxBytes": 1048576
+}

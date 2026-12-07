@@ -7,6 +7,7 @@ const env = { ...process.env, ...STAGING.build };
 delete env.VITE_DEMO_MODE; // staging is selected by VITE_APP_ENV only; never inherit a launch switch
 const sh = process.platform === "win32";
 for (const [cmd, args] of [
+  [process.execPath, ["scripts/publish-gate.mjs"]], // first: decide which uploads may be published
   [process.execPath, ["scripts/sync-brand.mjs"]],
   [sh ? "npx.cmd" : "npx", ["vite", "build"]],
   [process.execPath, ["scripts/finalize-static.mjs"]],

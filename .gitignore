@@ -44,3 +44,7 @@ vapid*
 *private-jwk*
 *-secrets.txt
 *.pem
+
+# Written at the start of every build by scripts/publish-gate.mjs (which uploads may be published)
+src/lib/media-publishable.generated.json
+__pycache__/

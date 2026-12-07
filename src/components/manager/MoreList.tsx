@@ -33,6 +33,7 @@ const MORE_ITEMS: MoreItem[] = [
     note: "Update the photos, prices and details customers see",
     icon: Globe,
     to: "/manager/website",
+    testId: "website-photos-link",
   },
   {
     label: "Business settings",
