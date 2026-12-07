@@ -18,21 +18,22 @@ export const newId = (prefix, used, rand = () => randomBytes(6).toString("hex"))
 
 /**
  * Gives every item without a usable id a new one. The FIRST holder of an id keeps it (also when it is duplicated:
- * the later copies are the ones that get a new id). Existing ids are never rewritten otherwise.
+ * the later copies are the ones that get a new id). A malformed id (not matching ID_PATTERN) can never have been
+ * published, because the build rejects it, so it is replaced too: otherwise one bad value would fail every build and
+ * only a person could fix it. Valid, unique ids are never rewritten.
  * @returns {{ assigned: number, repaired: number }}
  */
 export function assignMissingIds(list, prefix, rand) {
+  const clean = (it) => (typeof it.id === "string" ? it.id.trim() : "");
+  const usable = (id) => id !== "" && ID_PATTERN.test(id);
   const used = new Set();
-  for (const it of list) {
-    const id = typeof it.id === "string" ? it.id.trim() : "";
-    if (id) used.add(id);
-  }
+  for (const it of list) if (usable(clean(it))) used.add(clean(it));
   const seen = new Set();
   let assigned = 0;
   let repaired = 0;
   for (const it of list) {
-    const id = typeof it.id === "string" ? it.id.trim() : "";
-    if (id && !seen.has(id)) {
+    const id = clean(it);
+    if (usable(id) && !seen.has(id)) {
       seen.add(id);
       if (it.id !== id) it.id = id;
       continue;

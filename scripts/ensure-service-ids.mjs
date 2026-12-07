@@ -21,10 +21,18 @@ export function ensureIds(
   let total = 0;
   for (const t of TARGETS) {
     let data;
+    let text;
     try {
-      data = JSON.parse(read(t.file));
-    } catch {
-      continue;
+      text = read(t.file);
+    } catch (e) {
+      if (e && e.code === "ENOENT") continue; // an optional file that does not exist yet
+      throw e;
+    }
+    // A file that is not valid JSON must FAIL the run (visible, re-runnable), never read as "all ids present".
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      throw new Error(`${t.file} is not valid JSON, so no ids were written: ${e.message}`);
     }
     const list = Array.isArray(data[t.key])
       ? data[t.key].filter((x) => x && typeof x === "object")

@@ -26,7 +26,7 @@ import {
   type TravelZone,
 } from "./pricing";
 import { SAMPLE_EXTRAS, SAMPLE_PRICES, SAMPLE_UPGRADES } from "./pricing-sample";
-import { withServiceIds } from "./service-ids";
+import { slugify, withServiceIds } from "./service-ids";
 
 export interface PricingIssue {
   /** Where, in plain words ("services.interior-refresh.suv"). */
@@ -287,6 +287,21 @@ export interface PricingContentInput {
   sample: boolean;
 }
 
+/**
+ * The owner never sees permanent ids (they are hidden in the editor), so a service reference typed into an extra
+ * ("Offered with these services") or a suggested upgrade is the service NAME as written in Services & Prices, as the
+ * gallery already does. It is resolved here, once, to the permanent id; everything downstream (prices, snapshots,
+ * the Worker) uses ids only. An id typed exactly still works. A name that matches no service, or more than one,
+ * is left as typed and reported as an unknown service, so the extra is not offered: it fails closed.
+ */
+export function resolveServiceRef(ref: string, services: { id: string; name: string }[]): string {
+  if (services.some((s) => s.id === ref)) return ref;
+  const key = slugify(ref);
+  if (!key) return ref;
+  const hits = services.filter((s) => slugify(s.name) === key);
+  return hits.length === 1 ? hits[0]!.id : ref;
+}
+
 export function buildPricingConfig(i: PricingContentInput): {
   config: PricingConfig;
   issues: PricingIssue[];
@@ -296,6 +311,12 @@ export function buildPricingConfig(i: PricingContentInput): {
   let extras = normalizeExtras(rec(i.extras)["extras"], issues);
   if (i.sample && !extras.length) extras = SAMPLE_EXTRAS.map((e) => structuredClone(e));
   const travel = normalizeTravel(i.travel, issues);
+  // references typed as service names become permanent ids (see resolveServiceRef)
+  for (const e of extras) {
+    e.appliesTo = e.appliesTo.map((r) => resolveServiceRef(r, services));
+    e.includedIn = e.includedIn.map((r) => resolveServiceRef(r, services));
+  }
+  for (const s of services) if (s.upgradeTo) s.upgradeTo = resolveServiceRef(s.upgradeTo, services);
   // referential checks (reported, never fatal)
   const ids = new Set(services.map((s) => s.id));
   for (const e of extras) {
