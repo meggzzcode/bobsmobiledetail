@@ -91,10 +91,12 @@ export interface RequestSuccess {
 
 export default function RequestForm({
   communityId,
+  quoteRef,
   visit,
   onSuccess,
 }: {
   communityId: string;
+  quoteRef?: string | null | undefined;
   visit: PublicVisit;
   onSuccess: (s: RequestSuccess) => void;
 }) {
@@ -409,7 +411,7 @@ export default function RequestForm({
           <p className="mt-3 text-sm text-muted-ink">
             Need more extensive detailing?{" "}
             <a
-              href={privateQuoteHref(communityId)}
+              href={privateQuoteHref(quoteRef ?? undefined)}
               className="font-semibold text-teal-deep underline underline-offset-4"
             >
               Request a private detail
@@ -422,7 +424,7 @@ export default function RequestForm({
         <p className="text-sm text-muted-ink">
           Need more extensive detailing?{" "}
           <a
-            href={privateQuoteHref(communityId)}
+            href={privateQuoteHref(quoteRef ?? undefined)}
             className="font-semibold text-teal-deep underline underline-offset-4"
           >
             Request a private detail

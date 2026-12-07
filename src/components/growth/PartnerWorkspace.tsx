@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { visitLink, newVisitLink } from "@/features/manager/links";
+import { growthLink, visitLink, newVisitLink } from "@/features/manager/links";
 import { ChevronRight, Mail, MessageSquare, Phone } from "lucide-react";
 import { FollowUpEditor, PartnerPanel } from "@/components/manager/outbound";
 import { LoadGate, formatDay } from "@/components/manager/ui";
@@ -27,7 +27,8 @@ import { useToolkitPack } from "@/features/toolkit/source";
 import { effectiveStage, stageLabel } from "@/shared/outbound";
 import { useState } from "react";
 import { ActivateCommunity, CommunitySettingsForm, ServiceEditor } from "./CommunitySetup";
-import { PartnerPromo } from "./PartnerPromo";
+import { communityUrl, promoOrigin, qrAllowed } from "@/features/toolkit/promo/links";
+import { LinkBlock, PreviewNotice } from "./PromoPanel";
 import { StageTemplates } from "./StageTemplates";
 import { Notice, OwnerOnly, Section, card } from "./kit";
 
@@ -60,7 +61,7 @@ function Workspace({ p }: { p: PartnerInquiry }) {
           to="/manager/growth"
           className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4"
         >
-          ← Growth
+          ← Grow My Business
         </Link>
         <h1 className="font-display text-[2.2rem] font-bold leading-none text-ink">{org}</h1>
         <p className="text-slate" data-testid="relationship-status">
@@ -156,12 +157,22 @@ function Workspace({ p }: { p: PartnerInquiry }) {
         title="Your link and sharing"
         intro="Permanent links never change. Share them yourself; nothing is sent for you."
       >
-        <PartnerPromo
-          partnerId={p.id}
-          orgName={org}
-          linkCode={p.extras?.linkCode}
-          visits={visits}
-        />
+        {s?.enabled && s.communityId && (
+          <div className={card} data-testid="workspace-share">
+            {!qrAllowed(promoOrigin()) && <PreviewNotice />}
+            <LinkBlock
+              idBase={`ws-${p.id}`}
+              url={communityUrl(promoOrigin(), s.communityId)}
+              title={`${s.publicName}: community page`}
+            />
+          </div>
+        )}
+        <Link
+          {...growthLink("promote", { partner: p.id })}
+          className={btn({ variant: "outlineLight", size: "sm" })}
+        >
+          Flyer, QR code and messages
+        </Link>
         {!p.extras?.linkCode && (
           <div className="space-y-2">
             <button
@@ -332,7 +343,7 @@ export function PartnerWorkspace({ id }: { id: string }) {
         <div className="space-y-3">
           <p className="text-ink">That partnership could not be found.</p>
           <Link to="/manager/growth" className={btn({ variant: "primary", size: "sm" })}>
-            Back to Growth
+            Back to Grow My Business
           </Link>
         </div>
       )}

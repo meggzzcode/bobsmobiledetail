@@ -25,11 +25,10 @@ export const visitHref = (communityId: string, visitId: string) =>
 export const statusHref = (token: string, origin = "") => `${origin}${statusPath(token)}`;
 
 /**
- * Normal quote form with the partnership attribution preserved. Attribution today is the partner quote-link
- * code `/request-quote?ref=CODE` (10 characters, see PARTNER_CODE_RE). A community's public id is a different,
- * random identifier, so it is passed as `ref` only when it is itself a well-formed code; otherwise the link
- * is the plain quote form (the quote page would drop a malformed `ref` anyway). If the Worker exposes the
- * partner code on the public community payload, pass it here.
+ * Normal quote form with the partnership attribution preserved. Attribution is the partnership's public
+ * quote-link code (`/request-quote?ref=CODE`, see PARTNER_CODE_RE); the Worker puts it on the public community,
+ * visit and status payloads as `quoteRef` (null when the owner has not created a quote link, in which case
+ * this is the plain quote form). A community's own public id is NOT a quote code and is never used here.
  */
 export function privateQuoteHref(attribution?: string): string {
   return attribution && PARTNER_CODE_RE.test(attribution)

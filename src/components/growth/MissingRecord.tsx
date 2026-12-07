@@ -9,7 +9,7 @@ export function MissingRecord({ what }: { what: "partnership" | "visit" }) {
         to="/manager/growth"
         className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4"
       >
-        Back to Growth
+        Back to Grow My Business
       </Link>
     </div>
   );

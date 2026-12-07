@@ -117,7 +117,7 @@ export function StatusView({ s }: { s: ResidentStatusView }) {
                 another date for you.
               </p>
             </Note>
-            <NextSteps communityHref={home} attribution={s.communityId} />
+            <NextSteps communityHref={home} attribution={s.quoteRef ?? undefined} />
             <p className="text-slate">
               Questions?{" "}
               <CallBob
@@ -147,7 +147,7 @@ export function StatusView({ s }: { s: ResidentStatusView }) {
         </Hero>
         <Body>
           <div data-testid="status-ended" className="space-y-4">
-            <NextSteps communityHref={home} attribution={s.communityId} />
+            <NextSteps communityHref={home} attribution={s.quoteRef ?? undefined} />
             <p className="text-slate">
               Questions?{" "}
               <CallBob

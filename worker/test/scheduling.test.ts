@@ -1377,6 +1377,25 @@ describe("completion and partnership revenue", () => {
 
 /* ------------------------------------------------------------------ public payloads */
 
+describe("public quote attribution", () => {
+  it("public community, visit and status payloads carry the partner's quote-link code (or null) so the private-quote link keeps attribution", async () => {
+    addPartner();
+    await activate();
+    await owner("PATCH", `/api/owner/partners/${PARTNER}/community`, { publicName: "Maple Court" });
+    const visit = await mkVisit();
+    const cid = one("SELECT community_id c FROM inquiries WHERE id=?", PARTNER).c;
+    expect((await pub("GET", `/api/public/community/${cid}`)).json.quoteRef).toBeNull();
+    raw().exec(`UPDATE inquiries SET partner_link_code='ABCDEFGHJK' WHERE id='${PARTNER}'`);
+    expect((await pub("GET", `/api/public/community/${cid}`)).json.quoteRef).toBe("ABCDEFGHJK");
+    const v = await pub("GET", `/api/public/community/${cid}/visits/${visit.publicId}`);
+    expect(v.json.community.quoteRef).toBe("ABCDEFGHJK");
+    const r = await requestSlot(cid, visit.publicId, 0);
+    const st = await pub("POST", "/api/public/status", { token: r.json.statusToken });
+    expect(st.status, st.text).toBe(200);
+    expect(st.json.quoteRef, st.text).toBe("ABCDEFGHJK");
+  });
+});
+
 describe("public API privacy", () => {
   it("never exposes resident names/contacts, private notes/access, revenue or owner info", async () => {
     addPartner();
@@ -1446,6 +1465,7 @@ describe("public API privacy", () => {
       "contactPhone",
       "name",
       "ok",
+      "quoteRef",
       "visits",
       "workArea",
     ]);
@@ -1477,6 +1497,7 @@ describe("public API privacy", () => {
       "localDate",
       "ok",
       "priceCents",
+      "quoteRef",
       "ref",
       "serviceName",
       "startAt",
