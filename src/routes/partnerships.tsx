@@ -4,6 +4,7 @@ import { Building2, Home, Briefcase, Check, ChevronDown, Mail, Phone } from "luc
 import { business, partnerships } from "@/content";
 import { validatePartner, type PartnerState } from "@/features/quote/message";
 import { inquirySubmitter, newSubmissionId, toPartnerInput } from "@/features/inquiry/submit";
+import { EarlierRequest } from "@/features/inquiry/EarlierRequest";
 import { SubmitFailure } from "@/features/inquiry/SubmitFailure";
 import {
   canRetry,
@@ -63,6 +64,9 @@ function PartnershipsPage() {
   const [token, setToken] = useState("");
   const [tokenResets, setTokenResets] = useState(0);
   const [reference, setReference] = useState<string | undefined>(undefined);
+  /** The first request sent under the current id (memory only), replayed to recover its reference on "keep". */
+  const firstSent = useRef<{ id: string; input: ReturnType<typeof toPartnerInput> } | null>(null);
+  const [keeping, setKeeping] = useState(false);
   const set = (k: keyof PartnerState) => (e: { target: { value: string } }) => {
     setP((v) => ({ ...v, [k]: e.target.value }));
     // Editing clears a retryable error, but a rate-limit wait and a closed form stay in place.
@@ -87,7 +91,10 @@ function PartnershipsPage() {
       return;
     }
     setStatus("sending");
-    const res = await inquirySubmitter.submit(toPartnerInput(p, submissionId.current), token);
+    const input = toPartnerInput(p, submissionId.current);
+    if (firstSent.current?.id !== submissionId.current)
+      firstSent.current = { id: submissionId.current, input };
+    const res = await inquirySubmitter.submit(input, token);
     if (!res.ok) {
       setStatus("failed");
       setFailure(res);
@@ -99,17 +106,39 @@ function PartnershipsPage() {
           window.setTimeout(() => document.getElementById(`p-${first}`)?.focus(), 50);
         }
       }
-      // The server refuses a reused id with changed details: use a fresh id for the next attempt.
-      if (res.error === "conflict") submissionId.current = newSubmissionId();
+      // The id is kept: after an uncertain result a resend must be recognised as the same request. A conflict
+      // means the earlier version was stored; the visitor chooses (EarlierRequest) what happens next.
       setToken("");
       setTokenResets((n) => n + 1);
       return;
     }
     setReference(res.mode === "live" ? res.reference : undefined);
     submissionId.current = newSubmissionId();
+    firstSent.current = null;
     if (res.mode === "demo") setDemoId(recordPartnerDemo(p).id);
     setP(EMPTY);
     setStatus("done");
+  }
+
+  /** Keep the earlier request: replay its ORIGINAL answers; the server answers with the original reference. */
+  async function keepEarlier() {
+    const first = firstSent.current;
+    if (!first || keeping) return;
+    setKeeping(true);
+    const res = await inquirySubmitter.submit(first.input, token);
+    setKeeping(false);
+    if (res.ok && res.mode === "live" && res.reference) {
+      setReference(res.reference);
+      submissionId.current = newSubmissionId();
+      firstSent.current = null;
+      setP(EMPTY);
+      setStatus("done");
+      return;
+    }
+    setStatus("failed");
+    setFailure(res.ok ? { ok: false, error: "rejected" } : res);
+    setToken("");
+    setTokenResets((n) => n + 1);
   }
 
   return (
@@ -546,7 +575,20 @@ function PartnershipsPage() {
                   />
                 </div>
               </div>
-              {status === "failed" && failure && (
+              {status === "failed" && failure?.error === "conflict" && (
+                <EarlierRequest
+                  tone="dark"
+                  onKeep={() => void keepEarlier()}
+                  busy={keeping}
+                  waiting={!DEMO_MODE && !token}
+                  onSendNew={() => {
+                    submissionId.current = newSubmissionId();
+                    firstSent.current = null;
+                    setStatus("idle");
+                  }}
+                />
+              )}
+              {status === "failed" && failure && failure.error !== "conflict" && (
                 <SubmitFailure outcome={failure} secondsLeft={wait} tone="dark" />
               )}
               <Turnstile onToken={setToken} resetKey={tokenResets} />

@@ -1,9 +1,6 @@
 import { ContactAction } from "@/components/site/contact";
 import type { EstimateDisplay } from "@/features/quote/flow";
 
-export const ESTIMATE_COPY =
-  "This is a website estimate. Bob will confirm the final price and any applicable travel charge.";
-
 /** The estimate breakdown. Unknown parts are labelled, never shown as zero; a subtotal is never called a total. */
 export function EstimateLines({ display }: { display: EstimateDisplay }) {
   return (
@@ -24,17 +21,9 @@ export function EstimateLines({ display }: { display: EstimateDisplay }) {
           </div>
         ))}
       </dl>
-      {display.totalKind === "subtotal" && (
-        <p className="mt-1 text-sm font-semibold text-ink" data-testid="estimate-not-final">
-          Not a final total: some charges are still to be confirmed.
-        </p>
-      )}
-      {!display.priced && (
-        <p className="mt-2 text-sm text-slate" data-testid="estimate-personalized">
-          This will be a personalized quote. No price is estimated here.
-        </p>
-      )}
-      <p className="mt-2 text-sm text-muted-ink">{ESTIMATE_COPY}</p>
+      <p className="mt-2 text-sm text-slate" data-testid="estimate-note">
+        {display.note}
+      </p>
     </>
   );
 }
@@ -64,7 +53,14 @@ export function EstimatePanel({
 }
 
 /** Restrained "talk to Bob" line. Honors demonstration mode through ContactAction. */
-export function SpeakToBob({ className = "" }: { className?: string }) {
+export function SpeakToBob({
+  className = "",
+  only,
+}: {
+  className?: string;
+  /** "call": one link only (where a Text Bob action already sits on the same screen). */
+  only?: "call";
+}) {
   const link =
     "font-semibold text-teal-deep underline underline-offset-4 inline-flex min-h-11 items-center";
   return (
@@ -73,9 +69,11 @@ export function SpeakToBob({ className = "" }: { className?: string }) {
       <ContactAction kind="call" className={link}>
         Call Bob
       </ContactAction>
-      <ContactAction kind="text" className={link}>
-        Text Bob
-      </ContactAction>
+      {only !== "call" && (
+        <ContactAction kind="text" className={link}>
+          Text Bob
+        </ContactAction>
+      )}
     </p>
   );
 }

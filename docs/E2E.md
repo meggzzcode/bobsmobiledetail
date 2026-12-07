@@ -14,6 +14,7 @@ fine; the runner adds `npm root -g` to `NODE_PATH`). Ports 4890-4893 (`E2E_PORT_
 | `e2e/quote-scenarios.cjs <url> [--live]`         | demo build, or the staging-like live build                                            | the five customer scenarios: taps, typed fields, step heights                           |
 | `e2e/quote-behaviour.cjs <url> [--closed=<url>]` | staging-like live build (+ a second server with `SUBMISSIONS_ENABLED=false`)          | step scroll/focus, keyboard viewport, slow network, retry, Turnstile                    |
 | `e2e/quote-server-errors.cjs <url>`              | staging Worker entry + a live (non-demo) build, needs `E2E_OWNER_KEY` (below)         | public quote form vs REAL server rejections (below)                                     |
+| `e2e/quote-travel.cjs <url> --policy=included\|flat\|zip` | demo build made with a temporary `travel.json` (recipe in the script header; not run by `npm run test:e2e`) | unknown vs included/flat/ZIP travel wording and totals |
 
 Build recipes (what the runner does): demo = `npm run build:static`; live-like =
 `VITE_DEMO_MODE=false VITE_SITE_URL=https://example.test VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run build:static`
@@ -32,8 +33,9 @@ input, every other answer kept, correction then retry succeeds, exactly one inqu
 same submission id, estimate and pricing version unchanged; axe (WCAG 2.2 AA) on each error state at 390, 320 and 1440 px
 when `--axe=<axe.min.js>` or `E2E_AXE` is given (skipped otherwise). Also covers several refusals across steps, the two
 `pricing_changed` causes (stale version, estimate mismatch), and a lost answer: an unchanged retry is a duplicate (one
-inquiry); a retry with changed details gets `conflict`, the form takes a fresh id and succeeds (known limitation: that
-yields two inquiries, the original and the changed resend). Run by hand: build as above, then
+inquiry); a retry with changed details gets `conflict` and the customer is asked: keep the earlier request (the original answers are
+replayed: still one inquiry, the original reference) or send the changes as a new request (a fresh id: two inquiries, by
+choice). See `docs/FINAL-QUOTE.md`. Run by hand: build as above, then
 `E2E_STAGING=1 E2E_ROOT=<build>/.output/public PORT=5200 node_modules/.bin/jiti e2e/local-server.ts` and
 `E2E_OWNER_KEY=<printed owner key> node e2e/quote-server-errors.cjs http://localhost:5200 [--only=<case>]`.
 The Worker/jsdom side lives in `worker/test/quote-server-errors.test.ts` (every field name the Worker can return) and

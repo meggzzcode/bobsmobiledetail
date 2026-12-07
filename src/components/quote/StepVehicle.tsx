@@ -1,4 +1,4 @@
-import { VEHICLES } from "@/features/quote/options";
+import { VEHICLES, vehicleExamples } from "@/features/quote/options";
 import type { FormErrors, QuoteForm } from "@/features/quote/flow";
 import { Field, FieldError, Tag } from "./ui";
 import { VEHICLE_ICONS } from "./icons";
@@ -40,12 +40,22 @@ export function StepVehicle({ form, set, errors }: StepProps) {
                   value={v.id}
                   checked={checked}
                   onChange={() => set({ vehicle: v.id })}
+                  aria-label={v.label}
+                  aria-describedby={vehicleExamples(v.id) ? `vehicle-ex-${v.id}` : undefined}
                   className="sr-only"
                 />
                 <span className={checked ? "text-teal-deep" : "text-slate"}>
                   <Icon />
                 </span>
                 <span className="text-[0.95rem] leading-tight">{v.label}</span>
+                {vehicleExamples(v.id) && (
+                  <span
+                    id={`vehicle-ex-${v.id}`}
+                    className="text-xs leading-tight font-normal text-muted-ink"
+                  >
+                    {vehicleExamples(v.id)}
+                  </span>
+                )}
                 {checked && (
                   <span
                     aria-hidden="true"
@@ -65,7 +75,7 @@ export function StepVehicle({ form, set, errors }: StepProps) {
         label="Make and model"
         tag="Optional"
         error={errors.makeModel}
-        hint="For example, Ford F-150. Helps Bob prepare; you can skip it."
+        hint="For example, Ford F-150. Helps Bob prepare; you can skip it. It never changes the vehicle type or price above."
       >
         {(p) => (
           <input

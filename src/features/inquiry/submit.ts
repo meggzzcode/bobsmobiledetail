@@ -83,9 +83,8 @@ export function liveInquirySubmitter(
       }
       const err = await readError(res);
       const out = classifyFailure(res.status, err, res.headers.get("Retry-After"));
-      return err.pricing && out.error === "pricing_changed"
-        ? { ...out, pricing: err.pricing }
-        : out;
+      if (err.pricing && out.error === "pricing_changed") return { ...out, pricing: err.pricing };
+      return out;
     },
   };
 }
@@ -116,7 +115,12 @@ async function readError(res: Response): Promise<ErrorBody> {
       code === "pricing_changed" && b.pricing && typeof b.pricing === "object"
         ? (b.pricing as PricingChangedInfo)
         : undefined;
-    return { code, ...(reason ? { reason } : {}), fields, ...(pricing ? { pricing } : {}) };
+    return {
+      code,
+      ...(reason ? { reason } : {}),
+      fields,
+      ...(pricing ? { pricing } : {}),
+    };
   } catch {
     return { code: "", fields: [] };
   }

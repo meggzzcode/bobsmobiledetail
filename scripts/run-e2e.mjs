@@ -123,6 +123,13 @@ try {
       E2E_OWNER_KEY: OWNER_KEY,
     },
   );
+  run("quote-scenarios (demo build)", "e2e/quote-scenarios.cjs", [demo]);
+  run(
+    "quote-scenarios (staging Worker, live quote form)",
+    "e2e/quote-scenarios.cjs",
+    [quoteErrors, "--live"],
+    { E2E_OWNER_KEY: OWNER_KEY },
+  );
   run("manager-detail-pages (live)", "e2e/manager-detail-pages.cjs", [live, "live"]);
   run("community-links (staging Worker entry)", "e2e/community-links.cjs", [staging, "staging"], {
     E2E_REVIEWER_KEY: REVIEWER_KEY,

@@ -1,4 +1,8 @@
-import { latestPreferredDate } from "@/shared/inquiry";
+import {
+  EMAIL_RE,
+  isValidPhone as sharedIsValidPhone,
+  latestPreferredDate,
+} from "@/shared/inquiry";
 import { CONCERNS, VEHICLES } from "./options";
 
 export interface QuoteState {
@@ -84,17 +88,12 @@ export function formatPreferredDate(iso: string): string {
     : "";
 }
 
-/** Accepts common US formats; requires 10 digits (or 11 starting with 1). */
-export function isValidPhone(v: string): boolean {
-  if (!/^[\d\s()+.-]+$/.test(v.trim())) return false;
-  const digits = v.replace(/\D/g, "");
-  return digits.length === 10 || (digits.length === 11 && digits.startsWith("1"));
-}
-
-export function isValidEmail(v: string): boolean {
-  // Same rule the Worker enforces, so the form never accepts what the server will reject.
-  return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v.trim());
-}
+/**
+ * The phone and email rules are the Worker's own (src/shared/inquiry.ts), re-exported so the form can never
+ * accept a value the server will refuse, or refuse one it accepts.
+ */
+export const isValidPhone = sharedIsValidPhone;
+export const isValidEmail = (v: string): boolean => EMAIL_RE.test(v.trim());
 
 export function validateQuote(q: QuoteState, today: string = todayInGeorgia()): QuoteErrors {
   const e: QuoteErrors = {};

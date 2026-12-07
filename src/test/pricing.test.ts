@@ -17,6 +17,8 @@ import {
   pricingVersionOf,
   publicPricingConfig,
   recommendService,
+  coverageGap,
+  scopeFromFocus,
   removeInvalidExtras,
   startingPriceDisplay,
   travelFor,
@@ -48,8 +50,14 @@ const svc = (
 const priced = (c: Record<string, number>): PricingService["prices"] =>
   Object.fromEntries(Object.entries(c).map(([k, v]) => [k, { status: "priced", cents: v }]));
 
+/** The configured focus of the real catalogue: Exterior Shine = exterior, Interior Refresh and Thorough Clean = interior. */
+const SCOPES: Record<string, PricingService["scope"]> = {
+  "exterior-shine": "exterior",
+  "interior-refresh": "interior",
+  "thorough-clean": "interior",
+};
 const SERVICES = ["exterior-shine", "interior-refresh", "thorough-clean"].map((id, i) =>
-  svc(id, priced(SAMPLE_PRICES[id]!), { order: i + 1, customQuote: true }),
+  svc(id, priced(SAMPLE_PRICES[id]!), { order: i + 1, customQuote: true, scope: SCOPES[id]! }),
 );
 const extra = (id: string, over: Partial<PricingExtra> = {}): PricingExtra => ({
   id,
@@ -549,30 +557,71 @@ describe("estimate: unknown is never zero; a subtotal is not a total", () => {
   });
 });
 
-describe("recommendService", () => {
+describe("scopeFromFocus", () => {
+  it("reads the owner's Focus text; anything unclear is unknown (never a claim)", () => {
+    expect(scopeFromFocus("Exterior")).toBe("exterior");
+    expect(scopeFromFocus("Interior")).toBe("interior");
+    expect(scopeFromFocus("Interior with extra attention")).toBe("interior");
+    expect(scopeFromFocus("Inside and outside")).toBe("both");
+    expect(scopeFromFocus("Interior and exterior")).toBe("both");
+    expect(scopeFromFocus("")).toBe("unknown");
+    expect(scopeFromFocus("Premium")).toBe("unknown");
+    expect(scopeFromFocus(undefined)).toBe("unknown");
+  });
+});
+
+describe("recommendService (focus-driven; the real catalogue has no inside-and-outside service)", () => {
   const list = SERVICES;
   const rec = (...c: string[]) => recommendService(c, list).serviceId;
-  it("maps concerns to stable ids deterministically", () => {
+  it("points one-area concerns at the first offered service with that focus", () => {
     expect(rec("exterior")).toBe("exterior-shine");
     expect(rec("interior")).toBe("interior-refresh");
     expect(rec("pet-hair")).toBe("interior-refresh");
     expect(rec("stains")).toBe("interior-refresh");
-    expect(rec("both")).toBe("thorough-clean");
-    expect(rec("interior", "exterior")).toBe("thorough-clean");
-    expect(rec("pet-hair", "exterior")).toBe("thorough-clean");
+    expect(rec("everyday", "exterior")).toBe("exterior-shine");
+  });
+  it("never calls an interior-focused service a cure for inside AND outside", () => {
+    for (const c of [["both"], ["interior", "exterior"], ["pet-hair", "exterior"]]) {
+      const r = recommendService(c, list);
+      expect(r.serviceId).toBe(HELP_ME_CHOOSE);
+      expect(r.reason).toBe("combination");
+    }
+  });
+  it("recommends a both-focused service only when one is configured (fictional config)", () => {
+    const fictional = [
+      ...list,
+      svc("fictional-inside-outside", priced({ car: 30000 }), { order: 4, scope: "both" }),
+    ];
+    expect(recommendService(["both"], fictional).serviceId).toBe("fictional-inside-outside");
+    expect(recommendService(["pet-hair", "exterior"], fictional).serviceId).toBe(
+      "fictional-inside-outside",
+    );
+    // a single-area request still prefers the single-area service
+    expect(recommendService(["exterior"], fictional).serviceId).toBe("exterior-shine");
+  });
+  it("Not sure, nothing conclusive and no concerns ask Bob", () => {
     expect(rec("unsure")).toBe(HELP_ME_CHOOSE);
+    expect(recommendService(["unsure"], list).reason).toBe("unsure");
     expect(rec("everyday")).toBe(HELP_ME_CHOOSE);
     expect(rec()).toBe(HELP_ME_CHOOSE);
-    expect(rec("everyday", "exterior")).toBe("exterior-shine");
   });
   it("order of concerns does not matter", () => {
     expect(rec("exterior", "stains")).toBe(rec("stains", "exterior"));
   });
-  it("falls back when the target package is hidden or unavailable", () => {
+  it("falls back when the target service is hidden or unavailable, and never recommends an unknown focus", () => {
     const hidden = list.map((s) => (s.id === "interior-refresh" ? { ...s, visible: false } : s));
-    expect(recommendService(["interior"], hidden).serviceId).toBe(HELP_ME_CHOOSE);
-    const paused = list.map((s) => (s.id === "thorough-clean" ? { ...s, available: false } : s));
-    expect(recommendService(["both"], paused).serviceId).toBe(HELP_ME_CHOOSE);
+    // the next interior-focused offered service is a legitimate match, never a made-up one
+    expect(recommendService(["interior"], hidden).serviceId).toBe("thorough-clean");
+    const noInterior = list.map((s) => (s.scope === "interior" ? { ...s, available: false } : s));
+    expect(recommendService(["interior"], noInterior).serviceId).toBe(HELP_ME_CHOOSE);
+    const unknownFocus = list.map((s) => ({ ...s, scope: "unknown" as const }));
+    expect(recommendService(["exterior"], unknownFocus).serviceId).toBe(HELP_ME_CHOOSE);
+    expect(
+      recommendService(
+        ["exterior"],
+        list.map(({ scope: _s, ...r }) => r),
+      ).serviceId,
+    ).toBe(HELP_ME_CHOOSE);
   });
   it("reports the concerns it used and never claims inclusions", () => {
     const r = recommendService(["exterior", "everyday"], list);
@@ -581,36 +630,103 @@ describe("recommendService", () => {
   });
 });
 
+describe("coverageGap (an explanation, never a switch)", () => {
+  const c = cfg({ services: SERVICES });
+  it("Exterior Shine plus pet hair: the inside is not what it is focused on", () => {
+    expect(coverageGap(c, "exterior-shine", ["pet-hair"])).toEqual({
+      missing: "interior",
+      scope: "exterior",
+    });
+    expect(coverageGap(c, "exterior-shine", ["both"])).toEqual({
+      missing: "interior",
+      scope: "exterior",
+    });
+  });
+  it("Interior Refresh plus an exterior concern: the outside is not covered", () => {
+    expect(coverageGap(c, "interior-refresh", ["exterior", "stains"])).toEqual({
+      missing: "exterior",
+      scope: "interior",
+    });
+  });
+  it("no gap when the focus matches, when nothing was mentioned, for help-me-choose, or when the focus is unknown", () => {
+    expect(coverageGap(c, "exterior-shine", ["exterior"])).toBeNull();
+    expect(coverageGap(c, "interior-refresh", ["pet-hair", "stains"])).toBeNull();
+    expect(coverageGap(c, "exterior-shine", ["everyday", "unsure"])).toBeNull();
+    expect(coverageGap(c, HELP_ME_CHOOSE, ["pet-hair"])).toBeNull();
+    const unknown = cfg({ services: SERVICES.map((s) => ({ ...s, scope: "unknown" as const })) });
+    expect(coverageGap(unknown, "exterior-shine", ["pet-hair"])).toBeNull();
+  });
+});
+
 describe("nextTierUpgrade", () => {
+  // Fictional links. Thorough Clean is interior-focused in the real catalogue, so it is a legitimate
+  // upgrade for Interior Refresh and NEVER for Exterior Shine.
   const withUp = SERVICES.map((s) =>
-    s.id === "exterior-shine" ? { ...s, upgradeTo: "thorough-clean" } : s,
+    s.id === "interior-refresh" ? { ...s, upgradeTo: "thorough-clean" } : s,
   );
   const c = cfg({ services: withUp });
   it("gives the vehicle-specific price and the honest difference", () => {
-    expect(nextTierUpgrade(c, "exterior-shine", "suv")).toEqual({
-      fromId: "exterior-shine",
+    expect(nextTierUpgrade(c, "interior-refresh", "suv")).toEqual({
+      fromId: "interior-refresh",
       toId: "thorough-clean",
       toName: "thorough-clean",
-      fromCents: 8500,
+      fromCents: 14500,
       toCents: 20000,
-      differenceCents: 11500,
+      differenceCents: 5500,
     });
   });
+  it("is never offered across different focus: an exterior service does not 'upgrade' to an interior one", () => {
+    const crossed = SERVICES.map((s) =>
+      s.id === "exterior-shine" ? { ...s, upgradeTo: "thorough-clean" } : s,
+    );
+    expect(nextTierUpgrade(cfg({ services: crossed }), "exterior-shine", "suv")).toBeNull();
+    const reversed = SERVICES.map((s) =>
+      s.id === "interior-refresh" ? { ...s, upgradeTo: "exterior-shine" } : s,
+    );
+    expect(nextTierUpgrade(cfg({ services: reversed }), "interior-refresh", "suv")).toBeNull();
+  });
+  it("is never offered when either focus is unknown (no invented claim)", () => {
+    const unknownTo = withUp.map((s) =>
+      s.id === "thorough-clean" ? { ...s, scope: "unknown" as const } : s,
+    );
+    expect(nextTierUpgrade(cfg({ services: unknownTo }), "interior-refresh", "suv")).toBeNull();
+    const unset = withUp.map(({ scope: _s, ...r }) => r);
+    expect(nextTierUpgrade(cfg({ services: unset }), "interior-refresh", "suv")).toBeNull();
+  });
+  it("an exterior upgrade is offered between genuinely exterior services, and to a both-focused one (fictional)", () => {
+    const fictional = [
+      ...SERVICES.map((s) =>
+        s.id === "exterior-shine" ? { ...s, upgradeTo: "fictional-exterior-plus" } : s,
+      ),
+      svc("fictional-exterior-plus", priced({ suv: 12500, car: 11500 }), {
+        order: 4,
+        scope: "exterior",
+      }),
+    ];
+    expect(nextTierUpgrade(cfg({ services: fictional }), "exterior-shine", "suv")).toMatchObject({
+      toId: "fictional-exterior-plus",
+      differenceCents: 4000,
+    });
+    const both = fictional.map((s) =>
+      s.id === "fictional-exterior-plus" ? { ...s, scope: "both" as const } : s,
+    );
+    expect(nextTierUpgrade(cfg({ services: both }), "exterior-shine", "suv")).not.toBeNull();
+  });
   it("is null unless both prices are known and it costs more", () => {
-    expect(nextTierUpgrade(c, "exterior-shine", "other")).toBeNull();
-    expect(nextTierUpgrade(c, "interior-refresh", "car")).toBeNull(); // no link
+    expect(nextTierUpgrade(c, "interior-refresh", "other")).toBeNull();
+    expect(nextTierUpgrade(c, "exterior-shine", "car")).toBeNull(); // no link
     expect(nextTierUpgrade(c, "nope", "car")).toBeNull();
-    expect(nextTierUpgrade({ ...c, showPrices: false }, "exterior-shine", "car")).toBeNull();
+    expect(nextTierUpgrade({ ...c, showPrices: false }, "interior-refresh", "car")).toBeNull();
     const unpriced = withUp.map((s) =>
       s.id === "thorough-clean" ? { ...s, prices: { car: { status: "unpriced" as const } } } : s,
     );
-    expect(nextTierUpgrade(cfg({ services: unpriced }), "exterior-shine", "car")).toBeNull();
+    expect(nextTierUpgrade(cfg({ services: unpriced }), "interior-refresh", "car")).toBeNull();
     const cheaper = withUp.map((s) =>
-      s.id === "exterior-shine" ? { ...s, upgradeTo: "exterior-shine" } : s,
+      s.id === "interior-refresh" ? { ...s, upgradeTo: "interior-refresh" } : s,
     );
-    expect(nextTierUpgrade(cfg({ services: cheaper }), "exterior-shine", "car")).toBeNull();
+    expect(nextTierUpgrade(cfg({ services: cheaper }), "interior-refresh", "car")).toBeNull();
     const hidden = withUp.map((s) => (s.id === "thorough-clean" ? { ...s, visible: false } : s));
-    expect(nextTierUpgrade(cfg({ services: hidden }), "exterior-shine", "car")).toBeNull();
+    expect(nextTierUpgrade(cfg({ services: hidden }), "interior-refresh", "car")).toBeNull();
   });
 });
 

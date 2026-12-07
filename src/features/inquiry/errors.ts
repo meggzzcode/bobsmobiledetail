@@ -20,13 +20,13 @@ export const SUBMIT_MESSAGES: Record<Exclude<SubmitError, "rate_limited">, strin
   temporarily_unavailable: `We couldn't send your request just now. Nothing was received. Please try again in a few minutes, or ${WAYS_TO_REACH}.`,
   schema_outdated: `Our request form is being updated and can't take requests for a moment. Nothing was received. Please try again shortly, or ${WAYS_TO_REACH}.`,
   conflict:
-    "That request couldn't be completed as sent. Nothing was lost: please tap the button to try again.",
+    "An earlier version of this request was already received. You can keep that one, or send your changes as a new request.",
   pricing_changed:
     "Our prices or options changed while you were filling this in. Nothing was sent. Please review the updated estimate, then send again.",
   offline:
-    "You appear to be offline. Reconnect to the internet, then try again. Your details are still here.",
+    "You appear to be offline. Reconnect to the internet, then send again. Your details are still here, and sending again will not create a second request.",
   network:
-    "We couldn't reach the server. Check your connection and try again. Your details are still here.",
+    "We lost the connection before we heard back, so your request may already have reached Bob. Check your connection and send again: it will not be sent twice. Your details are still here.",
   rejected: quoteContent.failureMessage,
 };
 

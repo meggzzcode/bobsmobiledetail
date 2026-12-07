@@ -228,7 +228,14 @@ async function submitInner(req: Request, env: Env, deps: Deps): Promise<Response
     return unavailable("database_unavailable"); // NOT a success: nothing was stored
   }
   if (stored.conflict)
-    return reject(409, "conflict", "This request was already used. Please submit it again.");
+    // This id was already stored with DIFFERENT content (an edited resend after a lost answer). Nothing is
+    // changed or created, and no reference or detail is returned: the browser recovers its own reference by
+    // resending the ORIGINAL content, which the idempotent path acknowledges (see EarlierRequest).
+    return reject(
+      409,
+      "conflict",
+      "An earlier version of this request was already received. Nothing was changed.",
+    );
   if (!stored.duplicate) {
     // Alerts are best-effort and cannot undo the stored inquiry (notify* never throw; allSettled as belt and braces).
     const work = Promise.allSettled([

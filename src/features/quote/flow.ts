@@ -7,6 +7,7 @@
  */
 import {
   HELP_ME_CHOOSE,
+  coverageGap,
   formatCents,
   isServiceChosen,
   isZip,
@@ -102,11 +103,20 @@ export const CONTACT_LABELS: Record<ContactPreference, string> = {
   email: "Email",
 };
 
-/** Toggle a concern. "Not sure" is exclusive: choosing it clears the others, choosing another clears it. */
+/**
+ * Toggle a concern. Two rules keep the answers predictable and free of contradictions:
+ *  - "Not sure" is exclusive: choosing it clears the others, choosing another clears it.
+ *  - "Inside and outside" already means interior AND exterior, so choosing it removes those two general chips
+ *    (the specific ones, such as pet hair or stains, are kept); choosing "interior" or "exterior" afterwards
+ *    narrows the answer and removes "Inside and outside". Concerns never add a charge.
+ */
 export function toggleConcern(current: readonly ConcernId[], id: ConcernId): ConcernId[] {
   if (current.includes(id)) return current.filter((c) => c !== id);
   if (id === "unsure") return ["unsure"];
-  return [...current.filter((c) => c !== "unsure"), id];
+  const rest = current.filter((c) => c !== "unsure");
+  if (id === "both") return [...rest.filter((c) => c !== "interior" && c !== "exterior"), id];
+  if (id === "interior" || id === "exterior") return [...rest.filter((c) => c !== "both"), id];
+  return [...rest, id];
 }
 
 /* ------------------------------------------------------------------------------ services & prices */
@@ -212,6 +222,40 @@ export function visibleUpgrade(view: QuoteView, form: QuoteForm): TierUpgrade | 
   return view.upgrade;
 }
 
+/** How a concern is named when we say what the customer mentioned. */
+const MENTIONED: Record<string, string> = {
+  interior: "the inside of your vehicle",
+  "pet-hair": "pet hair",
+  stains: "stains or spills",
+  exterior: "the outside of your vehicle",
+  both: "the inside and the outside",
+};
+
+/**
+ * A plain explanation when the chosen service is focused on one area (as the owner configured it) and the
+ * customer also mentioned the other. It never switches or recommends a replacement: different services are
+ * alternatives, and Bob recommends the right combination. Null when nothing is known or nothing is left out.
+ */
+export function coverageNote(
+  config: PricingConfig,
+  serviceId: string,
+  concerns: readonly string[],
+): string | null {
+  if (!isServiceChosen(serviceId)) return null;
+  const gap = coverageGap(config, serviceId, concerns);
+  if (!gap) return null;
+  const svc = config.services.find((s) => s.id === serviceId);
+  const pointsAtMissing = (c: string) =>
+    (gap.missing === "interior"
+      ? ["interior", "pet-hair", "stains", "both"]
+      : ["exterior", "both"]
+    ).includes(c);
+  const said = concerns.filter(pointsAtMissing).map((c) => MENTIONED[c] ?? "");
+  const what = said.filter(Boolean).join(" and ") || `the ${gap.missing} of your vehicle`;
+  const focus = gap.scope === "interior" ? "inside" : "outside";
+  return `You mentioned ${what}. ${svc?.name ?? "This service"} is focused on the ${focus} of the vehicle. Bob can recommend the right combination: choose “Help me choose” above, or add a note for him.`;
+}
+
 /* ----------------------------------------------------------------------------------- estimate text */
 
 export interface EstimateRow {
@@ -230,6 +274,8 @@ export interface EstimateDisplay {
   announcement: string;
   /** Kind of figure shown on the total row. */
   totalKind: "total" | "subtotal" | "none";
+  /** One plain sentence about what Bob will still confirm, matching the actual calculation state. */
+  note: string;
 }
 
 const money = (c: number | null) => (c === null ? "To be confirmed" : formatCents(c));
@@ -289,20 +335,35 @@ export function estimateDisplay(
       value: formatCents(estimate.totalCents ?? 0),
       total: true,
     });
-  else if (totalKind === "subtotal")
-    rows.push({
+  else if (totalKind === "subtotal") {
+    const sub: EstimateRow = {
       key: "total",
       label: "Estimated subtotal",
       value: formatCents(estimate.subtotalCents),
       total: true,
-    });
+    };
+    // Travel still to be confirmed is NOT in the subtotal: read it after the subtotal, never above it as if added.
+    const t = rows.findIndex((r) => r.key === "travel");
+    if (t >= 0 && estimate.travel.status === "to-confirm") rows.splice(t, 1, sub, rows[t]!);
+    else rows.push(sub);
+  }
+  const onlyTravelUnknown =
+    estimate.unknown.length > 0 && estimate.unknown.every((u) => u === "travel");
+  const note =
+    totalKind === "total"
+      ? "Bob will confirm your final price before your appointment."
+      : totalKind === "subtotal"
+        ? onlyTravelUnknown
+          ? "Bob will confirm travel and your final price before your appointment."
+          : "Bob will confirm the remaining charges and your final price before your appointment."
+        : "Bob will prepare a personalized quote. No price is estimated here.";
   const announcement =
     totalKind === "total"
       ? `Estimated total ${formatCents(estimate.totalCents ?? 0)}.`
       : totalKind === "subtotal"
         ? `Estimated subtotal ${formatCents(estimate.subtotalCents)}. Some items are to be confirmed.`
         : "Personalized quote. Bob will confirm the price.";
-  return { rows, priced: anyPriced, announcement, totalKind };
+  return { rows, priced: anyPriced, announcement, totalKind, note };
 }
 
 /** A short note about travel for the location step (never a made-up distance or fee). */
@@ -493,14 +554,33 @@ export const SERVER_FIELD_MESSAGES: Record<FieldId, string> = {
 };
 
 /**
+ * What to say when the server refused a value that this form's own check accepts (a rare disagreement). The
+ * usual "enter a 10-digit number" would sit beside a number that looks right, so say what is true.
+ */
+const SERVER_ONLY_MESSAGES: Partial<Record<FieldId, string>> = {
+  phone: "We couldn't use this phone number. Please check it and enter it again.",
+  email: "We couldn't use this email address. Please check it and enter it again.",
+  zip: "We couldn't use this ZIP code. Please check it and enter it again.",
+};
+
+/**
  * Maps the field names the Worker refused to this form's fields. Every name produces a specific message: an
  * unmapped name (or none at all) becomes a "request" problem on the last step, so the summary is never empty.
+ * Pass the form to get accurate wording when the browser's own check accepts the refused value.
  */
-export function serverFieldErrors(fields: readonly string[] | undefined): FormErrors {
+export function serverFieldErrors(
+  fields: readonly string[] | undefined,
+  form?: Pick<QuoteForm, "phone" | "email" | "zip">,
+): FormErrors {
   const out: FormErrors = {};
   for (const f of fields ?? []) {
     const id = SERVER_FIELD[f] ?? "request";
-    out[id] = SERVER_FIELD_MESSAGES[id];
+    const looksFine =
+      !!form &&
+      ((id === "phone" && isValidPhone(form.phone)) ||
+        (id === "email" && isValidEmail(form.email)) ||
+        (id === "zip" && isZip(form.zip.trim())));
+    out[id] = (looksFine && SERVER_ONLY_MESSAGES[id]) || SERVER_FIELD_MESSAGES[id];
   }
   if (Object.keys(out).length === 0) out.request = SERVER_FIELD_MESSAGES.request;
   return out;
