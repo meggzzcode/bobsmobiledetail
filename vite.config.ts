@@ -31,6 +31,9 @@ export default defineConfig({
       { path: "/partnerships" },
       { path: "/request-quote" },
       { path: "/privacy" },
+      // ONE shell for every public community page (/community/{id}, /community/{id}/visit/{id},
+      // /community/status/). The host rewrites /community/* to /community/ (status 200); the client routes.
+      { path: "/community" },
       // Owner Business Manager. Demo: sample inquiry pages. Live: one static /manager/inquiry page;
       // the record is loaded from the protected API using ?id=.
       { path: "/manager" },

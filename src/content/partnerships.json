@@ -2,12 +2,12 @@
   "hero": {
     "eyebrow": "For communities & local businesses",
     "heading": "A cleaner ride. A better community experience.",
-    "supporting": "Bring convenient mobile car detailing to your residents or employees. Start with one service day and explore a recurring arrangement if it works for your community."
+    "supporting": "Bob sets up a dedicated page for your community and proposes detailing visits around his availability. Residents request an appointment time for a visit and arrange everything directly with Bob. There is no booking for your staff to manage."
   },
   "direct": {
     "eyebrow": "Prefer to talk first?",
     "heading": "Call or email Bob. No form required.",
-    "body": "A short conversation is the easiest way to see whether a service day could work for your community.",
+    "body": "A short conversation is the easiest way to see whether a community visit could work for your property.",
     "call": "Call Bob",
     "email": "Email Bob",
     "noForm": "No form required.",
@@ -24,7 +24,7 @@
       },
       {
         "title": "Apartment communities",
-        "body": "Add a resident perk that's simple to promote: one day, one agreed spot, and nothing new for your team to run."
+        "body": "Add a resident perk that is simple to share: a dedicated page, an agreed spot, and no booking for your team to run."
       },
       {
         "title": "Local workplaces and businesses",
@@ -39,11 +39,11 @@
     },
     {
       "title": "Little for your team to manage.",
-      "body": "Interested customers discuss services, pricing and appointments directly with Bob."
+      "body": "Residents request their own appointment times on your community's page and talk directly with Bob. Your staff don't manage bookings."
     },
     {
-      "title": "Start with one day.",
-      "body": "Explore a single detailing day before considering an ongoing arrangement."
+      "title": "Start with one visit.",
+      "body": "Explore a single detailing visit before considering anything further. Nothing is promised in advance."
     }
   ],
   "process": {
@@ -56,19 +56,19 @@
         "body": "Tell Bob about your community, your residents or employees, and where detailing could take place."
       },
       {
-        "title": "Pick a day",
-        "body": "Discuss a convenient date, an appropriate location and the service arrangements."
+        "title": "Set up your page",
+        "body": "Bob creates a dedicated community page. You agree on a work area and the arrangements, subject to your property's requirements."
       },
       {
-        "title": "Spread the word",
-        "body": "Share ready-to-use promotional information. Interested customers contact Bob directly."
+        "title": "Share the page",
+        "body": "Bob proposes a visit around his availability. Share your community's page so residents can see the date, the service and the exact price."
       },
       {
-        "title": "Enjoy the convenience",
-        "body": "Bob handles customer appointments and detailing. If the service day works well, explore making it a regular community perk."
+        "title": "Residents request times",
+        "body": "Residents request an appointment time for the visit and hear from Bob directly. He confirms whether the visit is going ahead by the date shown on the page."
       }
     ],
-    "closing": "Start with one day. Explore a recurring partnership if it works for your community.",
+    "closing": "Start with one visit. Decide together afterwards whether anything further makes sense.",
     "cta": "Let's discuss a partnership"
   },
   "faq": {
@@ -96,12 +96,12 @@
         "a": "Wastewater handling is discussed for each location before a service day so it fits your property's rules. Bob will confirm his approach during your conversation."
       },
       {
-        "q": "How is a service day scheduled?",
-        "a": "You and Bob choose a convenient date and location together. Residents or employees then contact Bob directly to arrange their own appointment, so your team does not need to manage a schedule."
+        "q": "How are visits scheduled?",
+        "a": "Bob proposes a visit date around his availability and posts it on your community's page. Residents request an appointment time for that visit, and Bob confirms whether it is going ahead by the deadline shown on the page. Your team does not manage bookings."
       },
       {
         "q": "How do residents or employees take part?",
-        "a": "Participation is optional. Interested residents or employees contact Bob to request a quote and arrange their own appointment."
+        "a": "Participation is optional. Residents choose an available time on the community page and send a short request. Bob then contacts them directly."
       },
       {
         "q": "What if the weather is bad?",
@@ -109,11 +109,11 @@
       },
       {
         "q": "How do customers pay?",
-        "a": "Customers discuss pricing and payment with Bob when they arrange their own appointment. Bob will confirm the details during your conversation."
+        "a": "Customers are not asked for payment when they request a time. Bob will confirm payment details with your property during your conversation."
       },
       {
         "q": "Can this become a regular arrangement?",
-        "a": "It can, if the first day works well. Afterward, you and Bob can decide together whether recurring service days make sense."
+        "a": "Possibly, if the first visit works well. There is no fixed schedule or promised frequency: you and Bob decide together whether more visits make sense, and each visit goes ahead only when Bob confirms it."
       },
       {
         "q": "Is this an established program?",
@@ -140,26 +140,22 @@
     "Local business",
     "Other"
   ],
-  "arrangements": [
-    "One service day",
-    "Occasional service days",
-    "Not sure yet — let's talk"
-  ],
+  "arrangements": ["One service day", "Occasional service days", "Not sure yet — let's talk"],
   "serviceDay": {
     "eyebrow": "The service-day idea",
-    "heading": "One agreed day. Several vehicles. Nothing new for your team to run.",
-    "body": "Bob comes to your property on a day you both agree. Residents or employees who want their vehicle cared for contact Bob directly and arrange their own appointment.",
+    "heading": "A dedicated page. A proposed visit. Residents choose their time.",
+    "body": "Bob proposes a visit around his availability and posts it on your community's page. Residents who want their vehicle cared for request an appointment time and deal directly with Bob.",
     "points": [
       "Bob brings the service to a work area you both agree on.",
-      "Customers discuss services, pricing and appointments directly with Bob.",
-      "Your team does not need to manage a schedule.",
+      "Residents request a time on your community's page and communicate directly with Bob.",
+      "Your staff do not manage bookings or a schedule.",
       "Every location is set up individually, subject to your property's requirements."
     ]
   },
   "pilot": {
     "eyebrow": "A simple pilot",
     "heading": "Start with one day.",
-    "body": "Try a single service day before deciding anything further. If it works well, you and Bob can decide together whether recurring days make sense.",
+    "body": "Try a single visit before deciding anything further. If it works well, you and Bob can decide together whether more visits make sense.",
     "points": [
       "The arrangement is subject to agreement between your property and Bob.",
       "A first conversation carries no commitment.",
