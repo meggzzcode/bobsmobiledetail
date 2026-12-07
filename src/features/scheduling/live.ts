@@ -182,8 +182,7 @@ export function createLivePublicScheduling(
   const token = opts.turnstile ?? getTurnstileToken;
   const C = (id: string) => `/api/public/community/${enc(id)}`;
   return {
-    getCommunity: async (id) =>
-      unok(await call<PublicCommunity & { ok?: boolean }>("GET", C(id))),
+    getCommunity: async (id) => unok(await call<PublicCommunity & { ok?: boolean }>("GET", C(id))),
     getVisit: async (id, visitId) =>
       call<{ community: Omit<PublicCommunity, "visits">; visit: PublicVisit }>(
         "GET",

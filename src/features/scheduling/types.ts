@@ -46,7 +46,9 @@ export interface PrivateAppointmentInput extends CustomerRef {
   notes?: string;
   idempotencyKey: string;
 }
-export type PrivateAppointmentPatch = Partial<Omit<PrivateAppointmentInput, "inquiryId" | "newCustomer" | "idempotencyKey">>;
+export type PrivateAppointmentPatch = Partial<
+  Omit<PrivateAppointmentInput, "inquiryId" | "newCustomer" | "idempotencyKey">
+>;
 
 export interface CompleteInput {
   service?: string;
@@ -89,16 +91,27 @@ export interface OwnerSchedulingClient {
   cancelAppointment(id: string): Promise<Appointment>;
   /** Community or private. Creates/updates the customer-history completion and partnership attribution. */
   completeAppointment(id: string, input: CompleteInput): Promise<Appointment>;
-  blockTime(input: { localDate: string; startTime: string; endTime: string; notes?: string; idempotencyKey: string }): Promise<Appointment>;
+  blockTime(input: {
+    localDate: string;
+    startTime: string;
+    endTime: string;
+    notes?: string;
+    idempotencyKey: string;
+  }): Promise<Appointment>;
 
   listVisits(partnerId?: string): Promise<VisitWithAppointments[]>;
   getVisit(id: string): Promise<VisitWithAppointments>;
   /** Pure preview: same slots the server will generate, plus conflicts with other work. */
-  previewVisit(input: Omit<VisitInput, "idempotencyKey">): Promise<{ slots: Visit["slots"]; conflicts: string[] }>;
+  previewVisit(
+    input: Omit<VisitInput, "idempotencyKey">,
+  ): Promise<{ slots: Visit["slots"]; conflicts: string[] }>;
   /** Publishes as 'proposed' (never confirmed). */
   createVisit(input: VisitInput): Promise<VisitWithAppointments>;
   /** Only while no requests exist. */
-  updateVisit(id: string, patch: Partial<Omit<VisitInput, "partnerId" | "idempotencyKey">>): Promise<VisitWithAppointments>;
+  updateVisit(
+    id: string,
+    patch: Partial<Omit<VisitInput, "partnerId" | "idempotencyKey">>,
+  ): Promise<VisitWithAppointments>;
   confirmVisit(id: string): Promise<VisitWithAppointments>;
   closeVisit(id: string): Promise<VisitWithAppointments>; // proposed -> closed (owner_closed)
   cancelVisit(id: string): Promise<VisitWithAppointments>; // confirmed -> canceled
@@ -106,7 +119,10 @@ export interface OwnerSchedulingClient {
   moveAppointment(id: string, slotIndex: number): Promise<Appointment>;
 
   getCommunitySettings(partnerId: string): Promise<CommunitySettings>;
-  saveCommunitySettings(partnerId: string, patch: Partial<CommunitySettings>): Promise<CommunitySettings>;
+  saveCommunitySettings(
+    partnerId: string,
+    patch: Partial<CommunitySettings>,
+  ): Promise<CommunitySettings>;
   /** Generates the stable public id once; idempotent. */
   activateCommunity(partnerId: string): Promise<CommunitySettings>;
   getCommunityService(): Promise<CommunityService | null>; // saved reusable service, null = not set yet
@@ -115,7 +131,14 @@ export interface OwnerSchedulingClient {
 
 export interface PublicSchedulingClient {
   getCommunity(communityId: string): Promise<PublicCommunity>;
-  getVisit(communityId: string, visitId: string): Promise<{ community: Omit<PublicCommunity, "visits">; visit: PublicVisit }>;
-  requestSlot(communityId: string, visitId: string, input: ResidentRequestInput): Promise<ResidentRequestResult>;
+  getVisit(
+    communityId: string,
+    visitId: string,
+  ): Promise<{ community: Omit<PublicCommunity, "visits">; visit: PublicVisit }>;
+  requestSlot(
+    communityId: string,
+    visitId: string,
+    input: ResidentRequestInput,
+  ): Promise<ResidentRequestResult>;
   getStatus(token: string): Promise<ResidentStatusView>;
 }
