@@ -3,12 +3,12 @@ const SVG = {
   viewBox: "0 0 64 32",
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 1.8,
+  strokeWidth: 2,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
   "aria-hidden": true as const,
   focusable: "false" as const,
-  className: "h-8 w-16",
+  className: "h-9 w-[4.5rem]",
 };
 
 const Wheels = ({ a, b }: { a: number; b: number }) => (

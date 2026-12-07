@@ -119,8 +119,20 @@ const ANSWERS = {
   notes: "Gate code is 1234",
 };
 
-const radio = (p, n) => p.getByRole("radio", { name: n });
-const check = (p, n) => p.getByRole("checkbox", { name: n });
+// The real input is visually hidden: bring its visible label to the middle of the screen first (a customer taps the
+// label; a hidden 1px input sitting on the screen edge would otherwise be "in view" but not clickable).
+const labelled = (loc) => {
+  for (const m of ["check", "uncheck"]) {
+    const orig = loc[m].bind(loc);
+    loc[m] = async (o) => {
+      await loc.evaluate((el) => el.closest("label")?.scrollIntoView({ block: "center" }));
+      return orig(o);
+    };
+  }
+  return loc;
+};
+const radio = (p, n) => labelled(p.getByRole("radio", { name: n }));
+const check = (p, n) => labelled(p.getByRole("checkbox", { name: n }));
 const cont = (p) => p.getByRole("button", { name: /Continue/ }).click();
 const heading = (p) => p.getByTestId("step-heading");
 const retype = async (loc, v) => {
@@ -140,17 +152,19 @@ async function fillAll(page, o = {}) {
   await radio(page, "Everyday use").check({ force: true });
   await radio(page, /Thorough Clean/).check({ force: true });
   if (o.extras !== false) await check(page, /Pet hair removal/).check({ force: true });
-  await check(page, /Have another vehicle/).check({ force: true });
-  await check(page, /Interested in keeping/).check({ force: true });
+  await check(page, /Another vehicle needs cleaning/).check({ force: true });
+  await check(page, /Regular maintenance visits/).check({ force: true });
   await cont(page);
   await onStep(page, 3);
   await page.getByLabel(/^City/).fill(ANSWERS.city);
   await page.getByLabel(/^ZIP code/).fill(ANSWERS.zip);
+  await page.getByRole("button", { name: /When works for you/ }).click();
   await page.getByLabel(/^Preferred date/).fill(ANSWERS.date);
   await radio(page, /Morning/).check({ force: true });
   await page.getByLabel(/^First name/).fill(ANSWERS.firstName);
   await page.getByLabel(/^Phone number/).fill(ANSWERS.phone);
   await radio(page, "Text").check({ force: true });
+  await page.getByRole("button", { name: "Add an email (optional)" }).click();
   await page.locator("#email").fill(ANSWERS.email);
   await page.getByRole("button", { name: /Anything else Bob should know/ }).click();
   await page.locator("#notes").fill(ANSWERS.notes);
@@ -210,6 +224,8 @@ const estimateText = (page) => page.getByTestId("final-summary").innerText();
 
 async function axeCheck(page, label) {
   if (!axePath || !fs.existsSync(axePath)) return;
+  // Scrolled content passes under the sticky site header, which axe counts as obscured: check from the top.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.addScriptTag({ path: axePath });
   const res = await page.evaluate(async () => {
     const r = await window.axe.run(document, {
@@ -289,8 +305,8 @@ const CASES = [
     code: "invalid_input",
     mutate: INQ((i) => (i.additionalVehicle = "yes")),
     fix: async (p) => {
-      await check(p, /Have another vehicle/).uncheck({ force: true });
-      await check(p, /Have another vehicle/).check({ force: true });
+      await check(p, /Another vehicle needs cleaning/).uncheck({ force: true });
+      await check(p, /Another vehicle needs cleaning/).check({ force: true });
     },
   },
   // step 3
@@ -751,7 +767,10 @@ async function runLost(browser, vp, session, changed) {
       try {
         await runCase(browser, vp, c, session);
       } catch (e) {
-        ok(false, `${vp.width}px ${c.name}: ${String(e.message).split("\n")[0]}`);
+        ok(
+          false,
+          `${vp.width}px ${c.name}: ${String(e.stack).split("\n").slice(0, 3).join(" | ")}`,
+        );
       }
     }
     if (!ONLY || ONLY === "multi")

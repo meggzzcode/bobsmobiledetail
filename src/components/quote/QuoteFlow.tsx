@@ -69,6 +69,8 @@ export interface QuoteFlowProps {
   pricing?: PublicPricing;
   submitter?: InquirySubmitter;
   fetchLive?: typeof fetchLivePricing;
+  /** Lets the page shell show its full heading on step 1 and a compact one afterwards. */
+  onStepChange?: (step: StepId) => void;
 }
 
 type Status = { kind: "idle" } | { kind: "sending" } | { kind: "failed"; outcome: FailedOutcome };
@@ -117,7 +119,10 @@ const PATCH_FIELD: Partial<Record<keyof QuoteForm, FieldId>> = {
  * the page (yet), so the caller can retry once the step has rendered.
  */
 function focusField(f: FieldId): boolean {
-  const el = document.querySelector<HTMLElement>(`#quote-form [data-field="${f}"]`);
+  const el =
+    document.querySelector<HTMLElement>(`#quote-form [data-field="${f}"]`) ??
+    // A collapsed optional section: focus the control that opens it.
+    document.querySelector<HTMLElement>(`#quote-form [data-field="${f}-toggle"]`);
   if (!el) return false;
   const target = el.matches("input,select,textarea,button,[tabindex]")
     ? el
@@ -144,6 +149,7 @@ export function QuoteFlow({
   pricing: pricingProp,
   submitter = inquirySubmitter,
   fetchLive = fetchLivePricing,
+  onStepChange,
 }: QuoteFlowProps) {
   const [pricing, setPricing] = useState<PublicPricing>(() => pricingProp ?? getPublicPricing());
   const config = pricing.config;
@@ -166,6 +172,7 @@ export function QuoteFlow({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
+  const focusPending = useRef(false);
   const desktop = useMediaQuery("(min-width: 1024px)");
 
   /* ---------------------------------------------------------------- derived pricing view */
@@ -250,18 +257,30 @@ export function QuoteFlow({
     });
 
   /* --------------------------------------------------------------------------- navigation */
-  const go = useCallback((s: StepId) => {
-    setStep(s);
-    setStatus((st) => (st.kind === "sending" ? st : { kind: "idle" }));
-  }, []);
+  // The page shell resizes its heading in the SAME update as the step, so the scroll below lands on the final layout.
+  const go = useCallback(
+    (s: StepId) => {
+      onStepChange?.(s);
+      setStep(s);
+      setStatus((st) => (st.kind === "sending" ? st : { kind: "idle" }));
+    },
+    [onStepChange],
+  );
 
   useEffect(() => {
     if (!mounted.current) {
       mounted.current = true;
       return;
     }
-    topRef.current?.scrollIntoView({ block: "start" });
+    // Instant, never animated: the new step starts at its own heading with the compact progress above it.
     headingRef.current?.focus({ preventScroll: true });
+    // A pending field focus (an Edit action or an error) scrolls to its own field: do not scroll away from it.
+    if (focusPending.current) return;
+    // After the page shell has finished resizing its heading (next frame), so the scroll lands on the final layout.
+    const raf = window.requestAnimationFrame(() =>
+      topRef.current?.scrollIntoView({ block: "start", behavior: "instant" }),
+    );
+    return () => window.cancelAnimationFrame(raf);
   }, [step, done]);
 
   // Focus moves only after the step that holds the field has rendered (this effect runs after the commit that
@@ -269,6 +288,7 @@ export function QuoteFlow({
   // (a conditional section), try once more on the next frame, then fall back to the error summary.
   useEffect(() => {
     if (!focusReq) return;
+    focusPending.current = false;
     if (focusField(focusReq.field)) return;
     const raf = window.requestAnimationFrame(() => {
       if (!focusField(focusReq.field)) summaryRef.current?.focus();
@@ -276,7 +296,10 @@ export function QuoteFlow({
     return () => window.cancelAnimationFrame(raf);
   }, [focusReq]);
 
-  const requestFocus = (field: FieldId) => setFocusReq((r) => ({ field, n: (r?.n ?? 0) + 1 }));
+  const requestFocus = (field: FieldId) => {
+    focusPending.current = true;
+    setFocusReq((r) => ({ field, n: (r?.n ?? 0) + 1 }));
+  };
 
   function next() {
     const errs = validateStep(step, form, config);
@@ -383,6 +406,7 @@ export function QuoteFlow({
         quoteContent.timeWindows,
       ).id;
     }
+    onStepChange?.(3);
     setDone({
       firstName: form.firstName.trim(),
       reference: ref,
@@ -436,6 +460,7 @@ export function QuoteFlow({
     setChange(null);
     setDone(null);
     setStatus({ kind: "idle" });
+    onStepChange?.(1);
     setStep(1);
   }
 
@@ -455,7 +480,7 @@ export function QuoteFlow({
   /* ------------------------------------------------------------------------------- render */
   if (done)
     return (
-      <div ref={topRef} className="scroll-mt-24" data-testid="quote-flow">
+      <div ref={topRef} data-testid="quote-flow">
         <Success ref={headingRef} data={done} onNew={reset} />
       </div>
     );
@@ -466,14 +491,14 @@ export function QuoteFlow({
   const inlineEstimate = !desktop && hasService ? <EstimatePanel display={display} /> : null;
 
   return (
-    <div ref={topRef} className="scroll-mt-24" data-testid="quote-flow">
+    <div ref={topRef} data-testid="quote-flow">
       <Progress step={step} onBack={(s) => go(s)} />
       {/* The single polite live region: estimate changes and removed-extra messages, debounced. */}
       <div role="status" aria-live="polite" className="sr-only" data-testid="estimate-live">
         {announce}
       </div>
       <div
-        className={`mt-6 grid gap-8 ${showAside ? "lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-12" : ""}`}
+        className={`mt-4 grid gap-6 ${showAside ? "lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-12" : ""}`}
       >
         <form
           id="quote-form"
@@ -524,7 +549,7 @@ export function QuoteFlow({
             </div>
           )}
 
-          <div className="mt-6">
+          <div className="mt-4">
             {step === 1 && <StepVehicle form={form} set={patch} errors={errors} />}
             {step === 2 && (
               <StepDetail
@@ -541,7 +566,7 @@ export function QuoteFlow({
               />
             )}
             {step === 3 && (
-              <div className="space-y-8">
+              <div className="space-y-6">
                 <StepDetails
                   form={form}
                   set={patch}
@@ -588,7 +613,10 @@ export function QuoteFlow({
                   serviceName={serviceName}
                   extraNames={form.extraIds.map((id) => extraNames[id] ?? id)}
                   display={display}
-                  onEdit={go}
+                  onEdit={(s, field) => {
+                    go(s);
+                    requestFocus(field);
+                  }}
                 />
                 {errors.request && (
                   <p
@@ -613,7 +641,7 @@ export function QuoteFlow({
             )}
           </div>
 
-          <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+          <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
             {step > 1 && (
               <button
                 type="button"
@@ -676,19 +704,19 @@ function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void 
       <p className="sr-only">
         Step {step} of 3: {STEP_TITLES[step]}
       </p>
-      <ol className="grid grid-cols-3 gap-2" data-testid="progress">
+      <ol className="grid grid-cols-3 gap-1.5" data-testid="progress">
         {([1, 2, 3] as StepId[]).map((s) => {
           const state = s < step ? "done" : s === step ? "current" : "todo";
           const inner = (
             <>
               <span
                 aria-hidden="true"
-                className={`grid size-8 place-items-center rounded-full border-2 text-sm font-semibold ${state === "done" ? "border-teal-deep bg-teal-deep text-white" : state === "current" ? "border-ink bg-ink text-white" : "border-input bg-white text-muted-ink"}`}
+                className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-semibold ${state === "done" ? "bg-teal-deep text-white" : state === "current" ? "bg-ink text-white" : "border border-input bg-white text-muted-ink"}`}
               >
-                {state === "done" ? <Check className="size-4" /> : s}
+                {state === "done" ? <Check className="size-3" strokeWidth={3} /> : s}
               </span>
               <span
-                className={`text-sm leading-tight ${state === "current" ? "font-semibold text-ink" : "text-slate"}`}
+                className={`min-w-0 text-[0.8rem] leading-tight min-[360px]:text-sm ${state === "current" ? "font-semibold text-ink" : state === "done" ? "text-ink" : "text-muted-ink"}`}
               >
                 {STEP_TITLES[s]}
                 {state === "done" && <span className="sr-only"> (done, go back to edit)</span>}
@@ -699,19 +727,18 @@ function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void 
             <li
               key={s}
               aria-current={state === "current" ? "step" : undefined}
-              className="border-t-4 pt-2"
-              style={{ borderColor: state === "todo" ? "var(--line-light)" : "var(--teal-deep)" }}
+              className={`border-t-4 ${state === "current" ? "border-ink" : state === "done" ? "border-teal-deep" : "border-line-light"}`}
             >
               {state === "done" ? (
                 <button
                   type="button"
                   onClick={() => onBack(s)}
-                  className="flex min-h-11 w-full flex-col items-start gap-1 text-left"
+                  className="flex min-h-11 w-full items-center gap-1.5 text-left"
                 >
                   {inner}
                 </button>
               ) : (
-                <div className="flex min-h-11 flex-col items-start gap-1">{inner}</div>
+                <div className="flex min-h-11 items-center gap-1.5">{inner}</div>
               )}
             </li>
           );

@@ -18,7 +18,7 @@ import {
   type PricingConfig,
 } from "@/shared/pricing";
 import { btn } from "@/components/site/btn";
-import { FieldError, Tag, Tile } from "./ui";
+import { Chip, FieldError, Tag, Tile } from "./ui";
 import type { StepProps } from "./StepVehicle";
 
 interface Props extends StepProps {
@@ -56,51 +56,55 @@ export function StepDetail({
   const upgradeTo = upgrade ? offered.find((s) => s.id === upgrade.toId) : null;
   const fromName = offered.find((s) => s.id === form.serviceId)?.name ?? "";
 
+  const chosen = isServiceChosen(form.serviceId) || form.serviceId === HELP_ME_CHOOSE;
+  const legend = "text-[1.0625rem] font-semibold text-ink";
+
   return (
-    <div className="space-y-9">
-      {/* What needs attention */}
+    <div className="space-y-7">
+      {/* What needs attention: compact two-column chips, full width where a label is long */}
       <fieldset
         data-field="concerns"
         aria-describedby={errors.concerns ? "concerns-err" : undefined}
       >
-        <legend className="text-[1.0625rem] font-semibold text-ink">
+        <legend className={legend}>
           What would you like help with?
           <Tag kind="Required" />
         </legend>
         <p className="mt-0.5 text-sm text-muted-ink">Choose all that apply.</p>
         <FieldError id="concerns-err" msg={errors.concerns} />
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2.5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
           {CONCERN_CHOICES.map((c) => (
-            <Tile
+            <Chip
               key={c.id}
               type="checkbox"
               name="concerns"
               value={c.id}
               checked={form.concerns.includes(c.id)}
               onChange={() => set({ concerns: toggleConcern(form.concerns, c.id) })}
+              className={c.id === "unsure" ? "min-[360px]:col-span-2" : ""}
             >
               {c.label}
-            </Tile>
+            </Chip>
           ))}
         </div>
       </fieldset>
 
-      {/* Condition */}
+      {/* Condition: optional, one row of chips */}
       <fieldset
         data-field="condition"
-        aria-describedby={errors.condition ? "condition-err" : undefined}
+        aria-describedby={errors.condition ? "condition-err" : "condition-hint"}
       >
-        <legend className="text-[1.0625rem] font-semibold text-ink">
-          How would you describe your vehicle right now?
+        <legend className={legend}>
+          How is your vehicle right now?
           <Tag kind="Optional" />
         </legend>
-        <p className="mt-0.5 text-sm text-muted-ink">
-          This helps Bob prepare. It doesn't change the estimate.
+        <p id="condition-hint" className="mt-0.5 text-sm text-muted-ink">
+          Helps Bob prepare. Does not change your estimate.
         </p>
         <FieldError id="condition-err" msg={errors.condition} />
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {CONDITIONS.map((c) => (
-            <Tile
+            <Chip
               key={c.id}
               type="radio"
               name="condition"
@@ -109,25 +113,25 @@ export function StepDetail({
               onChange={() => set({ condition: c.id })}
             >
               {c.label}
-            </Tile>
+            </Chip>
           ))}
+          {form.condition && (
+            <button
+              type="button"
+              onClick={() => set({ condition: "" })}
+              className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-slate underline underline-offset-4"
+            >
+              Clear answer
+            </button>
+          )}
         </div>
-        {form.condition && (
-          <button
-            type="button"
-            onClick={() => set({ condition: "" })}
-            className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-slate underline underline-offset-4"
-          >
-            Clear answer
-          </button>
-        )}
       </fieldset>
 
-      {/* Recommendation (a starting point, never an automatic choice, never an inspection) */}
-      {rec && (
+      {/* Recommendation: a starting point, shown only until a service is chosen; never an automatic choice */}
+      {rec && !form.serviceId && (
         <p
           data-testid="recommendation"
-          className="flex gap-3 rounded-md border border-line-light bg-stone p-3.5 text-ink"
+          className="flex gap-2.5 rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
         >
           <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
           <span>
@@ -145,7 +149,7 @@ export function StepDetail({
 
       {/* Service */}
       <fieldset data-field="service" aria-describedby={errors.service ? "service-err" : undefined}>
-        <legend className="text-[1.0625rem] font-semibold text-ink">
+        <legend className={legend}>
           Choose a service
           <Tag kind="Required" />
         </legend>
@@ -155,10 +159,11 @@ export function StepDetail({
             : "Prices shown are starting prices."}
         </p>
         <FieldError id="service-err" msg={errors.service} />
-        <div className="mt-3 grid gap-2.5">
+        <div className="mt-2.5 grid gap-2">
           {offered.map((s) => {
             const m = meta(s.id);
             const avail = serviceAvailability(config, s.id, form.vehicle);
+            const selected = form.serviceId === s.id;
             const incl = m?.inclusions.length ? m.inclusions.slice(0, 4).join(" · ") : "";
             return (
               <Tile
@@ -167,7 +172,7 @@ export function StepDetail({
                 name="service"
                 value={s.id}
                 id={`service-${s.id}`}
-                checked={form.serviceId === s.id}
+                checked={selected}
                 disabled={!avail.ok}
                 onChange={() => onService(s.id)}
               >
@@ -182,11 +187,13 @@ export function StepDetail({
                       )}
                     </span>
                     {m?.description && (
-                      <span className="mt-0.5 block text-sm font-normal text-slate">
+                      <span
+                        className={`mt-0.5 block text-sm font-normal text-slate ${selected ? "" : "line-clamp-2"}`}
+                      >
                         {m.description}
                       </span>
                     )}
-                    {incl && (
+                    {selected && incl && (
                       <span className="mt-0.5 block text-sm font-normal text-muted-ink">
                         Includes: {incl}
                       </span>
@@ -200,7 +207,7 @@ export function StepDetail({
                     )}
                   </span>
                   <span
-                    className="shrink-0 text-right text-[0.95rem] font-semibold text-ink"
+                    className="shrink-0 text-right text-[1.05rem] font-bold text-ink"
                     data-testid={`price-${s.id}`}
                   >
                     {avail.ok ? servicePriceText(config, s, form.vehicle) : ""}
@@ -221,7 +228,7 @@ export function StepDetail({
               <span className="min-w-0">
                 <span className="block text-base font-semibold text-ink">Help me choose</span>
                 <span className="mt-0.5 block text-sm font-normal text-slate">
-                  Bob can recommend the right detail and send you a personalized quote.
+                  Bob recommends the right detail and sends a personalized quote.
                 </span>
               </span>
               <span className="shrink-0 text-right text-[0.95rem] font-semibold text-ink">
@@ -237,18 +244,18 @@ export function StepDetail({
         <section
           aria-labelledby="upgrade-heading"
           data-testid="upgrade"
-          className="rounded-md border border-teal-deep bg-white p-4"
+          className="rounded-md border border-teal-deep bg-white p-3.5"
         >
-          <h3 id="upgrade-heading" className="font-display text-xl font-bold text-ink">
+          <h3 id="upgrade-heading" className="font-display text-lg font-bold text-ink">
             Want a more thorough option?
           </h3>
-          <p className="mt-1 text-slate">
+          <p className="mt-1 text-[0.95rem] text-slate">
             For your vehicle, {upgrade.toName} is {formatCents(upgrade.toCents)}, which is{" "}
             {formatCents(upgrade.differenceCents)} more than {fromName} (
             {formatCents(upgrade.fromCents)}
             ).
           </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={() => onService(upgrade.toId, "upgrade")}
@@ -267,20 +274,20 @@ export function StepDetail({
         </section>
       )}
 
-      {/* Extras, only when configured and compatible */}
+      {/* Extras, only when configured and compatible; never preselected */}
       {view.extras.length > 0 && (
         <fieldset
           data-testid="extras"
           data-field="extras"
           aria-describedby={errors.extras ? "extras-err" : undefined}
         >
-          <legend className="text-[1.0625rem] font-semibold text-ink">
+          <legend className={legend}>
             Optional extras
             <Tag kind="Optional" />
           </legend>
           <p className="mt-0.5 text-sm text-muted-ink">Nothing is added unless you choose it.</p>
           <FieldError id="extras-err" msg={errors.extras} />
-          <div className="mt-3 grid gap-2.5">
+          <div className="mt-2.5 grid gap-2">
             {view.extras.map((e) => {
               const cents = config.showPrices ? extraPriceFor(e, form.vehicle) : null;
               return (
@@ -315,10 +322,10 @@ export function StepDetail({
       {notices.length > 0 && (
         <div
           data-testid="quote-notices"
-          className="space-y-1 rounded-md border border-line-light bg-stone p-3.5 text-ink"
+          className="space-y-1 rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
         >
           {notices.map((n) => (
-            <p key={n} className="flex gap-3">
+            <p key={n} className="flex gap-2.5">
               <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
               <span>{n}</span>
             </p>
@@ -326,49 +333,41 @@ export function StepDetail({
         </div>
       )}
 
-      {/* Interests: optional and unchecked; neither changes the estimate */}
+      {/* The live estimate sits right under the choices that drive it (phones; desktop has a side column) */}
+      {chosen ? estimateSlot : null}
+
+      {/* Interests: optional, secondary, unchecked; they never change the estimate or buy anything */}
       <fieldset
         data-field="interests"
         aria-describedby={errors.interests ? "interests-err" : undefined}
+        className="rounded-md bg-stone/60 p-3"
       >
-        <legend className="text-[1.0625rem] font-semibold text-ink">
-          Anything else you're interested in?
-          <Tag kind="Optional" />
+        <legend className="px-1 text-sm font-semibold text-slate">
+          Also mention to Bob <span className="font-normal text-muted-ink">(optional)</span>
         </legend>
         <FieldError id="interests-err" msg={errors.interests} />
-        <div className="mt-3 grid gap-2.5">
-          <Tile
+        <div className="flex flex-wrap gap-2">
+          <Chip
             type="checkbox"
             name="additionalVehicle"
             value="additional"
             checked={form.additionalVehicle}
             onChange={() => set({ additionalVehicle: !form.additionalVehicle })}
           >
-            <span className="block text-base font-semibold text-ink">
-              Have another vehicle that needs cleaning?
-            </span>
-            <span className="mt-0.5 block text-sm font-normal text-slate">
-              Ask Bob about detailing another vehicle during the same visit.
-            </span>
-          </Tile>
-          <Tile
+            Another vehicle needs cleaning
+          </Chip>
+          <Chip
             type="checkbox"
             name="recurring"
             value="recurring"
             checked={form.recurring}
             onChange={() => set({ recurring: !form.recurring })}
           >
-            <span className="block text-base font-semibold text-ink">
-              Interested in keeping your vehicle clean regularly?
-            </span>
-            <span className="mt-0.5 block text-sm font-normal text-slate">
-              Let Bob know if you'd like to discuss regular maintenance visits.
-            </span>
-          </Tile>
+            Regular maintenance visits
+          </Chip>
         </div>
+        <p className="mt-1.5 text-xs text-muted-ink">These don't change your estimate.</p>
       </fieldset>
-
-      {isServiceChosen(form.serviceId) || form.serviceId === HELP_ME_CHOOSE ? estimateSlot : null}
     </div>
   );
 }

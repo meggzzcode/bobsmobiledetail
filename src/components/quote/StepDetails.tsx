@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { quoteContent } from "@/content";
-import { CONTACT_LABELS, type QuoteForm } from "@/features/quote/flow";
+import { CONTACT_LABELS, timeText, type QuoteForm } from "@/features/quote/flow";
 import { latestPreferredDate, CONTACT_PREFERENCES } from "@/shared/inquiry";
-import { todayInGeorgia } from "@/features/quote/message";
-import { Field, FieldError, INPUT, INPUT_ERR, Tag, Tile } from "./ui";
+import { formatPreferredDate, todayInGeorgia } from "@/features/quote/message";
+import { Chip, Field, FieldError, INPUT, INPUT_ERR, Tag } from "./ui";
 import type { StepProps } from "./StepVehicle";
 
 interface Props extends StepProps {
@@ -12,18 +12,73 @@ interface Props extends StepProps {
   travelText: string;
 }
 
+/** A compact optional section: one row that shows the current answer and opens its fields on demand. */
+function Disclosure({
+  id,
+  field,
+  title,
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  id: string;
+  field: string;
+  title: ReactNode;
+  summary: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-md border border-line-light bg-white">
+      <button
+        type="button"
+        data-field={field}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+        className="flex min-h-14 w-full items-center justify-between gap-3 px-3.5 text-left"
+      >
+        <span className="min-w-0">
+          <span className="block font-semibold text-ink">{title}</span>
+          <span className="block truncate text-sm text-slate">{summary}</span>
+        </span>
+        <ChevronDown
+          className={`size-5 shrink-0 text-teal-deep ${open ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div id={id} className="border-t border-line-light p-3.5">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** Step 3 fields: where, when, who. The compact request summary and the send button follow in the page. */
 export function StepDetails({ form, set, errors, travelText }: Props) {
-  // A refused note must be visible: the panel opens whenever the server flagged it.
+  // A refused note, date, time or email must be visible: the panel opens whenever one is flagged.
   const [notesOpen, setNotesOpen] = useState(form.notes.trim() !== "" || !!errors.notes);
+  const [whenOpen, setWhenOpen] = useState(
+    !!form.date || !!form.time || !!errors.date || !!errors.time,
+  );
+  const [emailOpen, setEmailOpen] = useState(form.email.trim() !== "" || !!errors.email);
   const today = todayInGeorgia();
+  const emailChosen = form.contactPreference === "email";
+  const whenValue = [formatPreferredDate(form.date), timeText(form.time, quoteContent.timeWindows)]
+    .filter(Boolean)
+    .join(" · ");
+  const whenSummary = whenValue || "Flexible. No preference needed.";
   return (
-    <div className="space-y-9">
-      <section aria-labelledby="where-h" className="space-y-4">
-        <h3 id="where-h" className="font-display text-2xl font-bold text-ink">
+    <div className="space-y-6">
+      <section aria-labelledby="where-h" className="space-y-2.5">
+        <h3 id="where-h" className="font-display text-xl font-bold text-ink">
           Where is the vehicle?
         </h3>
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+        <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
           <Field id="city" label="City" tag="Required" error={errors.city}>
             {(p) => (
               <input
@@ -39,7 +94,7 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
               />
             )}
           </Field>
-          <Field id="zip" label="ZIP code" tag="Required" error={errors.zip}>
+          <Field id="zip" label="ZIP" tag="Required" error={errors.zip}>
             {(p) => (
               <input
                 {...p}
@@ -52,76 +107,93 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
                 autoComplete="postal-code"
                 enterKeyHint="next"
                 maxLength={5}
+                aria-label="ZIP code"
               />
             )}
           </Field>
         </div>
-        <p className="text-sm text-muted-ink">City and ZIP only. No street address is needed.</p>
-        <p data-testid="travel-note" className="text-sm text-slate">
-          {travelText}
+        <p className="text-sm text-muted-ink">
+          City and ZIP only, no street address.{" "}
+          <span data-testid="travel-note" className="text-slate">
+            {travelText}
+          </span>
         </p>
       </section>
 
-      <fieldset className="space-y-3" data-field="date-group">
-        <legend className="font-display text-2xl font-bold text-ink">When works for you?</legend>
-        <p className="text-sm text-muted-ink">
-          Optional. This is a preference only, not a booking. Bob confirms the real time with you.
-        </p>
-        <Field id="date" label="Preferred date" tag="Optional" error={errors.date}>
-          {(p) => (
-            <input
-              {...p}
-              data-field="date"
-              type="date"
-              value={form.date}
-              min={today}
-              max={latestPreferredDate()}
-              onChange={(e) => set({ date: e.target.value })}
-              className={`${p.className} max-w-xs`}
-            />
-          )}
-        </Field>
-        <div
-          role="radiogroup"
-          aria-label="Preferred time"
-          data-field="time"
-          aria-describedby={errors.time ? "time-err" : undefined}
-          className="grid gap-2 sm:grid-cols-2"
-        >
-          {quoteContent.timeWindows.map((w) => (
-            <Tile
-              key={w.id}
-              type="radio"
-              name="time"
-              value={w.id}
-              checked={form.time === w.id}
-              onChange={() => set({ time: w.id })}
-            >
-              {w.label}
-              {w.id !== "flexible" && (
-                <span className="block text-sm font-normal text-muted-ink">{w.range}</span>
-              )}
-            </Tile>
-          ))}
-        </div>
-        <FieldError id="time-err" msg={errors.time} />
-        {(form.time || form.date) && (
-          <button
-            type="button"
-            onClick={() => set({ time: "", date: "" })}
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-slate underline underline-offset-4"
+      <Disclosure
+        id="when-panel"
+        field="date-toggle"
+        title={
+          <>
+            When works for you?
+            <Tag kind="Optional" />
+          </>
+        }
+        summary={whenSummary}
+        open={whenOpen || !!errors.date || !!errors.time}
+        onToggle={() => setWhenOpen((o) => !o)}
+      >
+        <fieldset data-field="date-group" className="space-y-3">
+          <legend className="sr-only">Preferred date and time</legend>
+          <p className="text-sm text-muted-ink">
+            A preference only, not a booking or live availability. Bob confirms the real time with
+            you.
+          </p>
+          <Field id="date" label="Preferred date" tag="Optional" error={errors.date}>
+            {(p) => (
+              <input
+                {...p}
+                data-field="date"
+                type="date"
+                value={form.date}
+                min={today}
+                max={latestPreferredDate()}
+                onChange={(e) => set({ date: e.target.value })}
+                className={`${p.className} max-w-xs`}
+              />
+            )}
+          </Field>
+          <div
+            role="radiogroup"
+            aria-label="Preferred time"
+            data-field="time"
+            aria-describedby={errors.time ? "time-err" : undefined}
+            className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2"
           >
-            Clear date and time
-          </button>
-        )}
-      </fieldset>
+            {quoteContent.timeWindows.map((w) => (
+              <Chip
+                key={w.id}
+                type="radio"
+                name="time"
+                value={w.id}
+                checked={form.time === w.id}
+                onChange={() => set({ time: w.id })}
+              >
+                {w.label}
+                {w.id !== "flexible" && (
+                  <span className="block text-xs font-normal text-muted-ink">{w.range}</span>
+                )}
+              </Chip>
+            ))}
+          </div>
+          <FieldError id="time-err" msg={errors.time} />
+          {(form.time || form.date) && (
+            <button
+              type="button"
+              onClick={() => set({ time: "", date: "" })}
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-slate underline underline-offset-4"
+            >
+              Clear date and time
+            </button>
+          )}
+        </fieldset>
+      </Disclosure>
 
-      <section aria-labelledby="who-h" className="space-y-4">
-        <h3 id="who-h" className="font-display text-2xl font-bold text-ink">
+      <section aria-labelledby="who-h" className="space-y-3">
+        <h3 id="who-h" className="font-display text-xl font-bold text-ink">
           How can Bob reach you?
         </h3>
-        <p className="text-sm text-muted-ink">{quoteContent.contactNote}</p>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field id="firstName" label="First name" tag="Required" error={errors.firstName}>
             {(p) => (
               <input
@@ -164,85 +236,83 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
           <FieldError id="pref-err" msg={errors.contactPreference} />
           <div className="mt-2 grid grid-cols-3 gap-2">
             {CONTACT_PREFERENCES.map((c) => (
-              <Tile
+              <Chip
                 key={c}
                 type="radio"
                 name="contactPreference"
                 value={c}
                 checked={form.contactPreference === c}
                 onChange={() => set({ contactPreference: c })}
-                className="items-center"
               >
                 {CONTACT_LABELS[c]}
-              </Tile>
+              </Chip>
             ))}
           </div>
         </fieldset>
-        <Field
-          id="email"
-          label="Email"
-          tag={form.contactPreference === "email" ? "Required" : "Optional"}
-          error={errors.email}
-        >
-          {(p) => (
-            <input
-              {...p}
-              data-field="email"
-              type="email"
-              inputMode="email"
-              value={form.email}
-              onChange={(e) => set({ email: e.target.value })}
-              autoComplete="email"
-              autoCapitalize="off"
-              spellCheck={false}
-              enterKeyHint="done"
-              maxLength={254}
-              className={`${p.className} sm:max-w-md`}
-            />
-          )}
-        </Field>
-      </section>
-
-      <section aria-label="More details" className="rounded-md border border-line-light bg-white">
-        <button
-          type="button"
-          aria-expanded={notesOpen || !!errors.notes}
-          aria-controls="notes-panel"
-          onClick={() => setNotesOpen((o) => !o)}
-          className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left"
-        >
-          <span className="font-semibold text-ink">
-            Anything else Bob should know?
-            <Tag kind="Optional" />
-          </span>
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-teal-deep">
-            {notesOpen ? "Hide" : "Add details"}
-            <ChevronDown
-              className={`size-5 transition-transform duration-(--motion-fast) ${notesOpen ? "rotate-180" : ""}`}
-              aria-hidden="true"
-            />
-          </span>
-        </button>
-        {(notesOpen || !!errors.notes) && (
-          <div id="notes-panel" className="border-t border-line-light p-4">
-            <label htmlFor="notes" className="sr-only">
-              Anything else Bob should know?
-            </label>
-            <textarea
-              id="notes"
-              data-field="notes"
-              aria-invalid={!!errors.notes}
-              aria-describedby={errors.notes ? "notes-err" : undefined}
-              value={form.notes}
-              onChange={(e) => set({ notes: e.target.value })}
-              rows={4}
-              maxLength={1500}
-              className={`${INPUT} mt-0 py-3 ${errors.notes ? INPUT_ERR : ""}`}
-            />
-            <FieldError id="notes-err" msg={errors.notes} />
-          </div>
+        {emailChosen || emailOpen || errors.email ? (
+          <Field
+            id="email"
+            label="Email"
+            tag={emailChosen ? "Required" : "Optional"}
+            error={errors.email}
+          >
+            {(p) => (
+              <input
+                {...p}
+                data-field="email"
+                type="email"
+                inputMode="email"
+                value={form.email}
+                onChange={(e) => set({ email: e.target.value })}
+                autoComplete="email"
+                autoCapitalize="off"
+                spellCheck={false}
+                enterKeyHint="done"
+                maxLength={254}
+                className={`${p.className} sm:max-w-md`}
+              />
+            )}
+          </Field>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setEmailOpen(true)}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
+          >
+            Add an email (optional)
+          </button>
         )}
       </section>
+
+      <Disclosure
+        id="notes-panel"
+        field="notes-toggle"
+        title={
+          <>
+            Anything else Bob should know?
+            <Tag kind="Optional" />
+          </>
+        }
+        summary={form.notes.trim() ? form.notes.trim() : "Add a note"}
+        open={notesOpen || !!errors.notes}
+        onToggle={() => setNotesOpen((o) => !o)}
+      >
+        <label htmlFor="notes" className="sr-only">
+          Anything else Bob should know?
+        </label>
+        <textarea
+          id="notes"
+          data-field="notes"
+          aria-invalid={!!errors.notes}
+          aria-describedby={errors.notes ? "notes-err" : undefined}
+          value={form.notes}
+          onChange={(e) => set({ notes: e.target.value })}
+          rows={3}
+          maxLength={1500}
+          className={`${INPUT} mt-0 py-3 ${errors.notes ? INPUT_ERR : ""}`}
+        />
+        <FieldError id="notes-err" msg={errors.notes} />
+      </Disclosure>
     </div>
   );
 }

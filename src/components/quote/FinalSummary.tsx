@@ -6,6 +6,7 @@ import {
   timeText,
   vehicleLabel,
   type EstimateDisplay,
+  type FieldId,
   type QuoteForm,
   type StepId,
 } from "@/features/quote/flow";
@@ -17,9 +18,14 @@ interface Row {
   label: string;
   value: string;
   step: StepId;
+  field: FieldId;
+  secondary?: boolean;
 }
 
-/** The compact final request summary inside step 3 (there is no separate review step). */
+/**
+ * The final request summary inside step 3 (there is no separate review step). The estimate leads; the
+ * details follow compactly; the vehicle answers (help with, condition, interests) are secondary.
+ */
 export function FinalSummary({
   form,
   serviceName,
@@ -31,66 +37,88 @@ export function FinalSummary({
   serviceName: string;
   extraNames: string[];
   display: EstimateDisplay;
-  onEdit: (step: StepId) => void;
+  onEdit: (step: StepId, field: FieldId) => void;
 }) {
   const when = [formatPreferredDate(form.date), timeText(form.time, quoteContent.timeWindows)]
     .filter(Boolean)
     .join(" · ");
   const interests = [
-    form.additionalVehicle ? "Another vehicle" : "",
-    form.recurring ? "Regular maintenance visits" : "",
+    form.additionalVehicle ? "another vehicle" : "",
+    form.recurring ? "regular maintenance visits" : "",
   ].filter(Boolean);
+  const notesForBob = [
+    form.concerns.length ? `Help with: ${form.concerns.map(concernLabel).join(", ")}` : "",
+    form.condition ? `Condition: ${conditionLabel(form.condition)}` : "",
+    interests.length ? `Also mentioned: ${interests.join(", ")}` : "",
+  ].filter(Boolean);
+  const service =
+    form.serviceId === HELP_ME_CHOOSE ? "Help me choose (personalized quote)" : serviceName;
   const rows: (Row | null)[] = [
     {
       label: "Vehicle",
       value: [vehicleLabel(form.vehicle), form.makeModel.trim()].filter(Boolean).join(" · "),
       step: 1,
+      field: "vehicle",
     },
-    {
-      label: "Service",
-      value:
-        form.serviceId === HELP_ME_CHOOSE ? "Help me choose (personalized quote)" : serviceName,
-      step: 2,
-    },
-    extraNames.length ? { label: "Extras", value: extraNames.join(", "), step: 2 } : null,
-    form.concerns.length
-      ? { label: "Help with", value: form.concerns.map(concernLabel).join(", "), step: 2 }
+    { label: "Service", value: service, step: 2, field: "service" },
+    extraNames.length
+      ? { label: "Extras", value: extraNames.join(", "), step: 2, field: "service" }
       : null,
-    form.condition ? { label: "Condition", value: conditionLabel(form.condition), step: 2 } : null,
-    interests.length ? { label: "Also interested in", value: interests.join(", "), step: 2 } : null,
     {
       label: "Location",
       value: [form.city.trim(), form.zip.trim()].filter(Boolean).join(" "),
       step: 3,
+      field: "city",
     },
-    when ? { label: "Preferred time", value: when, step: 3 } : null,
+    { label: "Timing", value: when || "Flexible", step: 3, field: "date" },
     form.contactPreference
-      ? { label: "Contact by", value: CONTACT_LABELS[form.contactPreference], step: 3 }
+      ? {
+          label: "Contact by",
+          value: CONTACT_LABELS[form.contactPreference],
+          step: 3,
+          field: "phone",
+        }
+      : null,
+    notesForBob.length
+      ? {
+          label: "For Bob",
+          value: notesForBob.join(". "),
+          step: 2,
+          field: "concerns",
+          secondary: true,
+        }
       : null,
   ];
   return (
-    <section
-      aria-labelledby="summary-h"
-      data-testid="final-summary"
-      className="rounded-md border border-line-light bg-white p-4 sm:p-5"
-    >
-      <h3 id="summary-h" className="font-display text-2xl font-bold text-ink">
-        Your request
+    <section aria-labelledby="summary-h" data-testid="final-summary" className="space-y-3">
+      <h3 id="summary-h" className="font-display text-xl font-bold text-ink">
+        Review your request
       </h3>
-      <dl className="mt-2 divide-y divide-line-light text-[0.95rem]">
+      <div
+        data-testid="summary-estimate"
+        className="rounded-md border-2 border-teal-deep bg-white p-3.5 sm:p-4"
+      >
+        <p className="font-semibold text-ink">Website estimate</p>
+        <EstimateLines display={display} />
+      </div>
+      <dl className="divide-y divide-line-light rounded-md border border-line-light bg-white px-3.5 text-[0.95rem]">
         {rows
           .filter((r): r is Row => !!r && !!r.value)
           .map((r) => (
             <div
               key={r.label}
-              className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-2"
+              className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-1"
             >
               <dt className="text-muted-ink">{r.label}</dt>
-              <dd className="min-w-0 break-words text-ink">{r.value}</dd>
+              <dd
+                className={`min-w-0 break-words ${r.secondary ? "text-sm text-slate" : "text-ink"}`}
+              >
+                {r.value}
+              </dd>
               <dd>
                 <button
                   type="button"
-                  onClick={() => onEdit(r.step)}
+                  onClick={() => onEdit(r.step, r.field)}
                   aria-label={`Edit ${r.label.toLowerCase()}`}
                   className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-teal-deep underline underline-offset-4"
                 >
@@ -100,10 +128,6 @@ export function FinalSummary({
             </div>
           ))}
       </dl>
-      <div className="mt-3 border-t border-line-dark/20 pt-3">
-        <p className="font-semibold text-ink">Estimate</p>
-        <EstimateLines display={display} />
-      </div>
     </section>
   );
 }

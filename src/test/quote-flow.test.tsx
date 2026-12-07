@@ -334,10 +334,10 @@ describe("quote flow", () => {
     toStep2();
     click(radio(/Interior Refresh/));
     const before = screen.getByTestId("estimate-lines").textContent;
-    expect(check(/Have another vehicle/)).not.toBeChecked();
-    expect(check(/Interested in keeping/)).not.toBeChecked();
-    click(check(/Have another vehicle/));
-    click(check(/Interested in keeping/));
+    expect(check(/Another vehicle needs cleaning/)).not.toBeChecked();
+    expect(check(/Regular maintenance visits/)).not.toBeChecked();
+    click(check(/Another vehicle needs cleaning/));
+    click(check(/Regular maintenance visits/));
     expect(screen.getByTestId("estimate-lines").textContent).toBe(before);
   });
 
@@ -369,6 +369,9 @@ describe("quote flow", () => {
     expect(zip).toHaveAttribute("inputmode", "numeric");
     expect(screen.getByLabelText(/^Phone number/)).toHaveAttribute("type", "tel");
     fillStep3("Text");
+    // Text/Call: the email is collapsed behind "Add an email (optional)" and never required.
+    expect(screen.queryByLabelText(/^Email/, { selector: "input[type=email]" })).toBeNull();
+    click(screen.getByRole("button", { name: "Add an email (optional)" }));
     expect(emailInput()).not.toBeRequired();
     click(radio("Email"));
     click(screen.getByRole("button", { name: "Send my quote request" }));
@@ -421,6 +424,141 @@ describe("quote flow", () => {
     });
     expect(calls[0]!.pricingVersion).toBe(base.pricingVersion);
     expect(calls[0]!.estimateSeen).toEqual({ subtotalCents: 14500, totalCents: null });
+  });
+
+  it("progress shows completed, current and remaining steps accurately", () => {
+    toStep2();
+    const items = within(screen.getByTestId("progress")).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("done, go back to edit");
+    expect(items[0]).not.toHaveAttribute("aria-current");
+    expect(items[1]).toHaveAttribute("aria-current", "step");
+    expect(items[2]).not.toHaveAttribute("aria-current");
+    expect(within(items[2]!).queryByRole("button")).toBeNull();
+    click(within(items[0]!).getByRole("button"));
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your vehicle");
+  });
+
+  it("reports the step to the page shell so only step 1 shows the full heading", () => {
+    const seen: number[] = [];
+    render(<QuoteFlow onStepChange={(s) => seen.push(s)} />);
+    click(radio("SUV / Crossover"));
+    cont();
+    expect(seen).toEqual([2]);
+    back();
+    expect(seen).toEqual([2, 1]);
+  });
+
+  it("step 3: appointment is collapsed and optional, so a flexible customer needs no interaction", async () => {
+    const { submitter, calls } = fake();
+    render(<QuoteFlow submitter={submitter} />);
+    click(radio("SUV / Crossover"));
+    cont();
+    toStep3();
+    fillStep3("Text");
+    const when = screen.getByRole("button", { name: /When works for you/ });
+    expect(when).toHaveAttribute("aria-expanded", "false");
+    expect(when).toHaveTextContent("Flexible");
+    expect(screen.queryByLabelText(/^Preferred date/)).toBeNull();
+    click(screen.getByRole("button", { name: "Send my quote request" }));
+    await waitFor(() => expect(screen.getByTestId("quote-success")).toBeInTheDocument());
+    expect(calls[0]).toMatchObject({ date: "", time: "" });
+  });
+
+  it("step 3: a bad appointment date opens the section and is reported on the field", () => {
+    render(<QuoteFlow />);
+    click(radio("SUV / Crossover"));
+    cont();
+    toStep3();
+    fillStep3("Text");
+    click(screen.getByRole("button", { name: /When works for you/ }));
+    fireEvent.change(screen.getByLabelText(/^Preferred date/), { target: { value: "2020-01-01" } });
+    click(screen.getByRole("button", { name: "Send my quote request" }));
+    expect(screen.getByLabelText(/^Preferred date/)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: /When works for you/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
+  it("choosing Email reveals and requires the email; Text hides it again but keeps what was typed", () => {
+    render(<QuoteFlow />);
+    click(radio("SUV / Crossover"));
+    cont();
+    toStep3();
+    fillStep3("Email");
+    expect(emailInput()).toBeInTheDocument();
+    fireEvent.change(emailInput(), { target: { value: "sam@example.com" } });
+    click(radio("Text"));
+    click(screen.getByRole("button", { name: "Send my quote request" }));
+    expect(screen.queryByTestId("quote-error-summary")).toBeNull();
+  });
+
+  it("summary Edit returns to the right step and keeps every unrelated answer", () => {
+    render(<QuoteFlow />);
+    click(radio("SUV / Crossover"));
+    cont();
+    toStep3();
+    fillStep3("Text");
+    click(screen.getByRole("button", { name: "Edit vehicle" }));
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your vehicle");
+    click(radio("Pickup truck"));
+    cont();
+    expect(radio(/Interior Refresh/)).toBeChecked();
+    expect(check(/^Pet hair$/)).toBeChecked();
+    expect(screen.getByTestId("price-interior-refresh")).toHaveTextContent("$150");
+    cont();
+    expect(screen.getByLabelText(/^City/)).toHaveValue("Hiram");
+    expect(screen.getByTestId("summary-estimate")).toHaveTextContent("$150");
+    click(screen.getByRole("button", { name: "Edit service" }));
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your detail");
+  });
+
+  it("summary separates the website estimate from Bob's final price and never shows a subtotal as a total", () => {
+    render(<QuoteFlow />);
+    click(radio("SUV / Crossover"));
+    cont();
+    toStep3();
+    const est = screen.getByTestId("summary-estimate");
+    expect(est).toHaveTextContent("Website estimate");
+    expect(est).toHaveTextContent("Bob will confirm the final price");
+    expect(est).toHaveTextContent("Estimated subtotal");
+    expect(est).not.toHaveTextContent("Estimated total");
+    expect(est).toHaveTextContent("Not a final total");
+  });
+
+  it("the recommendation is only a hint until a service is chosen, and never chooses", () => {
+    toStep2();
+    click(check(/Exterior dirt/));
+    expect(screen.getByTestId("recommendation")).toBeInTheDocument();
+    expect(radio(/Exterior Shine/)).not.toBeChecked();
+    click(radio(/Thorough Clean/));
+    expect(screen.queryByTestId("recommendation")).toBeNull();
+    expect(radio(/Thorough Clean/)).toBeChecked();
+  });
+
+  it("an inactive extra is never offered and a hidden service cannot be chosen", () => {
+    const cfg: PricingConfig = {
+      ...base.config,
+      extras: base.config.extras.map((e) => ({ ...e, active: false })),
+      services: base.config.services.map((s) =>
+        s.id === "exterior-shine" ? { ...s, visible: false } : s,
+      ),
+    };
+    toStep2("SUV / Crossover", { pricing: { ...base, config: cfg } });
+    expect(screen.queryByRole("radio", { name: /Exterior Shine/ })).toBeNull();
+    click(radio(/Interior Refresh/));
+    expect(screen.queryByTestId("extras")).toBeNull();
+  });
+
+  it("the live estimate under the choices names the service, the vehicle price and travel still to confirm", () => {
+    toStep2();
+    click(radio(/Interior Refresh/));
+    const panel = screen.getByTestId("estimate-panel");
+    expect(panel).toHaveTextContent("Interior Refresh");
+    expect(panel).toHaveTextContent("$145");
+    expect(panel).toHaveTextContent("Travel");
+    expect(panel).toHaveTextContent("To be confirmed");
+    expect(panel).toHaveTextContent("Not a final total");
   });
 
   it("keeps every answer and reuses the submission id when a send fails", async () => {
@@ -668,6 +806,8 @@ describe("quote flow", () => {
     expect(ok.textContent).not.toMatch(
       /email (was )?sent|text (was )?sent|confirmed appointment|your appointment is confirmed/i,
     );
+    expect(screen.queryByTestId("photo-message")).toBeNull(); // collapsed by default
+    click(screen.getByRole("button", { name: "Show message" }));
     expect(screen.getByTestId("photo-message")).toHaveTextContent(
       "Hi Bob, here are some photos of my vehicle for quote request Q-ABCD2345.",
     );

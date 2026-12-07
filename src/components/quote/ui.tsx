@@ -108,7 +108,7 @@ export function Tile({
         disabled
           ? "cursor-not-allowed border-line-light bg-stone text-muted-ink"
           : checked
-            ? "cursor-pointer border-teal-deep bg-white font-semibold text-ink shadow-[inset_0_0_0_1px_var(--teal-deep)]"
+            ? "cursor-pointer border-teal-deep bg-stone font-semibold text-ink shadow-[inset_0_0_0_2px_var(--teal-deep)]"
             : "cursor-pointer border-input bg-white text-ink hover:border-ink"
       } ${className}`}
     >
@@ -126,6 +126,57 @@ export function Tile({
       <span
         aria-hidden="true"
         className={`mt-0.5 grid size-5 shrink-0 place-items-center border-2 transition-colors duration-(--motion-fast) ${type === "radio" ? "rounded-full" : "rounded-[0.3rem]"} ${checked ? "border-teal-deep bg-teal-deep" : "border-input"}`}
+      >
+        {checked && <Check className="size-3 text-white" strokeWidth={3} />}
+      </span>
+      <span className="min-w-0 flex-1">{children}</span>
+    </label>
+  );
+}
+
+/**
+ * A compact radio/checkbox chip (44px tall) for short labels: concerns, condition, time windows, contact
+ * preference. Selected = check mark in the box + heavier border + bold text (never colour alone).
+ */
+export function Chip({
+  type,
+  name,
+  value,
+  checked,
+  onChange,
+  id,
+  className = "",
+  children,
+}: {
+  type: "radio" | "checkbox";
+  name?: string;
+  value: string;
+  checked: boolean;
+  onChange: () => void;
+  id?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label
+      className={`relative flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-2.5 py-2 text-[0.9rem] leading-tight transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${
+        checked
+          ? "border-teal-deep bg-stone font-semibold text-ink shadow-[inset_0_0_0_1px_var(--teal-deep)]"
+          : "border-input bg-white text-ink hover:border-ink"
+      } ${className}`}
+    >
+      <input
+        id={id}
+        type={type}
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={onChange}
+        className="sr-only"
+      />
+      <span
+        aria-hidden="true"
+        className={`grid size-5 shrink-0 place-items-center border-2 ${type === "radio" ? "rounded-full" : "rounded-[0.3rem]"} ${checked ? "border-teal-deep bg-teal-deep" : "border-input bg-white"}`}
       >
         {checked && <Check className="size-3 text-white" strokeWidth={3} />}
       </span>

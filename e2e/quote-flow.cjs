@@ -31,6 +31,8 @@ const ok = (c, m) => {
 
 async function axeCheck(page, label) {
   if (!AXE) return;
+  // Scrolled content passes under the sticky site header, which axe counts as "obscured": check from the top.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.addScriptTag({ path: AXE }).catch(() => {});
   const res = await page.evaluate(async () => {
     const r = await window.axe.run(document, {
@@ -120,6 +122,14 @@ async function fullFlow(page, vp) {
   await page.waitForFunction(
     () => document.activeElement?.getAttribute("data-testid") === "step-heading",
   );
+  ok(
+    !(await page.getByText("Tell me a little about your vehicle and what you need.").isVisible()),
+    "later steps drop the long supporting copy (compact heading)",
+  );
+  ok(
+    await page.getByRole("heading", { name: "Get your personalized quote." }).isVisible(),
+    "compact page heading remains",
+  );
   ok((await heading(page).textContent()) === "Your detail", "focus lands on the step 2 heading");
   ok(
     (await page
@@ -181,9 +191,9 @@ async function fullFlow(page, vp) {
     "incompatible extras removal message is visible",
   );
   await pause(page, 900);
-  await check(page, /Have another vehicle/).check({ force: true });
-  await check(page, /Interested in keeping/).check({ force: true });
-  await page.getByText("Anything else you're interested in?").scrollIntoViewIfNeeded();
+  await check(page, /Another vehicle needs cleaning/).check({ force: true });
+  await check(page, /Regular maintenance visits/).check({ force: true });
+  await page.getByText("Also mention to Bob").scrollIntoViewIfNeeded();
   await shot(page, `09-interests-${w}`);
   await axeCheck(page, `step 2 complete ${w}`);
 
@@ -224,6 +234,7 @@ async function fullFlow(page, vp) {
   await page.getByTestId("travel-note").scrollIntoViewIfNeeded();
   await pause(page);
   await shot(page, `10-location-${w}`);
+  await page.getByRole("button", { name: /When works for you/ }).click();
   await page
     .getByLabel(/^Preferred date/)
     .fill(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
@@ -236,11 +247,8 @@ async function fullFlow(page, vp) {
   );
   await radio(page, "Text").check({ force: true });
   ok(
-    (await page
-      .getByLabel(/^Email/, { exact: false })
-      .first()
-      .count()) >= 1,
-    "email field present (optional for text)",
+    await page.getByRole("button", { name: "Add an email (optional)" }).isVisible(),
+    "email is collapsed (optional) for Text",
   );
   await page.getByLabel(/^First name/).scrollIntoViewIfNeeded();
   await shot(page, `11-contact-${w}`);
@@ -258,7 +266,7 @@ async function fullFlow(page, vp) {
   await shot(page, `17-contact-error-${w}`);
   await axeCheck(page, `step 3 error ${w}`);
   await radio(page, "Text").check({ force: true });
-  await page.getByRole("button", { name: "Add details" }).click();
+  await page.getByRole("button", { name: /Anything else Bob should know/ }).click();
   await page
     .getByLabel("Anything else Bob should know?", { exact: true })
     .fill("Gate code is not needed.");

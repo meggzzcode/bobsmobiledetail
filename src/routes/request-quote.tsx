@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { cleanPartnerRef } from "@/features/inquiry/submit";
 import { pageHead } from "@/components/site/seo";
@@ -27,24 +28,37 @@ export const Route = createFileRoute("/request-quote")({
 
 function QuotePage() {
   const search = Route.useSearch();
+  // Step 1 shows the full heading and supporting copy; later steps keep the same section but compact, so the
+  // active step heading is the principal one and the page does not jump.
+  const [compact, setCompact] = useState(false);
+  const onStepChange = useCallback((s: number) => setCompact(s > 1), []);
   return (
     <>
       <section className="border-b border-line-light bg-paper">
-        <div className="wrap py-8 sm:py-12 lg:py-14">
+        <div className={compact ? "wrap py-3 sm:py-4" : "wrap py-8 sm:py-12 lg:py-14"}>
           <p className="eyebrow text-teal-deep">Request a quote</p>
-          <h1 className="h-display mt-3 max-w-3xl text-ink">Get your personalized quote.</h1>
-          <p className="text-lead mt-4 max-w-xl text-slate">
-            Tell me a little about your vehicle and what you need. I'll help you find the right
-            detail.
-          </p>
+          {compact ? (
+            <h1 className="mt-1 font-display text-lg font-bold text-ink">
+              Get your personalized quote.
+            </h1>
+          ) : (
+            <>
+              <h1 className="h-display mt-3 max-w-3xl text-ink">Get your personalized quote.</h1>
+              <p className="text-lead mt-4 max-w-xl text-slate">
+                Tell me a little about your vehicle and what you need. I'll help you find the right
+                detail.
+              </p>
+            </>
+          )}
         </div>
       </section>
-      <section className="bg-paper pb-10 pt-8 sm:pt-10 lg:pb-20 lg:pt-12">
+      <section className="bg-paper pb-10 pt-5 sm:pt-8 lg:pb-20 lg:pt-10">
         <div className="wrap">
           <QuoteFlow
             initialService={search.service}
             initialConcern={search.concern}
             partnerRef={search.ref}
+            onStepChange={onStepChange}
           />
         </div>
       </section>
