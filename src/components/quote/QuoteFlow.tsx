@@ -94,8 +94,15 @@ const useMediaQuery = (query: string) => {
 
 const PATCH_FIELD: Partial<Record<keyof QuoteForm, FieldId>> = {
   vehicle: "vehicle",
+  makeModel: "makeModel",
   concerns: "concerns",
+  condition: "condition",
   serviceId: "service",
+  extraIds: "extras",
+  additionalVehicle: "interests",
+  recurring: "interests",
+  time: "time",
+  notes: "notes",
   city: "city",
   zip: "zip",
   date: "date",
@@ -105,13 +112,19 @@ const PATCH_FIELD: Partial<Record<keyof QuoteForm, FieldId>> = {
   email: "email",
 };
 
-function focusField(f: FieldId) {
+/**
+ * Moves focus to the field's input (or its first input for a group). Returns false when the field is not in
+ * the page (yet), so the caller can retry once the step has rendered.
+ */
+function focusField(f: FieldId): boolean {
   const el = document.querySelector<HTMLElement>(`#quote-form [data-field="${f}"]`);
-  if (!el) return;
-  const target = el.matches("input,select,textarea,button")
+  if (!el) return false;
+  const target = el.matches("input,select,textarea,button,[tabindex]")
     ? el
     : el.querySelector<HTMLElement>("input:not(:disabled),button,select,textarea");
-  target?.focus();
+  if (!target) return false;
+  target.focus();
+  return document.activeElement === target;
 }
 
 function initialForm(config: PricingConfig, service?: string, concern?: string): QuoteForm {
@@ -151,6 +164,7 @@ export function QuoteFlow({
   const sending = useRef(false);
   const topRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
   const desktop = useMediaQuery("(min-width: 1024px)");
 
@@ -195,6 +209,8 @@ export function QuoteFlow({
         if (f) delete n[f];
       }
       if (keys.includes("contactPreference")) delete n.email;
+      if (keys.includes("serviceId")) delete n.extras;
+      delete n.request; // a whole-request problem is stale as soon as anything is changed
       return n;
     });
 
@@ -248,15 +264,28 @@ export function QuoteFlow({
     headingRef.current?.focus({ preventScroll: true });
   }, [step, done]);
 
+  // Focus moves only after the step that holds the field has rendered (this effect runs after the commit that
+  // changed `step`, and after the heading effect above, so the field wins). If the field is still not there
+  // (a conditional section), try once more on the next frame, then fall back to the error summary.
   useEffect(() => {
-    if (focusReq) focusField(focusReq.field);
+    if (!focusReq) return;
+    if (focusField(focusReq.field)) return;
+    const raf = window.requestAnimationFrame(() => {
+      if (!focusField(focusReq.field)) summaryRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(raf);
   }, [focusReq]);
 
   const requestFocus = (field: FieldId) => setFocusReq((r) => ({ field, n: (r?.n ?? 0) + 1 }));
 
   function next() {
     const errs = validateStep(step, form, config);
-    setErrors(errs);
+    // Replace this step's errors only: a refusal the server gave for a later step stays until it is fixed.
+    setErrors((e) => {
+      const keep = { ...e };
+      for (const f of STEP_FIELDS[step]) delete keep[f];
+      return { ...keep, ...errs };
+    });
     const first = STEP_FIELDS[step].find((f) => errs[f]);
     if (first) {
       requestFocus(first);
@@ -284,7 +313,7 @@ export function QuoteFlow({
       setErrors(bad.errors);
       go(bad.step);
       const f = STEP_FIELDS[bad.step].find((x) => bad.errors[x]);
-      if (f) window.setTimeout(() => requestFocus(f), 50);
+      if (f) requestFocus(f);
       return;
     }
     if (blocked || (change && !change.reviewed)) return;
@@ -312,14 +341,16 @@ export function QuoteFlow({
       // The server refuses a reused id with changed details: use a fresh id for the next attempt.
       if (res.error === "conflict") submissionId.current = newSubmissionId();
       if (res.error === "invalid_input") {
+        // The server refused named fields: nothing was stored, every answer is kept. Show the errors, go to
+        // the earliest step that has one and focus its first field once that step has rendered. The same
+        // submission id is kept: a refused submission was never stored, so the corrected retry is the first.
         const errs = serverFieldErrors(res.fields);
-        const first = (Object.keys(errs) as FieldId[])[0];
-        if (first) {
-          setErrors(errs);
-          const s = (Object.keys(errs) as FieldId[]).map(FIELD_STEP).sort()[0] as StepId;
-          go(s);
-          window.setTimeout(() => requestFocus(first), 50);
-        }
+        const bad = (Object.keys(errs) as FieldId[]).map(FIELD_STEP);
+        const s = Math.min(...bad) as StepId;
+        const first = STEP_FIELDS[s].find((f) => errs[f]);
+        setErrors(errs);
+        go(s);
+        if (first) requestFocus(first);
       }
       if (res.error === "pricing_changed") await onPricingChanged(res.pricing);
       sending.current = false;
@@ -429,7 +460,8 @@ export function QuoteFlow({
       </div>
     );
 
-  const errorKeys = (Object.keys(errors) as FieldId[]).filter((k) => errors[k]);
+  // In form order (step by step), however the errors arrived.
+  const errorKeys = ([1, 2, 3] as StepId[]).flatMap((s) => STEP_FIELDS[s].filter((k) => errors[k]));
   const showAside = desktop && step === 2 && hasService;
   const inlineEstimate = !desktop && hasService ? <EstimatePanel display={display} /> : null;
 
@@ -459,9 +491,11 @@ export function QuoteFlow({
           </h2>
           {errorKeys.length > 0 && (
             <div
+              ref={summaryRef}
+              tabIndex={-1}
               role="alert"
               data-testid="quote-error-summary"
-              className="mt-4 rounded-md border-2 border-destructive bg-white p-4"
+              className="mt-4 rounded-md border-2 border-destructive bg-white p-4 outline-none"
             >
               <p className="flex items-center gap-2 font-semibold text-destructive">
                 <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
@@ -478,7 +512,7 @@ export function QuoteFlow({
                         e.preventDefault();
                         const s = FIELD_STEP(k);
                         if (s !== step) go(s);
-                        window.setTimeout(() => requestFocus(k), 30);
+                        requestFocus(k);
                       }}
                       className="inline-flex min-h-11 items-center text-ink underline underline-offset-4"
                     >
@@ -556,6 +590,21 @@ export function QuoteFlow({
                   display={display}
                   onEdit={go}
                 />
+                {errors.request && (
+                  <p
+                    id="request-err"
+                    tabIndex={-1}
+                    data-field="request"
+                    data-testid="request-error"
+                    className="flex items-start gap-1.5 rounded-md border-2 border-destructive bg-white p-4 text-[0.95rem] font-semibold text-destructive outline-none"
+                  >
+                    <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      <span className="sr-only">Error: </span>
+                      {errors.request}
+                    </span>
+                  </p>
+                )}
                 <Turnstile onToken={setToken} resetKey={tokenResets} />
                 {failed && failed.error !== "pricing_changed" && (
                   <SubmitFailure outcome={failed} secondsLeft={wait} />

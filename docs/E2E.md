@@ -1,8 +1,8 @@
 # Browser tests (Playwright)
 
-`npm run test:e2e` builds the site three ways, serves them locally and runs every script. Nothing touches
+`npm run test:e2e` builds the site four ways, serves them locally and runs every script. Nothing touches
 Cloudflare, a real database, notifications or real submissions. Needs `playwright` + Chromium (a global install is
-fine; the runner adds `npm root -g` to `NODE_PATH`). Ports 4890-4892 (`E2E_PORT_BASE` moves them).
+fine; the runner adds `npm root -g` to `NODE_PATH`). Ports 4890-4893 (`E2E_PORT_BASE` moves them).
 
 | Script                                          | Target                                                                                | Covers                                                                 |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -10,15 +10,31 @@ fine; the runner adds `npm root -g` to `NODE_PATH`). Ports 4890-4892 (`E2E_PORT_
 | `e2e/live-flow.cjs <url>`                       | live build + `e2e/local-server.ts` (real Worker code, in-memory D1, mocked Turnstile) | submissions, owner inbox, PWA/offline, Growth                          |
 | `e2e/manager-detail-pages.cjs <url> demo\|live` | either                                                                                | direct open + refresh of `/manager/partner/`, `/visit/`, `/visit-new/` |
 | `e2e/community-links.cjs <url> pages\|staging`  | demo build via Pages emulation; staging build via the staging Worker entry            | resident links, see COMMUNITY-LINKS.md                                 |
+| `e2e/quote-server-errors.cjs <url>`             | staging Worker entry + a live (non-demo) build, needs `E2E_OWNER_KEY` (below)         | public quote form vs REAL server rejections (below)                    |
 
 Build recipes (what the runner does): demo = `npm run build:static`; live-like =
 `VITE_DEMO_MODE=false VITE_SITE_URL=https://example.test VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run build:static`
 (the script asserts `https://example.test`; the dummy key lets the page ask for the mocked Turnstile);
-staging = `VITE_APP_ENV=staging npm run build:static`. `e2e/local-server.ts` takes `PORT`, `E2E_ROOT` (build directory),
+staging = `VITE_APP_ENV=staging npm run build:static`; quote-errors = staging plus the live-like variables (`VITE_DEMO_MODE=false VITE_SITE_URL=https://example.test VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA`). `e2e/local-server.ts` takes `PORT`, `E2E_ROOT` (build directory),
 `E2E_STAGING=1` (real staging Worker entry; prints the fixed e2e keys). Run it with `node_modules/.bin/jiti`.
 
 `e2e/toolkit-pack.fixture.json` is the sample Growth pack the live flow serves in place of the owner endpoint; it must
 equal `SAMPLE_PACK` (checked by `src/test/e2e-fixtures.test.ts`; regenerate it when the pack changes).
+
+**Quote server errors** (`e2e/quote-server-errors.cjs`): the browser's own `/api/inquiries` request is intercepted and ONE
+field from each step is made invalid (a unique client address per request avoids the Worker's rate limit), so the real
+Worker code answers `invalid_input` (400) or `pricing_changed` (409). Per field it asserts: right step, input rendered and
+visible, error text visible and linked by `aria-describedby`, error summary (role=alert) links the field, focus on the
+input, every other answer kept, correction then retry succeeds, exactly one inquiry stored (owner API `total`),
+same submission id, estimate and pricing version unchanged; axe (WCAG 2.2 AA) on each error state at 390, 320 and 1440 px
+when `--axe=<axe.min.js>` or `E2E_AXE` is given (skipped otherwise). Also covers several refusals across steps, the two
+`pricing_changed` causes (stale version, estimate mismatch), and a lost answer: an unchanged retry is a duplicate (one
+inquiry); a retry with changed details gets `conflict`, the form takes a fresh id and succeeds (known limitation: that
+yields two inquiries, the original and the changed resend). Run by hand: build as above, then
+`E2E_STAGING=1 E2E_ROOT=<build>/.output/public PORT=5200 node_modules/.bin/jiti e2e/local-server.ts` and
+`E2E_OWNER_KEY=<printed owner key> node e2e/quote-server-errors.cjs http://localhost:5200 [--only=<case>]`.
+The Worker/jsdom side lives in `worker/test/quote-server-errors.test.ts` (every field name the Worker can return) and
+`src/test/quote-flow.test.tsx` ("server invalid_input").
 
 **TODO(quote-3-step)**: the quote form is being rebuilt as three steps. The old single-page form steps in
 `mobile-flow.cjs` and `live-flow.cjs` run only while that form is present (`E2E_SKIP_QUOTE_UI=1` forces the skip;

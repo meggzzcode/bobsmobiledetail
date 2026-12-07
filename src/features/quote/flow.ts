@@ -328,36 +328,64 @@ export function travelNote(config: PricingConfig, estimate: Estimate, zipOk: boo
 
 export type FieldId =
   | "vehicle"
+  | "makeModel"
   | "concerns"
+  | "condition"
   | "service"
+  | "extras"
+  | "interests"
   | "city"
   | "zip"
   | "date"
+  | "time"
   | "firstName"
   | "phone"
   | "contactPreference"
-  | "email";
+  | "email"
+  | "notes"
+  /** Not an input: a problem with the request as a whole (nothing the customer typed maps to it). */
+  | "request";
 export type FormErrors = Partial<Record<FieldId, string>>;
 
+/** Fields in the order they appear on each step (the first one with an error gets focus). */
 export const STEP_FIELDS: Record<StepId, FieldId[]> = {
-  1: ["vehicle"],
-  2: ["concerns", "service"],
-  3: ["city", "zip", "date", "firstName", "phone", "contactPreference", "email"],
+  1: ["vehicle", "makeModel"],
+  2: ["concerns", "condition", "service", "extras", "interests"],
+  3: [
+    "city",
+    "zip",
+    "date",
+    "time",
+    "firstName",
+    "phone",
+    "contactPreference",
+    "email",
+    "notes",
+    "request",
+  ],
 };
+/** The step a field lives on. Always a NUMBER (an object-key lookup would give "3" and render no step). */
 export const FIELD_STEP = (f: FieldId): StepId =>
-  (Object.keys(STEP_FIELDS) as unknown as StepId[]).find((s) => STEP_FIELDS[s].includes(f)) ?? 3;
+  ([1, 2, 3] as StepId[]).find((s) => STEP_FIELDS[s].includes(f)) ?? 3;
 
 export const FIELD_LABELS: Record<FieldId, string> = {
   vehicle: "Vehicle type",
+  makeModel: "Make and model",
   concerns: "What needs attention",
+  condition: "Vehicle condition",
   service: "Service",
+  extras: "Optional extras",
+  interests: "Other interests",
   city: "City",
   zip: "ZIP code",
   date: "Preferred date",
+  time: "Preferred time",
   firstName: "First name",
   phone: "Phone number",
   contactPreference: "How to reach you",
   email: "Email",
+  notes: "Notes",
+  request: "Your request",
 };
 
 export function validateStep(
@@ -412,29 +440,69 @@ export function firstInvalidStep(
   return null;
 }
 
-/** Maps field names the Worker refused to this form's fields. */
+/**
+ * Every field name the Worker's `invalid_input` answer can carry (the first path segment of a failed schema check,
+ * plus the pricing fields it returns: vehicle, serviceId, extras, zip, pricingVersion). Names only, never values.
+ * `request` is the Worker's name for a problem with the body as a whole (for example an unexpected key).
+ */
+const SERVER_FIELD: Record<string, FieldId> = {
+  vehicle: "vehicle",
+  makeModel: "makeModel",
+  concerns: "concerns",
+  concern: "concerns",
+  conditionChoice: "condition",
+  condition: "condition",
+  serviceId: "service",
+  service: "service",
+  extras: "extras",
+  additionalVehicle: "interests",
+  recurring: "interests",
+  flexibleDates: "time",
+  city: "city",
+  zip: "zip",
+  location: "city",
+  date: "date",
+  time: "time",
+  firstName: "firstName",
+  phone: "phone",
+  contactPreference: "contactPreference",
+  email: "email",
+  notes: "notes",
+};
+
+/** Plain-language, non-technical wording for what the server refused (never a field name or a value). */
+export const SERVER_FIELD_MESSAGES: Record<FieldId, string> = {
+  vehicle: "Please choose the type of vehicle again.",
+  makeModel: "Please shorten the make and model (80 characters at most, no line breaks).",
+  concerns: "Please choose what you'd like help with again.",
+  condition: "Please choose how you'd describe your vehicle again, or clear that answer.",
+  service: "That service can't be requested for this vehicle. Please choose another.",
+  extras: "One of your extras can't be added to this service. Please review your extras.",
+  interests: "Please check the two options under “Anything else you're interested in?”.",
+  city: "Please check your city (60 characters at most, no line breaks).",
+  zip: "Enter a 5-digit ZIP code, like 30141.",
+  date: "Choose today or a later date within the next year, or clear the date.",
+  time: "Please choose your preferred time again, or clear it.",
+  firstName: "Please check your first name (60 characters at most, no line breaks).",
+  phone: "Enter a 10-digit phone number, like (770) 555-0123.",
+  contactPreference: "Please choose how you'd like Bob to reach you again.",
+  email: "Enter an email address like name@example.com.",
+  notes: "Your notes are too long (1,500 characters at most). Please shorten them.",
+  request:
+    "We couldn't check part of this request. Please look over your answers and the estimate, then send again.",
+};
+
+/**
+ * Maps the field names the Worker refused to this form's fields. Every name produces a specific message: an
+ * unmapped name (or none at all) becomes a "request" problem on the last step, so the summary is never empty.
+ */
 export function serverFieldErrors(fields: readonly string[] | undefined): FormErrors {
-  const map: Record<string, FieldId> = {
-    vehicle: "vehicle",
-    concerns: "concerns",
-    concern: "concerns",
-    serviceId: "service",
-    extras: "service",
-    pricingVersion: "service",
-    city: "city",
-    zip: "zip",
-    location: "city",
-    date: "date",
-    firstName: "firstName",
-    phone: "phone",
-    email: "email",
-    contactPreference: "contactPreference",
-  };
   const out: FormErrors = {};
   for (const f of fields ?? []) {
-    const id = map[f];
-    if (id) out[id] = "Please check this answer.";
+    const id = SERVER_FIELD[f] ?? "request";
+    out[id] = SERVER_FIELD_MESSAGES[id];
   }
+  if (Object.keys(out).length === 0) out.request = SERVER_FIELD_MESSAGES.request;
   return out;
 }
 

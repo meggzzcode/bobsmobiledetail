@@ -86,7 +86,10 @@ export function StepDetail({
       </fieldset>
 
       {/* Condition */}
-      <fieldset>
+      <fieldset
+        data-field="condition"
+        aria-describedby={errors.condition ? "condition-err" : undefined}
+      >
         <legend className="text-[1.0625rem] font-semibold text-ink">
           How would you describe your vehicle right now?
           <Tag kind="Optional" />
@@ -94,6 +97,7 @@ export function StepDetail({
         <p className="mt-0.5 text-sm text-muted-ink">
           This helps Bob prepare. It doesn't change the estimate.
         </p>
+        <FieldError id="condition-err" msg={errors.condition} />
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {CONDITIONS.map((c) => (
             <Tile
@@ -265,12 +269,17 @@ export function StepDetail({
 
       {/* Extras, only when configured and compatible */}
       {view.extras.length > 0 && (
-        <fieldset data-testid="extras">
+        <fieldset
+          data-testid="extras"
+          data-field="extras"
+          aria-describedby={errors.extras ? "extras-err" : undefined}
+        >
           <legend className="text-[1.0625rem] font-semibold text-ink">
             Optional extras
             <Tag kind="Optional" />
           </legend>
           <p className="mt-0.5 text-sm text-muted-ink">Nothing is added unless you choose it.</p>
+          <FieldError id="extras-err" msg={errors.extras} />
           <div className="mt-3 grid gap-2.5">
             {view.extras.map((e) => {
               const cents = config.showPrices ? extraPriceFor(e, form.vehicle) : null;
@@ -318,11 +327,15 @@ export function StepDetail({
       )}
 
       {/* Interests: optional and unchecked; neither changes the estimate */}
-      <fieldset>
+      <fieldset
+        data-field="interests"
+        aria-describedby={errors.interests ? "interests-err" : undefined}
+      >
         <legend className="text-[1.0625rem] font-semibold text-ink">
           Anything else you're interested in?
           <Tag kind="Optional" />
         </legend>
+        <FieldError id="interests-err" msg={errors.interests} />
         <div className="mt-3 grid gap-2.5">
           <Tile
             type="checkbox"

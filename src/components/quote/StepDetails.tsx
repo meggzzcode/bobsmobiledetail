@@ -4,7 +4,7 @@ import { quoteContent } from "@/content";
 import { CONTACT_LABELS, type QuoteForm } from "@/features/quote/flow";
 import { latestPreferredDate, CONTACT_PREFERENCES } from "@/shared/inquiry";
 import { todayInGeorgia } from "@/features/quote/message";
-import { Field, FieldError, INPUT, Tag, Tile } from "./ui";
+import { Field, FieldError, INPUT, INPUT_ERR, Tag, Tile } from "./ui";
 import type { StepProps } from "./StepVehicle";
 
 interface Props extends StepProps {
@@ -14,7 +14,8 @@ interface Props extends StepProps {
 
 /** Step 3 fields: where, when, who. The compact request summary and the send button follow in the page. */
 export function StepDetails({ form, set, errors, travelText }: Props) {
-  const [notesOpen, setNotesOpen] = useState(form.notes.trim() !== "");
+  // A refused note must be visible: the panel opens whenever the server flagged it.
+  const [notesOpen, setNotesOpen] = useState(form.notes.trim() !== "" || !!errors.notes);
   const today = todayInGeorgia();
   return (
     <div className="space-y-9">
@@ -80,7 +81,13 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
             />
           )}
         </Field>
-        <div role="radiogroup" aria-label="Preferred time" className="grid gap-2 sm:grid-cols-2">
+        <div
+          role="radiogroup"
+          aria-label="Preferred time"
+          data-field="time"
+          aria-describedby={errors.time ? "time-err" : undefined}
+          className="grid gap-2 sm:grid-cols-2"
+        >
           {quoteContent.timeWindows.map((w) => (
             <Tile
               key={w.id}
@@ -97,6 +104,7 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
             </Tile>
           ))}
         </div>
+        <FieldError id="time-err" msg={errors.time} />
         {(form.time || form.date) && (
           <button
             type="button"
@@ -198,7 +206,7 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
       <section aria-label="More details" className="rounded-md border border-line-light bg-white">
         <button
           type="button"
-          aria-expanded={notesOpen}
+          aria-expanded={notesOpen || !!errors.notes}
           aria-controls="notes-panel"
           onClick={() => setNotesOpen((o) => !o)}
           className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left"
@@ -215,19 +223,23 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
             />
           </span>
         </button>
-        {notesOpen && (
+        {(notesOpen || !!errors.notes) && (
           <div id="notes-panel" className="border-t border-line-light p-4">
             <label htmlFor="notes" className="sr-only">
               Anything else Bob should know?
             </label>
             <textarea
               id="notes"
+              data-field="notes"
+              aria-invalid={!!errors.notes}
+              aria-describedby={errors.notes ? "notes-err" : undefined}
               value={form.notes}
               onChange={(e) => set({ notes: e.target.value })}
               rows={4}
               maxLength={1500}
-              className={`${INPUT} mt-0 py-3`}
+              className={`${INPUT} mt-0 py-3 ${errors.notes ? INPUT_ERR : ""}`}
             />
+            <FieldError id="notes-err" msg={errors.notes} />
           </div>
         )}
       </section>

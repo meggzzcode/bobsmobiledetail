@@ -64,11 +64,13 @@ export function StepVehicle({ form, set, errors }: StepProps) {
         id="make-model"
         label="Make and model"
         tag="Optional"
+        error={errors.makeModel}
         hint="For example, Ford F-150. It helps Bob prepare; nothing else about the vehicle is needed."
       >
         {(p) => (
           <input
             {...p}
+            data-field="makeModel"
             type="text"
             value={form.makeModel}
             onChange={(e) => set({ makeModel: e.target.value })}

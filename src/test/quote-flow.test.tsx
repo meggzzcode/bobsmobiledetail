@@ -515,6 +515,138 @@ describe("quote flow", () => {
     expect(screen.getByRole("button", { name: "Send my quote request" })).toBeDisabled();
   });
 
+  describe("server invalid_input", () => {
+    const sendForm = () => fireEvent.submit(document.getElementById("quote-form")!);
+    const refuse = (...fields: string[]): SubmitOutcome => ({
+      ok: false,
+      error: "invalid_input",
+      fields,
+    });
+    async function toRefusal(...fields: string[]) {
+      const f = fake(refuse(...fields), { ok: true, mode: "demo" });
+      render(<QuoteFlow submitter={f.submitter} />);
+      click(radio("SUV / Crossover"));
+      typeInto("Make and model", "Ford Escape");
+      cont();
+      click(radio("Everyday use"));
+      toStep3();
+      fillStep3("Text");
+      sendForm();
+      await waitFor(() => expect(screen.getByTestId("quote-error-summary")).toBeInTheDocument());
+      return f;
+    }
+
+    it.each([
+      ["vehicle", 1, "Your vehicle", () => document.querySelector("input[name=vehicle]")],
+      ["makeModel", 1, "Your vehicle", () => document.getElementById("make-model")],
+      ["concerns", 2, "Your detail", () => document.querySelector("input[name=concerns]")],
+      ["serviceId", 2, "Your detail", () => document.querySelector("input[name=service]")],
+      ["conditionChoice", 2, "Your detail", () => document.querySelector("input[name=condition]")],
+      [
+        "recurring",
+        2,
+        "Your detail",
+        () => document.querySelector("input[name=additionalVehicle]"),
+      ],
+      ["zip", 3, "Your details", () => document.getElementById("zip")],
+      ["notes", 3, "Your details", () => document.getElementById("notes")],
+      ["time", 3, "Your details", () => document.querySelector("input[name=time]")],
+    ] as const)(
+      "%s: goes to step %i, renders the input, focuses it, keeps every other answer",
+      async (name, _step, heading, input) => {
+        await toRefusal(name);
+        expect(screen.getByTestId("step-heading")).toHaveTextContent(heading);
+        const el = input() as HTMLElement | null;
+        expect(el).not.toBeNull();
+        await waitFor(() => expect(document.activeElement).toBe(el));
+        expect(screen.getByTestId("quote-error-summary")).not.toHaveTextContent(
+          /check this answer/i,
+        );
+        // the refused answer is explained next to its input (aria-describedby points at visible text)
+        const group = (el as HTMLElement).closest("[aria-describedby]") ?? el!;
+        const ids = (group.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+        expect(ids.some((id) => /-err$/.test(id) && document.getElementById(id))).toBe(true);
+      },
+    );
+
+    it("keeps vehicle, concerns, condition, service, ZIP and contact while showing the refusal", async () => {
+      await toRefusal("vehicle");
+      expect(radio("SUV / Crossover")).toBeChecked();
+      expect(screen.getByLabelText(/^Make and model/)).toHaveValue("Ford Escape");
+      cont();
+      expect(check(/^Pet hair$/)).toBeChecked();
+      expect(radio("Everyday use")).toBeChecked();
+      expect(radio(/Interior Refresh/)).toBeChecked();
+      cont();
+      expect(screen.getByLabelText(/^ZIP code/)).toHaveValue("30141");
+      expect(screen.getByLabelText(/^First name/)).toHaveValue("Sam");
+      expect(radio("Text")).toBeChecked();
+    });
+
+    it("an unmapped field still gives a specific message at the last step, focused", async () => {
+      await toRefusal("somethingNew");
+      expect(screen.getByTestId("step-heading")).toHaveTextContent("Your details");
+      const s = screen.getByTestId("quote-error-summary");
+      expect(s).toHaveTextContent(/Your request: We couldn't check part of this request/);
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("request-error")));
+    });
+
+    it("earliest step wins; the later-step refusal survives going forward; fixing and retrying sends once, same id", async () => {
+      const f = await toRefusal("zip", "vehicle", "notes");
+      expect(screen.getByTestId("step-heading")).toHaveTextContent("Your vehicle");
+      const links = within(screen.getByTestId("quote-error-summary")).getAllByRole("link");
+      expect(links.map((l) => l.textContent)).toEqual([
+        expect.stringMatching(/^Vehicle type:/),
+        expect.stringMatching(/^ZIP code:/),
+        expect.stringMatching(/^Notes:/),
+      ]);
+      click(radio("Car / Sedan / Coupe")); // correcting clears just that error
+      expect(screen.getByTestId("quote-error-summary")).not.toHaveTextContent(/Vehicle type/);
+      cont();
+      expect(screen.getByTestId("quote-error-summary")).toHaveTextContent(/ZIP code/);
+      cont();
+      expect(screen.getByLabelText(/^ZIP code/)).toHaveValue("30141");
+      typeInto("ZIP code", "30132");
+      sendForm();
+      await waitFor(() => expect(screen.getByTestId("quote-success")).toBeInTheDocument());
+      expect(f.submit).toHaveBeenCalledTimes(2);
+      expect(f.calls[1]!.submissionId).toBe(f.calls[0]!.submissionId);
+      expect(f.calls[1]!.zip).toBe("30132");
+    });
+
+    it("the estimate is unchanged by a refusal", async () => {
+      const f = fake(refuse("zip"), { ok: true, mode: "demo" });
+      render(<QuoteFlow submitter={f.submitter} />);
+      click(radio("SUV / Crossover"));
+      cont();
+      toStep3();
+      fillStep3("Text");
+      const before = screen.getByTestId("final-summary").textContent;
+      sendForm();
+      await waitFor(() => expect(screen.getByTestId("quote-error-summary")).toBeInTheDocument());
+      expect(screen.getByTestId("final-summary").textContent).toBe(before);
+      expect(screen.queryByTestId("pricing-changed")).toBeNull();
+      sendForm();
+      await waitFor(() => expect(screen.getByTestId("quote-success")).toBeInTheDocument());
+      expect(f.calls[1]!.estimateSeen).toEqual(f.calls[0]!.estimateSeen);
+      expect(f.calls[1]!.pricingVersion).toBe(f.calls[0]!.pricingVersion);
+    });
+
+    it("a conflict gets a fresh submission id so the user is never stuck", async () => {
+      const f = fake({ ok: false, error: "conflict" }, { ok: true, mode: "demo" });
+      render(<QuoteFlow submitter={f.submitter} />);
+      click(radio("SUV / Crossover"));
+      cont();
+      toStep3();
+      fillStep3("Text");
+      sendForm();
+      await waitFor(() => expect(screen.getByTestId("submit-error")).toBeInTheDocument());
+      sendForm();
+      await waitFor(() => expect(screen.getByTestId("quote-success")).toBeInTheDocument());
+      expect(f.calls[1]!.submissionId).not.toBe(f.calls[0]!.submissionId);
+    });
+  });
+
   it("success: first name, reference, details, next steps, honest wording, text-Bob message", async () => {
     const { submitter } = fake({ ok: true, mode: "live", reference: "Q-ABCD2345" });
     render(<QuoteFlow submitter={submitter} />);
