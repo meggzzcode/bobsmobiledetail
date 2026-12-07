@@ -110,6 +110,8 @@ export default function RequestForm({
   const mutation = useRequestSlot();
   const slotsRef = useRef<HTMLFieldSetElement>(null);
   const needsSuitability = visit.suitability.trim().length > 0;
+  /** Submitting on a confirmed visit books a confirmed appointment; on a proposed visit it is provisional. */
+  const isConfirmedVisit = visit.status === "confirmed";
 
   const set = <K extends keyof RequestFormState>(k: K, v: RequestFormState[K]) => {
     setF((s) => ({ ...s, [k]: v }));
@@ -436,8 +438,8 @@ export default function RequestForm({
       <div className="border-t border-line-light pt-6">
         {chosen && (
           <p className="mb-3 text-ink" aria-live="polite">
-            Requesting <strong>{formatTime(chosen.startAt)}</strong> on{" "}
-            {formatLocalDateLong(visit.localDate)}.
+            {isConfirmedVisit ? "Booking" : "Requesting"}{" "}
+            <strong>{formatTime(chosen.startAt)}</strong> on {formatLocalDateLong(visit.localDate)}.
           </p>
         )}
         <button
@@ -445,7 +447,13 @@ export default function RequestForm({
           disabled={disabled}
           className={`${btn({ variant: "primary", size: "lg" })} w-full sm:w-auto`}
         >
-          {mutation.isPending ? "Sending your request…" : "Request this time"}
+          {mutation.isPending
+            ? isConfirmedVisit
+              ? "Booking your time…"
+              : "Sending your request…"
+            : isConfirmedVisit
+              ? "Book this time"
+              : "Request this time"}
         </button>
         <p className="mt-3 text-sm text-muted-ink">
           No account, address or payment needed. Your details are used only to arrange this

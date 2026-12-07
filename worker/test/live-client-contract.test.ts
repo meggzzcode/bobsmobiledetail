@@ -90,6 +90,7 @@ describe("live clients against the real Worker", () => {
       name: "Zelda Zephyr",
       phone: "(770) 555-2001",
       vehicle: "Honda Civic",
+      suitableConfirmed: true,
       requestId: crypto.randomUUID(),
     } as any);
     expect(r.ref).toMatch(/\S/);

@@ -85,13 +85,17 @@ export function formatDeadlineDay(iso: string, now: Date = new Date()): string {
   const within = Math.abs(d.getTime() - now.getTime()) < 6 * 24 * 3600_000;
   return within ? day : `${day}, ${monthDayFmt.format(d)}`;
 }
-/** "We'll confirm whether the visit is going ahead by Thursday at 5 PM." */
+/** "Decision by Thursday at 5 PM." The date by which Bob decides whether a proposed visit goes ahead. */
 export function deadlineSentence(deadlineAt: string, now?: Date): string {
-  return `We'll confirm whether the visit is going ahead by ${formatDeadlineDay(deadlineAt, now)} at ${formatClock(deadlineAt)}.`;
+  return `Decision by ${formatDeadlineDay(deadlineAt, now)} at ${formatClock(deadlineAt)}.`;
 }
 /** "Thursday at 5 PM" */
 export const deadlineShort = (deadlineAt: string, now?: Date): string =>
   `${formatDeadlineDay(deadlineAt, now)} at ${formatClock(deadlineAt)}`;
+
+/** True once the decision/booking deadline of a visit has passed (the server enforces the same cut-off). */
+export const deadlinePassed = (deadlineAt: string, now: Date = new Date()): boolean =>
+  new Date(deadlineAt).getTime() <= now.getTime();
 
 /** 90 -> "1 hr 30 min", 45 -> "45 min". */
 export function formatDuration(min: number): string {

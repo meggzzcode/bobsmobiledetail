@@ -4,7 +4,9 @@ import { formatLocalDateLong, formatTimeRange, usePublicVisit } from "@/features
 import type { PublicVisit } from "@/shared/scheduling-types";
 import {
   communityHref as communityPath,
+  deadlinePassed,
   deadlineSentence,
+  deadlineShort,
   formatDuration,
   formatMoney,
   isNotFound,
@@ -175,19 +177,25 @@ function LiveVisit({
       <div>
         <p className="text-lg text-ink" data-testid="visit-lead">
           {confirmed
-            ? "Request your preferred appointment time for our confirmed community detailing visit."
-            : "Request your preferred appointment time for our proposed community detailing visit."}
+            ? "This visit is going ahead. Choose a time that works for you."
+            : "Choose a time that works for you. This visit is proposed, so your appointment is provisional."}
         </p>
         <p className="mt-2 text-slate" data-testid="visit-deadline">
           {confirmed
-            ? "This visit is confirmed and going ahead. Your appointment is confirmed as soon as your request is received."
-            : `${deadlineSentence(v.deadlineAt)} Until then, your appointment is a request.`}
+            ? `Your appointment is confirmed as soon as you book. Book by ${deadlineShort(v.deadlineAt)}.`
+            : `${deadlineSentence(v.deadlineAt)} Your time is confirmed once the visit goes ahead.`}
         </p>
       </div>
       <VisitDetails v={v} communityName={communityName} />
       {free === 0 ? (
         <Note role="status">
-          <p className="font-semibold">All appointment times for this visit have been requested.</p>
+          <p className="font-semibold">
+            {confirmed && deadlinePassed(v.deadlineAt)
+              ? "Booking for this visit has closed."
+              : confirmed
+                ? "All appointment times for this visit are booked."
+                : "All appointment times for this visit have been requested."}
+          </p>
           <p className="mt-1 text-slate">
             You're welcome to request an individual detailing appointment, or check the community
             page for future dates.

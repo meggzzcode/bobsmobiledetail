@@ -3,6 +3,7 @@ import { btn } from "@/components/site/btn";
 import { formatLocalDateLong, formatTimeRange, usePublicCommunity } from "@/features/scheduling";
 import type { PublicVisit } from "@/shared/scheduling-types";
 import {
+  deadlinePassed,
   deadlineShort,
   formatDuration,
   formatMoney,
@@ -16,6 +17,9 @@ export function VisitCard({ communityId, v }: { communityId: string; v: PublicVi
   const free = v.slots.filter((s) => s.available).length;
   const open = v.bookingOpen && free > 0 && (v.status === "proposed" || v.status === "confirmed");
   const status = v.status === "confirmed" ? "confirmed" : "proposed";
+  const closedByDeadline = deadlinePassed(v.deadlineAt);
+  const action = open ? (status === "confirmed" ? "Book a time" : "Request a time") : "View visit";
+  const taken = status === "confirmed" ? "All times booked" : "All times requested";
   return (
     <article
       aria-labelledby={`visit-${v.visitId}`}
@@ -45,27 +49,32 @@ export function VisitCard({ communityId, v }: { communityId: string; v: PublicVi
         <div>
           <dt className="text-sm text-muted-ink">Availability</dt>
           <dd className="font-semibold text-ink">
-            {free > 0 ? `${free} of ${v.slots.length} times left` : "All times requested"}
+            {free > 0
+              ? `${free} of ${v.slots.length} times left`
+              : closedByDeadline && status === "confirmed"
+                ? "Booking closed"
+                : taken}
           </dd>
         </div>
         <div>
           <dt className="text-sm text-muted-ink">
-            {status === "confirmed" ? "Status" : "Decision deadline"}
+            {status === "confirmed" ? "Book by" : "Decision by"}
           </dt>
-          <dd className="font-semibold text-ink">
-            {status === "confirmed"
-              ? "This visit is going ahead"
-              : `Confirmed by ${deadlineShort(v.deadlineAt)}`}
-          </dd>
+          <dd className="font-semibold text-ink">{deadlineShort(v.deadlineAt)}</dd>
         </div>
       </dl>
+      <p className="mt-4 text-[0.97rem] text-slate">
+        {status === "confirmed"
+          ? "This visit is going ahead. Book a time and your appointment is confirmed."
+          : "This visit is proposed. A time you request is provisional until the visit is confirmed."}
+      </p>
       <div className="mt-5">
         <a
           href={visitHref(communityId, v.visitId)}
           className={btn({ variant: open ? "primary" : "outlineLight" })}
-          aria-label={`${open ? "Request a time" : "View visit"} on ${formatLocalDateLong(v.localDate)}`}
+          aria-label={`${action} on ${formatLocalDateLong(v.localDate)}`}
         >
-          {open ? "Request a time" : "View visit"}
+          {action}
         </a>
       </div>
     </article>
@@ -108,8 +117,8 @@ export default function CommunityPage({ communityId }: { communityId: string }) 
           </p>
         )}
         <p className="mt-3 text-slate">
-          Bob's Mobile Detail visits {c.name} on dates he proposes. Choose a visit, request the time
-          that suits you, and Bob confirms directly with you.
+          Convenient mobile detailing, right here in your community.
+          {c.visits.length > 0 && " Choose an upcoming visit and select a time that works for you."}
         </p>
       </Hero>
       <Body>

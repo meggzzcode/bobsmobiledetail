@@ -109,7 +109,9 @@ export function StatusView({ s }: { s: ResidentStatusView }) {
           <div data-testid="status-closed" className="space-y-4">
             <Note role="status">
               <p className="text-lg font-semibold">
-                This proposed community visit will not be going ahead.
+                {s.visitStatus === "canceled"
+                  ? "This community visit has been canceled."
+                  : "This proposed community visit will not be going ahead."}
               </p>
               <p className="mt-2 text-slate">
                 We're sorry for the change. You're welcome to request an individual detailing
@@ -166,14 +168,12 @@ export function StatusView({ s }: { s: ResidentStatusView }) {
     <>
       <Hero
         eyebrow="Your appointment"
-        title={
-          confirmed ? "Your appointment is confirmed." : "Your appointment request is received."
-        }
+        title={confirmed ? "Your appointment is confirmed." : "Your request is received."}
       >
         <p className="text-lead text-slate">
           {confirmed
             ? "We're looking forward to seeing you."
-            : `This is a request, not a confirmed appointment yet. We'll confirm whether the visit is going ahead by ${deadlineShort(s.deadlineAt)}.`}
+            : `Your time is held provisionally. It is not a confirmed appointment yet. Decision by ${deadlineShort(s.deadlineAt)}.`}
         </p>
       </Hero>
       <Body>
@@ -184,7 +184,7 @@ export function StatusView({ s }: { s: ResidentStatusView }) {
           <div className="rounded-md border border-line-light bg-white p-5 sm:p-6">
             <Facts
               items={[
-                ["Status", confirmed ? "Confirmed" : "Requested"],
+                ["Status", confirmed ? "Confirmed" : "Provisional"],
                 ["Reference", s.ref],
                 ["Community", s.communityName],
                 ["Date", formatLocalDateLong(s.localDate)],
@@ -199,7 +199,7 @@ export function StatusView({ s }: { s: ResidentStatusView }) {
                 [confirmed ? "Agreed price" : "Published price", formatMoney(s.priceCents)],
                 ...(confirmed
                   ? []
-                  : ([["Decision deadline", deadlineShort(s.deadlineAt)]] as [string, string][])),
+                  : ([["Decision by", deadlineShort(s.deadlineAt)]] as [string, string][])),
               ]}
             />
             {confirmed && s.arrival && (
@@ -264,8 +264,8 @@ export function StatusView({ s }: { s: ResidentStatusView }) {
           ) : (
             <Note>
               <p>
-                Keep this page's link private and bookmark it. It's the only way to check the
-                outcome of your request.
+                Save this link to check whether your appointment is confirmed. Keep it private—it
+                gives access to your appointment details.
               </p>
             </Note>
           )}

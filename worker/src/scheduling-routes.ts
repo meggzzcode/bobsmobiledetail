@@ -61,6 +61,7 @@ import {
   updateVisit,
   getAppointmentRow,
   getVisitRow,
+  visitService,
 } from "./scheduling";
 import { schemaStatus } from "./schema";
 import { recordTurnstile } from "./settings";
@@ -429,6 +430,10 @@ export async function publicScheduling(
       await expireDueVisits(env, now);
       const visit = await visitForRequest(env, cid, vid);
       if (!visit) return pfail("not_found", "This page is not available.");
+      // The suitability acknowledgment is a server rule too, not only a checkbox in the page. A replay of a
+      // request that was already stored (and so already acknowledged) needs no second confirmation.
+      if (!known && visitService(visit).suitability.trim() && b.suitableConfirmed !== true)
+        return pfail("invalid", "Please confirm your vehicle is suitable for this service.", 422);
       const res = await bookSlot(env, {
         visit,
         slotIndex: b.slotIndex,

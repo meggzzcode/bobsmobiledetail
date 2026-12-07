@@ -94,7 +94,7 @@ describe("path parsing", () => {
   it("formats the decision deadline in Georgia time", () => {
     // Wed Dec 9 2026 17:00 Georgia (EST) = 22:00Z
     expect(deadlineSentence("2026-12-09T22:00:00.000Z", NOW)).toBe(
-      "We'll confirm whether the visit is going ahead by Wednesday at 5 PM.",
+      "Decision by Wednesday at 5 PM.",
     );
     expect(deadlineSentence("2026-12-24T22:30:00.000Z", NOW)).toContain(
       "Thursday, December 24 at 5:30 PM",
@@ -149,11 +149,21 @@ describe("community page", () => {
     expect(within(cards[0]!).getByText("Proposed")).toBeVisible();
     expect(within(cards[1]!).getByText("Confirmed")).toBeVisible();
     expect(within(cards[0]!).getByText(/\$65 per vehicle · about 45 min/)).toBeVisible();
-    expect(within(cards[0]!).getByText(/Confirmed by Wednesday at 12 PM/)).toBeVisible();
+    expect(within(cards[0]!).getByText("Decision by")).toBeVisible();
+    expect(within(cards[0]!).getByText("Wednesday at 12 PM")).toBeVisible();
+    expect(text()).not.toMatch(/Confirmed by/);
     expect(within(cards[0]!).getByRole("link", { name: /Request a time/ })).toHaveAttribute(
       "href",
       `/community/${CID}/visit/${VISITS.proposed}`,
     );
+    // confirmed: going ahead, the action directly books
+    expect(within(cards[1]!).getByText("Book by")).toBeVisible();
+    expect(within(cards[1]!).getByText(/This visit is going ahead/)).toBeVisible();
+    expect(within(cards[1]!).getByRole("link", { name: /Book a time/ })).toHaveAttribute(
+      "href",
+      `/community/${CID}/visit/${VISITS.confirmed}`,
+    );
+    expect(within(cards[1]!).queryByRole("link", { name: /Request a time/ })).toBeNull();
     expect(text()).toMatch(/Rear of the clubhouse parking lot/);
     expect(text()).not.toMatch(/fixture-visit-closed/);
   });
@@ -187,10 +197,10 @@ describe("visit page", () => {
   it("proposed: one clear sentence, deadline, details and large time chips", async () => {
     mount(<VisitPage communityId={CID} visitId={VISITS.proposed} />);
     expect(await screen.findByTestId("visit-lead")).toHaveTextContent(
-      "Request your preferred appointment time for our proposed community detailing visit.",
+      "Choose a time that works for you. This visit is proposed, so your appointment is provisional.",
     );
     expect(screen.getByTestId("visit-deadline")).toHaveTextContent(
-      "We'll confirm whether the visit is going ahead by Wednesday at 12 PM.",
+      "Decision by Wednesday at 12 PM.",
     );
     expect(text()).toMatch(/Park in the marked spaces behind the clubhouse/);
     expect(text()).toMatch(/Express Interior Refresh/);
@@ -214,11 +224,15 @@ describe("visit page", () => {
 
   it("confirmed visit says so unmistakably", async () => {
     mount(<VisitPage communityId={CID} visitId={VISITS.confirmed} />);
-    expect(await screen.findByTestId("visit-lead")).toHaveTextContent(
-      "for our confirmed community detailing visit",
+    expect(await screen.findByTestId("visit-lead")).toHaveTextContent("This visit is going ahead.");
+    expect(screen.getByTestId("visit-deadline")).toHaveTextContent(
+      "Your appointment is confirmed as soon as you book.",
     );
     expect(screen.getAllByText("Confirmed").length).toBeGreaterThan(0);
-    expect(text()).not.toMatch(/proposed community detailing visit/);
+    expect(text()).not.toMatch(/provisional|Decision by|proposed/i);
+    // label, behaviour and stored status agree: "Book this time", never "Request this time"
+    expect(screen.getByRole("button", { name: "Book this time" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Request this time/ })).toBeNull();
   });
 
   it("closed visit: respectful explanation, links to the community page and private quote, no form", async () => {
@@ -314,7 +328,8 @@ async function fillForm(opts: { slotLabel?: RegExp } = {}) {
   fireEvent.click(screen.getByLabelText(/My vehicle is suitable for the maintenance service/));
   return free;
 }
-const submit = () => fireEvent.click(screen.getByRole("button", { name: /Request this time/ }));
+const submit = (name: RegExp = /Request this time/) =>
+  fireEvent.click(screen.getByRole("button", { name }));
 
 describe("request form", () => {
   it("shows an error summary and does not call the server when incomplete", async () => {
@@ -348,19 +363,26 @@ describe("request form", () => {
     expect(spy).not.toHaveBeenCalled();
     submit();
     const heading = await screen.findByTestId("result-heading");
-    expect(heading).toHaveTextContent("Your appointment request is received.");
+    expect(heading).toHaveTextContent("Your request is received.");
     expect(spy).toHaveBeenCalledTimes(1);
     const result = screen.getByTestId("request-result");
-    expect(result.textContent).not.toMatch(/booked|you're booked|Your appointment is confirmed/i);
+    expect(result.textContent).not.toMatch(/booked|you're booked/i);
+    expect(heading.textContent).not.toMatch(/confirmed/i);
+    expect(result).toHaveTextContent("Provisional");
     expect(screen.getByTestId("result-ref").textContent).toMatch(/^BMD-/);
     expect(result).toHaveTextContent("Oak Ridge Commons");
     expect(result).toHaveTextContent("$65");
-    expect(result).toHaveTextContent("Decision deadline");
+    expect(result).toHaveTextContent("Decision by");
+    expect(result).toHaveTextContent("not a confirmed appointment yet");
     expect(result).toHaveTextContent(business.phoneDisplay);
     const link = (screen.getByLabelText("Private status link") as HTMLInputElement).value;
     expect(link).toMatch(/\/community\/status\/#[A-Za-z0-9_-]+$/);
     expect(new URL(link).search).toBe("");
-    expect(result).toHaveTextContent(/reference number alone does not give access/i);
+    expect(screen.getByTestId("status-link-guidance")).toHaveTextContent(
+      "Save this link to check whether your appointment is confirmed. Keep it private—it gives access to your appointment details.",
+    );
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open status page" })).toBeVisible();
     expect(result.textContent).not.toMatch(
       /we('| ha)ve (sent|emailed|texted)|email(ed)? (you|sent)|text(ed)? you/i,
     );
@@ -372,11 +394,13 @@ describe("request form", () => {
   it("says confirmed only when the returned status is confirmed", async () => {
     mount(<VisitPage communityId={CID} visitId={VISITS.confirmed} />);
     await fillForm();
-    submit();
+    submit(/Book this time/);
     expect(await screen.findByTestId("result-heading")).toHaveTextContent(
       "Your appointment is confirmed.",
     );
-    expect(screen.getByTestId("request-result")).not.toHaveTextContent(/request is received/);
+    const result = screen.getByTestId("request-result");
+    expect(result).not.toHaveTextContent(/request is received|provisional|Decision by/i);
+    expect(screen.getByTestId("status-link-guidance")).toHaveTextContent("Keep it private");
   });
 
   it("slot_taken keeps what was typed, marks the time unavailable and asks for another", async () => {
@@ -453,9 +477,12 @@ describe("status page", () => {
     mount(<StatusPage />);
     expect(await screen.findByTestId("status-requested")).toBeVisible();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Your appointment request is received.",
+      "Your request is received.",
     );
-    expect(text()).toMatch(/going ahead by .* at /);
+    expect(text()).toMatch(/not a confirmed appointment yet\. Decision by .* at /);
+    expect(text()).toContain(
+      "Save this link to check whether your appointment is confirmed. Keep it private—it gives access to your appointment details.",
+    );
     expect(window.location.hash).toBe("");
     expect(window.location.href).not.toContain(TOKENS.requested);
     expect(window.history.state).toEqual({ k: 1 });

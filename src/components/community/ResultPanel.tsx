@@ -61,19 +61,19 @@ export default function ResultPanel({ r }: { r: ResultView }) {
   return (
     <div data-testid="request-result" className="space-y-6">
       <div className="on-dark rounded-md bg-ink p-6 text-white sm:p-8">
-        <p className="eyebrow text-teal">{confirmed ? "Confirmed" : "Request received"}</p>
+        <p className="eyebrow text-teal">{confirmed ? "Confirmed" : "Provisional request"}</p>
         <h2
           ref={head}
           tabIndex={-1}
           className="h-section mt-3 text-white outline-none"
           data-testid="result-heading"
         >
-          {confirmed ? "Your appointment is confirmed." : "Your appointment request is received."}
+          {confirmed ? "Your appointment is confirmed." : "Your request is received."}
         </h2>
         <p className="mt-3 text-lg text-mist">
           {confirmed
             ? "This visit is going ahead, and your time is reserved."
-            : `This is a request, not a confirmed appointment yet. We'll confirm whether the visit is going ahead by ${deadlineShort(r.deadlineAt)}.`}
+            : `Your time is held provisionally. It is not a confirmed appointment yet. Decision by ${deadlineShort(r.deadlineAt)}.`}
         </p>
         <p className="mt-4 text-sm text-mist">
           Reference{" "}
@@ -91,10 +91,10 @@ export default function ResultPanel({ r }: { r: ResultView }) {
             ["Requested time", formatTimeRange(r.startAt, r.endAt)],
             ["Service", `${r.serviceName} · about ${formatDuration(r.durationMin)}`],
             ["Price", formatMoney(r.priceCents)],
-            ["Status", confirmed ? "Confirmed" : "Requested"],
+            ["Status", confirmed ? "Confirmed" : "Provisional"],
             ...(confirmed
               ? []
-              : ([["Decision deadline", deadlineShort(r.deadlineAt)]] as [string, string][])),
+              : ([["Decision by", deadlineShort(r.deadlineAt)]] as [string, string][])),
           ]}
         />
       </div>
@@ -103,9 +103,11 @@ export default function ResultPanel({ r }: { r: ResultView }) {
         <h3 className="font-display text-[1.65rem] leading-none font-bold text-ink">
           Your private status link
         </h3>
-        <p className="mt-3 text-slate">
-          This link is how you check the outcome of your request. Save it now. Anyone with the link
-          can see these appointment details, and your reference number alone does not give access.
+        <p className="mt-3 text-slate" data-testid="status-link-guidance">
+          {confirmed
+            ? "Save this link to check your appointment any time."
+            : "Save this link to check whether your appointment is confirmed."}{" "}
+          Keep it private—it gives access to your appointment details.
         </p>
         <label htmlFor="status-link" className="mt-4 block text-sm text-muted-ink">
           Private status link

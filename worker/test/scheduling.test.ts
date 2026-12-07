@@ -146,6 +146,7 @@ const reqBody = (slotIndex: number, over: Record<string, unknown> = {}) => ({
   phone: `(770) 555-${String(2000 + ++phoneN)}`,
   vehicle: "Honda Civic",
   notes: "Dog hair please",
+  suitableConfirmed: true,
   requestId: crypto.randomUUID(),
   turnstileToken: "ok",
   ...over,
@@ -703,6 +704,7 @@ describe("resident requests", () => {
       name: "A",
       phone: "(770) 555-1111",
       vehicle: "Car",
+      suitableConfirmed: true,
       requestId: crypto.randomUUID(),
       turnstileToken: "ok",
     };
@@ -720,6 +722,32 @@ describe("resident requests", () => {
       expect([400, 422], JSON.stringify(bad)).toContain(r.status);
     }
     expect(count("appointments")).toBe(1);
+  });
+
+  it("the suitability acknowledgment is enforced by the server, not only by the checkbox", async () => {
+    const { cid, visit } = await setup(); // SERVICE has suitability guidance
+    const url = `/api/public/community/${cid}/visits/${visit.publicId}/requests`;
+    const body = (over: Record<string, unknown> = {}) => {
+      const { suitableConfirmed: _drop, ...rest } = reqBody(1);
+      void _drop;
+      return { ...rest, ...over };
+    };
+    for (const over of [{}, { suitableConfirmed: false }]) {
+      const r = await pub("POST", url, body(over));
+      expect(r.status).toBe(422);
+      expect(r.json.code).toBe("invalid");
+    }
+    expect(count("appointments")).toBe(0);
+    expect(count("inquiries", "kind = 'quote'")).toBe(0);
+    expect((await pub("POST", url, body({ suitableConfirmed: true }))).status).toBe(201);
+    // a service without guidance needs no acknowledgment
+    const plain = await mkVisit({
+      localDate: "2026-12-14",
+      deadlineLocalDate: "2026-12-12",
+      service: { ...SERVICE, suitability: "" },
+    });
+    const url2 = `/api/public/community/${cid}/visits/${plain.publicId}/requests`;
+    expect((await pub("POST", url2, body())).status).toBe(201);
   });
 
   it("competing requests for one slot: exactly one wins, no duplicates or partial rows", async () => {
