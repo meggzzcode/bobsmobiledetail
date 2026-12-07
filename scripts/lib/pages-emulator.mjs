@@ -9,9 +9,11 @@
  *      matched, so the rule never shadows the shell or its assets;
  *   4. otherwise `/404.html` with status 404.
  *
- * Known difference from the Worker staging entry: a `_redirects` rule cannot exclude file extensions, so
- * a MISSING path such as `/community/typo.png` is answered with the shell (200) on Pages, while the staging
- * Worker (worker/src/staging-entry.ts isCommunityShellPath) answers 404. Real assets never live under /community/.
+ * `:name` placeholders match one segment. The community rules (scripts/lib/redirects.mjs) are trailing-slash
+ * SHAPES, so a missing file such as `/community/typo.png` matches nothing and gets the real 404 here, as on
+ * the staging Worker. What the emulator cannot prove is Cloudflare's own precedence between assets and rules
+ * (documented as "redirects are always followed"): the tests therefore also assert that no rule matches any
+ * real file of the build, which makes the answer independent of that precedence. Hosted-unverified.
  */
 
 /** @param {string} text */
@@ -28,12 +30,23 @@ export function parseRedirects(text) {
 }
 
 const escapeRe = (s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+/** `*` = greedy splat; `:name` = one path segment (everything except `/`), as documented for Pages. */
+export function ruleRegExp(from) {
+  const parts = from.split("*").map((seg) =>
+    seg
+      .split(/(:[A-Za-z]\w*)/)
+      .map((t, i) => (i % 2 ? "([^/]+)" : escapeRe(t)))
+      .join(""),
+  );
+  return new RegExp("^" + parts.join("(.*)") + "$");
+}
 function matchRule(rule, pathname) {
-  const re = new RegExp("^" + rule.from.split("*").map(escapeRe).join("(.*)") + "$");
+  const re = ruleRegExp(rule.from);
   const m = re.exec(pathname);
   if (!m) return null;
   let to = rule.to;
-  if (m[1] !== undefined) to = to.replace(":splat", m[1]);
+  if (rule.from.includes("*") && m[m.length - 1] !== undefined)
+    to = to.replace(":splat", m[m.length - 1]);
   return to;
 }
 

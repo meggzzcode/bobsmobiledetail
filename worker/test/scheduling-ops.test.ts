@@ -8,7 +8,11 @@ import {
   SCHEMA_SRC,
   WRANGLER_TOML,
 } from "../../scripts/check-schema-gate.mjs";
-import { redirectLines, COMMUNITY_REDIRECT } from "../../scripts/lib/redirects.mjs";
+import {
+  redirectLines,
+  COMMUNITY_REDIRECT,
+  COMMUNITY_RULES,
+} from "../../scripts/lib/redirects.mjs";
 import { REQUIRED_SCHEMA } from "../src/schema";
 import { hmacHex } from "../src/staging-auth";
 import { isCommunityShellPath, stagingFetch } from "../src/staging-entry";
@@ -19,7 +23,7 @@ import { makeDb } from "./d1-shim";
 
 describe("pre-deployment schema gate", () => {
   const SECRET = "cf-token-SECRET-VALUE-123456";
-  const creds = { CLOUDFLARE_API_TOKEN: SECRET, CLOUDFLARE_ACCOUNT_ID: "acct123" };
+  const creds = { CLOUDFLARE_API_TOKEN: SECRET }; // account and database come from worker/wrangler.staging.toml
   const reply = (body: unknown, status = 200) =>
     (async () =>
       new Response(JSON.stringify(body), {
@@ -79,7 +83,7 @@ describe("pre-deployment schema gate", () => {
     }) as unknown as typeof fetch;
     await runGate({ env: creds, fetcher: spy });
     expect(seen!.url).toBe(
-      "https://api.cloudflare.com/client/v4/accounts/acct123/d1/database/adcfb319-654d-4a2e-b07e-be7f33733918/query",
+      "https://api.cloudflare.com/client/v4/accounts/32e97f9f092fa64171a5e7d73aed392a/d1/database/adcfb319-654d-4a2e-b07e-be7f33733918/query",
     );
     expect((seen!.init.headers as Record<string, string>)["authorization"]).toBe(
       `Bearer ${SECRET}`,
@@ -88,17 +92,14 @@ describe("pre-deployment schema gate", () => {
     expect(seen!.url).not.toContain(SECRET);
   });
 
-  it("missing credentials: loud warning and exit 0, or failure when GATE_STRICT=true", async () => {
-    const logs: string[] = [];
-    const warn = await runGate({ env: { CLOUDFLARE_ACCOUNT_ID: "a" }, log: (m) => logs.push(m) });
-    expect(warn.code).toBe(0);
-    expect(logs.join("\n")).toMatch(/NOT RUN: missing CLOUDFLARE_API_TOKEN/);
-    const strict = await runGate({ env: { GATE_STRICT: "true" } });
-    expect(strict.code).toBe(2);
-    expect(strict.message).toMatch(/GATE_STRICT/);
+  it("missing credentials FAIL the gate (fail closed by default; no GATE_STRICT needed)", async () => {
+    const r = await runGate({ env: {} });
+    expect(r.code).toBe(2);
+    expect(r.message).toMatch(/NOT RUN: missing GATE_D1_TOKEN/);
+    expect((await runGate({ env: { GATE_STRICT: "true" } })).code).toBe(2);
   });
 
-  it("credentials present but the check cannot run: fails closed, unless GATE_SOFT_FAIL=true", async () => {
+  it("credentials present but the check cannot run: fails closed (there is no soft-fail any more)", async () => {
     const denied = reply({ success: false, errors: [{ message: "Authentication error" }] }, 403);
     const r = await runGate({ env: creds, fetcher: denied });
     expect(r.code).toBe(2);
@@ -108,17 +109,13 @@ describe("pre-deployment schema gate", () => {
     }) as unknown as typeof fetch;
     expect((await runGate({ env: creds, fetcher: down })).code).toBe(2);
     const logs: string[] = [];
-    expect(
-      (
-        await runGate({
-          env: { ...creds, GATE_SOFT_FAIL: "true" },
-          fetcher: denied,
-          log: (m) => logs.push(m),
-        })
-      ).code,
-    ).toBe(0);
-    expect(logs.join(" ")).toMatch(/could not verify/);
-    expect(JSON.stringify(logs)).not.toContain(SECRET);
+    const soft = await runGate({
+      env: { ...creds, GATE_SOFT_FAIL: "true" },
+      fetcher: denied,
+      log: (m) => logs.push(m),
+    });
+    expect(soft.code).toBe(2);
+    expect(JSON.stringify([soft, logs])).not.toContain(SECRET);
   });
 });
 
@@ -240,8 +237,11 @@ describe("community shell serving", () => {
 
 describe("production _redirects", () => {
   it("emits the community rewrite only when the shell page was prerendered", () => {
-    expect(COMMUNITY_REDIRECT).toBe("/community/* /community/index.html 200");
-    expect(redirectLines(["/", "/community/", "/manager/"])).toEqual([COMMUNITY_REDIRECT]);
+    expect(COMMUNITY_REDIRECT).toBe("/community/:cid/ /community/index.html 200");
+    // Shapes, not a splat: a missing /community/*.png must never match (docs/COMMUNITY-LINKS.md).
+    expect(COMMUNITY_RULES.some((r) => /\*/.test(r))).toBe(false);
+    expect(COMMUNITY_RULES.every((r) => /^\/community\/\S*(\/|status) \//.test(r))).toBe(true);
+    expect(redirectLines(["/", "/community/", "/manager/"])).toEqual(COMMUNITY_RULES);
     expect(redirectLines(["/", "/services/"])).toEqual([]);
   });
 

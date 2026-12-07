@@ -16,7 +16,8 @@ import { REQUIRED_SCHEMA } from "../src/schema";
 import { makeDb } from "./d1-shim";
 
 const SRC = "export const REQUIRED_SCHEMA = 7;";
-const TOML = 'account_id = "acct"\ndatabase_id = "db-1"';
+const DBID = "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d";
+const TOML = `name = "w-staging"\naccount_id = "acct"\n[[d1_databases]]\ndatabase_name = "db-staging"\ndatabase_id = "${DBID}"`;
 const read = (p: string) => (p.endsWith("schema.ts") ? SRC : TOML);
 
 function gate(
@@ -88,17 +89,121 @@ describe("schema gate: REHEARSAL (--require <n>) is read-only and cannot weaken 
     expect(real.message).not.toContain("REHEARSAL");
   });
 
-  it("--strict fails when credentials are missing; without it the gate only warns", async () => {
-    const noCreds = (strict: boolean) =>
+  it("FAILS CLOSED by default: missing credentials never skip the gate (strict is the default, no flag needed)", async () => {
+    const noCreds = (env: Record<string, string>, extra: Record<string, unknown> = {}) =>
       runGate({
-        env: {},
+        env,
         fetcher: (async () => new Response("{}")) as any,
         read,
         log: () => {},
-        strict,
+        ...extra,
       });
-    expect((await noCreds(true)).code).toBe(2);
-    expect((await noCreds(false)).code).toBe(0);
+    expect((await noCreds({})).code).toBe(2);
+    expect((await noCreds({}, { strict: true })).code).toBe(2);
+    expect((await noCreds({ GATE_STRICT: "true" })).code).toBe(2);
+    const r = await noCreds({});
+    expect(r.message).toMatch(/NOT RUN: missing GATE_D1_TOKEN/);
+    expect(r.message).toMatch(/Failing closed/);
+  });
+
+  it("the ONLY opt-out is explicit and loud, local-only, and refused in CI and Workers Builds", async () => {
+    const logs: string[] = [];
+    const local = await runGate({
+      env: {},
+      read,
+      log: (m) => logs.push(m),
+      allowUnverified: true,
+    });
+    expect(local.code).toBe(0);
+    expect(local.message).toMatch(/UNVERIFIED/);
+    expect(logs.join("\n")).toMatch(/NEVER deploy this build/);
+    expect((await runGate({ env: { GATE_ALLOW_UNVERIFIED: "true" }, read })).code).toBe(0);
+    for (const ci of [{ WORKERS_CI: "1" }, { CI: "true" }, { CI: "1" }]) {
+      const r = await runGate({ env: { GATE_ALLOW_UNVERIFIED: "true", ...ci }, read });
+      expect(r.code, JSON.stringify(ci)).toBe(2);
+      expect(r.message).toMatch(/refused in CI and Workers Builds/);
+      expect((await runGate({ env: ci, read, allowUnverified: true })).code).toBe(2);
+    }
+    // the opt-out never hides a database that IS reachable and behind
+    const behind = gate(3, { env: { GATE_ALLOW_UNVERIFIED: "true" } });
+    expect((await behind.run()).code).toBe(1);
+  });
+
+  it("the token may come from GATE_D1_TOKEN (Workers Builds) or CLOUDFLARE_API_TOKEN (local shell); the first wins", async () => {
+    const seen: string[] = [];
+    const spy = (async (_u: string, init: any) => {
+      seen.push(init.headers.authorization);
+      return new Response(
+        JSON.stringify({ success: true, result: [{ success: true, results: [{ version: 7 }] }] }),
+      );
+    }) as unknown as typeof fetch;
+    for (const env of [
+      { GATE_D1_TOKEN: "a" },
+      { CLOUDFLARE_API_TOKEN: "b" },
+      { GATE_D1_TOKEN: "a", CLOUDFLARE_API_TOKEN: "b" },
+    ])
+      expect((await runGate({ env, read, fetcher: spy })).code).toBe(0);
+    expect(seen).toEqual(["Bearer a", "Bearer b", "Bearer a"]);
+  });
+
+  it("GATE_SOFT_FAIL (the old bypass) is gone: its presence fails the gate so a stale variable is noticed", async () => {
+    const r = await gate(7, { env: { GATE_SOFT_FAIL: "true" } }).run();
+    expect(r.code).toBe(2);
+    expect(r.message).toMatch(/no longer supported/);
+    expect((await gate("error", { env: { GATE_SOFT_FAIL: "true" } }).run()).code).toBe(2);
+  });
+
+  it("fails closed when the TARGET cannot be identified or is not the one the Worker deploys to", async () => {
+    const run = (toml: string, env: Record<string, string> = {}) =>
+      runGate({
+        env: { CLOUDFLARE_API_TOKEN: "t", ...env },
+        read: (p) => (p.endsWith("schema.ts") ? SRC : toml),
+        fetcher: (async () => {
+          throw new Error("must not be called");
+        }) as any,
+      });
+    // placeholder / missing / malformed database id
+    for (const toml of [
+      'account_id = "acct"\ndatabase_id = "REPLACE_WITH_D1_ID"',
+      'account_id = "acct"',
+      'account_id = "acct"\ndatabase_id = "db-1"',
+    ])
+      expect((await run(toml)).code, toml).toBe(2);
+    // an environment that names another database or account than the Wrangler file
+    expect((await run(TOML, { D1_DATABASE_ID: "11111111-1111-4111-8111-111111111111" })).code).toBe(
+      2,
+    );
+    expect((await run(TOML, { CLOUDFLARE_ACCOUNT_ID: "someone-else" })).code).toBe(2);
+    // no account anywhere
+    expect((await run(`database_id = "${DBID}"`)).message).toMatch(/missing CLOUDFLARE_ACCOUNT_ID/);
+  });
+
+  it("establishes the version strictly: a malformed or missing value never passes", async () => {
+    const reply = (results: unknown[]) =>
+      (async () =>
+        new Response(
+          JSON.stringify({ success: true, result: [{ success: true, results }] }),
+        )) as unknown as typeof fetch;
+    const run = (results: unknown[]) =>
+      runGate({ env: { CLOUDFLARE_API_TOKEN: "t" }, read, fetcher: reply(results) });
+    expect((await run([{ version: "banana" }])).code).toBe(2);
+    expect((await run([{ version: 7.5 }])).code).toBe(2);
+    expect((await run([{ version: null }])).code).toBe(2);
+    expect((await run([])).code).toBe(1); // no row: behind
+    expect((await run([{ version: "7" }])).code).toBe(0);
+    const noResult = (async () =>
+      new Response(JSON.stringify({ success: true, result: [] }))) as unknown as typeof fetch;
+    expect(
+      (await runGate({ env: { CLOUDFLARE_API_TOKEN: "t" }, read, fetcher: noResult })).code,
+    ).toBe(2);
+  });
+
+  it("names the target it checked (Worker, database, abbreviated ids) and never prints the token", async () => {
+    const g = gate(7);
+    await g.run();
+    const out = g.logs.join("\n");
+    expect(out).toMatch(/Worker "w-staging", database "db-staging" \(0b1c2d3e…\), account acct/);
+    expect(out).not.toContain("tok-secret");
   });
 
   it("an unreachable or unauthorised database fails closed (the previous Worker stays live)", async () => {
@@ -106,8 +211,18 @@ describe("schema gate: REHEARSAL (--require <n>) is read-only and cannot weaken 
   });
 
   it("parses the CLI arguments strictly", () => {
-    expect(parseArgs([])).toEqual({ strict: false, require: undefined, error: null });
+    expect(parseArgs([])).toEqual({
+      strict: false,
+      require: undefined,
+      allowUnverified: false,
+      config: "staging",
+      error: null,
+    });
     expect(parseArgs(["--strict", "--require", "6"])).toMatchObject({ strict: true, require: "6" });
+    expect(parseArgs(["--allow-unverified", "--config=production"])).toMatchObject({
+      allowUnverified: true,
+      config: "production",
+    });
     expect(parseArgs(["--require=9"]).require).toBe("9");
     expect(parseArgs(["--force"]).error).toMatch(/Unknown argument/);
   });
@@ -131,8 +246,6 @@ describe("schema gate: REHEARSAL (--require <n>) is read-only and cannot weaken 
           env: {
             PATH: process.env["PATH"] ?? "",
             CLOUDFLARE_API_TOKEN: "test-token",
-            CLOUDFLARE_ACCOUNT_ID: "acct",
-            D1_DATABASE_ID: "db",
             GATE_API_BASE: `http://127.0.0.1:${port}`,
             ...env,
           },
@@ -180,7 +293,16 @@ describe("every deployment path runs the schema gate, or is documented as one th
     expect(d.indexOf("scripts/build-staging.mjs")).toBeGreaterThanOrEqual(0);
     expect(d.indexOf("scripts/build-staging.mjs")).toBeLessThan(d.indexOf("wrangler"));
     expect(d).toContain(`npx ${WRANGLER} deploy -c worker/wrangler.staging.toml`);
-    expect(d).not.toMatch(/--secrets-file|--no-gate|GATE_SOFT_FAIL/);
+    expect(d).not.toMatch(/--secrets-file|--no-gate|GATE_SOFT_FAIL|ALLOW_UNVERIFIED/);
+    // Workers Builds' DEPLOY command: the gate again immediately before activation (build-command drift cannot skip it)
+    expect(pkg["deploy:gated"]).toBe(
+      `node scripts/check-schema-gate.mjs && npx ${WRANGLER} deploy -c worker/wrangler.staging.toml`,
+    );
+    expect(pkg["deploy:production"]).toBe(
+      `node scripts/check-schema-gate.mjs --config production && npx ${WRANGLER} deploy -c worker/wrangler.toml`,
+    );
+    for (const k of Object.keys(pkg))
+      expect(pkg[k], k).not.toMatch(/GATE_ALLOW_UNVERIFIED|--allow-unverified/);
   });
 
   it("the Workers Builds build command (build:staging) starts with the gate; no workflow deploys a Worker", () => {

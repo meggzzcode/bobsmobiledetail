@@ -3,7 +3,11 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { redirectLines } from "../../scripts/lib/redirects.mjs";
-import { resolvePagesRequest } from "../../scripts/lib/pages-emulator.mjs";
+import {
+  parseRedirects,
+  resolvePagesRequest,
+  ruleRegExp,
+} from "../../scripts/lib/pages-emulator.mjs";
 import { PREVIEW_LINK_NOTE, resolvePromoOrigin } from "@/features/toolkit/promo/links";
 import {
   communityUrl,
@@ -124,22 +128,21 @@ const synth = { hasFile: (p: string) => SYNTH.has(p), redirects };
 describe("Pages-style _redirects emulation (synthetic output)", () => {
   const shell = (p: string) => resolvePagesRequest(p, synth);
 
-  it("serves the one shell, status 200 at the ORIGINAL url, for every resident link", () => {
+  it("serves the one shell, status 200 at the ORIGINAL url, for every generated resident link", () => {
     for (const p of [
       `/community/${COMMUNITY}/`,
-      `/community/${COMMUNITY}`,
       `/community/${COMMUNITY}/visit/${VISIT}/`,
-      `/community/${COMMUNITY}/visit/${VISIT}`,
       "/community/status/",
       "/community/status",
     ])
-      expect(shell(p), p).toMatchObject({ status: 200 });
-    expect(shell(`/community/${COMMUNITY}/`)).toEqual({
-      status: 200,
-      file: "/community/index.html",
-    });
+      expect(shell(p), p).toEqual({ status: 200, file: "/community/index.html" });
     expect(shell("/community/")).toEqual({ status: 200, file: "/community/index.html" });
     expect(shell("/community")).toEqual({ status: 308, location: "/community/" });
+  });
+
+  it("hand-trimmed id paths (no trailing slash) are NOT rewritten on Pages: a file can never be mistaken for a page", () => {
+    for (const p of [`/community/${COMMUNITY}`, `/community/${COMMUNITY}/visit/${VISIT}`])
+      expect(shell(p), p).toEqual({ status: 404, file: "/404.html" });
   });
 
   it("never rewrites /api/*, other pages, or real assets", () => {
@@ -152,9 +155,28 @@ describe("Pages-style _redirects emulation (synthetic output)", () => {
     expect(shell("/manager/partner/").status).toBe(404); // manager has its own prerendered pages
   });
 
-  it("documents the known Pages limit: a missing file under /community/ gets the shell", () => {
-    // `_redirects` cannot exclude extensions; the staging Worker does (see worker test).
-    expect(shell("/community/typo.png").status).toBe(200);
+  it("a missing or typo'd FILE under /community/ is a real 404, never the HTML shell", () => {
+    for (const p of [
+      "/community/typo.png",
+      "/community/missing.webp",
+      "/community/flyer.pdf",
+      "/community/a/b.png",
+      "/community/a/visit/b.png",
+      "/community/img/a.js",
+      "/community/assets/x.css",
+      "/community/not/a/known/shape/",
+      "/community/ok/other/x/",
+      "/community/status/extra/",
+    ])
+      expect(shell(p), p).toEqual({ status: 404, file: "/404.html" });
+  });
+
+  it("no rule is a splat and every rule needs a trailing slash (or the literal status word)", () => {
+    for (const r of parseRedirects(redirects)) {
+      expect(r.from.includes("*"), r.from).toBe(false);
+      expect(r.status).toBe(200);
+      expect(r.from.endsWith("/") || r.from === "/community/status", r.from).toBe(true);
+    }
   });
 });
 
@@ -177,25 +199,38 @@ describe.runIf(built)("Pages emulation over the real build output", () => {
   const site = { hasFile: (p: string) => files.has(p), redirects: text };
 
   it("the build ships the community rule and the shell is noindex + no-referrer", () => {
-    expect(text).toContain("/community/* /community/index.html 200");
+    expect(text).toContain("/community/:cid/ /community/index.html 200");
+    expect(text).not.toContain("*");
     const html = readFileSync(join(OUT, "community/index.html"), "utf8");
     expect(html).toMatch(/<meta[^>]+name="robots"[^>]+noindex/);
     expect(html).toMatch(/<meta[^>]+name="referrer"[^>]+no-referrer/);
   });
 
   it("every resident link resolves to the shell; the shell's assets are absolute", () => {
-    for (const p of [
-      communityPath(COMMUNITY),
-      visitPath(COMMUNITY, VISIT),
-      visitPath(COMMUNITY, VISIT).slice(0, -1),
-      "/community/status/",
-    ])
+    for (const p of [communityPath(COMMUNITY), visitPath(COMMUNITY, VISIT), "/community/status/"])
       expect(resolvePagesRequest(p, site), p).toEqual({
         status: 200,
         file: "/community/index.html",
       });
     const html = readFileSync(join(OUT, "community/index.html"), "utf8");
     expect(html).not.toMatch(/(?:src|href)="(?!\/|https?:|data:|#|mailto:|tel:|sms:)[^"]/);
+  });
+
+  it("no rule matches ANY real file of the build, so the answer never depends on Cloudflare's asset-vs-rule precedence", () => {
+    const rules = parseRedirects(text).map((r) => ruleRegExp(r.from));
+    expect(rules.length).toBeGreaterThan(0);
+    for (const f of files) {
+      // a file can be addressed as itself or, for index.html, as its directory URL
+      const urls = [f, ...(f.endsWith("/index.html") ? [f.slice(0, -"index.html".length)] : [])];
+      for (const u of urls)
+        for (const re of rules)
+          if (re.test(u)) expect.fail(`a _redirects rule matches the real file ${u}`);
+    }
+  });
+
+  it("missing files under /community/ and unknown shapes are real 404s in the build", () => {
+    for (const p of ["/community/typo.png", "/community/a/b.webp", "/community/zzz/unknown/shape/"])
+      expect(resolvePagesRequest(p, site), p).toEqual({ status: 404, file: "/404.html" });
   });
 
   it("the promo QR destinations are distinct pages that exist", () => {

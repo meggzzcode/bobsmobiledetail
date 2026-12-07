@@ -81,7 +81,14 @@ const SUFFIX = " — Bob's Mobile Detail";
         `community: ${how} shows the fixture community`,
       );
   });
-  await open("community (no slash)", cp.slice(0, -1), `Community detailing visits${SUFFIX}`);
+  // The staging Worker also forgives a hand-trimmed id path; Pages `_redirects` answers only trailing-slash
+  // shapes (a file can never be mistaken for a page), so there a trimmed path is a real 404.
+  if (mode === "staging")
+    await open("community (no slash)", cp.slice(0, -1), `Community detailing visits${SUFFIX}`);
+  else {
+    const t = await ctx.request.get(cp.slice(0, -1));
+    ok(t.status() === 404, `community (no slash): Pages answers a real 404 (${t.status()})`);
+  }
   const vp = `/community/${COMMUNITY}/visit/${VISIT}/`;
   await open("visit", vp, `Request an appointment time${SUFFIX}`, async (how) => {
     ok(
@@ -89,7 +96,12 @@ const SUFFIX = " — Bob's Mobile Detail";
       `visit: ${how} not the 404 view`,
     );
   });
-  await open("visit (no slash)", vp.slice(0, -1), `Request an appointment time${SUFFIX}`);
+  if (mode === "staging")
+    await open("visit (no slash)", vp.slice(0, -1), `Request an appointment time${SUFFIX}`);
+  else {
+    const t = await ctx.request.get(vp.slice(0, -1));
+    ok(t.status() === 404, `visit (no slash): Pages answers a real 404 (${t.status()})`);
+  }
 
   // Private status link: the token is in the fragment only, is removed from the address bar, never requested.
   requested.length = 0;
@@ -105,12 +117,13 @@ const SUFFIX = " — Bob's Mobile Detail";
     "status: the token appears in no request URL (path, query or API call)",
   );
 
-  // Unknown shapes are the in-app "not found" view (still the shell, HTTP 200), never an API call
-  await page.goto("/community/not/a/known/shape/");
-  await page
-    .waitForFunction((t) => document.title === t, `Page not found${SUFFIX}`, { timeout: 15000 })
-    .catch(() => {});
-  ok((await page.title()) === `Page not found${SUFFIX}`, "unknown shape: in-app not-found view");
+  // Unknown shapes are a REAL 404 page (never the shell with 200, never an API call)
+  const unknown = await page.goto("/community/not/a/known/shape/");
+  ok(
+    unknown && unknown.status() === 404,
+    `unknown shape: real 404 (${unknown && unknown.status()})`,
+  );
+  ok((await page.title()) === "Page not found", "unknown shape: the not-found page");
   await page.goto("/community/");
   await page
     .waitForFunction((t) => document.title === t, `Community detailing${SUFFIX}`, {
@@ -147,14 +160,10 @@ const SUFFIX = " — Bob's Mobile Detail";
       !/Community detailing/.test(apiBody),
     `/api/* is never answered with the shell (status ${api.status()})`,
   );
-  const typo = await ctx.request.get("/community/typo.png");
-  if (mode === "staging")
-    ok(typo.status() === 404, "missing file under /community/ is a real 404 (staging Worker)");
-  else
-    ok(
-      typo.status() === 200 || typo.status() === 404,
-      `missing file under /community/ -> ${typo.status()} (Pages _redirects cannot exclude extensions: documented limit)`,
-    );
+  for (const missing of ["/community/typo.png", "/community/a/b.webp", "/community/flyer.pdf"]) {
+    const m = await ctx.request.get(missing);
+    ok(m.status() === 404, `missing file ${missing} is a real 404 (${m.status()})`);
+  }
   const asset = await ctx.request.get("/favicon.svg");
   ok(
     asset.status() === 200 && /svg/.test(asset.headers()["content-type"] ?? ""),
@@ -170,6 +179,85 @@ const SUFFIX = " — Bob's Mobile Detail";
       "anonymous visitor is sent to the staging sign-in first",
     );
     await anon.close();
+
+    // ---- the REAL sign-in bounce (directive section 29): the private link survives, the server never sees it ----
+    const BT = "BounceToken_98765432";
+    const bctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: base });
+    const bp = await bctx.newPage();
+    const seenReq = [];
+    let apiBodyHasToken = false;
+    bp.on("request", (r) => {
+      seenReq.push(`${r.method()} ${r.url()} ${r.headers().referer ?? ""}`);
+      if (r.url().includes("/api/public/status") && (r.postData() ?? "").includes(BT))
+        apiBodyHasToken = true;
+    });
+    await bp.goto(`/community/status/#${BT}`);
+    ok(
+      new URL(bp.url()).pathname === "/staging/login" && new URL(bp.url()).hash === `#${BT}`,
+      "bounce: the sign-in page keeps the fragment client-side",
+    );
+    ok(
+      (await bp.getAttribute("form", "action")) === `/staging/login#${BT}`,
+      "bounce: the form action carries the fragment, the next field does not",
+    );
+    ok(
+      !(await bp.locator('input[name="next"]').getAttribute("value")).includes(BT),
+      "bounce: the token is not in the next field",
+    );
+    await bp.fill("#k", process.env.E2E_REVIEWER_KEY ?? "");
+    await Promise.all([bp.waitForURL(/\/community\/status\//), bp.click("button[type=submit]")]);
+    await bp
+      .waitForFunction((t) => document.title === t, `Your appointment${SUFFIX}`, { timeout: 15000 })
+      .catch(() => {});
+    ok(
+      new URL(bp.url()).pathname === "/community/status/",
+      "bounce: returned to the intended status page",
+    );
+    await bp.waitForTimeout(1500);
+    ok(apiBodyHasToken, "bounce: the status page received the token (sent only in the POST body)");
+    ok(
+      seenReq.every((u) => !u.includes(BT)),
+      "bounce: the token is in no request URL and no Referer",
+    );
+    ok(
+      new URL(bp.url()).hash === "",
+      "bounce: the app then removes the token from the address bar",
+    );
+    const refreshed = await bp.reload();
+    ok(
+      refreshed && refreshed.status() === 200,
+      "bounce: refresh of the status page is the shell (200)",
+    );
+    // A malformed fragment is never copied anywhere.
+    const hp = await bctx.newPage();
+    await hp.context().clearCookies();
+    await hp.goto("/staging/login?next=%2Fcommunity%2Fstatus%2F#bad%20token<script>");
+    ok(
+      (await hp.getAttribute("form", "action")) === "/staging/login",
+      "bounce: a malformed fragment is not copied onto the form",
+    );
+    // Contextual quote URL (query) survives the bounce too
+    await bctx.clearCookies();
+    const qp = await bctx.newPage();
+    await qp.goto("/request-quote/?ref=ABCDEFGHJK");
+    await qp.fill("#k", process.env.E2E_REVIEWER_KEY ?? "");
+    await Promise.all([qp.waitForURL(/request-quote/), qp.click("button[type=submit]")]);
+    ok(
+      new URL(qp.url()).searchParams.get("ref") === "ABCDEFGHJK",
+      "bounce: ?ref= of a contextual quote link survives sign-in",
+    );
+    // Open redirect attempt on the real sign-in page
+    await bctx.clearCookies();
+    const op = await bctx.newPage();
+    await op.goto("/staging/login?next=//evil.example/x");
+    await op.fill("#k", process.env.E2E_REVIEWER_KEY ?? "");
+    await Promise.all([op.waitForLoadState("load"), op.click("button[type=submit]")]);
+    await op.waitForTimeout(500);
+    ok(
+      new URL(op.url()).host === new URL(base).host,
+      "bounce: no open redirect (stays on the origin)",
+    );
+    await bctx.close();
   }
 
   ok(errors.length === 0, `no page errors ${errors.join("; ")}`);
