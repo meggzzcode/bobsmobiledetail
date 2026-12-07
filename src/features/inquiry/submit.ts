@@ -7,6 +7,7 @@ import {
   type QuoteInquiryInput,
 } from "@/shared/inquiry";
 import type { PartnerState, QuoteState } from "@/features/quote/message";
+import type { Estimate, RemovedExtra, SelectionProblem } from "@/shared/pricing";
 
 /** Why a public submission was not stored. Nothing here ever reveals server configuration. */
 export type SubmitError =
@@ -17,9 +18,18 @@ export type SubmitError =
   | "temporarily_unavailable"
   | "schema_outdated"
   | "conflict"
+  | "pricing_changed"
   | "offline"
   | "network"
   | "rejected";
+
+/** Body of a `pricing_changed` answer: nothing was stored; show the customer the updated estimate. */
+export interface PricingChangedInfo {
+  pricingVersion: string;
+  estimate: Estimate | null;
+  removedExtras: RemovedExtra[];
+  problems: SelectionProblem[];
+}
 
 export type SubmitOutcome =
   | { ok: true; mode: "demo" | "live"; reference?: string }
@@ -30,6 +40,8 @@ export type SubmitOutcome =
       retryAfter?: number;
       /** invalid_input: names of the fields the server refused (names only, never values). */
       fields?: string[];
+      /** pricing_changed: the Worker's current pricing version and recomputed estimate. */
+      pricing?: PricingChangedInfo;
     };
 
 /**
@@ -73,7 +85,11 @@ export function liveInquirySubmitter(
         }
         return { ok: false, error: "rejected" };
       }
-      return classifyFailure(res.status, await readError(res), res.headers.get("Retry-After"));
+      const err = await readError(res);
+      const out = classifyFailure(res.status, err, res.headers.get("Retry-After"));
+      return err.pricing && out.error === "pricing_changed"
+        ? { ...out, pricing: err.pricing }
+        : out;
     },
   };
 }
@@ -87,18 +103,24 @@ interface ErrorBody {
   /** Worker detail for temporarily_unavailable: "schema_outdated" | "database_unavailable". */
   reason?: string;
   fields: string[];
+  pricing?: PricingChangedInfo;
 }
 async function readError(res: Response): Promise<ErrorBody> {
   try {
     const b = (await res.json()) as {
       error?: { code?: unknown; reason?: unknown; fields?: unknown };
+      pricing?: unknown;
     };
     const code = typeof b.error?.code === "string" ? b.error.code : "";
     const reason = typeof b.error?.reason === "string" ? b.error.reason : undefined;
     const fields = Array.isArray(b.error?.fields)
       ? b.error.fields.filter((f): f is string => typeof f === "string").slice(0, 20)
       : [];
-    return { code, ...(reason ? { reason } : {}), fields };
+    const pricing =
+      code === "pricing_changed" && b.pricing && typeof b.pricing === "object"
+        ? (b.pricing as PricingChangedInfo)
+        : undefined;
+    return { code, ...(reason ? { reason } : {}), fields, ...(pricing ? { pricing } : {}) };
   } catch {
     return { code: "", fields: [] };
   }
@@ -125,6 +147,7 @@ const CODES: Record<string, SubmitError> = {
   storage: "temporarily_unavailable",
   schema_outdated: "schema_outdated",
   conflict: "conflict",
+  pricing_changed: "pricing_changed",
   submission_conflict: "conflict",
 };
 

@@ -173,12 +173,13 @@ content:
         type: object
         list: true
         fields:
-          # Permanent ID. NOT a `uuid` field: Pages CMS's uuid type rejects the readable ids already in
-          # use (exterior-shine ...), so saving any service would fail. A plain string accepts every
-          # stable id (links, ?service=, gallery/before-after associations, old inquiries). Hidden so it
-          # cannot be edited by accident; existing ids are preserved on save. Pages CMS cannot generate a
-          # slug, so a NEW service is saved with no id; the site derives one from its name and
-          # scripts/ensure-service-ids.mjs writes it into the file. See docs/CONTENT-GUIDE.md.
+          # Permanent ID. NOT a `uuid` field: the official docs (pagescms.org, field type `uuid`) say a uuid is
+          # generated for new ENTRIES but do not say it is generated for new LIST ITEMS, and they do not say that
+          # an existing readable id (exterior-shine ...) is accepted, so saving every service could fail. A plain
+          # hidden string keeps every existing id. A NEW service is saved without an id; the "Ensure permanent
+          # ids" GitHub Action (scripts/ensure-service-ids.mjs) writes an opaque one ("svc-3fa91c0b72de") within
+          # a minute of the save. Until then the service is shown but cannot be priced or requested. Ids are
+          # never derived from names or positions. See docs/CONTENT-GUIDE.md.
           - {
               name: id,
               label: "Permanent ID",
@@ -194,7 +195,6 @@ content:
             }
           - { name: name, label: "Service name", type: string, required: true }
           - { name: visible, label: "Show on website", type: boolean, default: true }
-          - { name: order, label: "Display order", type: number, description: "1 shows first." }
           - { name: tagline, label: "Short line", type: string }
           - { name: description, label: "Description", type: text }
           - { name: bestFor, label: "Best for", type: string }
@@ -202,8 +202,152 @@ content:
           - { name: image, label: "Photo", type: image }
           - { name: imageAlt, label: "Photo description", type: string }
           - { name: inclusions, label: "What's included", type: string, list: true }
+          - name: prices
+            label: "Prices by vehicle"
+            type: object
+            description: "The 'Starting at' price on the homepage, services page and quote form is worked out automatically as the LOWEST price below (it is never typed in separately). Prices are only shown on the live website after 'I have confirmed these prices' is on. 'Other' vehicles always get a personalized quote."
+            fields:
+              - {
+                  name: samePrice,
+                  label: "Same price for all vehicles (optional)",
+                  type: string,
+                  pattern:
+                    {
+                      regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                      message: "Dollars only, e.g. 125 or 125.50",
+                    },
+                  description: "Fills every vehicle below that has no price of its own. Leave blank to price each vehicle separately.",
+                }
+              - name: car
+                label: "Car / Sedan"
+                type: object
+                fields:
+                  - name: status
+                    label: "Status"
+                    type: select
+                    options:
+                      values:
+                        - { value: priced, label: "Priced (use the price below)" }
+                        - {
+                            value: unpriced,
+                            label: "Not priced yet (customer gets a personalized quote)",
+                          }
+                        - { value: unavailable, label: "Not offered for this vehicle" }
+                  - {
+                      name: amount,
+                      label: "Price in dollars",
+                      type: string,
+                      pattern:
+                        {
+                          regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                          message: "Dollars only, e.g. 125 or 125.50",
+                        },
+                      description: "Leave blank to use the 'same price' above. A blank or invalid price is never treated as $0.",
+                    }
+              - name: suv
+                label: "SUV / Crossover"
+                type: object
+                fields:
+                  - name: status
+                    label: "Status"
+                    type: select
+                    options:
+                      values:
+                        - { value: priced, label: "Priced (use the price below)" }
+                        - {
+                            value: unpriced,
+                            label: "Not priced yet (customer gets a personalized quote)",
+                          }
+                        - { value: unavailable, label: "Not offered for this vehicle" }
+                  - {
+                      name: amount,
+                      label: "Price in dollars",
+                      type: string,
+                      pattern:
+                        {
+                          regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                          message: "Dollars only, e.g. 125 or 125.50",
+                        },
+                      description: "Leave blank to use the 'same price' above. A blank or invalid price is never treated as $0.",
+                    }
+              - name: truck
+                label: "Truck / Van"
+                type: object
+                fields:
+                  - name: status
+                    label: "Status"
+                    type: select
+                    options:
+                      values:
+                        - { value: priced, label: "Priced (use the price below)" }
+                        - {
+                            value: unpriced,
+                            label: "Not priced yet (customer gets a personalized quote)",
+                          }
+                        - { value: unavailable, label: "Not offered for this vehicle" }
+                  - {
+                      name: amount,
+                      label: "Price in dollars",
+                      type: string,
+                      pattern:
+                        {
+                          regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                          message: "Dollars only, e.g. 125 or 125.50",
+                        },
+                      description: "Leave blank to use the 'same price' above. A blank or invalid price is never treated as $0.",
+                    }
+              - name: large-suv
+                label: "Large SUV / 3-row"
+                type: object
+                fields:
+                  - name: status
+                    label: "Status"
+                    type: select
+                    options:
+                      values:
+                        - { value: priced, label: "Priced (use the price below)" }
+                        - {
+                            value: unpriced,
+                            label: "Not priced yet (customer gets a personalized quote)",
+                          }
+                        - { value: unavailable, label: "Not offered for this vehicle" }
+                  - {
+                      name: amount,
+                      label: "Price in dollars",
+                      type: string,
+                      pattern:
+                        {
+                          regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                          message: "Dollars only, e.g. 125 or 125.50",
+                        },
+                      description: "Leave blank to use the 'same price' above. A blank or invalid price is never treated as $0.",
+                    }
+          - {
+              name: customQuote,
+              label: "Allow quote requests when a vehicle has no price",
+              type: boolean,
+              description: "On: customers can still request this service for a vehicle that is not priced yet and Bob quotes it personally. Off: they cannot.",
+            }
+          - {
+              name: unavailable,
+              label: "Temporarily not available",
+              type: boolean,
+              description: "Keeps the service listed but stops new requests for it.",
+            }
+          - {
+              name: hidePrice,
+              label: "Hide this service's prices",
+              type: boolean,
+              description: "Shows 'Request a personalized quote' for this service even when prices are confirmed.",
+            }
+          - {
+              name: upgradeTo,
+              label: "Suggested upgrade (permanent ID of another service)",
+              type: string,
+              description: "Optional. Shows 'upgrade to ...' with the honest price difference only when both prices for the vehicle are set. Says nothing about what is included.",
+            }
           - name: priceMode
-            label: "How to show the price (live site: only after prices are confirmed)"
+            label: "OLD single price: how to show it (used only until 'Prices by vehicle' is filled in)"
             type: select
             options:
               {
@@ -216,11 +360,132 @@ content:
               }
           - {
               name: price,
-              label: "Price",
+              label: "OLD single price (display only; never used as a vehicle price)",
               type: string,
-              description: "For example $120. Not shown on the live website until 'I have confirmed these prices' is on, and never shown when 'Request a quote' is chosen or this is empty.",
+              description: "Kept so existing pages keep working. Once 'Prices by vehicle' has any entry, this is ignored.",
             }
       - { name: capabilities, label: "Examples of detailing work", type: string, list: true }
+
+  # ───────────── Optional extras (quote form) ─────────────
+  - name: extras
+    label: "Optional Extras"
+    type: file
+    path: src/content/extras.json
+    format: json
+    fields:
+      - name: extras
+        label: "Extras customers can add"
+        type: object
+        list: true
+        fields:
+          - {
+              name: id,
+              label: "Permanent ID",
+              type: string,
+              required: false,
+              hidden: true,
+              pattern:
+                {
+                  regex: "^[a-z0-9][a-z0-9-]{1,63}$",
+                  message: "Lowercase letters, digits and dashes only",
+                },
+              description: "Never changes. Needed once, e.g. pet-hair-removal.",
+            }
+          - { name: name, label: "Extra name", type: string }
+          - { name: description, label: "Short description", type: text }
+          - { name: active, label: "Offer this extra", type: boolean, default: false }
+          - {
+              name: amount,
+              label: "Price in dollars",
+              type: string,
+              pattern:
+                { regex: '^\$?\d{1,6}(\.\d{1,2})?$', message: "Dollars only, e.g. 40 or 40.50" },
+              description: "A blank price means 'to be confirmed', never $0.",
+            }
+          - name: vehicleAmounts
+            label: "Different price for a vehicle (optional)"
+            type: object
+            fields:
+              - { name: car, label: "Car / Sedan", type: string }
+              - { name: suv, label: "SUV / Crossover", type: string }
+              - { name: truck, label: "Truck / Van", type: string }
+              - { name: large-suv, label: "Large SUV / 3-row", type: string }
+          - {
+              name: appliesTo,
+              label: "Offered with these services (permanent IDs)",
+              type: string,
+              list: true,
+            }
+          - {
+              name: includedIn,
+              label: "Already included in these services (permanent IDs)",
+              type: string,
+              list: true,
+              description: "An extra is never offered or charged with a service listed here.",
+            }
+
+  # ───────────── Travel policy ─────────────
+  - name: travel
+    label: "Travel Policy"
+    type: file
+    path: src/content/travel.json
+    format: json
+    fields:
+      - name: policy
+        label: "Travel policy (choose ONE)"
+        type: select
+        options:
+          values:
+            - { value: confirm, label: "Confirm travel with each customer (default)" }
+            - { value: included, label: "Travel is included" }
+            - { value: flat, label: "One flat travel fee" }
+            - { value: zip, label: "Fee by ZIP code zone" }
+            - { value: mileage, label: "Fee by mileage" }
+        description: "Pages CMS cannot hide fields that do not apply, so every field below is always shown. Only the ones for the policy chosen here are used; the rest are ignored."
+      - {
+          name: flatAmount,
+          label: "Flat policy: travel fee in dollars",
+          type: string,
+          pattern: { regex: '^\$?\d{1,6}(\.\d{1,2})?$', message: "Dollars only, e.g. 25" },
+        }
+      - name: zones
+        label: "ZIP policy: zones"
+        type: object
+        list: true
+        fields:
+          - { name: name, label: "Zone name", type: string }
+          - {
+              name: zips,
+              label: "ZIP codes (5 digits each; one ZIP may be in only one zone)",
+              type: string,
+              list: true,
+            }
+          - { name: included, label: "Travel is included in this zone", type: boolean }
+          - {
+              name: amount,
+              label: "Travel fee in dollars (ignored when included)",
+              type: string,
+              pattern: { regex: '^\$?\d{1,6}(\.\d{1,2})?$', message: "Dollars only" },
+            }
+      - {
+          name: perMileAmount,
+          label: "Mileage policy: fee per mile in dollars",
+          type: string,
+          pattern: { regex: '^\$?\d{1,6}(\.\d{1,2})?$', message: "Dollars only, e.g. 1.25" },
+        }
+      - {
+          name: includedMiles,
+          label: "Mileage policy: miles included (whole number)",
+          type: number,
+        }
+      - name: basis
+        label: "Mileage policy: count miles"
+        type: select
+        options:
+          values:
+            - { value: one-way, label: "One way" }
+            - { value: round-trip, label: "Round trip" }
+      - { name: note, label: "Note for the team (not shown to customers)", type: text }
 
   # ───────────── Quote Form ─────────────
   - name: quote-form

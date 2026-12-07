@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { MAX_AMOUNT_DOLLARS, MIN_COMPLETION_DATE } from "./normalize";
 import type { PartnerDto } from "./outbound";
+import type { PricingSnapshot } from "./pricing";
 
 export const VEHICLE_IDS = ["car", "suv", "truck", "large-suv", "other"] as const;
 export const CONCERN_IDS = [
@@ -17,6 +18,9 @@ export const CONCERN_IDS = [
   "everyday",
   "unsure",
 ] as const;
+export const CONDITION_CHOICES = ["light", "everyday", "extra", "unsure"] as const;
+export const CONTACT_PREFERENCES = ["text", "call", "email"] as const;
+export type ContactPreference = (typeof CONTACT_PREFERENCES)[number];
 export const TIME_WINDOW_IDS = ["morning", "afternoon", "late-afternoon", "flexible"] as const;
 
 export const INQUIRY_STATUSES = [
@@ -80,28 +84,89 @@ const submissionId = z.uuid();
 /** Partner quote-link code: 10 characters from an alphabet without look-alikes (no I, L, O, 0, 1). */
 export const PARTNER_CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{10}$/;
 
+/** Stable service id (a slug) or "help-me-choose". */
+const serviceIdField = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "Invalid service");
+const zipField = z.string().regex(/^\d{5}$/, "Enter a 5-digit ZIP code");
+/** The numbers the browser displayed. Used only to detect a mismatch; never trusted for price. */
+export const estimateSeenSchema = z
+  .object({
+    subtotalCents: z.number().int().min(0).max(100_000_000),
+    totalCents: z.number().int().min(0).max(100_000_000).nullable(),
+  })
+  .strict();
+
+/**
+ * Quote request. Backward compatible: every new field is optional, so a form built before vehicle-specific
+ * pricing (single `concern`, required `email` and `location`) still validates. Rules enforced here:
+ *  - concerns: `concerns` (array, "unsure" is exclusive) or the old single `concern`; at least one.
+ *  - email is OPTIONAL unless the contact preference is "email" (the default when omitted). An absent email is
+ *    stored as an empty string; a placeholder address is never invented.
+ *  - location: the old single `location`, or `city` + `zip` (the Worker composes `location` from them).
+ */
 export const quoteSchema = z
   .object({
     kind: z.literal("quote"),
     submissionId,
     firstName: requiredLine(60),
     phone,
-    email,
+    email: z.union([email, z.literal("")]).default(""),
     vehicle: z.enum(VEHICLE_IDS),
-    concern: z.enum(CONCERN_IDS),
-    location: requiredLine(80),
+    concern: z.enum(CONCERN_IDS).optional(),
+    concerns: z
+      .array(z.enum(CONCERN_IDS))
+      .min(1)
+      .max(CONCERN_IDS.length)
+      .refine((a) => new Set(a).size === a.length, "Duplicate concerns")
+      .refine((a) => !a.includes("unsure") || a.length === 1, "Not sure cannot be combined")
+      .optional(),
+    conditionChoice: z.enum(CONDITION_CHOICES).optional(),
+    location: line(80).default(""),
+    city: line(60).optional(),
+    zip: zipField.optional(),
     makeModel: line(80).default(""),
     service: line(80).default(""),
+    /** Stable service id the customer chose, or "help-me-choose". */
+    serviceId: serviceIdField.optional(),
+    /** Stable ids of the optional extras the customer added. */
+    extras: z
+      .array(serviceIdField)
+      .max(12)
+      .refine((a) => new Set(a).size === a.length, "Duplicate extras")
+      .optional(),
+    contactPreference: z.enum(CONTACT_PREFERENCES).optional(),
+    additionalVehicle: z.boolean().optional(),
     condition: para(500).default(""),
     date: preferredDate.default(""),
     time: z.enum(["", ...TIME_WINDOW_IDS]).default(""),
     flexibleDates: z.boolean().default(false),
     recurring: z.boolean().default(false),
     notes: para(1500).default(""),
+    /** Version of the pricing config the customer saw (see src/shared/pricing.ts pricingVersionOf). */
+    pricingVersion: z
+      .string()
+      .regex(/^p\d+-[0-9a-f]{8,32}$/, "Invalid pricing version")
+      .optional(),
+    estimateSeen: estimateSeenSchema.nullable().optional(),
     /** Optional partner quote-link code (public form only; resolved server-side, never stored as text). */
     partnerRef: z.string().regex(PARTNER_CODE_RE, "Invalid code").optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => v.concern !== undefined || v.concerns !== undefined, {
+    path: ["concerns"],
+    message: "Choose what needs attention",
+  })
+  .refine((v) => (v.contactPreference ?? "email") !== "email" || v.email !== "", {
+    path: ["email"],
+    message: "Enter your email address",
+  })
+  .refine((v) => v.location !== "" || (!!v.city && !!v.zip), {
+    path: ["location"],
+    message: "Enter your city and ZIP code",
+  });
+
+/** The customer's concerns as one list (new `concerns`, else the old single `concern`). */
+export const concernList = (v: Pick<QuoteInquiryInput, "concern" | "concerns">): string[] =>
+  v.concerns ?? (v.concern ? [v.concern] : []);
 
 export const partnershipSchema = z
   .object({
@@ -225,6 +290,11 @@ export interface OwnerInquiryDto {
   referredBy: { id: string; label: string } | null;
   /** Partnership records only. */
   partner: PartnerDto | null;
+  /**
+   * Quote requests only: exactly what the customer saw when they submitted (null for requests made before
+   * vehicle-specific pricing, and for owner-added records). Immutable; never recomputed.
+   */
+  pricing?: PricingSnapshot | null;
 }
 
 export interface CompletionDto {

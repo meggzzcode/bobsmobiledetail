@@ -147,17 +147,13 @@ describe("service identifiers (no technical knowledge needed)", () => {
     price: "",
     ...over,
   });
-  it("a service added without an id is kept and gets a readable, unique id", () => {
+  it("a service added without an id is kept but PENDING: its id is never derived from its name", () => {
     const out = filterServices([
-      svc({ id: "exterior-shine", name: "Exterior Shine", order: 1 }),
-      svc({ name: "Full Interior & Pet Hair!", order: 2 }),
-      svc({ name: "Full Interior & Pet Hair", order: 3 }),
+      svc({ id: "exterior-shine", name: "Exterior Shine" }),
+      svc({ name: "Full Interior & Pet Hair!" }),
+      svc({ name: "Full Interior & Pet Hair" }),
     ]);
-    expect(out.map((s) => s.id)).toEqual([
-      "exterior-shine",
-      "full-interior-and-pet-hair",
-      "full-interior-and-pet-hair-2",
-    ]);
+    expect(out.map((s) => s.id)).toEqual(["exterior-shine", "", ""]);
   });
   it("stored ids are never changed by renaming", () => {
     const out = withServiceIds([svc({ id: "thorough-clean", name: "Deep Clean Plus" })]);
@@ -317,15 +313,34 @@ describe("service identifiers stay permanent", () => {
     const [renamed] = withServiceIds([{ ...base, id: "exterior-shine", name: "Premium Exterior" }]);
     expect(a?.id).toBe(renamed?.id);
   });
-  it("gives similarly named new services distinct ids and leaves existing ones alone", () => {
+  it("same-named services keep their own ids; a duplicated id is pending for the later copy", () => {
     const out = withServiceIds([
-      { ...base, id: "wash", name: "Wash" },
+      { ...base, id: "wash-a", name: "Wash" },
+      { ...base, id: "wash-b", name: "Wash" },
+      { ...base, id: "wash-a", name: "Wash again" },
       { ...base, id: "", name: "Wash" },
-      { ...base, id: "", name: "Wash!" },
-      { ...base, id: "", name: "WASH" },
     ]);
-    expect(out.map((s) => s.id)).toEqual(["wash", "wash-2", "wash-3", "wash-4"]);
-    expect(new Set(out.map((s) => s.id)).size).toBe(4);
+    expect(out.map((s) => s.id)).toEqual(["wash-a", "wash-b", "", ""]);
+  });
+  it("display order is the list position; a new service is appended last; numeric order is ignored", () => {
+    const out = filterServices([
+      { ...base, id: "b-id", name: "B", order: 9 },
+      { ...base, id: "a-id", name: "A", order: 1 },
+      { ...base, id: "new-id", name: "New" } as never,
+    ]);
+    expect(out.map((s) => s.id)).toEqual(["b-id", "a-id", "new-id"]);
+  });
+  it("rename, reorder and hide never change an id", () => {
+    const list = [
+      { ...base, id: "x-1", name: "One" },
+      { ...base, id: "x-2", name: "Two" },
+    ];
+    const moved = filterServices([
+      { ...list[1]!, name: "Renamed Two" },
+      { ...list[0]!, visible: false },
+    ]);
+    expect(moved.map((s) => s.id)).toEqual(["x-2"]);
+    expect(getService("x-1", withServiceIds(list))?.name).toBe("One");
   });
   it("hidden services drop out but keep their id; old links to them resolve to nothing, not an error", () => {
     const list = [

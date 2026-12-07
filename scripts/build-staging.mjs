@@ -7,6 +7,9 @@ const env = { ...process.env, ...STAGING.build };
 delete env.VITE_DEMO_MODE; // staging is selected by VITE_APP_ENV only; never inherit a launch switch
 const sh = process.platform === "win32";
 for (const [cmd, args] of [
+  // FIRST: the pre-deployment schema gate (mandatory release blocker). If the real database is behind the schema
+  // this Worker needs, the build fails here and the previously deployed Worker stays live.
+  [process.execPath, ["scripts/check-schema-gate.mjs"]],
   [process.execPath, ["scripts/sync-brand.mjs"]],
   [sh ? "npx.cmd" : "npx", ["vite", "build"]],
   [process.execPath, ["scripts/finalize-static.mjs"]],

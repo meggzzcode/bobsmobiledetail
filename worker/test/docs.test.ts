@@ -17,6 +17,7 @@ describe("docs/MIGRATION-HANDOFF.md", () => {
       "0004_outbound_leads.sql",
       "0005_settings_schema.sql",
       "0006_scheduling.sql",
+      "0007_quote_pricing.sql",
     ])
       expect(blocks, f).toContain(readFileSync(`worker/migrations/${f}`, "utf8").trimEnd());
   });
@@ -27,8 +28,9 @@ describe("docs/MIGRATION-HANDOFF.md", () => {
     expect(at("0003")).toBeLessThan(at("0004"));
     expect(at("0004")).toBeLessThan(at("0005"));
     expect(at("0005")).toBeLessThan(at("0006"));
+    expect(at("0006")).toBeLessThan(at("0007"));
     const files = readdirSync("worker/migrations").filter((f) => f.endsWith(".sql"));
-    expect(files.at(-1)).toBe("0006_scheduling.sql"); // add a section here when a new migration lands
+    expect(files.at(-1)).toBe("0007_quote_pricing.sql"); // add a section here when a new migration lands
   });
 
   it("its 'where am I' and verification queries run, and give the documented answers", () => {
@@ -49,10 +51,12 @@ describe("docs/MIGRATION-HANDOFF.md", () => {
     for (const q of queries) rows.push(db.raw.prepare(q.replace(/;\s*(--.*)?$/, "")).all());
     // where-am-i on a fully migrated database
     expect(rows[0]).toEqual([
-      { has_0003: 1, has_0004: 1, has_0005: 1, has_0006: 1, inquiry_rows: 1 },
+      { has_0003: 1, has_0004: 1, has_0005: 1, has_0006: 1, has_0007: 1, inquiry_rows: 1 },
     ]);
     const flat = JSON.stringify(rows);
-    expect(flat).toContain('"version":6');
+    expect(flat).toContain('"version":7');
+    expect(flat).toContain('"snapshot_cols":2');
+    expect(flat).toContain('"audit7_ok":1');
     expect(flat).toContain('"community_cols":10');
     expect(flat).toContain('"audit6_ok":1');
     expect(flat).toContain('"odd":0');

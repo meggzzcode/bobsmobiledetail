@@ -23,7 +23,8 @@ export function validateStagingConfig(toml) {
   want("not_found_handling", "404-page");
   for (const k of ["PUSH_ENABLED", "EMAIL_BACKUP_ENABLED"]) want(k, "false");
   // Fictional-data submissions may be switched on for staging testing only (owner authorized); never push or email.
-  if (!["true", "false"].includes(val(toml, "SUBMISSIONS_ENABLED"))) e.push("SUBMISSIONS_ENABLED must be \"true\" or \"false\"");
+  if (!["true", "false"].includes(val(toml, "SUBMISSIONS_ENABLED")))
+    e.push('SUBMISSIONS_ENABLED must be "true" or "false"');
   if (!/binding\s*=\s*"DB"/.test(toml)) e.push('D1 binding must be "DB"');
   if (!/binding\s*=\s*"ASSETS"/.test(toml)) e.push('assets binding must be "ASSETS"');
   if (bool(toml, "run_worker_first") !== "true") e.push("run_worker_first must be true");

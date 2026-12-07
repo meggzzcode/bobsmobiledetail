@@ -1,28 +1,49 @@
 #!/usr/bin/env node
-/** Writes a permanent id into any service that lacks one (derived from its name, de-duplicated).
- *  Run by the web helper (or CI) after the owner adds a service:  node scripts/ensure-service-ids.mjs */
+/**
+ * Writes a permanent id into every service and extra that lacks one (and gives a DUPLICATED id's later copies a
+ * new one). Existing ids are never changed. Run automatically by .github/workflows/ensure-ids.yml after the owner
+ * saves in Pages CMS; safe to run by hand.  --check  only reports (exit 1 if anything would change).
+ */
 import { readFileSync, writeFileSync } from "node:fs";
-const FILE = "src/content/services.json";
-const slug = (n) =>
-  n
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-const data = JSON.parse(readFileSync(FILE, "utf8"));
-const used = new Set(data.services.map((s) => s.id?.trim()).filter(Boolean));
-let changed = 0;
-for (const s of data.services) {
-  if (s.id?.trim()) continue;
-  const base = slug(s.name ?? "") || "service";
-  let id = base;
-  for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
-  used.add(id);
-  s.id = id;
-  changed++;
+import { pathToFileURL } from "node:url";
+import { assignMissingIds } from "./lib/ids.mjs";
+
+export const TARGETS = [
+  { file: "src/content/services.json", key: "services", prefix: "svc" },
+  { file: "src/content/extras.json", key: "extras", prefix: "extra" },
+];
+
+export function ensureIds(
+  read = (f) => readFileSync(f, "utf8"),
+  write = writeFileSync,
+  check = false,
+) {
+  let total = 0;
+  for (const t of TARGETS) {
+    let data;
+    try {
+      data = JSON.parse(read(t.file));
+    } catch {
+      continue;
+    }
+    const list = Array.isArray(data[t.key])
+      ? data[t.key].filter((x) => x && typeof x === "object")
+      : [];
+    const { assigned, repaired } = assignMissingIds(
+      list.filter((x) => String(x.name ?? "").trim() || x.id),
+      t.prefix,
+    );
+    const n = assigned + repaired;
+    total += n;
+    if (n && !check) write(t.file, JSON.stringify(data, null, 2) + "\n");
+    if (n) console.log(`${t.file}: ${assigned} new id(s), ${repaired} repaired duplicate(s).`);
+  }
+  return total;
 }
-if (changed) writeFileSync(FILE, JSON.stringify(data, null, 2) + "\n");
-console.log(changed ? `Wrote ${changed} new service id(s).` : "All services already have ids.");
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const check = process.argv.includes("--check");
+  const n = ensureIds(undefined, undefined, check);
+  console.log(n ? (check ? `${n} id(s) missing.` : `Wrote ${n} id(s).`) : "All ids present.");
+  if (check && n) process.exit(1);
+}

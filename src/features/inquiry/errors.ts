@@ -21,6 +21,8 @@ export const SUBMIT_MESSAGES: Record<Exclude<SubmitError, "rate_limited">, strin
   schema_outdated: `Our request form is being updated and can't take requests for a moment. Nothing was received. Please try again shortly, or ${WAYS_TO_REACH}.`,
   conflict:
     "That request couldn't be completed as sent. Nothing was lost: please tap the button to try again.",
+  pricing_changed:
+    "Our prices or options changed while you were filling this in. Nothing was sent. Please review the updated estimate, then send again.",
   offline:
     "You appear to be offline. Reconnect to the internet, then try again. Your details are still here.",
   network:

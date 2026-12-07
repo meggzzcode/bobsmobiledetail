@@ -141,6 +141,9 @@ export function toExportRecord(i: Inquiry): ExportRecord {
     stage:
       i.kind === "partnership" ? stageLabel(effectiveStage(i.extras?.stage ?? null, i.status)) : "",
     referredBy: i.kind === "quote" ? (i.partnerId ?? "") : "",
+    contactPreference: "",
+    zip: "",
+    websiteEstimate: "",
   };
 }
 

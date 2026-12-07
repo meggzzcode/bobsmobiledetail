@@ -54,6 +54,7 @@ Every failure is `{ "ok": false, "error": { "code", "message" } }`; messages are
 | 429  | `rate_limited`            | Too many requests from one address; `Retry-After: 600`                                                                                          |
 | 503  | `submissions_disabled`    | `SUBMISSIONS_ENABLED` is not `"true"`                                                                                                           |
 | 503  | `temporarily_unavailable` | Database error or schema behind the Worker (`error.reason`: `schema_outdated` or `database_unavailable`); `Retry-After: 60`. Nothing was stored |
+| 409  | `pricing_changed`         | The customer's pricing version or displayed estimate no longer matches the Worker's recomputation (or the selection is no longer valid). NOTHING is stored; the body carries `pricing` (version, updated estimate, removed extras, problems). See `docs/QUOTE-PRICING.md` |
 | 409  | `conflict`                | A `submissionId` that was already used with DIFFERENT content (a true retry returns 200 with the first reference)                               |
 
 Also unchanged: `origin` (403, wrong Origin), `unauthorized` (401, staging sign-in), `too_large` (413), `bad_type` (415). "Network error" is client side (the browser could not reach the Worker). `src/features/inquiry/submit.ts` maps codes to the form messages and falls back to the status for older Workers. A success (`200`/`201`, `{ok:true, reference}`) is returned only after the inquiry is durably stored; notification failure cannot undo it.

@@ -33,6 +33,10 @@ const SECRET_NAMES = [
   "RATE_SALT",
   "LOVABLE_API_KEY",
   "CLOUDFLARE_API_TOKEN",
+  // Worker-only SQL: owner quotes and the stored pricing snapshot live in D1, never in the public bundle.
+  "INSERT INTO quotes",
+  "FROM quotes WHERE",
+  "pricing_snapshot",
 ];
 
 const SECRET_PATTERNS = [

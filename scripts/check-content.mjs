@@ -1,6 +1,7 @@
 /** Content integrity checks shared by finalize-static. Returns { errors, warnings }. */
 import { readFileSync } from "node:fs";
 import { normalizePhone } from "./phone.mjs";
+import { findIdProblems } from "./lib/ids.mjs";
 const read = (f) => JSON.parse(readFileSync(`src/content/${f}`, "utf8"));
 const slug = (n) =>
   n
@@ -23,12 +24,21 @@ export function checkContent() {
       errors.push(`"${k}" is in both business.json and photos.json (they must not overlap)`);
   const services = read("services.json").services;
   const ids = services.map((s) => s.id?.trim()).filter(Boolean);
-  if (new Set(ids).size !== ids.length) errors.push("duplicate service ids in services.json");
-  for (const s of services)
-    if (!s.id?.trim() && s.name?.trim())
-      warnings.push(
-        `service "${s.name}" has no id yet (one is derived at build; run scripts/ensure-service-ids.mjs to make it permanent)`,
-      );
+  const sp = findIdProblems(services, "service");
+  errors.push(...sp.errors);
+  for (const m of sp.missing)
+    warnings.push(
+      `${m} (the "Ensure permanent ids" action writes it after the save; until then it cannot be priced or requested)`,
+    );
+  let extraList = [];
+  try {
+    extraList = read("extras.json").extras ?? [];
+  } catch {
+    extraList = [];
+  }
+  const ep = findIdProblems(extraList, "extra");
+  errors.push(...ep.errors);
+  for (const m of ep.missing) warnings.push(`${m} (written by the "Ensure permanent ids" action)`);
   const known = new Set([...ids, ...services.map((s) => slug(s.name ?? ""))]);
   for (const g of read("gallery.json").items)
     if (g.service && !known.has(g.service) && !known.has(slug(g.service)))

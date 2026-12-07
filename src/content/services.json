@@ -6,7 +6,6 @@
       "id": "exterior-shine",
       "name": "Exterior Shine",
       "visible": true,
-      "order": 1,
       "tagline": "Bring back that clean, cared-for exterior.",
       "description": "A hand wash and exterior-focused clean designed to bring back a fresh, cared-for appearance.",
       "bestFor": "Vehicles needing exterior attention.",
@@ -15,28 +14,35 @@
       "imageAlt": "Black Tacoma front wheel and fender after an exterior wash",
       "inclusions": [],
       "priceMode": "starting",
-      "price": "$75"
-    },
-    {
-      "id": "thorough-clean",
-      "name": "Thorough Clean",
-      "visible": true,
-      "order": 3,
-      "tagline": "Extra attention for built-up dirt and hard-to-reach areas.",
-      "description": "Detailed cleaning for vehicles with built-up interior dirt and areas that require extra attention.",
-      "bestFor": "Family vehicles, everyday buildup and harder-to-reach areas.",
-      "focus": "Interior with extra attention",
-      "image": "/uploads/work/tacoma-rear-seat.webp",
-      "imageAlt": "Tan leather Tacoma back seat after a thorough clean",
-      "inclusions": [],
-      "priceMode": "starting",
-      "price": "$175"
+      "price": "$75",
+      "upgradeTo": "",
+      "customQuote": true,
+      "unavailable": false,
+      "hidePrice": false,
+      "prices": {
+        "samePrice": "",
+        "car": {
+          "status": "",
+          "amount": ""
+        },
+        "suv": {
+          "status": "",
+          "amount": ""
+        },
+        "truck": {
+          "status": "",
+          "amount": ""
+        },
+        "large-suv": {
+          "status": "",
+          "amount": ""
+        }
+      }
     },
     {
       "id": "interior-refresh",
       "name": "Interior Refresh",
       "visible": true,
-      "order": 2,
       "tagline": "A cleaner, more comfortable everyday drive.",
       "description": "Interior-focused care for a cleaner and more comfortable everyday drive.",
       "bestFor": "Customers looking to refresh their vehicle's cabin.",
@@ -45,7 +51,67 @@
       "imageAlt": "Clean Tacoma dashboard and front seat after an interior refresh",
       "inclusions": [],
       "priceMode": "starting",
-      "price": "$125"
+      "price": "$125",
+      "upgradeTo": "",
+      "customQuote": true,
+      "unavailable": false,
+      "hidePrice": false,
+      "prices": {
+        "samePrice": "",
+        "car": {
+          "status": "",
+          "amount": ""
+        },
+        "suv": {
+          "status": "",
+          "amount": ""
+        },
+        "truck": {
+          "status": "",
+          "amount": ""
+        },
+        "large-suv": {
+          "status": "",
+          "amount": ""
+        }
+      }
+    },
+    {
+      "id": "thorough-clean",
+      "name": "Thorough Clean",
+      "visible": true,
+      "tagline": "Extra attention for built-up dirt and hard-to-reach areas.",
+      "description": "Detailed cleaning for vehicles with built-up interior dirt and areas that require extra attention.",
+      "bestFor": "Family vehicles, everyday buildup and harder-to-reach areas.",
+      "focus": "Interior with extra attention",
+      "image": "/uploads/work/tacoma-rear-seat.webp",
+      "imageAlt": "Tan leather Tacoma back seat after a thorough clean",
+      "inclusions": [],
+      "priceMode": "starting",
+      "price": "$175",
+      "upgradeTo": "",
+      "customQuote": true,
+      "unavailable": false,
+      "hidePrice": false,
+      "prices": {
+        "samePrice": "",
+        "car": {
+          "status": "",
+          "amount": ""
+        },
+        "suv": {
+          "status": "",
+          "amount": ""
+        },
+        "truck": {
+          "status": "",
+          "amount": ""
+        },
+        "large-suv": {
+          "status": "",
+          "amount": ""
+        }
+      }
     }
   ],
   "capabilities": [

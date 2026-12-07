@@ -20,6 +20,7 @@ import { join, relative } from "node:path";
 import { checkContent } from "./check-content.mjs";
 import { resolveAppEnv } from "./app-env.mjs";
 import { COMMUNITY_SHELL_PAGE, redirectLines } from "./lib/redirects.mjs";
+import { buildCsp } from "./lib/csp.mjs";
 
 const OUT = ".output/public";
 const ENV = resolveAppEnv(process.env.VITE_APP_ENV, process.env.VITE_DEMO_MODE);
@@ -68,6 +69,8 @@ const common = [
   "  Referrer-Policy: strict-origin-when-cross-origin",
   "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()",
   "  X-Frame-Options: DENY",
+  // Allows Turnstile (challenges.cloudflare.com script/frame/connect) and the Worker API; see scripts/lib/csp.mjs.
+  `  Content-Security-Policy: ${buildCsp({ apiBase: process.env.VITE_API_BASE ?? "" })}`,
 ];
 const headers = [
   "",

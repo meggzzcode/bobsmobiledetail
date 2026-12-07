@@ -60,8 +60,6 @@ export const SHAPES = {
       id: "",
       name: "",
       visible: false,
-      // A service saved without an order sorts after those that have one.
-      order: 9999,
       tagline: "",
       description: "",
       bestFor: "",
@@ -71,8 +69,43 @@ export const SHAPES = {
       inclusions: [],
       priceMode: "",
       price: "",
+      // Per-vehicle prices (src/shared/pricing-content.ts). Money is TEXT dollars ("125"), parsed to integer cents.
+      prices: {
+        samePrice: "",
+        car: { status: "", amount: "" },
+        suv: { status: "", amount: "" },
+        truck: { status: "", amount: "" },
+        "large-suv": { status: "", amount: "" },
+      },
+      // Safe defaults: no upgrade link, may NOT be requested without a price, available, prices not hidden.
+      upgradeTo: "",
+      customQuote: false,
+      unavailable: false,
+      hidePrice: false,
     }),
     capabilities: [],
+  },
+  extras: {
+    extras: list({
+      id: "",
+      name: "",
+      description: "",
+      active: false,
+      amount: "",
+      vehicleAmounts: { car: "", suv: "", truck: "", "large-suv": "" },
+      appliesTo: [],
+      includedIn: [],
+    }),
+  },
+  travel: {
+    // "" / "confirm" = travel confirmed individually (the safe default: never assumed free or charged).
+    policy: "",
+    flatAmount: "",
+    zones: list({ name: "", zips: [], amount: "", included: false }),
+    perMileAmount: "",
+    includedMiles: 0,
+    basis: "",
+    note: "",
   },
   gallery: {
     intro: "",

@@ -22,6 +22,10 @@ import {
   storeInquiry,
   summary,
 } from "./inquiries";
+import { canonicalPricing } from "./pricing";
+import { checkQuotePricing } from "./quote-pricing";
+import { ownerQuotes } from "./quotes";
+import { publicPricingConfig } from "../../src/shared/pricing";
 import { notifyOwnerDevices, notifyOwnerEmail } from "./push";
 import { allowSubmission, RATE_RETRY_AFTER_SEC } from "./ratelimit";
 import { REQUIRED_SCHEMA, schemaStatus } from "./schema";
@@ -48,6 +52,17 @@ export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<R
   const path = url.pathname.replace(/\/+$/, "") || "/";
   try {
     if (path === "/api/inquiries" && req.method === "POST") return await submit(req, env, deps);
+    if (path === "/api/public/pricing" && req.method === "GET") {
+      // Public by design (the same numbers the site shows). No DB access; money is stripped when prices are not shown.
+      const { config, version } = canonicalPricing(env);
+      return json({
+        ok: true,
+        pricingVersion: version,
+        showPrices: config.showPrices,
+        sample: config.sample,
+        config: publicPricingConfig(config),
+      });
+    }
     if (path.startsWith("/api/public/")) {
       const r = await publicScheduling(req, env, deps, path);
       if (r) return r;
@@ -156,9 +171,53 @@ async function submitInner(req: Request, env: Env, deps: Deps): Promise<Response
       },
       400,
     );
+  // Pricing integrity (quote requests): recompute server-side BEFORE storing anything. A replay of an already
+  // stored submission skips this, so an honest retry after a price change still returns its original reference.
+  let derived;
+  if (parsed.value.kind === "quote") {
+    let known = false;
+    try {
+      known = !!(await env.DB.prepare("SELECT 1 AS x FROM inquiries WHERE submission_id = ?")
+        .bind(parsed.value.submissionId)
+        .first());
+    } catch {
+      logClass("temporarily_unavailable", "store");
+      return unavailable("database_unavailable");
+    }
+    if (!known) {
+      const chk = checkQuotePricing(env, parsed.value, (deps.now?.() ?? new Date()).toISOString());
+      if (!chk.ok && chk.kind === "invalid")
+        return json(
+          {
+            ok: false,
+            error: {
+              code: "invalid_input",
+              message: "Please check the highlighted fields.",
+              fields: chk.fields,
+            },
+          },
+          400,
+        );
+      if (!chk.ok) {
+        logClass("pricing_changed");
+        return json(
+          {
+            ok: false,
+            error: {
+              code: "pricing_changed",
+              message: "Our prices changed. Please review the updated estimate and send again.",
+            },
+            pricing: chk.body,
+          },
+          409,
+        );
+      }
+      derived = { serviceName: chk.serviceName, snapshot: chk.snapshot };
+    }
+  }
   let stored;
   try {
-    stored = await storeInquiry(env, parsed.value);
+    stored = await storeInquiry(env, parsed.value, derived);
   } catch {
     logClass("temporarily_unavailable", "store");
     return unavailable("database_unavailable"); // NOT a success: nothing was stored
@@ -339,6 +398,8 @@ async function owner(
       return json({ ok: true });
     }
   }
+  const q = await ownerQuotes(req, env, deps, path);
+  if (q) return q;
   const sched = await ownerScheduling(req, env, deps, path, url);
   if (sched) return sched;
   return fail(404, "not_found", "Not found.");

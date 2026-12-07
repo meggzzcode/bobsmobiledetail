@@ -1,11 +1,22 @@
 import { APP_ENV, PRIVATE_PREVIEW, STAGING_SHOW_PRICES, type AppEnv } from "@/config/demo";
 import { resolvePricePolicy } from "../../scripts/app-env.mjs";
 import { todayInGeorgia } from "@/shared/inquiry";
+import { slugify, withServiceIds } from "@/shared/service-ids";
+import {
+  QUOTE_LABEL,
+  pricingVersionOf,
+  startingPriceDisplay,
+  type PricingConfig,
+  type PricingService,
+} from "@/shared/pricing";
+import { buildPricingConfig, type PricingIssue } from "@/shared/pricing-content";
 import businessRaw from "./business.json";
 import photosRaw from "./photos.json";
 import { normalizePhone } from "../../scripts/phone.mjs";
 import { fillFile } from "../../scripts/content-shapes.mjs";
 import servicesRaw from "./services.json";
+import extrasRaw from "./extras.json";
+import travelRaw from "./travel.json";
 import galleryRaw from "./gallery.json";
 import comparisonsRaw from "./comparisons.json";
 import reviewsRaw from "./reviews.json";
@@ -25,6 +36,8 @@ import { imageManifest, photoLastGood, type LastGood } from "@/lib/media";
 const businessJson = fillFile("business", businessRaw);
 const photosJson = fillFile("photos", photosRaw);
 const servicesJson = fillFile("services", servicesRaw);
+const extrasJson = fillFile("extras", extrasRaw);
+const travelJson = fillFile("travel", travelRaw);
 const galleryJson = fillFile("gallery", galleryRaw);
 const comparisonsJson = fillFile("comparisons", comparisonsRaw);
 const reviewsJson = fillFile("reviews", reviewsRaw);
@@ -49,8 +62,15 @@ export interface Service {
   image: string;
   imageAlt: string;
   inclusions: string[];
+  /** LEGACY single display price text ("$75"). Display only: never a vehicle price (see src/shared/pricing.ts). */
   priceMode: string;
   price: string;
+  /** Per-vehicle prices as the owner typed them (text dollars). The site reads the derived `pricingConfig`. */
+  prices?: unknown;
+  upgradeTo?: string;
+  customQuote?: boolean;
+  unavailable?: boolean;
+  hidePrice?: boolean;
 }
 
 export interface GalleryItem {
@@ -198,44 +218,17 @@ export const capabilities = servicesJson.capabilities;
 /** The provisional-price disclaimer is only shown while prices are provisional (demo, unconfirmed). */
 export const galleryIntro = galleryJson.intro;
 
-/** URL-safe link name from a service name ("Interior Deep Clean" → "interior-deep-clean"). */
-export function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-}
-
-/**
- * Gives every service a stable id. Owners never have to type one: a service saved without an id
- * gets one derived from its name (and de-duplicated), so a newly added service is never silently
- * dropped. Ids that are already stored are never changed by renaming (run scripts/ensure-service-ids.mjs
- * to write derived ids back into the file permanently).
- */
-export function withServiceIds(list: Service[]): Service[] {
-  const used = new Set(list.map((s) => s.id?.trim()).filter(Boolean));
-  return list.map((s) => {
-    const existing = s.id?.trim();
-    if (existing) return { ...s, id: existing };
-    const base = slugify(s.name) || "service";
-    let id = base;
-    for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
-    used.add(id);
-    return { ...s, id };
-  });
-}
+export { slugify, withServiceIds };
 
 export function filterServices(list: Service[]): Service[] {
+  // Display order is the owner's list order (drag to reorder in Pages CMS); a new service is appended at the end.
+  // The legacy numeric `order` is ignored so a stale number can never fight the list.
   return withServiceIds(list)
-    .filter((s) => s.visible && s.name.trim())
-    .sort((a, b) => a.order - b.order);
+    .map((s, i) => ({ ...s, order: i + 1 }))
+    .filter((s) => s.visible && s.name.trim());
 }
 
-export const services: Service[] = filterServices(servicesJson.services as Service[]);
+export const services: Service[] = filterServices(servicesJson.services as unknown as Service[]);
 
 /**
  * Finds a visible service by its id. Also accepts a service name or its slug ("Exterior Shine"),
@@ -284,13 +277,39 @@ export function provisionalPriceLabels(
 export const priceNote = provisionalPriceLabels() ? servicesJson.priceNote : "";
 
 /** What every non-price (or hidden-price) service shows. */
-export const QUOTE_PRICE_LABEL = "Request a personalized quote";
+export const QUOTE_PRICE_LABEL = QUOTE_LABEL;
 
-/** Human price text. Never returns a placeholder; falls back to quote wording. */
+/**
+ * THE pricing canon for this build: per-vehicle prices, extras and travel as integer cents, with the price
+ * policy applied (`showPrices`) and the illustrative sample matrix only outside production. The Worker builds
+ * the same config from the same files (worker/src/pricing.ts). Contract: docs/QUOTE-PRICING.md.
+ */
+const builtPricing = buildPricingConfig({
+  services: servicesJson,
+  extras: extrasJson,
+  travel: travelJson,
+  showPrices: pricesVisible(),
+  sample: APP_ENV !== "production",
+});
+export const pricingConfig: PricingConfig = builtPricing.config;
+/** Problems the owner should fix (invalid amounts, overlapping ZIP codes, ...). Checked by the build tests. */
+export const pricingIssues: PricingIssue[] = builtPricing.issues;
+/** Deterministic version of the PUBLIC pricing config; sent with every quote request. */
+export const pricingVersion: string = pricingVersionOf(pricingConfig);
+export const pricingService = (id: string): PricingService | undefined =>
+  pricingConfig.services.find((s) => s.id === id);
+
+/**
+ * Human price text for a service card. A service with per-vehicle prices shows the DERIVED lowest published
+ * price ("Starting at $75"); there is no separately entered starting price. Until per-vehicle prices exist,
+ * the old `price`/`priceMode` text still renders (display only). Never returns a placeholder.
+ */
 export function priceLabel(
-  s: Pick<Service, "priceMode" | "price">,
+  s: Pick<Service, "priceMode" | "price"> & { id?: string },
   show: boolean = pricesVisible(),
 ): string {
+  const cfg = s.id ? pricingService(s.id) : undefined;
+  if (cfg) return startingPriceDisplay({ showPrices: show }, cfg).text;
   if (!show) return QUOTE_PRICE_LABEL;
   const p = s.price.trim();
   if (s.priceMode === "fixed" && p) return p;

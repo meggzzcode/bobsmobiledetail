@@ -33,6 +33,10 @@ export interface ExportRecord {
   followUp: string;
   stage: string;
   referredBy: string;
+  contactPreference: string;
+  zip: string;
+  /** What the website showed the customer: a total in USD, or "To be confirmed" when not complete. */
+  websiteEstimate: string;
 }
 
 export const CSV_HEADERS: Record<keyof ExportRecord, string> = {
@@ -62,6 +66,9 @@ export const CSV_HEADERS: Record<keyof ExportRecord, string> = {
   followUp: "Follow-up date",
   stage: "Partnership stage",
   referredBy: "Referred by partnership (reference)",
+  contactPreference: "Preferred contact",
+  zip: "ZIP code",
+  websiteEstimate: "Website estimate (USD)",
 };
 
 export const ADDED_BY_LABEL = {
@@ -136,5 +143,12 @@ export function dtoToExportRecord(d: OwnerInquiryDto): ExportRecord {
     followUp: d.followUpDate,
     stage: d.partner ? stageLabel(d.partner.effectiveStage) : "",
     referredBy: d.referredBy?.id ?? "",
+    contactPreference: s(x["contactPreference"]),
+    zip: s(x["zip"]),
+    websiteEstimate: d.pricing
+      ? d.pricing.totalCents !== null
+        ? formatAmount(d.pricing.totalCents)
+        : "To be confirmed"
+      : "",
   };
 }

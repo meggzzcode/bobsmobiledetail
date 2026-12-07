@@ -88,7 +88,7 @@ export async function runGate({
   let version;
   try {
     const res = await fetcher(
-      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/d1/database/${encodeURIComponent(db)}/query`,
+      `${/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(env.GATE_API_BASE ?? "") ? env.GATE_API_BASE : "https://api.cloudflare.com"}/client/v4/accounts/${encodeURIComponent(account)}/d1/database/${encodeURIComponent(db)}/query`,
       {
         method: "POST",
         headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },

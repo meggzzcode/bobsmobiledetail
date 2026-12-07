@@ -502,6 +502,20 @@ export async function expireDueVisits(env: Env, now: string): Promise<void> {
 
 /* ------------------------------------------------------------------------------------ private appointments */
 
+/** Final amount of the owner's COMMUNICATED quote for this inquiry (null when none; older databases have no table). */
+async function quotedAmount(env: Env, inquiryId: string): Promise<number | null> {
+  try {
+    const r = await env.DB.prepare(
+      "SELECT final_cents FROM quotes WHERE inquiry_id = ? AND status = 'communicated'",
+    )
+      .bind(inquiryId)
+      .first<{ final_cents: number | null }>();
+    return r?.final_cents ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function createPrivate(
   env: Env,
   b: PrivateAppointmentBody,
@@ -515,6 +529,14 @@ export async function createPrivate(
   if (prior) return toAppointment(prior);
   const { startAt, endAt } = windowOf(b.localDate, b.startTime, b.endTime, b.durationMin);
   const cust = await resolveCustomer(env, b, true);
+  // Agreed amount: an explicit price (or explicit null = none) always wins; otherwise an appointment arranged
+  // from an inquiry is PREFILLED from the owner's communicated quote. It is an agreed amount, never revenue.
+  const agreedCents =
+    b.priceCents !== undefined
+      ? b.priceCents
+      : b.inquiryId
+        ? await quotedAmount(env, b.inquiryId)
+        : null;
   const id = newId("A");
   for (let attempt = 0; ; attempt++) {
     const free = freeSql(startAt, endAt, now, null, null);
@@ -534,7 +556,7 @@ export async function createPrivate(
           vehicle: b.vehicle,
           vehicle_color: "",
           service: b.service,
-          price_cents: b.priceCents ?? null,
+          price_cents: agreedCents,
           address: b.address ?? "",
           notes: b.notes ?? "",
           public_ref: newRef(),

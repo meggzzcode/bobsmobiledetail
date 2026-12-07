@@ -88,6 +88,27 @@ function WebsitePage() {
 
       <PhotoCheck />
 
+      <Panel title="If a page in the editor will not open">
+        <p className="text-sm text-ink">
+          The editor remembers an unsaved draft in your browser. After the website is updated, an
+          old draft can stop a page (for example Services &amp; Prices) from opening.
+        </p>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink">
+          <li>Open the page in the editor and look for the draft notice or the history menu.</li>
+          <li>
+            Choose <strong>Discard changes</strong> (or <strong>Reset</strong>) for that page. This
+            only removes the unsaved draft in this browser. Everything already saved stays.
+          </li>
+          <li>
+            Reload the page and make your change again. If it still will not open, ask your website
+            helper; do not try to restore the old draft.
+          </li>
+        </ol>
+        <p className="mt-2 text-sm text-slate">
+          Prices stay hidden from customers until you confirm them yourself, even after a discard.
+        </p>
+      </Panel>
+
       <p className="flex gap-3 rounded-md border-l-4 border-teal-deep bg-white p-4 text-sm text-ink">
         <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
         Changes you save in the editor update the website automatically. You never need to touch any

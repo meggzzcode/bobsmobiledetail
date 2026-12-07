@@ -8,7 +8,7 @@ import yaml from "js-yaml";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { validateCmsConfig } from "../../scripts/check-cms-config.mjs";
 import { SHAPES, fill, fillFile, listItemShape } from "../../scripts/content-shapes.mjs";
-import { slugify, withServiceIds, getService, filterServices, type Service } from "@/content";
+import { withServiceIds, getService, filterServices, type Service } from "@/content";
 
 type Field = {
   name: string;
@@ -210,32 +210,14 @@ describe("service ids", () => {
   it("every existing id satisfies the CMS pattern, so saving a service cannot be rejected", () => {
     for (const s of raw) expect(idRe.test(s.id), s.id).toBe(true);
   });
-  it("existing ids survive a CMS save unchanged, and a new service gets a unique valid id", () => {
+  it("existing ids survive a CMS save unchanged; a new service is pending until the publish helper writes its id", () => {
     const file = saved({
       ...readJson("src/content/services.json"),
-      services: [...raw, { name: "Pet Hair Rescue", visible: true, order: 7 }],
+      services: [...raw, { name: "Pet Hair Rescue", visible: true }],
     }) as { services: Service[] };
     const out = withServiceIds(file.services);
     expect(out.slice(0, raw.length).map((s) => s.id)).toEqual(raw.map((s) => s.id));
-    const added = out[out.length - 1] as Service;
-    expect(added.id).toBe("pet-hair-rescue");
-    expect(idRe.test(added.id)).toBe(true);
-    expect(new Set(out.map((s) => s.id)).size).toBe(out.length);
-    expect(
-      withServiceIds([
-        { ...S0, id: "" },
-        { ...S1, id: S0.id.length ? "" : "" },
-      ])
-        .map((s) => s.id)
-        .sort(),
-    ).toEqual([slugify(S0.name), slugify(S1.name)].sort());
-  });
-  it("a new name colliding with an existing id is de-duplicated", () => {
-    const out = withServiceIds([
-      { ...S0, id: "exterior-shine" },
-      { ...S0, id: "", name: "Exterior Shine" },
-    ]);
-    expect(out.map((s) => s.id)).toEqual(["exterior-shine", "exterior-shine-2"]);
+    expect((out[out.length - 1] as Service).id).toBe("");
   });
   it("any id string is accepted: slug, uuid, random token", () => {
     const ids = ["exterior-shine", "3f2b8a52-91c4-4d0e-8f27-5b6c1e7a9d10", "x7Kq9TzP2m"];
@@ -327,7 +309,7 @@ describe("site loaders on CMS-saved content", () => {
     expect(m2.activeAnnouncement(new Date("2026-06-01T12:00:00Z"))).toBeUndefined();
   });
 
-  it("a new service without an id, plus existing slug ids, load and link correctly", async () => {
+  it("a new service without an id is listed last but pending; existing ids load and link correctly", async () => {
     const m = await load((area, d) => {
       if (area !== "services") return saved(d);
       const s = d as { services: Record<string, unknown>[] };
@@ -337,8 +319,8 @@ describe("site loaders on CMS-saved content", () => {
       });
     });
     expect(m.getService("exterior-shine")?.name).toBe("Exterior Shine");
-    expect(m.getService("ceramic-coating-prep")?.name).toBe("Ceramic Coating Prep");
-    expect(m.getService("Ceramic Coating Prep")?.id).toBe("ceramic-coating-prep");
+    expect(m.services.at(-1)?.name).toBe("Ceramic Coating Prep");
+    expect(m.services.at(-1)?.id).toBe("");
     expect(m.services.at(-1)?.price).toBe("");
     expect(m.priceLabel(m.services.at(-1)!, true)).toBe("Request a personalized quote");
   });

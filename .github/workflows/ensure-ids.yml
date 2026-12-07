@@ -1,0 +1,46 @@
+name: Ensure permanent ids
+
+# Runs when the owner saves Services & Prices or Extras in Pages CMS (a commit to the deploy branch). Pages CMS
+# cannot generate an id for a new list item (its `uuid` type is not documented for list items and would not keep
+# the readable ids already in use), so this job writes a permanent opaque id ("svc-3fa91c0b72de") into every new
+# service/extra and commits it back. Ids are never derived from names or positions. See docs/CONTENT-GUIDE.md.
+on:
+  push:
+    branches:
+      - claude/bobs-detail-website-engineering-ag2ue4
+    paths:
+      - "src/content/services.json"
+      - "src/content/extras.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ensure-ids
+  cancel-in-progress: false
+
+jobs:
+  ids:
+    if: ${{ !contains(github.event.head_commit.message, '[skip ids]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Write missing ids
+        run: node scripts/ensure-service-ids.mjs
+      - name: Commit results
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add src/content/services.json src/content/extras.json
+            git commit -m "Add permanent ids [skip ids]"
+            git pull --rebase
+            git push
+          else
+            echo "Nothing to change."
+          fi

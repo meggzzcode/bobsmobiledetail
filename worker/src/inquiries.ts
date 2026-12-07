@@ -1,3 +1,5 @@
+import { concernList } from "../../src/shared/inquiry";
+import type { PricingSnapshot } from "../../src/shared/pricing";
 import {
   checkCompletionDate,
   checkPreferredDate,
@@ -66,20 +68,54 @@ export function parseInquiry(raw: unknown, now: Date = new Date()): ParseResult 
   return { ok: true, value: r.data };
 }
 
-function split(v: InquiryInput) {
+/** What the server derived for a quote (never taken from the browser): the service name and the snapshot. */
+export interface QuoteDerived {
+  serviceName: string;
+  snapshot: PricingSnapshot | null;
+}
+
+function split(v: InquiryInput, derived?: QuoteDerived) {
   if (v.kind === "quote") {
     // partnerRef is resolved to partner_id by storeInquiry and is never kept in the stored details.
-    const { kind, submissionId, firstName, phone, email, location, partnerRef, ...details } = v;
+    // pricingVersion/estimateSeen are checked by checkQuotePricing and live on in the snapshot, not in details.
+    const concerns = concernList(v);
+    const chosen = v.serviceId && v.serviceId !== "help-me-choose" ? v.serviceId : "";
+    const serviceText = v.serviceId
+      ? chosen
+        ? derived?.serviceName || v.service
+        : "Help me choose"
+      : v.service;
+    const details: Record<string, string | boolean> = {
+      vehicle: v.vehicle,
+      concern: concerns[0] ?? "",
+      ...(v.concerns ? { concerns: v.concerns.join(",") } : {}),
+      ...(v.conditionChoice ? { conditionChoice: v.conditionChoice } : {}),
+      makeModel: v.makeModel,
+      service: serviceText,
+      ...(v.serviceId ? { serviceId: v.serviceId } : {}),
+      ...(v.extras?.length ? { extras: v.extras.join(",") } : {}),
+      ...(v.city ? { city: v.city } : {}),
+      ...(v.zip ? { zip: v.zip } : {}),
+      ...(v.contactPreference ? { contactPreference: v.contactPreference } : {}),
+      ...(v.additionalVehicle !== undefined ? { additionalVehicle: v.additionalVehicle } : {}),
+      condition: v.condition,
+      date: v.date,
+      time: v.time,
+      flexibleDates: v.flexibleDates,
+      recurring: v.recurring,
+      notes: v.notes,
+    };
     return {
-      kind,
-      submissionId,
-      name: firstName,
-      phone,
-      email,
-      location,
+      kind: v.kind,
+      submissionId: v.submissionId,
+      name: v.firstName,
+      phone: v.phone,
+      email: v.email,
+      location: v.location || `${v.city ?? ""} ${v.zip ?? ""}`.trim(),
       details,
       org: "",
-      partnerRef: partnerRef ?? "",
+      partnerRef: v.partnerRef ?? "",
+      snapshot: derived?.snapshot ?? null,
     };
   }
   const { kind, submissionId, name, phone, email, location, ...details } = v;
@@ -93,15 +129,35 @@ function split(v: InquiryInput) {
     details,
     org: details.org,
     partnerRef: "",
+    snapshot: null as PricingSnapshot | null,
   };
+}
+
+/**
+ * Replay comparison. The service NAME is server-derived for pricing-aware requests (serviceId present), so a
+ * rename between a retry and the original must not turn an honest retry into a "conflict": it is ignored then.
+ */
+function sameDetails(stored: string, next: Record<string, string | boolean>): boolean {
+  try {
+    const a = { ...(JSON.parse(stored) as Record<string, unknown>) };
+    const b: Record<string, unknown> = { ...next };
+    if (a["serviceId"] !== undefined && b["serviceId"] !== undefined) {
+      delete a["service"];
+      delete b["service"];
+    }
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
 }
 
 /** Stores the inquiry. A retry with the same submissionId returns the original reference. */
 export async function storeInquiry(
   env: Env,
   v: InquiryInput,
+  derived?: QuoteDerived,
 ): Promise<{ id: string; duplicate: boolean; conflict: boolean }> {
-  const s = split(v);
+  const s = split(v, derived);
   const SEL =
     "SELECT id, kind, name, phone, email, location, details FROM inquiries WHERE submission_id = ?";
   type Stored = Pick<Row, "id" | "kind" | "name" | "phone" | "email" | "location" | "details">;
@@ -112,7 +168,7 @@ export async function storeInquiry(
     r.phone !== s.phone ||
     r.email !== s.email ||
     r.location !== s.location ||
-    r.details !== JSON.stringify(s.details);
+    !sameDetails(r.details, s.details);
   const existing = await env.DB.prepare(SEL).bind(s.submissionId).first<Stored>();
   if (existing) return { id: existing.id, duplicate: true, conflict: differs(existing) };
   const id = newReference(s.kind);
@@ -130,8 +186,8 @@ export async function storeInquiry(
   await env.DB.prepare(
     `INSERT OR IGNORE INTO inquiries
        (id, submission_id, kind, status, name, phone, email, location, details, owner_note, created_at, updated_at,
-        phone_norm, email_norm, org_norm, partner_id)
-     VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`,
+        phone_norm, email_norm, org_norm, partner_id, pricing_snapshot, pricing_version)
+     VALUES (?, ?, ?, 'new', ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -148,6 +204,8 @@ export async function storeInquiry(
       normalizeEmail(s.email),
       normalizeOrg(s.org),
       partnerId,
+      s.snapshot ? JSON.stringify(s.snapshot) : null,
+      s.snapshot?.pricingVersion ?? null,
     )
     .run();
   // Re-read: if a concurrent retry won the race, return the stored row's reference.
@@ -183,10 +241,11 @@ interface Row {
   partner_link_code: string | null;
   partner_id: string | null;
   partner_label: string | null;
+  pricing_snapshot: string | null;
 }
 const COLS =
   "id, kind, status, name, phone, email, location, details, owner_note, created_at, updated_at, completed_service, completed_amount_cents, completed_on, completion_notes, " +
-  "origin, lead_source, lead_source_note, follow_up_date, partner_stage, partner_arrangement, partner_log, partner_service_days, partner_link_code, partner_id, " +
+  "origin, lead_source, lead_source_note, follow_up_date, partner_stage, partner_arrangement, partner_log, partner_service_days, partner_link_code, partner_id, pricing_snapshot, " +
   "(SELECT COALESCE(NULLIF(json_extract(p.details, '$.org'), ''), p.name) FROM inquiries p WHERE p.id = inquiries.partner_id) AS partner_label";
 
 function jsonList<T>(s: string): T[] {
@@ -195,6 +254,16 @@ function jsonList<T>(s: string): T[] {
     return Array.isArray(v) ? (v as T[]) : [];
   } catch {
     return [];
+  }
+}
+
+function parseSnapshot(s: string | null): PricingSnapshot | null {
+  if (!s) return null;
+  try {
+    const v = JSON.parse(s) as PricingSnapshot;
+    return v && typeof v === "object" && v.v === 1 ? v : null;
+  } catch {
+    return null;
   }
 }
 
@@ -229,6 +298,7 @@ function toDto(r: Row): OwnerInquiryDto {
             notes: r.completion_notes ?? "",
           }
         : null,
+    pricing: r.kind === "quote" ? parseSnapshot(r.pricing_snapshot) : null,
     origin: r.origin,
     leadSource: r.lead_source,
     leadSourceNote: r.lead_source_note,
@@ -707,7 +777,9 @@ export async function audit(
     | "visit_confirm"
     | "visit_close"
     | "visit_cancel"
-    | "community_activate",
+    | "community_activate"
+    | "quote_save"
+    | "quote_communicate",
   ref: string,
   detail: string,
   now: Date = new Date(),
@@ -721,6 +793,10 @@ export async function audit(
 export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
   // Scheduling rows go with the record (appointments of a customer; visits of a partnership): no orphans.
   await cleanupForInquiry(env, id).catch(noSchedulingTables);
+  await env.DB.prepare("DELETE FROM quotes WHERE inquiry_id = ?")
+    .bind(id)
+    .run()
+    .catch(noSchedulingTables); // a database older than 0007 has no quotes table
   // Customer records referred by this partnership are KEPT; only their link is cleared.
   await env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?")
     .bind(id)

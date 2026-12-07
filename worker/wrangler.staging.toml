@@ -22,6 +22,7 @@ ENVIRONMENT = "staging"
 AUTH_MODE = "session"
 ALLOWED_ORIGIN = "https://bobs-detail-staging.green-tree-62df.workers.dev"
 SUBMISSIONS_ENABLED = "false"
+STAGING_SHOW_PRICES = "true"   # MUST equal VITE_STAGING_SHOW_PRICES of the static build (else every quote answers pricing_changed)
 PUSH_ENABLED = "false"          # stays false until notification testing is authorized
 EMAIL_BACKUP_ENABLED = "false"  # deferred
 RETENTION_DAYS = "30"

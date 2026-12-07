@@ -26,6 +26,8 @@ export interface Env {
   SESSION_SECRET?: string;
   OWNER_KEY_HASH?: string;
   REVIEWER_KEY_HASH?: string;
+  /** Mirror of VITE_STAGING_SHOW_PRICES for the staging Worker ("false" hides prices). Ignored in production. */
+  STAGING_SHOW_PRICES?: string;
   /** Workers Static Assets binding (staging). */
   ASSETS?: { fetch(request: Request): Promise<Response> };
   /**

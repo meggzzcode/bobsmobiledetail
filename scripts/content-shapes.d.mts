@@ -11,6 +11,8 @@ export type ContentFiles = {
   media: typeof import("../src/content/media.json");
   quote: typeof import("../src/content/quote.json");
   home: typeof import("../src/content/home.json");
+  extras: typeof import("../src/content/extras.json");
+  travel: typeof import("../src/content/travel.json");
 };
 export const SHAPES: ContentFiles;
 export function list<T>(item: T): T[];
