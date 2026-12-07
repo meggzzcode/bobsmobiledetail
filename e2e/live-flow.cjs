@@ -619,10 +619,11 @@ async function openReferral(page) {
       await ep.getByRole("button", { name: "Continue" }).click();
       await ep.fill("#city", "Dallas");
       await ep.fill("#zip", "30132");
+      await ep.getByRole("button", { name: /When works for you/ }).click();
       await ep.locator("input[name=time]").first().check({ force: true });
       await ep.fill("#firstName", "Mock");
       await ep.fill("#phone", "(770) 555-0111");
-      await ep.locator("input[name=contactPreference]").first().check({ force: true });
+      await ep.getByRole("radio", { name: /^Email/ }).check({ force: true });
       await ep.fill("#email", "mock@example.com");
       await ep.locator("#email").blur();
     };

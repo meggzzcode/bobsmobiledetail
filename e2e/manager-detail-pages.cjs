@@ -30,7 +30,7 @@ const ok = (c, m) => {
     await page.goto("/manager/inquiries/new/?kind=partnership");
     await page.fill("#add-org", "Maple Court Apartments");
     await page.fill("#add-name", "Casey Manager");
-    await page.fill("#add-phone", "(404) 555-0123");
+    await page.fill("#add-phone", "(404) 555-0188");
     await page.getByRole("button", { name: "Save partnership" }).click();
     await page.waitForURL(/\/manager\/inquiry\/?\?id=PM-[A-Z0-9]{8}/);
     partnerId = new URL(page.url()).searchParams.get("id");
