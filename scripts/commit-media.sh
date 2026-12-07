@@ -4,7 +4,7 @@
 #
 #   scripts/commit-media.sh <branch>
 #
-# Env: REMOTE (default origin), PROCESS_CMD (default: python3 scripts/process-uploads.py),
+# Env: COMMIT_MESSAGE, COMMIT_PATHS, REMOTE (default origin), PROCESS_CMD (default: python3 scripts/process-uploads.py),
 #      FETCH_ARGS (default --depth=50; shallow checkouts keep the job fast), MAX_ATTEMPTS (default 4).
 #
 # Guarantees: never force-pushes, never rewrites published history, makes no commit when nothing changed.
@@ -19,11 +19,12 @@ REMOTE="${REMOTE:-origin}"
 PROCESS_CMD="${PROCESS_CMD:-python3 scripts/process-uploads.py}"
 FETCH_ARGS="${FETCH_ARGS---depth=50}"
 MAX_ATTEMPTS="${MAX_ATTEMPTS:-4}"
-MESSAGE="Process uploaded media [skip media]"
+MESSAGE="${COMMIT_MESSAGE:-Process uploaded media [skip media]}"
 
 # Only these paths may be committed by the bot.
+# COMMIT_PATHS (space separated) narrows the allowed paths (used by the permanent-id job).
 PATHS=()
-for p in public/uploads public/demo-assets src/content src/lib; do
+for p in ${COMMIT_PATHS:-public/uploads public/demo-assets src/content src/lib}; do
   [ -e "$p" ] && PATHS+=("$p")
 done
 

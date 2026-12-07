@@ -27,20 +27,18 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 50
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Write missing ids
-        run: node scripts/ensure-service-ids.mjs
-      - name: Commit results
-        run: |
-          if [ -n "$(git status --porcelain)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add src/content/services.json src/content/extras.json
-            git commit -m "Add permanent ids [skip ids]"
-            git pull --rebase
-            git push
-          else
-            echo "Nothing to change."
-          fi
+      # Same race-safe loop as the media job: process -> commit -> push; if someone pushed first (the CMS, the media
+      # job) fetch, rebase, redo. Never force-pushes. A failed run leaves the site safe (an id-less item is simply
+      # not priced or requestable) and the run can be re-triggered with "Run workflow".
+      - name: Write missing ids and push
+        env:
+          PROCESS_CMD: node scripts/ensure-service-ids.mjs
+          COMMIT_MESSAGE: "Add permanent ids [skip ids]"
+          COMMIT_PATHS: "src/content/services.json src/content/extras.json"
+        run: bash scripts/commit-media.sh "${{ github.ref_name }}"
