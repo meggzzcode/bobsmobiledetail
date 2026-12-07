@@ -201,7 +201,7 @@ describe("owner detail data for the sample inquiry shapes (live DTO -> Manager m
       }),
     );
     if (suv.kind !== "quote") throw new Error("kind");
-    expect(suv.concerns).toEqual(["Interior refresh", "Pet hair"]);
+    expect(suv.concerns).toEqual(["Dirty interior or everyday mess", "Pet hair"]);
     expect(suv.extraIds).toEqual(["pet"]);
     expect(suv.additionalVehicle).toBe(true);
     expect(suv.recurring).toBe(true);
