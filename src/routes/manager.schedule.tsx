@@ -164,7 +164,8 @@ function Body({
                     setSelected(d);
                     setView("day");
                   }}
-                  className={`flex min-h-16 w-full flex-col items-center justify-center rounded-lg border-2 text-sm ${sel ? "border-teal-deep bg-teal-deep text-white" : d === today ? "border-teal-deep bg-white text-ink" : "border-line-light bg-white text-ink"}`}
+                  aria-current={d === today ? "date" : undefined}
+                  className={`flex min-h-16 w-full flex-col items-center justify-center rounded-lg border-2 text-sm ${sel ? "border-teal-deep bg-teal-deep text-white" : d === today ? "border-dashed border-teal-deep bg-white text-ink" : "border-line-light bg-white text-ink"}`}
                 >
                   <span className="text-xs">{WEEKDAY[dow]}</span>{" "}
                   <span className="font-display text-xl leading-none font-bold">
@@ -174,17 +175,28 @@ function Body({
                     {" "}
                     {formatLocalDateLong(d).split(", ").slice(1).join(", ")}
                     {d === today ? ", today" : ""}
-                    {n ? `, ${n} ${n === 1 ? "item" : "items"}` : ""}
+                    {n
+                      ? `, ${n} ${n === 1 ? "appointment" : "appointments"}`
+                      : ", nothing scheduled"}
+                    {sel ? ", selected" : ""}
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className={`mt-1 size-1.5 rounded-full ${n ? (sel ? "bg-white" : "bg-teal-deep") : "bg-transparent"}`}
-                  />
+                  <span aria-hidden="true" className="mt-1 flex h-1.5 gap-0.5">
+                    {Array.from({ length: Math.min(n, 3) }, (_, k) => (
+                      <span
+                        key={k}
+                        className={`size-1.5 rounded-full ${sel ? "bg-white" : "bg-teal-deep"}`}
+                      />
+                    ))}
+                  </span>
                 </button>
               </li>
             );
           })}
         </ol>
+        <p className="text-xs text-muted-ink" data-testid="schedule-legend">
+          Dots show how many appointments or visits a day has. Solid = the day you are viewing;
+          dashed outline = today.
+        </p>
         {selected !== today && (
           <button
             type="button"

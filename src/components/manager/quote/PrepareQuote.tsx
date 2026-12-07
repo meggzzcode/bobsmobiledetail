@@ -245,7 +245,7 @@ function Editor({
     if (!built.ok) return setError(built.error);
     try {
       await oq.save(built.draft);
-      setSavedNote("Draft saved.");
+      setSavedNote(canTell ? "Price saved. Your message is below." : "Saved for later.");
     } catch (err) {
       setError(
         err instanceof QuoteApiError && err.code === "conflict"
@@ -280,14 +280,14 @@ function Editor({
       >
         <Lock className="mt-0.5 size-4 shrink-0 text-muted-ink" aria-hidden="true" />
         <p className="text-sm text-ink">
-          <span className="font-semibold">Website estimate the customer saw: </span>
+          <span className="font-semibold">Website estimate (what the customer saw): </span>
           {web && web.pricesShown
             ? web.totalCents !== null
               ? money(web.totalCents)
               : TO_CONFIRM
             : "none shown"}
           <span className="block text-muted-ink">
-            This never changes. Your quote below is separate.
+            This never changes. Your price below is separate.
           </span>
         </p>
       </div>
@@ -295,7 +295,7 @@ function Editor({
       <form onSubmit={submit} noValidate className="space-y-4">
         <div className="space-y-1">
           <label htmlFor="pq-final" className={labelCls}>
-            Quote amount, in dollars
+            Your total price, in dollars
           </label>
           <input
             id="pq-final"
@@ -313,10 +313,10 @@ function Editor({
           />
           <p id="pq-final-help" className="text-xs text-muted-ink">
             {f.finalTouched
-              ? "This is the all-inclusive amount you will tell the customer."
+              ? "This is your total price, including any travel or additional work."
               : itemizedKnown !== null
-                ? "Filled in from the itemized total below. Type a different amount to replace it."
-                : "Type the total you want to quote. Everything is included in this one amount."}
+                ? "Filled in from the breakdown below. Type a different amount to replace it."
+                : "Enter your total price, including any travel or additional work."}
           </p>
         </div>
 
@@ -326,7 +326,7 @@ function Editor({
           className="rounded-lg border border-line-light bg-white"
         >
           <summary className="flex min-h-12 cursor-pointer items-center px-4 py-2 font-semibold text-ink">
-            Itemize this quote (optional)
+            Break the price down (optional)
           </summary>
           <div className="space-y-4 border-t border-line-light p-4">
             {view.defaults.serviceId === "" && !saved && (
@@ -529,10 +529,11 @@ function Editor({
             data-testid="incomplete-help"
             className="rounded-md border-l-4 border-pink-deep bg-white p-3 text-sm text-ink"
           >
-            Something is still unknown
-            {unresolved.length ? ` (${unresolved.map((u) => UNKNOWN_LABEL(u, f)).join(", ")})` : ""}
-            . You can save a draft now. To tell the customer a price, either fill in every item or
-            type one all-inclusive quote amount above. An unknown amount is never counted as $0.
+            Enter your total price, including any travel or additional work.
+            {unresolved.length
+              ? ` Or open the breakdown and fill in: ${unresolved.map((u) => UNKNOWN_LABEL(u, f)).join(", ")}.`
+              : ""}{" "}
+            You can save for later without a price. An unknown amount is never counted as $0.
           </p>
         )}
 
@@ -549,7 +550,7 @@ function Editor({
             className={btn({ variant: "primary", size: "lg", className: "min-w-[12rem] flex-1" })}
           >
             <Save className="size-5" aria-hidden="true" />
-            {oq.saving ? "Saving…" : saved ? "Save changes" : "Save draft quote"}
+            {oq.saving ? "Saving…" : canTell ? "Save price" : "Save for later"}
           </button>
           <span role="status" aria-live="polite" className="text-sm text-muted-ink">
             {savedNote}
@@ -557,8 +558,8 @@ function Editor({
         </div>
         {saved?.status === "communicated" && (
           <p className="text-xs text-muted-ink">
-            You already told the customer {money(saved.finalCents)}. Saving changes starts a new
-            draft; the amount you told them stays in the history below.
+            You already told the customer {money(saved.finalCents)}. Saving a new price starts a new
+            one to send; the amount you told them stays in the history below.
           </p>
         )}
       </form>
@@ -568,7 +569,7 @@ function Editor({
       {saved && saved.history.length > 0 && (
         <section aria-labelledby="pq-hist" className="space-y-1" data-testid="quote-history">
           <h3 id="pq-hist" className="text-sm font-semibold text-ink">
-            Amounts you told the customer
+            Prices you told the customer
           </h3>
           <ul className="space-y-0.5 text-sm text-slate">
             {[...saved.history].reverse().map((h, n) => (
@@ -599,7 +600,8 @@ function Editor({
       )}
       {saved?.status === "communicated" && (
         <p className="flex items-center gap-2 text-sm text-teal-deep">
-          <Check className="size-4" aria-hidden="true" /> Recorded as provided to the customer.
+          <Check className="size-4" aria-hidden="true" /> Recorded: you told the customer this
+          price.
         </p>
       )}
     </div>

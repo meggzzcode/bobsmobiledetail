@@ -10,6 +10,25 @@ const ok = (c, m) => {
   if (!c) failures++;
 };
 
+/** Status lives behind one compact "Change status" control (a sheet), not six buttons on the page. */
+async function setStatus(page, status) {
+  await page.getByTestId("change-status").click();
+  await page.locator(`#status-${status}`).click();
+  await page.waitForTimeout(200);
+}
+/** Private notes and referral are shown on request ("Add private note", "Add referral" / "Change"). */
+async function openNote(page) {
+  if (!(await page.locator("#note").count()))
+    await page.getByRole("button", { name: "Add private note" }).click();
+}
+async function openReferral(page) {
+  if (!(await page.locator("#referred-by").count()))
+    await page
+      .getByTestId("referral-summary")
+      .getByRole("button", { name: /Add referral|Change/ })
+      .click();
+}
+
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: base });
@@ -148,14 +167,18 @@ const ok = (c, m) => {
       (await page.locator('a[href^="mailto:sam@example.com"]').count()) === 1,
     "call/text/email are real links",
   );
-  await page.locator("label:has(#status-contacted)").click();
+  await setStatus(page, "contacted");
   await page.waitForTimeout(300);
+  await openNote(page);
   await page.fill("#note", "Left a voicemail");
   await page.locator("h1").click();
   await page.waitForTimeout(400);
   await page.reload();
   await page.getByRole("heading", { name: "Sam" }).waitFor();
-  ok(await page.locator("#status-contacted").isChecked(), "status persisted across reload");
+  ok(
+    await page.getByText("Contacted", { exact: true }).first().isVisible(),
+    "status persisted across reload",
+  );
   ok(
     (await page.locator("#note").inputValue()) === "Left a voicemail",
     "private note persisted across reload",
@@ -219,7 +242,7 @@ const ok = (c, m) => {
       (await page.getByText("Possible match: same phone number, same email address").count()) === 1,
     "possible returning customer shown with cautious wording",
   );
-  await page.locator("label:has(#status-completed)").click();
+  await setStatus(page, "completed");
   await page.locator("#c-amount").waitFor();
   await page.fill("#c-service", "Full interior detail");
   await page.fill("#c-amount", "125.5");
@@ -240,6 +263,7 @@ const ok = (c, m) => {
   );
   await page.goto("/manager/inquiries/");
   await page.getByText("Riley").first().click();
+  await page.getByTestId("manage-record").locator("summary").click();
   await page.getByRole("button", { name: /Delete this inquiry/ }).click();
   await page.getByRole("button", { name: /Yes, delete it/ }).click();
   await page.waitForURL(/\/manager\/inquiries\/?$/);
@@ -443,13 +467,9 @@ const ok = (c, m) => {
   await page.goto("/manager/inquiries/");
   await page.getByText("Pat Partnerlink").first().click();
   await page.getByRole("heading", { name: "Pat Partnerlink" }).waitFor();
-  await page.waitForFunction(
-    () =>
-      document.querySelector("#referred-by")?.selectedOptions[0]?.textContent ===
-      "Maple Court Apartments",
-  );
+  await page.getByTestId("referral-summary").getByText("Maple Court Apartments").first().waitFor();
   ok(true, "customer from the partner link shows Referred by Maple Court Apartments");
-  await page.locator("label:has(#status-completed)").click();
+  await setStatus(page, "completed");
   await page.locator("#c-amount").waitFor();
   await page.fill("#c-amount", "200");
   await page.getByRole("button", { name: "Save details" }).click();
@@ -457,9 +477,10 @@ const ok = (c, m) => {
   // manual link / unlink from the picker on another customer
   await page.goto(wendyUrl);
   await page.getByRole("heading", { name: "Walkup Wendy" }).waitFor();
+  await openReferral(page);
   await page.selectOption("#referred-by", { label: "Maple Court Apartments" });
   await page.waitForTimeout(500);
-  await page.locator("label:has(#status-quoted)").click();
+  await setStatus(page, "quoted");
   await page.waitForTimeout(400);
   await page.goto(partnerUrl);
   await page.getByTestId("stat-customers").waitFor();
@@ -472,6 +493,7 @@ const ok = (c, m) => {
     "2 customers, 1 completed, revenue $200.00 (the quoted one adds nothing)",
   );
   await page.goto(wendyUrl);
+  await openReferral(page);
   await page.selectOption("#referred-by", "");
   await page.waitForTimeout(500);
   await page.goto(partnerUrl);
@@ -550,6 +572,7 @@ const ok = (c, m) => {
   );
   await page.goto("/manager/inquiries/");
   await page.getByText("Maple Court Apartments").first().click();
+  await page.getByTestId("manage-record").locator("summary").click();
   await page.getByRole("button", { name: /Delete this inquiry/ }).click();
   await page.getByRole("button", { name: /Yes, delete it/ }).click();
   await page.waitForURL(/\/manager\/inquiries\/?$/);

@@ -393,12 +393,22 @@ async function owner(
     if (method === "PATCH") {
       const r = await patchInquiry(env, id, await readJson(req, 8 * 1024));
       if (r === "invalid") return fail(400, "invalid", "The update was not valid.");
+      if (r === "blocked")
+        return fail(
+          409,
+          "bad_state",
+          "This customer has an upcoming appointment. Complete or cancel it first.",
+        );
       return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
     }
     if (method === "DELETE") {
       const done = await deleteInquiryAudited(env, id);
       if (done === "blocked")
-        return fail(409, "bad_state", "Close or cancel this partner's visits before deleting it.");
+        return fail(
+          409,
+          "bad_state",
+          "This record still has upcoming visits or appointments. Complete or cancel them before deleting it.",
+        );
       return done ? json({ ok: true }) : fail(404, "not_found", "Not found.");
     }
   }

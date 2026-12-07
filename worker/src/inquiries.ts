@@ -41,10 +41,16 @@ import {
 import {
   cleanupForInquiry,
   hasActiveVisits,
+  hasOpenAppointments,
   KEEP_SCHEDULED_SQL,
   purgeScheduling,
 } from "./scheduling";
-import { FILTER_STATUSES, FINISHED_STATUSES, statusesFor } from "../../src/shared/inquiry-filters";
+import {
+  FILTER_STATUSES,
+  FINISHED_STATUSES,
+  isInquiryFilterId,
+  statusesFor,
+} from "../../src/shared/inquiry-filters";
 import { effectiveRetention, envRetention } from "./settings";
 import type { Env } from "./types";
 
@@ -420,6 +426,24 @@ function searchWhere(
 
 /** Owner search over ALL stored inquiries (not just the most recent 200), paginated. */
 export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchResult> {
+  if (o.filter && o.filter !== "all" && !isInquiryFilterId(o.filter)) {
+    return {
+      inquiries: [],
+      total: 0,
+      hasMore: false,
+      counts: {
+        all: 0,
+        new: 0,
+        "follow-up": 0,
+        arranged: 0,
+        completed: 0,
+        closed: 0,
+        finished: 0,
+        dated: 0,
+        due: 0,
+      },
+    };
+  }
   const limit = Math.min(MAX_PAGE, Math.max(1, Math.floor(o.limit) || DEFAULT_PAGE));
   const offset = Math.max(0, Math.floor(o.offset) || 0);
   const base = searchWhere(o.q, o.kind, o.origin ?? null);
@@ -558,7 +582,7 @@ export async function patchInquiry(
   id: string,
   raw: unknown,
   now: Date = new Date(),
-): Promise<OwnerInquiryDto | null | "invalid"> {
+): Promise<OwnerInquiryDto | null | "invalid" | "blocked"> {
   const p = ownerPatchSchema.safeParse(raw);
   if (!p.success) return "invalid";
   const d = p.data;
@@ -578,6 +602,17 @@ export async function patchInquiry(
   )
     return "invalid";
   if (isPartner && d.partnerId !== undefined) return "invalid";
+
+  // A customer with an upcoming appointment is not Completed or Closed by hand: finish or cancel the
+  // appointment first, so status, appointment and history never contradict each other.
+  if (
+    !isPartner &&
+    d.status !== undefined &&
+    d.status !== cur.status &&
+    (d.status === "completed" || d.status === "closed") &&
+    (await hasOpenAppointments(env, id))
+  )
+    return "blocked";
 
   const sets: string[] = [];
   const vals: unknown[] = [];
@@ -858,6 +893,9 @@ export async function deleteInquiryAudited(env: Env, id: string): Promise<boolea
   if (!row) return false;
   // A partnership with proposed/confirmed visits has residents depending on it: close or cancel them first.
   if (row.kind === "partnership" && (await hasActiveVisits(env, id))) return "blocked";
+  // A customer with an upcoming appointment is not deleted: the appointment would vanish with the record.
+  // (Finished appointments are history and go with the record, as the confirmation in the app explains.)
+  if (row.kind === "quote" && (await hasOpenAppointments(env, id))) return "blocked";
   const ok = await deleteInquiry(env, id);
   if (ok) await audit(env, "delete_inquiry", id, `${row.kind}/${row.status}`);
   return ok;

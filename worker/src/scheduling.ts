@@ -1471,6 +1471,19 @@ export async function cleanupForInquiry(env: Env, id: string): Promise<void> {
   ]);
 }
 
+/**
+ * True when a customer still has a requested or confirmed private appointment. Such a record cannot be marked
+ * Completed or Closed by hand, or deleted: the appointment would be left contradicting (or vanish with) it.
+ */
+export async function hasOpenAppointments(env: Env, inquiryId: string): Promise<boolean> {
+  const r = await one<{ n: number }>(
+    env,
+    "SELECT COUNT(*) AS n FROM appointments WHERE inquiry_id = ? AND kind = 'private' AND status IN ('requested','confirmed')",
+    inquiryId,
+  ).catch(() => null); // a database older than 0006 has no appointments table
+  return (r?.n ?? 0) > 0;
+}
+
 /** True when the partnership still has a proposed or confirmed visit (it must not be deleted/purged). */
 export async function hasActiveVisits(env: Env, partnerId: string): Promise<boolean> {
   const r = await one<{ n: number }>(

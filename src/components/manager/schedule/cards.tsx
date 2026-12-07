@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Ban,
   Check,
+  ChevronRight,
   CircleDashed,
   MapPin,
   MessageSquare,
@@ -24,7 +25,7 @@ import { visitCounts } from "./agenda";
 import { visitLink } from "@/features/manager/links";
 
 const quiet =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-input bg-white px-3 text-sm font-semibold text-ink transition-colors duration-(--motion-fast) hover:border-ink";
+  "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md border border-input bg-white px-2 text-sm font-semibold text-ink transition-colors duration-(--motion-fast) hover:border-ink";
 
 /** Status is always words plus an icon, never colour alone. */
 export function StatusPill({
@@ -51,7 +52,15 @@ export function StatusPill({
   );
 }
 
-/** A private appointment: who, when, where, and the few things Bob does next. */
+/** Has the appointment started (or passed)? Only then does the card offer "Complete job" up front. */
+export const hasStarted = (a: Appointment, now = Date.now()) => Date.parse(a.startAt) <= now;
+
+/**
+ * The ONE card for a private appointment (Home, Schedule and a customer's record all use it).
+ * The card body is a single button that opens the detail (no nested controls); Call / Text / Directions are
+ * siblings under it. The only job action on the card is "Complete job", and only once the appointment has
+ * started: an upcoming appointment is opened with "View appointment" (completion is deliberate, in the detail).
+ */
 export function AppointmentCard({
   appt,
   onView,
@@ -63,79 +72,92 @@ export function AppointmentCard({
 }) {
   const done = appt.status === "completed";
   const what = [appt.vehicle, appt.service].filter(Boolean).join(" · ");
+  const name = appt.customerName || "Customer";
+  const when = formatTimeRange(appt.startAt, appt.endAt);
   return (
     <article
-      aria-label={`${appt.customerName || "Appointment"}, ${formatTimeRange(appt.startAt, appt.endAt)}`}
-      className="space-y-3 rounded-lg border border-l-4 border-line-light border-l-teal bg-white p-3.5"
+      aria-label={`${name}, ${when}`}
+      className="overflow-hidden rounded-lg border border-l-4 border-line-light border-l-teal bg-white"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold text-ink">{formatTimeRange(appt.startAt, appt.endAt)}</p>
-        <StatusPill label={ownerAppointmentLabel(appt.status)} tone={done ? "done" : "confirmed"} />
-      </div>
-      <div className="min-w-0">
-        <h3 className="truncate font-display text-[1.35rem] leading-tight font-bold text-ink">
-          {appt.customerName || "Customer"}
-        </h3>
-        {what && <p className="text-sm text-slate">{what}</p>}
+      <button
+        type="button"
+        onClick={() => onView(appt)}
+        aria-label={`View appointment: ${name}, ${when}, ${ownerAppointmentLabel(appt.status)}`}
+        data-testid="appointment-open"
+        className="block w-full space-y-1 px-3.5 pt-3 pb-2.5 text-left hover:bg-stone/60"
+      >
+        <span className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold text-ink">{when}</span>
+          <StatusPill
+            label={ownerAppointmentLabel(appt.status)}
+            tone={done ? "done" : "confirmed"}
+          />
+        </span>
+        <span className="block truncate font-display text-[1.3rem] leading-tight font-bold text-ink">
+          {name}
+        </span>
+        {what && <span className="block text-sm text-slate">{what}</span>}
         {appt.address && (
-          <p className="mt-0.5 flex items-start gap-1.5 text-sm text-slate">
+          <span className="flex items-start gap-1.5 text-sm text-slate">
             <MapPin className="mt-0.5 size-4 shrink-0 text-teal-deep" aria-hidden="true" />
             <span className="min-w-0 break-words">{appt.address}</span>
-          </p>
+          </span>
         )}
         {appt.priceCents !== null && (
-          <p className="text-sm text-muted-ink">Agreed price {formatMoney(appt.priceCents)}</p>
+          <span className="block text-sm text-muted-ink">
+            Agreed price {formatMoney(appt.priceCents)}
+          </span>
         )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {appt.phone && (
-          <>
-            <ContactAction
-              kind="call"
-              target={{ name: appt.customerName, value: appt.phone }}
+        <span className="flex items-center justify-between pt-1 text-sm font-semibold text-teal-deep">
+          View appointment
+          <ChevronRight className="size-5" aria-hidden="true" />
+        </span>
+      </button>
+      {(appt.phone || appt.address) && (
+        <div className="flex gap-1.5 px-3.5 pb-3">
+          {appt.phone && (
+            <>
+              <ContactAction
+                kind="call"
+                target={{ name: appt.customerName, value: appt.phone }}
+                className={quiet}
+                ariaLabel={`Call ${name}`}
+              >
+                <Phone className="size-4 text-teal-deep" aria-hidden="true" /> Call
+              </ContactAction>
+              <ContactAction
+                kind="text"
+                target={{ name: appt.customerName, value: appt.phone }}
+                className={quiet}
+                ariaLabel={`Text ${name}`}
+              >
+                <MessageSquare className="size-4 text-teal-deep" aria-hidden="true" /> Text
+              </ContactAction>
+            </>
+          )}
+          {appt.address && (
+            <a
+              href={directionsUrl(appt.address)}
+              target="_blank"
+              rel="noopener noreferrer"
               className={quiet}
-              ariaLabel={`Call ${appt.customerName}`}
+              aria-label={`Directions to ${name}`}
             >
-              <Phone className="size-4 text-teal-deep" aria-hidden="true" /> Call
-            </ContactAction>
-            <ContactAction
-              kind="text"
-              target={{ name: appt.customerName, value: appt.phone }}
-              className={quiet}
-              ariaLabel={`Text ${appt.customerName}`}
-            >
-              <MessageSquare className="size-4 text-teal-deep" aria-hidden="true" /> Text
-            </ContactAction>
-          </>
-        )}
-        {appt.address && (
-          <a
-            href={directionsUrl(appt.address)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={quiet}
-            aria-label={`Directions to ${appt.customerName}`}
+              <Navigation className="size-4 text-teal-deep" aria-hidden="true" /> Directions
+            </a>
+          )}
+        </div>
+      )}
+      {appt.status === "confirmed" && hasStarted(appt) && (
+        <div className="px-3.5 pb-3">
+          <button
+            type="button"
+            onClick={() => onComplete(appt)}
+            className={btn({ variant: "primary", size: "sm", className: "w-full" })}
           >
-            <Navigation className="size-4 text-teal-deep" aria-hidden="true" /> Directions
-          </a>
-        )}
-        <button
-          type="button"
-          onClick={() => onView(appt)}
-          className={quiet}
-          aria-label={`View appointment for ${appt.customerName}`}
-        >
-          View
-        </button>
-      </div>
-      {appt.status === "confirmed" && (
-        <button
-          type="button"
-          onClick={() => onComplete(appt)}
-          className={btn({ variant: "primary", size: "sm", className: "w-full" })}
-        >
-          <Check className="size-4" aria-hidden="true" /> Complete job
-        </button>
+            <Check className="size-4" aria-hidden="true" /> Complete job
+          </button>
+        </div>
       )}
     </article>
   );

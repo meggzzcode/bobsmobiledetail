@@ -104,8 +104,8 @@ describe("Home", () => {
     await screen.findByText("Jamie Sample");
     const ids = [
       "home-greeting",
+      "home-today", // today's work comes first; the three counts are compact, below it
       "home-counts",
-      "home-today",
       "home-attention",
       "home-quick",
       "home-search",
@@ -123,7 +123,13 @@ describe("Home", () => {
     expect(cards[1]).toHaveTextContent("Taylor Sample");
     expect(within(cards[0]!).getByText("Call")).toBeInTheDocument();
     expect(within(cards[0]!).getByText("Directions")).toBeInTheDocument();
+    // One shared card: the body opens the detail. Jamie's job (9-11, now 10:00) has started, so Complete job
+    // is offered; Taylor's (1:30 PM) is upcoming: only View appointment, never a one-tap completion.
+    expect(within(cards[0]!).getByTestId("appointment-open")).toHaveAccessibleName(
+      /View appointment: Jamie Sample/,
+    );
     expect(within(cards[0]!).getByRole("button", { name: /Complete job/ })).toBeInTheDocument();
+    expect(within(cards[1]!).queryByRole("button", { name: /Complete job/ })).toBeNull();
     // The decision on a proposed visit is raised, and Growth gets the prominent shortcut.
     expect(
       within(screen.getByTestId("home-attention")).getByText(/requests waiting/),
@@ -310,6 +316,34 @@ describe("completing a job", () => {
         }),
       ).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("completing an upcoming job early", () => {
+  it("needs the detail and an explicit confirmation; nothing completes by accident", async () => {
+    renderManager("/manager");
+    const card = await screen.findByRole("article", { name: /Taylor Sample/ });
+    fireEvent.click(within(card).getByRole("button", { name: /View appointment/ }));
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: /Complete job early/ }));
+    await screen.findByTestId("complete-early");
+    fireEvent.click(screen.getByRole("button", { name: "Save job" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/confirm the work is done/);
+    const before = (await getOwnerScheduling().getSchedule(TODAY, TODAY)).appointments.find(
+      (a) => a.customerName === "Taylor Sample",
+    )!;
+    expect(before.status).toBe("confirmed");
+    fireEvent.click(screen.getByLabelText(/already done/));
+    fireEvent.click(screen.getByRole("button", { name: "Save job" }));
+    await screen.findByText("Job saved.");
+    const after = (await getOwnerScheduling().getSchedule(TODAY, TODAY)).appointments.find(
+      (a) => a.customerName === "Taylor Sample",
+    )!;
+    expect(after.status).toBe("completed");
+    expect(after.amountCents).toBeNull(); // unknown stays unknown
+    const rec = inquirySource.get(after.inquiryId!)!;
+    expect(rec.status).toBe("completed");
+    expect(rec.completion?.amountCents).toBeNull();
   });
 });
 

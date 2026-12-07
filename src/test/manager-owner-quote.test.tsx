@@ -15,7 +15,7 @@ import { InquiryDetail } from "@/components/manager/InquiryDetail";
 import { WebsitePricing } from "@/components/manager/WebsitePricing";
 import { getOwnerQuotes, demoOwnerQuotes } from "@/features/quote/owner-quote";
 import { searchLocal } from "@/features/manager/search";
-import { inquirySource, resetManager } from "@/features/manager/store";
+import { inquirySource, resetManager, setStatus } from "@/features/manager/store";
 import { resetDemoScheduling } from "@/features/scheduling/demo";
 import { pricingConfig } from "@/content";
 import { deriveStartingPrice } from "@/shared/pricing";
@@ -74,11 +74,12 @@ const ORDER = [
   "qd-vehicle",
   "qd-service",
   "qd-concerns",
-  "qd-price",
-  "qd-also",
   "qd-preference",
   "qd-contact",
   "qd-actions",
+  // supporting detail comes after the next steps
+  "qd-price",
+  "qd-also",
 ];
 const present = () => ORDER.filter((t) => screen.queryByTestId(t));
 const inOrder = (ids: string[]) => {
@@ -105,7 +106,7 @@ describe("inquiry detail layout", () => {
     expect(screen.getByTestId("qd-preference")).toHaveTextContent(/not an appointment/);
     // contact buttons, preferred method highlighted in the text
     expect(screen.getByTestId("contact-pref")).toHaveTextContent("Text message");
-    for (const t of ["Text customer", "Call customer", "Email customer"])
+    for (const t of ["Text", "Call", "Email"])
       expect(screen.getByRole("button", { name: t })).toBeInTheDocument();
     // main actions
     expect(screen.getByTestId("prepare-quote-open")).toHaveTextContent("Prepare quote");
@@ -115,8 +116,8 @@ describe("inquiry detail layout", () => {
   it("leaves out empty sections; no email means no email button; unknown stays unknown", async () => {
     renderAt("/manager/inquiries/detail", "q-1045");
     await screen.findByTestId("qd-actions");
-    expect(screen.queryByRole("button", { name: "Email customer" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Text customer" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Email" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Text" })).toBeInTheDocument();
     expect(screen.getByTestId("qd-contact")).toHaveTextContent("No email address given");
     expect(screen.getByTestId("qd-also")).toHaveTextContent("Regular maintenance");
     expect(screen.queryByText("Another vehicle")).toBeNull();
@@ -146,9 +147,9 @@ describe("prepare quote, message, communicate, arrange", () => {
     // the original website estimate is always visible and marked unchangeable
     expect(await screen.findByTestId("website-estimate")).toHaveTextContent("$265.00");
     // simple path: type one all-inclusive amount
-    fireEvent.change(screen.getByLabelText(/Quote amount/), { target: { value: "250" } });
+    fireEvent.change(screen.getByLabelText(/Your total price/), { target: { value: "250" } });
     fireEvent.click(screen.getByTestId("save-quote"));
-    const msg = (await screen.findByLabelText(/Edit the message/)) as HTMLTextAreaElement;
+    const msg = (await screen.findByLabelText(/Message \(edit/)) as HTMLTextAreaElement;
     expect(msg.value).toContain("Hi Jordan");
     expect(msg.value).toContain("$250");
     expect(msg.value).toContain("Honda Pilot");
@@ -176,10 +177,10 @@ describe("prepare quote, message, communicate, arrange", () => {
     renderAt("/manager/inquiries/detail", "q-1041"); // travel unknown (mileage), service known
     fireEvent.click(await screen.findByTestId("prepare-quote-open"));
     await screen.findByTestId("prepare-quote");
-    fireEvent.click(screen.getByText(/Itemize this quote/));
+    fireEvent.click(screen.getByText(/Break the price down/));
     expect(screen.getByTestId("incomplete-help")).toHaveTextContent(/never counted as \$0/);
     fireEvent.click(screen.getByTestId("save-quote"));
-    await screen.findByText("Draft saved.");
+    await screen.findByText("Saved for later.");
     // a draft with an unknown component cannot be told to the customer
     expect(screen.queryByTestId("quote-message")).toBeNull();
     const q = await getOwnerQuotes().get("q-1041");
@@ -203,8 +204,18 @@ describe("Home counts", () => {
     const counts = screen.getByTestId("home-counts");
     expect(counts).toHaveTextContent("Needs a response");
     expect(counts).toHaveTextContent("Follow-ups due");
-    expect(counts).toHaveTextContent(/today or overdue/);
-    expect(counts).toHaveTextContent(/awaiting a reply/);
+    // the overlap is explained: Needs a response excludes New; a due follow-up can be either
+    expect(screen.getByTestId("counts-note")).toHaveTextContent(/does not include New/);
+    // each number is a link to its own list
+    for (const [name, filter] of [
+      [/^New: /, "new"],
+      [/^Needs a response: /, "follow-up"],
+      [/^Follow-ups due: /, "due"],
+    ] as const)
+      expect(within(counts).getByRole("link", { name })).toHaveAttribute(
+        "href",
+        expect.stringContaining(`filter=${filter}`),
+      );
     // the sample data really has due follow-ups (q-1046 follow-up Dec 5) so the number is not trivially 0
     expect(list("due")).toBeGreaterThan(0);
   });
@@ -227,5 +238,85 @@ describe("Website pricing guidance", () => {
     });
     expect(screen.getByTestId("travel-summary")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull(); // information only: no pricing editor
+  });
+});
+
+describe("inquiry detail is organised around the next action for its status", () => {
+  const detail = async (id: string) => {
+    renderAt("/manager/inquiries/detail", id);
+    await screen.findByTestId("qd-actions");
+  };
+  it("NEW: contact, Prepare quote is the principal action, Arrange appointment follows; no six status buttons", async () => {
+    await detail("q-1042");
+    const actions = within(screen.getByTestId("qd-actions"));
+    expect(actions.getAllByRole("button").map((b) => b.textContent?.trim())).toEqual([
+      "Prepare quote",
+      "Arrange appointment",
+    ]);
+    expect(screen.getByTestId("change-status")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Status" })).toBeNull();
+    // progressive disclosure: nothing empty is expanded
+    expect(screen.queryByRole("textbox", { name: "Private notes" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add private note" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add follow-up" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add referral" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Follow up on")).toBeNull(); // the date field only opens on request
+    fireEvent.click(screen.getByRole("button", { name: "Add private note" }));
+    expect(screen.getByRole("textbox", { name: "Private notes" })).toBeInTheDocument();
+  });
+
+  it("QUOTE PROVIDED without a saved quote: Prepare quote, then Arrange appointment", async () => {
+    await detail("q-1039");
+    const names = within(screen.getByTestId("qd-actions"))
+      .getAllByRole("button")
+      .map((b) => b.textContent?.trim());
+    expect(names).toEqual(["Prepare quote", "Arrange appointment"]); // no saved quote in the demo yet
+  });
+
+  it("COMPLETED does not look new: no Prepare quote, shows the completed service, offers another appointment", async () => {
+    await detail("q-1033");
+    const actions = within(screen.getByTestId("qd-actions"));
+    expect(actions.queryByText(/Prepare quote/)).toBeNull();
+    expect(
+      actions.getByRole("button", { name: /Arrange another appointment/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Completed service")).toBeInTheDocument();
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+  });
+
+  it("CLOSED: history, and a deliberate Reopen that asks first", async () => {
+    setStatus("q-1042", "closed");
+    await detail("q-1042");
+    const actions = within(screen.getByTestId("qd-actions"));
+    expect(actions.queryByText(/Prepare quote/)).toBeNull();
+    fireEvent.click(actions.getByTestId("reopen"));
+    expect(inquirySource.get("q-1042")!.status).toBe("closed"); // not yet
+    fireEvent.click(screen.getByTestId("reopen-confirm"));
+    await waitFor(() => expect(inquirySource.get("q-1042")!.status).toBe("contacted"));
+  });
+
+  it("Change status keeps every status available and does not need a pipeline", async () => {
+    await detail("q-1042");
+    fireEvent.click(screen.getByTestId("change-status"));
+    const group = within(await screen.findByRole("group", { name: "Status" }));
+    expect(group.getAllByRole("button").map((b) => b.textContent?.replace("Current", ""))).toEqual([
+      "New",
+      "Contacted",
+      "Quote provided",
+      "Appointment agreed",
+      "Completed",
+      "Closed",
+    ]);
+    fireEvent.click(group.getByRole("button", { name: "Appointment agreed" })); // skipping steps is fine
+    await waitFor(() => expect(inquirySource.get("q-1042")!.status).toBe("agreed"));
+  });
+
+  it("delete lives under Manage this record and explains what goes with it", async () => {
+    await detail("q-1042");
+    const manage = screen.getByTestId("manage-record");
+    expect(manage).not.toHaveAttribute("open");
+    fireEvent.click(screen.getByRole("button", { name: /Delete this inquiry/ }));
+    expect(screen.getByText(/every appointment on this record/)).toBeInTheDocument();
+    expect(screen.getByText(/Kept: any partner that referred them/)).toBeInTheDocument();
   });
 });

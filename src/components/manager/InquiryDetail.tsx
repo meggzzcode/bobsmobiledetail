@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CalendarPlus, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
+import { ArrowLeft, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
 import { QuoteSections } from "@/components/manager/quote/QuoteSections";
 import { PrepareQuote } from "@/components/manager/quote/PrepareQuote";
 import { Sheet } from "@/components/manager/schedule/Sheet";
@@ -17,12 +17,7 @@ import {
 } from "@/features/manager/completion";
 import type { HistoryMatch } from "@/features/manager/search";
 import { DEMO_MODE } from "@/config/demo";
-import {
-  STATUS_LABELS,
-  STATUS_ORDER,
-  type Inquiry,
-  type InquiryStatus,
-} from "@/features/manager/types";
+import { STATUS_LABELS, STATUS_ORDER, type Inquiry } from "@/features/manager/types";
 import {
   InquiryLink,
   KindTag,
@@ -43,7 +38,10 @@ import { leadSourceText } from "@/shared/csv";
 import { btn } from "@/components/site/btn";
 import { todayInGeorgia } from "@/shared/inquiry";
 import { ContactAction } from "@/components/site/contact";
-import { CustomerAppointments } from "@/components/manager/schedule/CustomerAppointments";
+import {
+  CustomerAppointments,
+  useCustomerUpcoming,
+} from "@/components/manager/schedule/CustomerAppointments";
 import { prefillFromInquiry } from "@/components/manager/schedule/agenda";
 import { useAppointmentFlow } from "@/components/manager/schedule/flow";
 
@@ -126,6 +124,7 @@ function CompletionSection({
   };
   const summary = i.completion
     ? [
+        i.completion.service,
         money(i.completion.amountCents),
         i.completion.completedOn && prettyDate(i.completion.completedOn),
       ]
@@ -139,8 +138,10 @@ function CompletionSection({
       className="rounded-lg border border-line-light bg-white"
     >
       <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold text-ink">
-        <span>Service details (optional)</span>
-        <span className="text-sm font-normal text-muted-ink">{summary || "Not recorded"}</span>
+        <span>Completed service</span>
+        <span className="min-w-0 truncate text-sm font-normal text-muted-ink">
+          {summary || "No details yet. Add"}
+        </span>
       </summary>
       <form
         className="space-y-4 border-t border-line-light p-4"
@@ -303,6 +304,9 @@ export function InquiryDetail({ id }: { id: string }) {
   const navigate = useNavigate();
   const flow = useAppointmentFlow();
   const [preparing, setPreparing] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const upcoming = useCustomerUpcoming(i?.kind === "quote" ? id : undefined);
   const isQuote = i?.kind === "quote";
   // The saved quote (if any) feeds the "Arrange appointment" prefill; it is owner-only and in memory only.
   const oq = useOwnerQuote(id, isQuote);
@@ -358,6 +362,154 @@ export function InquiryDetail({ id }: { id: string }) {
           : {}),
     });
   }
+  const hasNote = !!i.note.trim() || noteOpen || draft !== null;
+  const lower = (
+    <div className="space-y-5">
+      {i.kind === "quote" && (
+        <CustomerAppointments
+          inquiryId={i.id}
+          onView={flow.openView}
+          onComplete={flow.openComplete}
+        />
+      )}
+      {i.status === "completed" && (
+        <CompletionSection
+          key={i.id}
+          i={i}
+          open={completionOpen}
+          setOpen={setCompletionOpen}
+          save={async (r) => actions.setCompletion(i.id, r.value)}
+        />
+      )}
+      {i.kind === "quote" && <History i={i} all={src.all} />}
+      <FollowUpEditor i={i} compact />
+      {i.kind === "partnership" ? <PartnerPanel i={i} /> : <ReferredBy i={i} compact />}
+      <section aria-labelledby="note-h" className="space-y-1">
+        <h2 id="note-h" className="font-display text-[1.25rem] font-bold text-ink">
+          Private notes
+        </h2>
+        {hasNote ? (
+          <>
+            <label htmlFor="note" className="sr-only">
+              Private notes
+            </label>
+            <p id="note-hint" className="text-sm text-muted-ink">
+              {DEMO_MODE
+                ? "Only you see these. In this demo they last until the page is reloaded."
+                : "Only you see these. Saved when you tap outside the box."}
+            </p>
+            <textarea
+              id="note"
+              aria-describedby="note-hint"
+              value={draft ?? i.note}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (DEMO_MODE) actions.setNote(i.id, e.target.value);
+              }}
+              onBlur={() => {
+                if (!DEMO_MODE && draft !== null && draft !== i.note) actions.setNote(i.id, draft);
+                setDraft(null);
+              }}
+              rows={4}
+              maxLength={1000}
+              className="block w-full rounded-md border border-input bg-white p-3 text-base text-ink focus:border-teal-deep"
+            />
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setNoteOpen(true)}
+            className="inline-flex min-h-11 items-center rounded-md border border-input px-3 text-sm font-semibold text-ink"
+          >
+            Add private note
+          </button>
+        )}
+      </section>
+      <div className="space-y-2" role="status" aria-live="polite">
+        {!DEMO_MODE && (
+          <>
+            <p className="min-h-5 text-sm text-muted-ink">{actions.saving ? "Saving…" : ""}</p>
+            {actions.failed && (
+              <p role="alert" className="font-semibold text-destructive">
+                That change was not saved. If it is about an appointment, complete or cancel the
+                appointment first; otherwise check your connection and try again.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      <details className="rounded-lg border border-line-light bg-white" data-testid="manage-record">
+        <summary className="flex min-h-12 cursor-pointer items-center px-4 py-2 font-semibold text-slate">
+          Manage this record
+        </summary>
+        <div className="space-y-3 border-t border-line-light p-4">
+          {confirmDelete ? (
+            <div className="rounded-lg border-2 border-destructive bg-white p-4">
+              <p className="font-semibold text-ink">Permanently delete this inquiry?</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate">
+                {i.kind === "quote" ? (
+                  <>
+                    <li>
+                      Deleted with it: {who}'s details, notes, quote and every appointment on this
+                      record, including finished jobs in the customer's history.
+                    </li>
+                    <li>Kept: any partner that referred them, and other customers.</li>
+                  </>
+                ) : (
+                  <>
+                    <li>Deleted with it: this partnership's details, notes, link and visits.</li>
+                    <li>Kept: customers it referred (only their referral link is removed).</li>
+                  </>
+                )}
+                <li>
+                  {DEMO_MODE
+                    ? "In this demo it comes back when the page is reloaded."
+                    : "This cannot be undone."}
+                </li>
+              </ul>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  className="min-h-12 rounded-md bg-destructive px-5 font-semibold text-white"
+                  onClick={async () => {
+                    try {
+                      await actions.remove(i.id);
+                      if (DEMO_MODE) void navigate({ to: "/manager/inquiries" });
+                      else window.location.assign("/manager/inquiries/");
+                    } catch {
+                      setConfirmDelete(false);
+                    }
+                  }}
+                >
+                  Yes, delete it
+                </button>
+                <button
+                  type="button"
+                  className="min-h-12 rounded-md border border-input px-5 font-semibold text-ink"
+                  onClick={() => setConfirmDelete(false)}
+                >
+                  Keep it
+                </button>
+              </div>
+            </div>
+          ) : upcoming.length > 0 ? (
+            <p className="text-sm text-slate" data-testid="delete-blocked">
+              This customer has an upcoming appointment. Complete or cancel it before deleting the
+              record, so it does not disappear from your schedule.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="inline-flex min-h-12 items-center gap-2 rounded-md border border-input px-4 font-semibold text-slate"
+            >
+              <Trash2 className="size-4" aria-hidden="true" /> Delete this inquiry
+            </button>
+          )}
+        </div>
+      </details>
+    </div>
+  );
   const action =
     "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg bg-ink text-sm font-semibold text-white hover:bg-surface";
   return (
@@ -372,14 +524,14 @@ export function InquiryDetail({ id }: { id: string }) {
         <QuoteSections
           i={i}
           quote={oq.view?.quote}
+          upcoming={upcoming}
           onPrepare={() => setPreparing(true)}
           onArrange={() => arrange(oq.view?.quote ?? null)}
+          onViewAppointment={flow.openView}
+          onChangeStatus={() => setStatusOpen(true)}
+          onReopen={() => actions.setStatus(i.id, "contacted")}
         >
-          <CustomerAppointments
-            inquiryId={i.id}
-            onView={flow.openView}
-            onComplete={flow.openComplete}
-          />
+          {lower}
         </QuoteSections>
       ) : (
         <>
@@ -389,6 +541,14 @@ export function InquiryDetail({ id }: { id: string }) {
               <OriginChip i={i} />
               <StatusBadge status={i.status} />
               <StageBadge i={i} />
+              <button
+                type="button"
+                data-testid="change-status"
+                onClick={() => setStatusOpen(true)}
+                className="inline-flex min-h-11 items-center rounded-md border border-input bg-white px-3 text-sm font-semibold text-ink"
+              >
+                Change status
+              </button>
             </div>
             <h1 className="mt-2 font-display text-[2.1rem] font-bold leading-none text-ink">
               {inquiryTitle(i)}
@@ -449,163 +609,75 @@ export function InquiryDetail({ id }: { id: string }) {
         </>
       )}
 
-      {/* Desktop: details and status on the left, follow-up / partnership / notes on the right.
-          On phones the two stacks simply follow each other in the same order as before. */}
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
-        <div className="min-w-0 space-y-6">
-          <dl
-            className={`divide-y divide-line-light rounded-lg border border-line-light bg-white ${i.kind === "quote" ? "hidden" : ""}`}
-          >
-            {(i.kind === "quote" ? [] : rows(i)).map(([l, v]) => (
-              <div
-                key={l}
-                className="grid gap-0.5 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"
-              >
-                <dt className="text-sm font-medium text-muted-ink">{l}</dt>
-                <dd className="min-w-0 break-words text-ink">{v}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <History i={i} all={src.all} />
-
-          <fieldset className="space-y-2">
-            <legend className="font-display text-[1.5rem] font-bold text-ink">Status</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {STATUS_ORDER.map((s) => (
-                <label
-                  key={s}
-                  className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-2 text-center text-sm font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${i.status === s ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-ink"}`}
+      {i.kind === "partnership" && (
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
+          <div className="min-w-0 space-y-6">
+            <dl className="divide-y divide-line-light rounded-lg border border-line-light bg-white">
+              {rows(i).map(([l, v]) => (
+                <div
+                  key={l}
+                  className="grid gap-0.5 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"
                 >
-                  <input
-                    id={`status-${s}`}
-                    type="radio"
-                    name="status"
-                    value={s}
-                    checked={i.status === s}
-                    onChange={() => {
-                      actions.setStatus(i.id, s as InquiryStatus);
-                      if (s === "completed") setCompletionOpen(true);
-                    }}
-                    className="sr-only"
-                  />
-                  {STATUS_LABELS[s]}
-                </label>
+                  <dt className="text-sm font-medium text-muted-ink">{l}</dt>
+                  <dd className="min-w-0 break-words text-ink">{v}</dd>
+                </div>
               ))}
-            </div>
-            <p className="text-sm text-muted-ink" data-testid="status-help">
-              {i.status === "completed"
-                ? "Completed: the service was done. Add the service details below if you like."
-                : i.status === "closed"
-                  ? "Closed: ended without a completed service (for example declined or no reply)."
-                  : "Choose Completed once the service is done, or Closed if it ended without one."}
-            </p>
-            {i.status === "completed" && (
-              <CompletionSection
-                key={i.id}
-                i={i}
-                open={completionOpen}
-                setOpen={setCompletionOpen}
-                save={async (r) => actions.setCompletion(i.id, r.value)}
-              />
-            )}
-          </fieldset>
-        </div>
-        <div className="min-w-0 space-y-6">
-          <FollowUpEditor i={i} />
-          {i.kind === "partnership" ? <PartnerPanel i={i} /> : <ReferredBy i={i} />}
-
-          <div className="space-y-2">
-            <label htmlFor="note" className="font-display text-[1.5rem] font-bold text-ink">
-              Private notes
-            </label>
-            <p id="note-hint" className="text-sm text-muted-ink">
-              {DEMO_MODE
-                ? "Only you see these. In this demo they last until the page is reloaded."
-                : "Only you see these. Saved when you tap outside the box."}
-            </p>
-            <textarea
-              id="note"
-              aria-describedby="note-hint"
-              value={draft ?? i.note}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                if (DEMO_MODE) actions.setNote(i.id, e.target.value);
-              }}
-              onBlur={() => {
-                if (!DEMO_MODE && draft !== null && draft !== i.note) actions.setNote(i.id, draft);
-                setDraft(null);
-              }}
-              rows={4}
-              maxLength={1000}
-              className="block w-full rounded-md border border-input bg-white p-3 text-base text-ink focus:border-teal-deep"
-            />
+            </dl>
+            <History i={i} all={src.all} />
           </div>
+          <div className="min-w-0 space-y-6">{lower}</div>
         </div>
-      </div>
-
-      <div className="space-y-3 border-t border-line-light pt-6">
-        {!DEMO_MODE && (
-          <>
-            <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted-ink">
-              {actions.saving ? "Saving…" : ""}
-            </p>
-            {actions.failed && (
-              <p role="alert" className="font-semibold text-destructive">
-                That change was not saved. Check your connection and try again.
-              </p>
-            )}
-          </>
-        )}
-        {confirmDelete ? (
-          <div className="rounded-lg border-2 border-destructive bg-white p-4">
-            <p className="font-semibold text-ink">
-              Permanently delete this inquiry?{" "}
-              {DEMO_MODE
-                ? "In this demo it comes back when the page is reloaded."
-                : "This cannot be undone."}
-            </p>
-            <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                className="min-h-12 rounded-md bg-destructive px-5 font-semibold text-white"
-                onClick={async () => {
-                  try {
-                    await actions.remove(i.id);
-                    if (DEMO_MODE) void navigate({ to: "/manager/inquiries" });
-                    else window.location.assign("/manager/inquiries/");
-                  } catch {
-                    setConfirmDelete(false);
-                  }
-                }}
-              >
-                Yes, delete it
-              </button>
-              <button
-                type="button"
-                className="min-h-12 rounded-md border border-input px-5 font-semibold text-ink"
-                onClick={() => setConfirmDelete(false)}
-              >
-                Keep it
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            className="inline-flex min-h-12 items-center gap-2 rounded-md border border-input px-4 font-semibold text-slate"
-          >
-            <Trash2 className="size-4" aria-hidden="true" /> Delete this inquiry
-          </button>
-        )}
-      </div>
+      )}
+      <Sheet
+        open={statusOpen}
+        onClose={() => setStatusOpen(false)}
+        title="Change status"
+        description="Any status can be chosen. Nothing is sent to the customer."
+      >
+        <div className="space-y-2" role="group" aria-label="Status">
+          {STATUS_ORDER.map((st) => {
+            const blocked = upcoming.length > 0 && (st === "completed" || st === "closed");
+            const current = i.status === st;
+            return (
+              <div key={st}>
+                <button
+                  type="button"
+                  id={`status-${st}`}
+                  aria-pressed={current}
+                  disabled={blocked}
+                  onClick={() => {
+                    setStatusOpen(false);
+                    if (current) return;
+                    actions.setStatus(i.id, st);
+                    if (st === "completed") setCompletionOpen(true);
+                  }}
+                  className={`flex min-h-12 w-full items-center justify-between rounded-md border-2 px-3 text-left font-semibold disabled:opacity-60 ${current ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-ink"}`}
+                >
+                  {STATUS_LABELS[st]}
+                  {current && <span className="text-xs font-medium">Current</span>}
+                </button>
+                {blocked && (
+                  <p className="mt-1 text-sm text-slate">
+                    Complete or cancel the upcoming appointment first, so the appointment and this
+                    record agree.
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-sm text-muted-ink" data-testid="status-help">
+          Completed: the service was done. Closed: ended without a completed service (declined, no
+          reply). Choosing "Appointment agreed" does not book anything; use Arrange appointment for
+          that.
+        </p>
+      </Sheet>
       {i.kind === "quote" && (
         <Sheet
           open={preparing}
           onClose={() => setPreparing(false)}
-          title="Prepare quote"
-          description="Your own quote for this customer. Nothing is sent from here."
+          title="Your price for this customer"
+          description="Nothing is sent from here. You send the message yourself."
         >
           <PrepareQuote
             i={i}
