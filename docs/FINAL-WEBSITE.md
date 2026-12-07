@@ -76,6 +76,22 @@ pending item until the next owner save; the next ordinary save fixes it, and no 
 for correctness (an id-less item is never wrongly priced). If H1 fails, the fallback is for Cowork to add a Workers
 Builds deploy hook trigger to the id job; that needs a secret and is the lead's decision, not done here.
 
+## Service identity and relationships (final clarification)
+
+Owners see service NAMES; the system keeps permanent IDS. How the two are tied together:
+
+| Relationship                                                  | Stored as                                                          | What a rename does                                                                                                                                       | Duplicate names                                                                                                 |
+| ------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Prices, quote snapshots, inquiries, appointments              | permanent id                                                       | nothing: the id never changes                                                                                                                            | independent (each has its own id)                                                                               |
+| Extra "offered with / already included in", suggested upgrade | the service name the owner typed, resolved to the id at build time | the `Ensure permanent ids` run rewrites the old name to the new one in extras and upgrades (same service id, old and new name each unambiguous, no swap) | never guessed: the reference stays as typed, the extra is hidden and the Website page reports "unknown service" |
+| Gallery and before/after "related service"                    | name or slug typed by the owner                                    | same rewrite in `gallery.json` and `comparisons.json`; if it cannot be rewritten the photo stays on the site with no link                                | no link                                                                                                         |
+
+The rewrite compares the commit before the owner's save with the saved file (`IDS_BEFORE_SHA`, `github.event.before`), so it needs no new storage. Without that history (first run, shallow clone) behaviour is the earlier one: nothing is rewritten and unmatched references fail closed.
+
+Stale second editor: Pages CMS saves the whole file from the copy the editor opened. If a tab opened before the id job ran saves a new item back without its id, the job now gives the item its previous id back when exactly one earlier item had the same name and that id is now absent and one id-less item has that name. Ambiguous matches get a new id as before. Existing ids present in the file are never changed. Residual limit (hosted editor behaviour we cannot control): a stale save that ALSO renamed the item cannot be matched; the new id differs, earlier records keep their own snapshot and the old id shows as unknown. Recovery needs no developer: re-save the item once the new id is present; hosted acceptance checks it (`HOSTED-ACCEPTANCE.md` 8.11, 8.12, 18.4).
+
+Tests: `src/test/service-ids.test.ts` (restore, ambiguity, rename cascade, swap left alone, duplicate names fail closed, gallery/comparisons rewrite, no previous version).
+
 ## Pricing configuration audit
 
 Verified (existing tests plus `src/test/pricing-config-audit.test.ts`, 11 tests):

@@ -188,8 +188,9 @@ Open the editor URL (`VITE_CMS_URL`). Each item is a commit to the deploy branch
 8. **Consecutive edits:** save twice within a minute: no lost edit, no duplicate or changed ids (compare ids before/after).
 9. **Concurrent media upload:** upload a photo while an id commit is in flight: both Actions finish, both commits land, nothing is overwritten (the push loop rebases; look for "Push rejected ... retrying" in the log, which is normal).
 10. **Failed-action recovery:** if **Ensure permanent ids** fails (red run), the site stays safe (the item stays pending). Open Actions > Ensure permanent ids > **Run workflow** on the deploy branch (`workflow_dispatch`). It is idempotent; running it twice changes nothing.
-11. **Stale draft recovery:** keep a CMS form open, let the Action add ids in another tab, then save the stale form. Expect existing services to keep their ids; a service added in the stale window may lose its new id and receive a different one on the next run. Record what happened (known residual, `docs/AUDIT-BACKEND.md`).
-12. Manager > Website shows the owner's edit link; there is currently NO "saving your new service..." hint (UI item, see the audit).
+11. **Stale draft recovery:** keep a CMS form open, let the Action add ids in another tab, then save the stale form. Expect existing services to keep their ids. A service the stale form saved back WITHOUT the id the bot had given it must get the SAME id back (the `Add permanent ids` run restores it from the commit before the save when exactly one earlier item had that name; see `docs/FINAL-WEBSITE.md`). Residual: if the stale save also RENAMED that service, the id cannot be matched and a new one is assigned; the old id then no longer appears in the configuration (earlier inquiries keep their price snapshot and show the service as unknown). Record what happened.
+12. **Rename check:** rename one service that an extra, a suggested upgrade and a gallery photo refer to, save, wait for the `Ensure permanent ids` run. Expect those references to show the new name (a `Add permanent ids [skip ids]` commit) and the extra, the upgrade and the photo link to still work on the public site. Two services with the same name must never be linked silently: the extra stays hidden and the Website page reports it.
+13. Manager > Website shows the owner's edit link; there is currently NO "saving your new service..." hint (UI item, see the audit).
 
 ## 9. Media workflow
 
@@ -323,7 +324,7 @@ time-boxed submissions window is needed. Full wording per area: `docs/FINAL-QUOT
 ### 18.3 Growth and community
 
 1. Real D1 under true concurrency: two phones request the same time within a second; exactly one succeeds.
-2. Status page refresh on real iOS Safari after opening a real private link (token kept in tab-scoped sessionStorage); a second tab shows the generic message.
+2. Status page on real iOS Safari after opening a real private link: refresh keeps working (token kept for that tab only, in sessionStorage); a second tab with no link shows the generic message; opening a DIFFERENT reservation's link in the same tab replaces the first at once (refresh never shows the first); an expired or revoked link shows the generic message and the stored token is cleared; closing the tab discards it. Confirm in Safari Web Inspector that the token appears in no URL, request header or console line (only the POST body of `/api/public/status`).
 3. Print a flyer on paper and scan the QR with a phone; the address is fully visible.
 4. Decision-deadline expiry on the real clock (lazy expiry on the first read after the deadline).
 
@@ -331,7 +332,7 @@ time-boxed submissions window is needed. Full wording per area: `docs/FINAL-QUOT
 
 1. H1: save a new service with no id. The `Ensure permanent ids` run succeeds, an `Add permanent ids [skip ids]` commit appears, Workers Builds builds that bot commit (not only the owner's commit), the "Finishing your new service" note disappears and the service becomes requestable. Do not assume the bot commit deploys: observe it.
 2. H2: repeat for a new extra and for two same-name services saved together.
-3. H3/H4: stale-draft behaviour in the hosted editor, including a stale second tab saving an item back without its id (the id job would assign a different one); the hidden Permanent ID field is preserved on save and accepted empty for a new item.
+3. H3/H4: stale-draft behaviour in the hosted editor, including a stale second tab saving an item back without its id (the id job restores the same id when the name is unchanged; see 8.11); the hidden Permanent ID field is preserved on save and accepted empty for a new item.
 4. H5: the branch the build watches equals the branches the two workflows list (engineering branch and `main`).
 5. H6: the six editor entry names appear exactly as listed on the Website page; add per-entry links only if the hosted app has stable addresses.
 6. H7: media on the hosted pipeline in a PRIVATE repository: HEIC, MOV, a too-small replacement (previous image kept), a 13th photo (refused), no original in the public output.

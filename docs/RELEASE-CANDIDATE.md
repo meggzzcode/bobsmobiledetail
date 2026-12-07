@@ -40,6 +40,45 @@ Already correct (verified, not changed): pricing core and snapshots, media workf
 sessions, CSRF, Turnstile fail-closed, rate limiting, CSV safety, generic notifications, scheduling concurrency design
 (including DST), duplicate-key rule (409 on a reused key with different content).
 
+## D2. Final clarifications (addendum to the cycle)
+
+**Duplicate inquiry after a lost answer (final implementation and evidence).** Scenario: the Worker stored the inquiry, the
+answer never reached the phone, the customer edits something and sends again. The browser keeps one attempt id in memory
+for the session. An unchanged resend is a replay: the Worker returns the original reference and stores nothing new. An
+edited resend under the same id gets a plain 409 `conflict` that reveals no reference or detail. The form then shows an
+"earlier request" panel with two plain choices: **Keep the earlier request** (replays the original answers under the same
+id: one inquiry, the original reference) or **Send as a new request** (a fresh id: a deliberate second request). A customer
+who really wants two separate requests (another vehicle, a family member) therefore still can: a new form visit uses a new
+id, and "Send as a new request" is always offered. Evidence: `worker/test/duplicate-submission.test.ts` (replay returns
+the original reference, conflict reveals nothing, one stored row), `src/test/quote-flow.test.tsx` (both choices),
+`e2e/quote-server-errors.cjs` (real Worker code: unchanged resend, keep earlier, send as new). Known residual: a page
+reload loses the in-memory id (by design, no customer data in browser storage), so re-entered details after a reload are
+a second inquiry that Bob can recognise by phone number.
+
+**Other quote dispositions.** Upgrade integrity: services carry a scope parsed from the owner's focus text, and the
+recommendation and the upgrade respect it (no Exterior to Thorough Clean upgrade offered as "more of the same", inside and
+outside never answered with an interior-only service); the selection is never changed for the customer, a coverage note
+explains a mismatch. Estimate accuracy: subtotal plus "Travel: to be confirmed" when travel is unknown, a complete total
+only for included, flat or ZIP-based travel; the Worker recomputes every price (409 `pricing_changed` on drift) and stores an
+immutable snapshot. Summary editing: edit vehicle, service or timing from the summary; "Back to summary" can no longer send
+the request (distinct button keys, regression test plus e2e). Validation: phone and email rules are literally shared by site
+and Worker (`src/shared/inquiry.ts`) and a refused field maps to the right form field. Hydration: the quote, partnership and
+community pages hydrate immediately (tests guard it); other public pages defer scripts until after the first paint.
+
+**Service identity.** Owners work with service names; relationships keep permanent ids. A rename now carries into extras,
+suggested upgrades and gallery links, a stale second editor cannot silently replace an assigned id when the name is
+unchanged, and duplicate names never resolve to a service (details and exact limit in `FINAL-WEBSITE.md`).
+
+**Private status link.** Token kept for its own tab only, replaced at once by a newer link, cleared by an invalid, expired
+or revoked answer, never in a URL, log or analytics (`COMMUNITY-LINKS.md`). Safari behaviour is a hosted real-device check.
+
+**Smaller refinements.** Returning-customer wording rewritten in plain words (a matching phone or email still does not
+prove identity); one Call/Text pair on quote pages (the compact footer; the in-form duplicates were removed); a confirmed
+community appointment shows the community's default parking text when the visit has none; the Manager header shows the
+logo with the same approval rule as the public site (visible in demo and staging previews, hidden in production until Bob
+approves it); fixed bars were checked against focused fields on 390x430 and 320x400 viewports on the quote journey, and the
+Manager keyboard check remains in `mobile-flow` (no covered field or action found).
+
 ## E. Self-review
 
 I viewed the rendered demo as a customer and as Bob (quote step 2 with recommendation and upgrade, inquiry detail for a
@@ -68,20 +107,33 @@ artifact, not an obstruction (the Manager agent checked real viewport behaviour)
 
 The e2e scripts need Chromium and about 15 minutes. Safari/WebKit and real devices were not available.
 
-## G. Remaining limitations
+## G. Remaining items, classified
 
-| Item                                                                                                                                                                                                                                  | Class                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Home LCP 2.78 s and quote-page LCP 3.28 s on the lab link                                                                                                                                                                             | Hosted acceptance requirement (re-measure with PageSpeed Insights); optional follow-up in `PERFORMANCE.md` |
-| Everything in `HOSTED-ACCEPTANCE.md` (Workers Builds token for the gate, bot-commit rebuild, stale CMS drafts, Pages rules, CSP in Safari, real Turnstile, real D1 concurrency, real iPhone, role isolation, media in a private repo) | Hosted acceptance requirement                                                                              |
-| Approved prices, inclusions, travel and mileage, ZIP coverage, logo, hero and Bob photos and bio, review link and verification, Thorough Clean photo                                                                                  | Production business-input requirement                                                                      |
-| A page reload after a lost answer loses the in-memory attempt id (answers are not stored in the browser by design), so re-entered details become a second inquiry the owner can see by phone number                                   | Nonblocking limitation                                                                                     |
-| A hand-trimmed `/community/<id>` without the trailing slash is a 404 on Pages (the staging Worker serves it)                                                                                                                          | Nonblocking limitation                                                                                     |
-| Stale second CMS editor tab could save a new service back without its id (the id job then assigns a different one)                                                                                                                    | Hosted acceptance requirement                                                                              |
-| Unused shadcn files and npm packages (install weight only)                                                                                                                                                                            | Nonblocking limitation                                                                                     |
-| Pre-existing unformatted docs                                                                                                                                                                                                         | Nonblocking limitation                                                                                     |
+There is **no known local engineering blocker**; nothing in the first group is open.
 
-There is **no known local release blocker**.
+**1. Local engineering blockers that must be resolved now:** none.
+
+**2. Hosted verification that Cowork must perform** (single checklist `HOSTED-ACCEPTANCE.md`): Workers Builds exposing
+`GATE_D1_TOKEN` and the gate failing closed on the real database; whether the id bot's commit triggers a rebuild; stale CMS
+drafts and the rename cascade in the hosted editor; Pages routing rules; CSP in Safari and Chrome; real Turnstile; real D1
+concurrency; role isolation on the real Access/session setup; media in a private repository; real-clock deadline expiry;
+home and quote-page speed with PageSpeed Insights (local simulated numbers: home LCP 2.78 s against the 2.5 s target, quote
+3.28 s a deliberate trade for immediate hydration, our-work 2.18 s met; next steps in `PERFORMANCE.md`).
+
+**3. Real-device checks that need the owner:** the quote journey, Manager (installed to the home screen) and a resident
+status link on a real iPhone in Safari (keyboard, sticky bars, refresh of the status page, `sms:`/`tel:`, calendar file);
+printing a flyer and scanning its QR; push permission only after the owner authorizes notifications.
+
+**4. Business information and assets Bob must confirm:** approved prices and vehicle-specific prices, inclusions,
+travel policy, mileage rate and included miles, ZIP coverage, the approved logo, an authentic hero photograph, a real
+portrait and short introduction, a real Thorough Clean photo, the review link and verified reviews, confirmation of the
+business details.
+
+**5. Minor nonblocking limitations (no further development):** a reload after a lost answer cannot recognise the earlier
+attempt (documented); `/community/<id>` without the trailing slash is a 404 on Pages (the staging Worker serves it); a stale
+editor tab that also renames the item it saved back cannot get its id restored (a new id is assigned; earlier records keep
+their snapshot); unused shadcn files and packages (install weight only); pre-existing unformatted docs and about 35
+react-refresh lint warnings.
 
 ## H. Evidence
 
@@ -101,6 +153,16 @@ reported at schema 5, so 0006 then 0007; recheck first and follow the decision t
 Rollback: redeploy the previous compatible Worker from Git with the current `[vars]` so submissions and push stay off;
 the additive database stays; database restore is exceptional and may lose newer records. Existing data is preserved:
 migrations only add, and data seeded at each earlier schema survives the later ones (tested).
+
+Release requirements for automatic CMS and media publication (Bob must be able to edit without a developer):
+the two workflows `ensure-ids.yml` and `process-media.yml` must run on the branch the site is built from (they list the
+engineering branch and `main`); the Workers Build must rebuild after the bot's commit (observe it, do not assume it); the
+CMS needs write access to the content repository; media upload limits and private-repository behaviour are acceptance
+items 9 and 18.4. If a platform limit prevents any of this, report the exact limit; do not introduce another CMS.
+Data preservation: take the recovery point before the migration (section 11), apply only additive migrations, confirm row
+counts before and after. Pending migrations for staging: 0006 and 0007 (recheck the real version first). Required
+credentials: Cloudflare dashboard access to the target account, `GATE_D1_TOKEN` (D1 read only) for the build, the staging
+owner access key; none is stored in the repository.
 
 ## J. Hosted acceptance
 

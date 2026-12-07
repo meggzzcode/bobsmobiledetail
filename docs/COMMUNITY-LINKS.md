@@ -69,3 +69,14 @@ Builders and the id validator: `src/features/manager/links.ts` (`partnerLink`, `
 incomplete or malformed id shows a plain explanation without calling the API. The old path-parameter URLs
 (`/manager/partners/$id`, `/manager/visits/...`) no longer exist. The owner service worker is unchanged (network-only
 navigations, assets + offline page only). Test: `e2e/manager-detail-pages.cjs`, `src/test/manager-detail-links.test.tsx`.
+
+## The private status link in the browser (final review)
+
+- One private link identifies one reservation: the token is the only key (the status address has no reservation id). The status page reads it from the fragment, removes it from the address bar and asks the server with `POST /api/public/status` (token in the body only).
+- Refresh: after the server accepted the token it is kept in `sessionStorage` for that tab only (key `bmd.community.status-token.v1`). It is never in a URL, a cookie, a request header, a log line, analytics or another tab. Closing the tab discards it.
+- Another link in the same tab (pasted fragment): the previous token is cleared as soon as the new one is read, so a refresh can never fall back to a different reservation; the new token is stored only after the server accepts it.
+- Invalid, expired, revoked or unknown token: the server answers the same generic "not found"; the page shows the generic message and clears the stored token. A network error does not clear it (the person can retry).
+- A malformed fragment is never sent and clears the stored token. A token in the path or query string is ignored.
+- There is no resident account, so there is no logout: the tab closing is the end of the session. Duplicating a tab copies its sessionStorage, which only ever holds the token the same person already opened.
+- The Worker logs no request data (`FINAL-BACKEND.md` B-15). Real Safari behaviour stays a hosted real-device check (`HOSTED-ACCEPTANCE.md` 18.3).
+- Where to park: the confirmed status and the visit page show the visit's own parking text, or the community's default when the visit has none.
