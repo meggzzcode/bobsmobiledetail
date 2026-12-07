@@ -164,6 +164,7 @@ const built = existsSync(join(OUT, "community/index.html"));
 describe.runIf(built)("Pages emulation over the real build output", () => {
   const files = new Set<string>();
   (function walk(dir: string) {
+    if (!built) return; // describe.runIf still runs this body while collecting; only walk a real build
     for (const e of readdirSync(dir)) {
       const p = join(dir, e);
       if (statSync(p).isDirectory()) walk(p);

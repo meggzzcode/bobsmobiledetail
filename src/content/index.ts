@@ -363,6 +363,14 @@ const builtPricing = buildPricingConfig({
 export const pricingConfig: PricingConfig = builtPricing.config;
 /** Problems the owner should fix (invalid amounts, overlapping ZIP codes, ...). Checked by the build tests. */
 export const pricingIssues: PricingIssue[] = builtPricing.issues;
+// Build log only (prerender runs this module on the server; the branch is removed from the browser bundle): an
+// invalid price/travel setting never fails the build (it becomes "not priced" / "confirm travel", never $0), but
+// the owner's helper must see it. The same issues are logged once by the Worker (worker/src/pricing.ts).
+if (import.meta.env.SSR && builtPricing.issues.length)
+  console.warn(
+    `[pricing] ${builtPricing.issues.length} configuration issue(s); affected prices are treated as not set:\n` +
+      builtPricing.issues.map((i) => `  - ${i.where}: ${i.message}`).join("\n"),
+  );
 /** Deterministic version of the PUBLIC pricing config; sent with every quote request. */
 export const pricingVersion: string = pricingVersionOf(pricingConfig);
 export const pricingService = (id: string): PricingService | undefined =>

@@ -32,7 +32,13 @@ export async function allowSubmission(
     });
     if (!success) return false;
   }
-  if (!env.RATE_SALT) return true; // fallback throttle needs a salt; binding (if any) already ran
+  if (!env.RATE_SALT) {
+    // The D1 fallback throttle needs a salt. A hosted Worker with NEITHER the binding nor the salt must not run
+    // unthrottled (a forgotten secret would silently open the public form to floods): it refuses instead.
+    // Local development and tests (no ENVIRONMENT, or "local") keep working without one.
+    const hosted = env.ENVIRONMENT === "production" || env.ENVIRONMENT === "staging";
+    return !hosted || !!env.SUBMIT_LIMITER; // binding (if any) already ran above
+  }
   const bucket = await hashKey(env.RATE_SALT, who);
   const since = nowSec - WINDOW_SEC;
   const row = await env.DB.prepare(

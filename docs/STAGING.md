@@ -96,3 +96,7 @@ If you cannot run the script, rotate by hand: generate two random 32-byte values
 ## Moving to the registered domain
 
 Register the domain (purchase, authorization needed) → new production Worker/D1/Turnstile/VAPID/secrets from `worker/wrangler.toml` with Cloudflare Access (or equivalent) → `VITE_DEMO_MODE=false`, no `VITE_APP_ENV` → owner clears the launch gates in `DEPLOYMENT.md` → authorize launch. PWA installs and push subscriptions are per-origin: reinstall and re-enable on the new hostname. Retire staging Worker/D1/keys.
+
+## Deploying by hand safely
+
+Use `npm run deploy:staging` (strict schema gate, then the build with the gate again, then the pinned `wrangler deploy`); a bare `wrangler deploy` skips the gate. Rehearse the gate against the real database read-only with `node scripts/check-schema-gate.mjs --require 99` (expect exit 1) and `--require 1` (expect exit 0). Full procedure: `docs/HOSTED-ACCEPTANCE.md`.

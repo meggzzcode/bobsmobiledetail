@@ -1,0 +1,300 @@
+// @vitest-environment node
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Pre-deployment safeguards (docs/AUDIT-BACKEND.md, docs/HOSTED-ACCEPTANCE.md): the schema gate and its
+ * `--require` rehearsal, every npm/CI deployment path, and the migration chain on existing data.
+ * All data is fictional; nothing here touches a network other than a loopback stand-in.
+ */
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parseArgs, runGate } from "../../scripts/check-schema-gate.mjs";
+import { WRANGLER } from "../../scripts/staging-config.mjs";
+import { REQUIRED_SCHEMA } from "../src/schema";
+import { makeDb } from "./d1-shim";
+
+const SRC = "export const REQUIRED_SCHEMA = 7;";
+const TOML = 'account_id = "acct"\ndatabase_id = "db-1"';
+const read = (p: string) => (p.endsWith("schema.ts") ? SRC : TOML);
+
+function gate(
+  dbVersion: number | "error",
+  o: { env?: Record<string, string>; strict?: boolean; require?: string } = {},
+) {
+  const calls: { url: string; body: any; method: string }[] = [];
+  const fetcher = (async (url: string, init: any) => {
+    calls.push({ url: String(url), body: JSON.parse(init.body), method: init.method });
+    if (dbVersion === "error") return new Response("{}", { status: 403 });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        errors: [],
+        result: [{ success: true, results: [{ version: dbVersion }] }],
+      }),
+    );
+  }) as unknown as typeof fetch;
+  const logs: string[] = [];
+  return {
+    calls,
+    logs,
+    run: () =>
+      runGate({
+        env: { CLOUDFLARE_API_TOKEN: "tok-secret", ...(o.env ?? {}) },
+        fetcher,
+        read,
+        log: (m) => logs.push(m),
+        ...(o.strict ? { strict: true } : {}),
+        ...(o.require !== undefined ? { require: o.require } : {}),
+      }),
+  };
+}
+
+describe("schema gate: REHEARSAL (--require <n>) is read-only and cannot weaken a real build", () => {
+  it("blocks when the database is behind the rehearsal number, passes when at or above it", async () => {
+    expect((await gate(7).run()).code).toBe(0); // real run, database at 7
+    const high = gate(7, { require: "99" });
+    const r = await high.run();
+    expect(r.code).toBe(1); // "the gate would block a Worker that needs schema 99"
+    expect(r.message).toContain("REHEARSAL");
+    expect(high.logs.join(" ")).toMatch(/does NOT authorise a deployment/);
+    const low = await gate(7, { require: "1" }).run();
+    expect(low.code).toBe(0);
+    expect(low.message).toContain("REHEARSAL");
+    expect(low.message).toContain("real Worker needs 7");
+  });
+
+  it("reads exactly one SELECT, never writes, never prints the token", async () => {
+    const g = gate(5, { require: "6" });
+    const r = await g.run();
+    expect(r.code).toBe(1);
+    expect(g.calls).toHaveLength(1);
+    expect(g.calls[0]!.body.sql).toBe("SELECT version FROM schema_meta WHERE id = 1");
+    expect(g.calls[0]!.method).toBe("POST");
+    expect(Object.keys(g.calls[0]!.body)).toEqual(["sql"]);
+    expect(JSON.stringify([r, g.logs])).not.toContain("tok-secret");
+  });
+
+  it("rejects a malformed override (exit 2) instead of ignoring it", async () => {
+    for (const bad of ["", "abc", "-1", "1.5", "99999", "7; DROP TABLE x"])
+      expect((await gate(7, { require: bad }).run()).code, bad).toBe(2);
+  });
+
+  it("GATE_REQUIRED works as the same override, and a real run (no override) still needs REQUIRED_SCHEMA", async () => {
+    expect((await gate(6, { env: { GATE_REQUIRED: "6" } }).run()).code).toBe(0);
+    const real = await gate(6).run();
+    expect(real.code).toBe(1);
+    expect(real.message).not.toContain("REHEARSAL");
+  });
+
+  it("--strict fails when credentials are missing; without it the gate only warns", async () => {
+    const noCreds = (strict: boolean) =>
+      runGate({
+        env: {},
+        fetcher: (async () => new Response("{}")) as any,
+        read,
+        log: () => {},
+        strict,
+      });
+    expect((await noCreds(true)).code).toBe(2);
+    expect((await noCreds(false)).code).toBe(0);
+  });
+
+  it("an unreachable or unauthorised database fails closed (the previous Worker stays live)", async () => {
+    expect((await gate("error").run()).code).toBe(2);
+  });
+
+  it("parses the CLI arguments strictly", () => {
+    expect(parseArgs([])).toEqual({ strict: false, require: undefined, error: null });
+    expect(parseArgs(["--strict", "--require", "6"])).toMatchObject({ strict: true, require: "6" });
+    expect(parseArgs(["--require=9"]).require).toBe("9");
+    expect(parseArgs(["--force"]).error).toMatch(/Unknown argument/);
+  });
+
+  async function cli(args: string[], env: Record<string, string>, version: number) {
+    const server = createServer((_q, res) => {
+      res.setHeader("content-type", "application/json");
+      res.end(
+        JSON.stringify({
+          success: true,
+          errors: [],
+          result: [{ success: true, results: [{ version }] }],
+        }),
+      );
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const port = (server.address() as AddressInfo).port;
+    try {
+      return await new Promise<{ code: number | null; out: string }>((resolve) => {
+        const p = spawn(process.execPath, ["scripts/check-schema-gate.mjs", ...args], {
+          env: {
+            PATH: process.env["PATH"] ?? "",
+            CLOUDFLARE_API_TOKEN: "test-token",
+            CLOUDFLARE_ACCOUNT_ID: "acct",
+            D1_DATABASE_ID: "db",
+            GATE_API_BASE: `http://127.0.0.1:${port}`,
+            ...env,
+          },
+        });
+        let out = "";
+        p.stdout.on("data", (d) => (out += d));
+        p.stderr.on("data", (d) => (out += d));
+        p.on("close", (code) => resolve({ code, out }));
+      });
+    } finally {
+      server.close();
+    }
+  }
+
+  it("CLI: `--require` rehearses against the (stand-in) database; unknown flags exit 2", async () => {
+    expect((await cli(["--require", String(REQUIRED_SCHEMA + 5)], {}, REQUIRED_SCHEMA)).code).toBe(
+      1,
+    );
+    expect((await cli(["--require", "1"], {}, REQUIRED_SCHEMA)).code).toBe(0);
+    const bad = await cli(["--bogus"], {}, REQUIRED_SCHEMA);
+    expect(bad.code).toBe(2);
+    expect(bad.out).not.toContain("test-token");
+  });
+
+  it("a real build (build:staging) refuses to run while GATE_REQUIRED is set", async () => {
+    const code = await new Promise<number | null>((resolve) => {
+      const p = spawn(process.execPath, ["scripts/build-staging.mjs"], {
+        env: { PATH: process.env["PATH"] ?? "", GATE_REQUIRED: "1" },
+      });
+      p.on("close", resolve);
+    });
+    expect(code).toBe(2);
+  });
+});
+
+describe("every deployment path runs the schema gate, or is documented as one that cannot deploy a Worker", () => {
+  const pkg = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
+  const workflows = readdirSync(".github/workflows").map((f) =>
+    readFileSync(`.github/workflows/${f}`, "utf8"),
+  );
+
+  it("`npm run deploy:staging` gates strictly first, builds (gate again) and only then deploys with the pinned wrangler", () => {
+    expect(pkg["predeploy:staging"]).toBe("node scripts/check-schema-gate.mjs --strict");
+    const d = pkg["deploy:staging"]!;
+    expect(d.indexOf("scripts/build-staging.mjs")).toBeGreaterThanOrEqual(0);
+    expect(d.indexOf("scripts/build-staging.mjs")).toBeLessThan(d.indexOf("wrangler"));
+    expect(d).toContain(`npx ${WRANGLER} deploy -c worker/wrangler.staging.toml`);
+    expect(d).not.toMatch(/--secrets-file|--no-gate|GATE_SOFT_FAIL/);
+  });
+
+  it("the Workers Builds build command (build:staging) starts with the gate; no workflow deploys a Worker", () => {
+    expect(pkg["build:staging"]).toBe("node scripts/build-staging.mjs");
+    expect(readFileSync("scripts/build-staging.mjs", "utf8")).toMatch(/check-schema-gate\.mjs/);
+    for (const w of workflows) expect(w).not.toMatch(/wrangler|workers\/scripts|d1 /i);
+  });
+
+  it("the static-site scripts never deploy anything (Pages is deployed by Cloudflare's Git integration)", () => {
+    for (const k of ["build", "build:static", "build:dev", "preview"])
+      expect(pkg[k], k).not.toMatch(/wrangler|deploy/);
+  });
+
+  it("the only other script that runs `wrangler deploy` is the operator setup, which applies migrations BEFORE it", () => {
+    const setup = readFileSync("scripts/setup-staging.mjs", "utf8");
+    const apply = setup.indexOf('"d1", "migrations", "apply"');
+    const deploy = setup.indexOf('const deployArgs = ["deploy"');
+    expect(apply).toBeGreaterThan(-1);
+    expect(deploy).toBeGreaterThan(apply);
+  });
+});
+
+/* ================================================================================ migration chain */
+
+describe("migrations 0001-0007: order, gaps, rollbacks, the version number and existing data", () => {
+  const files = readdirSync("worker/migrations")
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  const num = (f: string) => Number(f.slice(0, 4));
+
+  it("are numbered 0001..N without gaps or duplicates, each with a rollback, and REQUIRED_SCHEMA = N", () => {
+    expect(files.map(num)).toEqual(files.map((_, i) => i + 1));
+    expect(new Set(files.map((f) => f.slice(0, 4))).size).toBe(files.length);
+    expect(REQUIRED_SCHEMA).toBe(files.length);
+    const down = readdirSync("worker/migrations/rollback").sort();
+    expect(down).toEqual(files.map((f) => `${f.slice(0, 4)}_down.sql`));
+    expect(readFileSync("worker/src/schema.ts", "utf8")).toMatch(
+      new RegExp(`REQUIRED_SCHEMA = ${files.length};`),
+    );
+  });
+
+  it("every migration from 0005 on records its own number in schema_meta", () => {
+    expect(readFileSync("worker/migrations/0005_settings_schema.sql", "utf8")).toMatch(
+      /INSERT INTO schema_meta \(id, version\) VALUES \(1, 5\)/,
+    );
+    for (const f of files.filter((x) => num(x) >= 6))
+      expect(readFileSync(`worker/migrations/${f}`, "utf8"), f).toContain(
+        `UPDATE schema_meta SET version = ${num(f)} WHERE id = 1;`,
+      );
+    for (const f of files.filter((x) => num(x) >= 6))
+      expect(
+        readFileSync(`worker/migrations/rollback/${f.slice(0, 4)}_down.sql`, "utf8"),
+        f,
+      ).toContain(`UPDATE schema_meta SET version = ${num(f) - 1} WHERE id = 1;`);
+  });
+
+  const SEED = (n: string) =>
+    `INSERT INTO inquiries (id, submission_id, kind, status, name, phone, email, location, details, owner_note, created_at, updated_at)
+     VALUES ('Q-SEED000${n}','sub-${n}','quote','contacted','Jordan Rivers ${n}','(770) 555-014${n}','Jordan${n}@Example.com','Dallas, GA','{"concern":"pet-hair"}','keep this note','2026-01-0${n}T00:00:00Z','2026-01-0${n}T00:00:00Z');
+     INSERT INTO notification_log (inquiry_id, channel, outcome, detail, at) VALUES ('Q-SEED000${n}','push','sent','201','2026-01-0${n}T00:00:00Z');
+     INSERT INTO push_subscriptions (endpoint, p256dh, auth, owner_email, created_at) VALUES ('https://push.example/${n}','p','a','o@example.com','2026-01-0${n}T00:00:00Z');`;
+
+  for (let from = 1; from < 7; from++) {
+    it(`a database at schema ${from} with data keeps every row through ${from + 1}..7`, () => {
+      const db = makeDb(String(from).padStart(4, "0"));
+      db.raw.exec(SEED(String(from)));
+      for (const f of files.filter((x) => num(x) > from))
+        db.raw.exec(readFileSync(`worker/migrations/${f}`, "utf8"));
+      const n = String(from);
+      const r = db.raw.prepare("SELECT * FROM inquiries WHERE id = ?").get(`Q-SEED000${n}`) as any;
+      expect(r).toMatchObject({
+        name: `Jordan Rivers ${n}`,
+        phone: `(770) 555-014${n}`,
+        email: `Jordan${n}@Example.com`,
+        owner_note: "keep this note",
+        status: "contacted",
+        details: '{"concern":"pet-hair"}',
+      });
+      // 0003 backfills rows that existed before it; a row written later is normalized by the application
+      expect(r.phone_norm).toBe(from < 3 ? `770555014${n}` : "");
+      expect(r.email_norm).toBe(from < 3 ? `jordan${n}@example.com` : "");
+      expect(r.origin).toBe("website");
+      expect(r.pricing_snapshot).toBeNull(); // no invented snapshot for an old request
+      expect((db.raw.prepare("SELECT COUNT(*) n FROM notification_log").get() as any).n).toBe(1);
+      expect((db.raw.prepare("SELECT COUNT(*) n FROM push_subscriptions").get() as any).n).toBe(1);
+      if (from >= 1)
+        expect(
+          (db.raw.prepare("SELECT version FROM schema_meta WHERE id = 1").get() as any).version,
+        ).toBe(7);
+    });
+  }
+
+  it("a migration is applied once (the runner records it): re-running one fails loudly and changes nothing", () => {
+    const db = makeDb();
+    db.raw.exec(SEED("3"));
+    for (const f of ["0003_customer_history.sql", "0007_quote_pricing.sql"])
+      expect(() => db.raw.exec(readFileSync(`worker/migrations/${f}`, "utf8")), f).toThrow(
+        /duplicate column|already exists/i,
+      );
+    expect((db.raw.prepare("SELECT COUNT(*) n FROM inquiries").get() as any).n).toBe(1);
+    expect((db.raw.prepare("SELECT version FROM schema_meta").get() as any).version).toBe(7);
+  });
+
+  it("rolling back 0007 then 0006 then re-applying both restores version 7 with the inquiry intact", () => {
+    const db = makeDb();
+    db.raw.exec(SEED("4"));
+    for (const n of ["0007", "0006"])
+      db.raw.exec(readFileSync(`worker/migrations/rollback/${n}_down.sql`, "utf8"));
+    expect((db.raw.prepare("SELECT version FROM schema_meta").get() as any).version).toBe(5);
+    for (const f of ["0006_scheduling.sql", "0007_quote_pricing.sql"])
+      db.raw.exec(readFileSync(`worker/migrations/${f}`, "utf8"));
+    expect((db.raw.prepare("SELECT version FROM schema_meta").get() as any).version).toBe(7);
+    expect((db.raw.prepare("SELECT name FROM inquiries").get() as any).name).toBe(
+      "Jordan Rivers 4",
+    );
+  });
+});
