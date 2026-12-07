@@ -28,14 +28,14 @@ const ok = (c, m) => {
   let partnerName = /./;
   if (mode === "live") {
     await page.goto("/manager/inquiries/new/?kind=partnership");
-    await page.fill("#add-org", "Maple Court Apartments");
-    await page.fill("#add-name", "Casey Manager");
+    await page.fill("#add-org", "Birch Hollow Apartments");
+    await page.fill("#add-name", "Dana Manager");
     await page.fill("#add-phone", "(404) 555-0188");
     await page.getByRole("button", { name: "Save partnership" }).click();
     await page.waitForURL(/\/manager\/inquiry\/?\?id=PM-[A-Z0-9]{8}/);
     partnerId = new URL(page.url()).searchParams.get("id");
     visitId = "V-NOSUCH01"; // no visit exists: the static page must still load and say so
-    partnerName = /Maple Court Apartments/;
+    partnerName = /Birch Hollow Apartments/;
   }
 
   async function check(label, url, probe) {
