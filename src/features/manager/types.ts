@@ -34,7 +34,7 @@ export const STATUS_ORDER: InquiryStatus[] = [
 export const FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "new", label: "New" },
-  { id: "follow-up", label: "Needs a response" },
+  { id: "follow-up", label: "Contacted or quoted" },
   { id: "due", label: "Follow-ups due" },
   { id: "arranged", label: "Appointment arranged" },
   { id: "completed", label: "Completed" },

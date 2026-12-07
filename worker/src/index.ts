@@ -399,6 +399,12 @@ async function owner(
           "bad_state",
           "This customer has an upcoming appointment. Complete or cancel it first.",
         );
+      if (r === "needs_appointment")
+        return fail(
+          409,
+          "needs_appointment",
+          "There is no appointment on the schedule for this customer yet. Arrange one first.",
+        );
       return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
     }
     if (method === "DELETE") {

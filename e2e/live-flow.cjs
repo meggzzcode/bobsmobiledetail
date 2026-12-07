@@ -17,11 +17,18 @@ async function setStatus(page, status) {
   await page.waitForTimeout(200);
 }
 /** Private notes and referral are shown on request ("Add private note", "Add referral" / "Change"). */
+/** Follow-up, referral and notes sit in one disclosure on a customer record; open it if it is closed. */
+async function openAdmin(page) {
+  const d = page.getByTestId("admin-details");
+  if ((await d.count()) && !(await d.evaluate((e) => e.open))) await d.locator("summary").click();
+}
 async function openNote(page) {
+  await openAdmin(page);
   if (!(await page.locator("#note").count()))
     await page.getByRole("button", { name: "Add private note" }).click();
 }
 async function openReferral(page) {
+  await openAdmin(page);
   if (!(await page.locator("#referred-by").count()))
     await page
       .getByTestId("referral-summary")

@@ -33,7 +33,11 @@ export function useAppointmentFlow(): {
       add: { title: "Add appointment", description: "Pick the customer, the day and the time." },
       view: { title: "Appointment", description: undefined },
       edit: { title: "Change appointment", description: "Update the details, then save." },
-      complete: { title: "Complete job", description: "Add what you know. All of it is optional." },
+      complete: {
+        title: "Complete job",
+        description:
+          "Confirm the work you completed. Add the amount charged or notes if you'd like.",
+      },
     }[flow.t];
     node = (
       <Sheet open onClose={close} title={meta.title} description={meta.description}>
