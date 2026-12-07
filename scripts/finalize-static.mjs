@@ -19,6 +19,8 @@ import { join, relative } from "node:path";
 
 import { checkContent } from "./check-content.mjs";
 import { resolveAppEnv } from "./app-env.mjs";
+import { computeGate, filterOutput, writeGate } from "./publish-gate.mjs";
+import { scanMedia } from "./scan-public-output.mjs";
 
 const OUT = ".output/public";
 const ENV = resolveAppEnv(process.env.VITE_APP_ENV, process.env.VITE_DEMO_MODE);
@@ -32,6 +34,21 @@ const fail = (m) => errors.push(m);
 if (!existsSync(OUT)) {
   console.error(`[finalize] ${OUT} not found — run the build first.`);
   process.exit(1);
+}
+
+// ---- publish gate: ship only processed media (docs/MEDIA-PIPELINE.md) ----
+// Re-evaluated here (not trusted from the start of the build) so the output is always filtered against the
+// current files. Withheld media is listed, never a failure; only an internal error or a leak that survives the
+// filter (a bug in the filter) fails the build.
+{
+  const gate = computeGate();
+  writeGate(gate);
+  const res = filterOutput({ outDir: OUT, gate });
+  for (const r of res.removed)
+    console.log(`[finalize] withheld from output: ${r.path} (${r.reason})`);
+  for (const p of gate.pending) console.log(`[finalize] not published yet (unprocessed): ${p}`);
+  for (const r of gate.rejected) console.log(`[finalize] not published (rejected): ${r.path}`);
+  for (const f of scanMedia({ dir: OUT })) fail(`media leak after filtering: ${f.file}: ${f.rule}`);
 }
 
 function* walk(dir) {
