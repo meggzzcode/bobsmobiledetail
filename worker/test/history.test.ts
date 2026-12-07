@@ -179,6 +179,7 @@ describe("owner search", () => {
       all: 2,
       new: 1,
       "follow-up": 0,
+      arranged: 0,
       completed: 1,
       closed: 0,
       finished: 1,

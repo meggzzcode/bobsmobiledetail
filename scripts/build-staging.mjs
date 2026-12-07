@@ -10,6 +10,7 @@ for (const [cmd, args] of [
   // FIRST: the pre-deployment schema gate (mandatory release blocker). If the real database is behind the schema
   // this Worker needs, the build fails here and the previously deployed Worker stays live.
   [process.execPath, ["scripts/check-schema-gate.mjs"]],
+  [process.execPath, ["scripts/publish-gate.mjs"]], // second: decide which uploads may be published
   [process.execPath, ["scripts/sync-brand.mjs"]],
   [sh ? "npx.cmd" : "npx", ["vite", "build"]],
   [process.execPath, ["scripts/finalize-static.mjs"]],

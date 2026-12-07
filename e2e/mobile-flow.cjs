@@ -529,11 +529,15 @@ const inView = (page, sel) =>
     const m = await newPage(browser);
     const tab = (name) =>
       m.getByRole("navigation", { name: "Business Manager" }).getByRole("link", { name });
-    // More: Notifications first, then a prominent Grow link (no 5th tab)
+    // More: the list of occasional destinations (Grow My Business, Website, ...), no 5th tab
     await m.goto("/manager/more/");
-    const yNotes = (await m.locator("#notifications").boundingBox()).y;
-    const yGrow = (await m.getByTestId("growth-link").boundingBox()).y;
-    ok(yNotes < yGrow, "more: Notifications block comes before the Grow my business link");
+    await m.getByTestId("more-list").waitFor();
+    ok(
+      (await m.locator("#notifications").count()) === 1 &&
+        (await m.getByTestId("growth-link").isVisible()) &&
+        (await m.getByTestId("more-list").getByRole("link", { name: /^Website/ }).count()) === 1,
+      "more: Notifications block, Grow My Business and Website are all on More",
+    );
     ok((await m.getByText("Coming later").count()) === 0, "more: no 'Coming later' placeholder");
     ok(
       (await m.getByRole("navigation", { name: "Business Manager" }).getByRole("link").count()) ===

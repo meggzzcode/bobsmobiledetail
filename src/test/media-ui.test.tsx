@@ -25,6 +25,20 @@ vi.mock("@/content", async (orig) => {
     get comparisons() {
       return [];
     },
+    usableVideo: (
+      s: string | undefined,
+      m?: Parameters<typeof real.usableVideo>[1],
+      r?: Parameters<typeof real.usableVideo>[2],
+      a?: (x: string) => boolean,
+    ) =>
+      real.usableVideo(
+        s,
+        m,
+        r,
+        a ??
+          ((x) =>
+            fx.approve ? fx.approve(x) : (real.isApprovedImage as (x: string) => boolean)(x)),
+      ),
     isApprovedImage: (s: string, ...rest: unknown[]) =>
       fx.approve
         ? fx.approve(s)
@@ -35,7 +49,6 @@ vi.mock("@/content", async (orig) => {
 import { Route as WorkRoute } from "@/routes/our-work";
 import { Photo } from "@/components/site/Photo";
 import { ClickToPlayVideo } from "@/components/site/ClickToPlayVideo";
-import { PhotoCheck } from "@/components/manager/PhotoCheck";
 import { imageManifest, videoManifest, rejectedMedia } from "@/lib/media";
 
 const RM = "/demo-assets/smart-test.webp";
@@ -51,40 +64,57 @@ afterEach(() => {
   rejectedMedia.length = 0;
 });
 
-describe("Photo fit=smart", () => {
-  it("covers by default and for unknown dimensions (no blurred copy)", () => {
-    const { container } = render(<Photo src={RM} alt="x" ratio="4 / 5" fit="smart" />);
+describe("Photo framing", () => {
+  const tile = (container: HTMLElement) => container.querySelector("figure")!;
+  const inner = (container: HTMLElement) => container.querySelector("figure > div") as HTMLElement;
+  it("has no blurred backdrop layer anywhere", () => {
+    imageManifest[RM] = { w: 6000, h: 1500, v: [] };
+    const { container } = render(<Photo src={RM} alt="x" fit="natural" />);
+    expect(container.querySelector("img[aria-hidden]")).toBeNull();
+    expect(container.querySelector("img")!.className).not.toMatch(/blur/);
     expect(container.querySelectorAll("img")).toHaveLength(1);
+  });
+  it("shows a portrait tile at its own shape, uncropped", () => {
+    imageManifest[RM] = { w: 3024, h: 4032, v: [] };
+    const { container } = render(<Photo src={RM} alt="Car" fit="natural" />);
+    expect(tile(container).dataset["fit"]).toBe("natural");
+    expect(Number(inner(container).style.aspectRatio)).toBeCloseTo(0.75);
     expect(container.querySelector("img")!.className).toContain("object-cover");
   });
-  it("shows a landscape photo whole over a blurred decorative copy of the same URL", () => {
-    imageManifest[RM] = { w: 400, h: 200, v: [] };
-    const { container } = render(<Photo src={RM} alt="Car" ratio="4 / 5" fit="smart" />);
-    const imgs = [...container.querySelectorAll("img")];
-    expect(imgs).toHaveLength(2);
-    const blur = imgs.find((i) => i.getAttribute("aria-hidden") === "true")!;
-    const main = imgs.find((i) => i.getAttribute("alt") === "Car")!;
-    expect(blur.getAttribute("alt")).toBe("");
-    expect(blur.getAttribute("src")).toBe(main.getAttribute("src"));
-    expect(main.className).toContain("object-contain");
-    // Never wider than the photo's own pixels.
-    expect((main.parentElement as HTMLElement).style.maxWidth).toBe("400px");
-    // Frame keeps its aspect box (no layout shift).
-    expect(container.querySelector("figure")!.style.aspectRatio).toBe("4 / 5");
+  it("shows a landscape tile at its own shape", () => {
+    imageManifest[RM] = { w: 4032, h: 3024, v: [] };
+    const { container } = render(<Photo src={RM} alt="Car" fit="natural" />);
+    expect(Number(inner(container).style.aspectRatio)).toBeCloseTo(4 / 3);
   });
-  it("plain cover callers are unchanged even for odd photos", () => {
+  it("contains a panorama in a clean frame (whole photo, neutral stone)", () => {
+    imageManifest[RM] = { w: 6000, h: 1500, v: [] };
+    const { container } = render(<Photo src={RM} alt="Wide" fit="natural" />);
+    expect(tile(container).dataset["fit"]).toBe("framed");
+    expect(tile(container).className).toContain("bg-stone");
+    expect(container.querySelector("img")!.className).toContain("object-contain");
+    expect(Number(inner(container).style.aspectRatio)).toBeCloseTo(16 / 9);
+  });
+  it("never shows a tiny photo wider than its own pixels", () => {
+    imageManifest[RM] = { w: 225, h: 300, v: [] };
+    const { container } = render(<Photo src={RM} alt="Tiny" fit="natural" />);
+    expect(inner(container).style.maxWidth).toBe("225px");
+  });
+  it("unknown size: a 4:5 cover frame", () => {
+    const { container } = render(<Photo src={RM} alt="x" fit="natural" />);
+    expect(tile(container).dataset["fit"]).toBe("cover");
+    expect(Number(inner(container).style.aspectRatio)).toBeCloseTo(0.8);
+  });
+  it("fixed frames keep object-cover and their ratio", () => {
     imageManifest[RM] = { w: 400, h: 200 };
     const { container } = render(<Photo src={RM} alt="x" ratio="4 / 5" />);
-    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(container.querySelector("img")!.className).toContain("object-cover");
+    expect(tile(container).style.aspectRatio).toBe("4 / 5");
   });
-  it("uses a per-breakpoint frame", () => {
-    imageManifest[RM] = { w: 800, h: 1000 };
-    const { container } = render(
-      <Photo src={RM} alt="x" ratio="" fit="smart" fitFrame={{ base: "16 / 10", sm: "4 / 5" }} />,
-    );
-    const main = container.querySelector('img[alt="x"]')!;
-    expect(main.className).toContain("object-contain");
-    expect(main.className).toContain("sm:object-cover");
+  it("the viewer shows the whole photo (contain), capped at its own width", () => {
+    imageManifest[RM] = { w: 400, h: 200 };
+    const { container } = render(<Photo src={RM} alt="x" ratio="4 / 5" fit="contain" />);
+    expect(container.querySelector("img")!.className).toContain("object-contain");
+    expect((container.querySelector("figure > div") as HTMLElement).style.maxWidth).toBe("400px");
   });
 });
 
@@ -111,6 +141,7 @@ describe("ClickToPlayVideo", () => {
     expect(v.hasAttribute("controls")).toBe(true);
     expect(v.hasAttribute("playsinline") || (v as HTMLVideoElement).playsInline).toBe(true);
     expect(v.hasAttribute("loop")).toBe(false);
+    expect(v.hasAttribute("autoplay")).toBe(false);
   });
   it("renders nothing when missing from the manifest, unapproved, or rejected", () => {
     fx.approve = () => true;
@@ -199,68 +230,5 @@ describe("Our Work with media", () => {
     ];
     renderWork();
     expect(await screen.findByRole("button", { name: "View larger: Foam" })).toBeTruthy();
-  });
-});
-
-describe("Manager Photo check", () => {
-  const ok = {
-    field: "aboutImage" as const,
-    label: "About page photo",
-    chosen: "/demo-assets/a.webp",
-    shown: "/demo-assets/a.webp",
-    tooSmall: false,
-  };
-  it("says Looking good, or the too-small explanation with the previous photo showing", () => {
-    render(
-      <PhotoCheck
-        checks={[
-          ok,
-          {
-            field: "heroImage",
-            label: "Homepage photo",
-            chosen: "/uploads/tiny.webp",
-            shown: "/demo-assets/hero-foam-suv.webp",
-            tooSmall: true,
-          },
-          {
-            field: "meetBobImage",
-            label: "Meet Bob photo",
-            chosen: "",
-            shown: "",
-            tooSmall: false,
-          },
-        ]}
-        summary={{ published: 1, waiting: 3 }}
-        rejected={[]}
-      />,
-    );
-    expect(screen.getByText("Looking good")).toBeTruthy();
-    expect(
-      screen.getByText(
-        "This photo is too small for this spot, so your previous photo is showing. Pick a larger one in Edit my website.",
-      ),
-    ).toBeTruthy();
-    expect(screen.getByText("Not in use")).toBeTruthy();
-    expect(screen.getByText(/1 photo is showing/)).toBeTruthy();
-    expect(
-      screen.getByText(/3 photos waiting for your OK \(tick the permission box\)/),
-    ).toBeTruthy();
-    expect(screen.queryByText("Photos and videos we could not use")).toBeNull();
-  });
-  it("lists every rejected file with its reason; hides the waiting line at zero", () => {
-    render(
-      <PhotoCheck
-        checks={[ok]}
-        summary={{ published: 0, waiting: 0 }}
-        rejected={[
-          { path: "/uploads/big.mp4", reason: "This video is longer than 30 seconds." },
-          { path: "/uploads/odd.webp", reason: "This photo could not be opened." },
-        ]}
-      />,
-    );
-    expect(screen.getByText("This video is longer than 30 seconds.")).toBeTruthy();
-    expect(screen.getByText("This photo could not be opened.")).toBeTruthy();
-    expect(screen.getAllByText("Pick a different photo or video.")).toHaveLength(2);
-    expect(screen.queryByText(/waiting for your OK/)).toBeNull();
   });
 });

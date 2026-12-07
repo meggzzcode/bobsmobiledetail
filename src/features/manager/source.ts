@@ -258,6 +258,7 @@ const NO_COUNTS: SearchPage["counts"] = {
   all: 0,
   new: 0,
   "follow-up": 0,
+  arranged: 0,
   completed: 0,
   closed: 0,
   finished: 0,

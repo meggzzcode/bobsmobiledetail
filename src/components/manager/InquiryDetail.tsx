@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
 import { markRead } from "@/features/manager/store";
 import { useHistory, useInquiry, useInquiryActions } from "@/features/manager/source";
 import {
@@ -37,6 +37,9 @@ import { leadSourceText } from "@/shared/csv";
 import { btn } from "@/components/site/btn";
 import { todayInGeorgia } from "@/shared/inquiry";
 import { ContactAction } from "@/components/site/contact";
+import { CustomerAppointments } from "@/components/manager/schedule/CustomerAppointments";
+import { prefillFromInquiry } from "@/components/manager/schedule/agenda";
+import { useAppointmentFlow } from "@/components/manager/schedule/flow";
 
 function rows(i: Inquiry): [string, string][] {
   const base: [string, string][] =
@@ -292,6 +295,7 @@ export function InquiryDetail({ id }: { id: string }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [completionOpen, setCompletionOpen] = useState(false);
   const navigate = useNavigate();
+  const flow = useAppointmentFlow();
   useEffect(() => {
     if (i && DEMO_MODE) markRead(i.id);
   }, [i?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -391,11 +395,30 @@ export function InquiryDetail({ id }: { id: string }) {
         </div>
       )}
 
+      {i.kind === "quote" && (
+        <button
+          type="button"
+          data-testid="arrange-appointment"
+          onClick={() => flow.openAdd(prefillFromInquiry(i, todayInGeorgia()))}
+          className={btn({ variant: "primary", size: "lg", className: "w-full" })}
+        >
+          <CalendarPlus className="size-5" aria-hidden="true" /> Arrange appointment
+        </button>
+      )}
+
       {i.kind === "quote" && (i.preferredDate || i.preferredTime) && (
         <p className="rounded-md border-l-4 border-teal-deep bg-white p-4 text-sm text-ink">
           The customer's preferred time is a request only. Nothing is booked until you and the
           customer agree.
         </p>
+      )}
+
+      {i.kind === "quote" && (
+        <CustomerAppointments
+          inquiryId={i.id}
+          onView={flow.openView}
+          onComplete={flow.openComplete}
+        />
       )}
 
       {/* Desktop: details and status on the left, follow-up / partnership / notes on the right.
@@ -547,6 +570,7 @@ export function InquiryDetail({ id }: { id: string }) {
           </button>
         )}
       </div>
+      {flow.node}
     </div>
   );
 }

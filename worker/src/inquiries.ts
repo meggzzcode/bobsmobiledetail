@@ -323,7 +323,10 @@ function toDto(r: Row): OwnerInquiryDto {
 
 const FILTER_STATUSES: Record<string, string[]> = {
   new: ["new"],
-  "follow-up": ["contacted", "quoted", "agreed"],
+  /** Needs a response: contacted + quoted. An agreed record is NOT waiting on a response (see `arranged`). */
+  "follow-up": ["contacted", "quoted"],
+  /** An appointment is arranged (status agreed). */
+  arranged: ["agreed"],
   completed: ["completed"],
   /** Status "closed" ONLY. (Previously "closed" meant completed + closed; that meaning is now "finished".) */
   closed: ["closed"],
@@ -363,6 +366,8 @@ export interface SearchResult {
     all: number;
     new: number;
     "follow-up": number;
+    /** Status agreed (an appointment is arranged). */
+    arranged: number;
     completed: number;
     /** Status "closed" only. */
     closed: number;
@@ -429,6 +434,7 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
     all: sum(Object.keys(by)),
     new: sum(FILTER_STATUSES["new"]!),
     "follow-up": sum(FILTER_STATUSES["follow-up"]!),
+    arranged: sum(FILTER_STATUSES["arranged"]!),
     completed: sum(FILTER_STATUSES["completed"]!),
     closed: sum(FILTER_STATUSES["closed"]!),
     finished: sum(FILTER_STATUSES["finished"]!),
@@ -522,7 +528,8 @@ export async function summary(env: Env) {
   const n = (s: string) => by[s] ?? 0;
   return {
     new: n("new"),
-    followUp: n("contacted") + n("quoted") + n("agreed"),
+    followUp: n("contacted") + n("quoted"),
+    arranged: n("agreed"),
     /** Legacy meaning kept for old callers: completed + closed (same as `finished`). */
     closed: n("completed") + n("closed"),
     completed: n("completed"),

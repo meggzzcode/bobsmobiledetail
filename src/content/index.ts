@@ -26,7 +26,22 @@ import partnershipsRaw from "./partnerships.json";
 import mediaRaw from "./media.json";
 import quoteRaw from "./quote.json";
 import homeRaw from "./home.json";
-import { imageManifest, photoLastGood, type LastGood } from "@/lib/media";
+import {
+  FEATURED_CAP,
+  GALLERY_PHOTO_CAP,
+  GALLERY_VIDEO_CAP,
+  allRejected,
+  imageManifest,
+  photoLastGood,
+  publishGate,
+  rejectedMedia,
+  videoManifest,
+  type LastGood,
+  type PublishGate,
+  type RejectedMedia,
+  type VideoEntry,
+  type VideoManifest,
+} from "@/lib/media";
 
 /**
  * Pages CMS omits empty values on save, so every file is laid over its safe defaults
@@ -82,8 +97,6 @@ export interface GalleryItem {
   featured: boolean;
   visible: boolean;
   illustrative: boolean;
-  /** Owner's permission box: "I took this photo, or I have permission to share it ...". */
-  ownerConfirmed?: boolean;
   /** Optional short clip (an /uploads/ path). Plays only on tap, and only once it is in the video manifest. */
   video?: string;
 }
@@ -99,8 +112,54 @@ export interface Comparison {
   illustrative: boolean;
   /** Owner-verified pair (same vehicle, same angle, unedited). Required for the slider. */
   verified?: boolean;
-  /** Owner's permission box for both photos of the pair. */
-  ownerConfirmed?: boolean;
+}
+
+/**
+ * Two kinds of /uploads files:
+ *  - HELD legacy files (`heldUploads` in media.json): the logo and the early work photos whose rights are
+ *    unresolved. They stay hidden on the live site until the owner or agency lists them in
+ *    `approvedUploads`. Nothing ever releases them as a side effect.
+ *  - Everything else Bob uploads is a routine upload: no checkbox, no approval step. It shows once the
+ *    build's publish gate (src/lib/media-publishable.generated.json, when present) says it is processed.
+ */
+export const approvedUploads: string[] = mediaJson.approvedUploads;
+export const heldUploads: string[] = mediaJson.heldUploads;
+/** Demonstration-only switch for HELD files. Never consulted in a production build. */
+export const demoShowUploads: boolean =
+  (mediaJson as { demoShowUploads?: boolean }).demoShowUploads === true;
+
+/**
+ * True when `src` may be shown. Non-/uploads paths (site samples) always; a held /uploads file only if it
+ * is in `approved` (or, in private-demo builds, the demo switch is on); any other /uploads file is a routine
+ * owner upload and shows, provided that when the publish gate is active it lists the file as publishable.
+ */
+export function isApprovedImage(
+  src: string,
+  demo: boolean = PRIVATE_PREVIEW,
+  approved: readonly string[] = approvedUploads,
+  demoShow: boolean = demoShowUploads,
+  held: readonly string[] = heldUploads,
+  gate: PublishGate = publishGate,
+): boolean {
+  if (!src) return false;
+  if (!src.startsWith("/uploads/")) return true;
+  if (held.includes(src)) return approved.includes(src) || (demo && demoShow);
+  return gate.publishable === null || gate.publishable.includes(src);
+}
+
+/** A clip that may be shown: in the video manifest with a poster, not rejected, and approved. */
+export function usableVideo(
+  src: string | undefined,
+  manifest: VideoManifest = videoManifest,
+  rejected: RejectedMedia[] = rejectedMedia,
+  approved: (s: string) => boolean = (s) => isApprovedImage(s),
+): VideoEntry | undefined {
+  const s = src?.trim();
+  if (!s) return undefined;
+  const e = manifest[s];
+  if (!e || !e.poster) return undefined;
+  if (rejected.some((r) => r.path === s)) return undefined;
+  return approved(s) ? e : undefined;
 }
 
 export type PlacementField = "heroImage" | "aboutImage" | "partnershipImage" | "meetBobImage";
@@ -139,7 +198,9 @@ function isBigEnough(field: PlacementField, value: string, manifest: WidthManife
 /**
  * Quality protection for the big spots. An /uploads photo whose recorded width is below the minimum
  * is not used: the last good photo is shown instead (if it is itself suitable), otherwise the site
- * sample. Anything else (empty, sample images, photos the manifest does not know) passes through.
+ * sample. A photo that is not yet publishable (still being processed, see the publish gate) is treated
+ * the same way, so the page never shows a broken or unprocessed image. Anything else (empty, sample
+ * images, photos the manifest does not know) passes through.
  */
 export function resolvePlacement(
   field: PlacementField,
@@ -147,11 +208,13 @@ export function resolvePlacement(
   manifest: WidthManifest,
   lastGood: LastGood,
   defaults: Record<PlacementField, string>,
+  usable: (src: string) => boolean = (s) => isApprovedImage(s),
 ): string {
   const v = (value ?? "").trim();
-  if (!v || isBigEnough(field, v, manifest)) return v;
+  if (!v) return v;
+  if (isBigEnough(field, v, manifest) && usable(v)) return v;
   const lg = (lastGood[field] ?? "").trim();
-  if (lg && isBigEnough(field, lg, manifest)) return lg;
+  if (lg && isBigEnough(field, lg, manifest) && usable(lg)) return lg;
   return defaults[field];
 }
 
@@ -163,6 +226,8 @@ export interface PlacementStatus {
   /** What visitors see. */
   shown: string;
   tooSmall: boolean;
+  /** The chosen photo is still being prepared by the build (publish gate lists it as pending). */
+  pending: boolean;
 }
 
 export function placementStatuses(
@@ -170,6 +235,7 @@ export function placementStatuses(
   manifest: WidthManifest = imageManifest,
   lastGood: LastGood = photoLastGood,
   defaults: Record<PlacementField, string> = PLACEMENT_DEFAULTS,
+  gate: PublishGate = publishGate,
 ): PlacementStatus[] {
   return PLACEMENT_FIELDS.map((field) => {
     const chosen = (photos[field] ?? "").trim();
@@ -177,13 +243,16 @@ export function placementStatuses(
       field,
       label: PLACEMENT_LABELS[field],
       chosen,
-      shown: resolvePlacement(field, chosen, manifest, lastGood, defaults),
+      shown: resolvePlacement(field, chosen, manifest, lastGood, defaults, (p) =>
+        isApprovedImage(p, PRIVATE_PREVIEW, approvedUploads, demoShowUploads, heldUploads, gate),
+      ),
       tooSmall: !!chosen && !isBigEnough(field, chosen, manifest),
+      pending: !!chosen && gate.pending.includes(chosen),
     };
   });
 }
 
-/** What the Manager "Photo check" shows: the four placement photos as chosen and as visitors see them. */
+/** The four placement photos as chosen and as visitors see them (used by the Manager media notices). */
 export const photoChecks: PlacementStatus[] = placementStatuses(photosJson);
 const resolvedPlacements = Object.fromEntries(photoChecks.map((p) => [p.field, p.shown])) as Record<
   PlacementField,
@@ -317,99 +386,42 @@ export function priceLabel(
   return QUOTE_PRICE_LABEL;
 }
 
-/**
- * Owner-provided photos (/uploads/...) are only treated as publishable once the owner lists them in
- * "Photos I have permission to publish" (media.json). In demo mode everything shows; in production an
- * unlisted upload renders as a neutral placeholder. Illustrative /demo-assets/ images stay labelled.
- */
-export const approvedUploads: string[] = mediaJson.approvedUploads;
-/** Demonstration-only switch. Never consulted in a production build. */
-export const demoShowUploads: boolean =
-  (mediaJson as { demoShowUploads?: boolean }).demoShowUploads === true;
-/**
- * Uploads the owner has confirmed with a permission box: gallery photos and videos (per item), both
- * photos of a before/after pair (per item), and the four placement photos (and the last good ones
- * they fall back to) when "photosConfirmed" is on. Existing content starts unconfirmed.
- */
-export function confirmedPaths(
-  galleryItems: { image?: string; video?: string; ownerConfirmed?: boolean }[],
-  comparisonItems: { before?: string; after?: string; ownerConfirmed?: boolean }[],
-  photos: Partial<Record<PlacementField, string>> & { photosConfirmed?: boolean },
-  lastGood: LastGood = {},
-): string[] {
-  const out = new Set<string>();
-  const add = (p?: string) => {
-    if (p && p.trim()) out.add(p.trim());
-  };
-  for (const g of galleryItems)
-    if (g.ownerConfirmed === true) {
-      add(g.image);
-      add(g.video);
-    }
-  for (const c of comparisonItems)
-    if (c.ownerConfirmed === true) {
-      add(c.before);
-      add(c.after);
-    }
-  if (photos.photosConfirmed === true) {
-    for (const f of PLACEMENT_FIELDS) {
-      add(photos[f]);
-      add(lastGood[f]);
-    }
-  }
-  return [...out];
-}
-export const confirmedUploads: string[] = confirmedPaths(
-  galleryJson.items,
-  comparisonsJson.items,
-  photosJson,
-  photoLastGood,
-);
-
-/**
- * An /uploads image or video is publishable when the owner ticked its permission box (`confirmed`),
- * or listed it in the older "approved photos" list, or (private demo builds only) the demo switch is on.
- * Sample images outside /uploads are always fine. The first four parameters keep their old meaning.
- */
-export function isApprovedImage(
-  src: string,
-  demo: boolean = PRIVATE_PREVIEW,
-  approved: string[] = approvedUploads,
-  demoShow: boolean = demoShowUploads,
-  confirmed: readonly string[] = confirmedUploads,
-): boolean {
-  if (!src) return false;
-  if (!src.startsWith("/uploads/")) return true;
-  if (approved.includes(src)) return true; // older approval list, still honoured
-  if (confirmed.includes(src)) return true; // owner's permission box
-  return demo && demoShow; // private-demo approval: separate, demo builds only
+/** Pairs that can actually be shown: verified real pairs, or labelled samples in the private preview. */
+export function isDisplayablePair(c: Comparison, preview: boolean = PRIVATE_PREVIEW): boolean {
+  if (!c.before?.trim() || !c.after?.trim() || c.before === c.after) return false;
+  if (!isApprovedImage(c.before) || !isApprovedImage(c.after)) return false;
+  return (c.verified === true && !c.illustrative) || (c.illustrative && preview);
 }
 
-/** Live-site gallery counts for the Manager "Photo check": what is published, and what still waits for the box. */
-export function gallerySummary(
-  items: { image: string; visible: boolean }[] = galleryJson.items,
-  isLive: (src: string) => boolean = (s) => isApprovedImage(s, false),
-) {
+/**
+ * Visible, distinct, approved gallery photos, in order. Limits are enforced here, not only in the CMS:
+ * at most `cap` photos (extras are withheld, never deleted) and at most GALLERY_VIDEO_CAP clips (a
+ * further clip is dropped from its item, the photo stays).
+ */
+export function filterGallery(
+  items: GalleryItem[],
+  cap: number = GALLERY_PHOTO_CAP,
+  videoOk: (src: string) => boolean = (s) => !!usableVideo(s),
+): GalleryItem[] {
   const seen = new Set<string>();
-  let published = 0;
-  let waiting = 0;
+  const out: GalleryItem[] = [];
+  let videos = 0;
   for (const g of items) {
     const img = g.image?.trim();
-    if (!g.visible || !img || seen.has(img)) continue;
+    if (!g.visible || !img || seen.has(img) || !isApprovedImage(img)) continue;
     seen.add(img);
-    if (isLive(img)) published++;
-    else waiting++;
+    if (out.length >= cap) continue;
+    const v = g.video?.trim();
+    if (v && videoOk(v)) {
+      if (videos < GALLERY_VIDEO_CAP) videos++;
+      else {
+        out.push({ ...g, video: "" });
+        continue;
+      }
+    }
+    out.push(g);
   }
-  return { published, waiting };
-}
-export function filterGallery(items: GalleryItem[]): GalleryItem[] {
-  const seen = new Set<string>();
-  return items.filter((g) => {
-    const img = g.image?.trim();
-    if (!g.visible || !img || seen.has(img) || !isApprovedImage(img)) return false;
-    seen.add(img);
-    return true;
-  });
+  return out;
 }
 
 /** Only complete, distinct before/after pairs become comparisons; incomplete pairs are dropped. */
@@ -430,9 +442,98 @@ export function filterComparisons(items: Comparison[]): Comparison[] {
   });
 }
 
-export const gallery: GalleryItem[] = filterGallery(galleryJson.items);
+/**
+ * Applies the shared 12-photo budget: a before/after pair counts as 2. Gallery photos come first, then
+ * pairs that can actually be shown, each only if both photos still fit. Returns what stays and what is
+ * withheld so the Manager can say so.
+ */
+export function applyPhotoBudget(
+  galleryItems: GalleryItem[],
+  comparisonItems: Comparison[],
+  cap: number = GALLERY_PHOTO_CAP,
+  displayable: (c: Comparison) => boolean = isDisplayablePair,
+) {
+  const keptGallery = filterGallery(galleryItems, cap);
+  let used = keptGallery.length;
+  const keptComparisons: Comparison[] = [];
+  let withheldPairs = 0;
+  for (const c of filterComparisons(comparisonItems)) {
+    if (!displayable(c)) {
+      keptComparisons.push(c); // never shown anyway; costs nothing
+      continue;
+    }
+    if (used + 2 <= cap) {
+      used += 2;
+      keptComparisons.push(c);
+    } else withheldPairs++;
+  }
+  const eligible = filterGallery(galleryItems, Infinity);
+  return {
+    gallery: keptGallery,
+    comparisons: keptComparisons,
+    used,
+    cap,
+    withheldPhotos: eligible.length - keptGallery.length,
+    withheldPairs,
+  };
+}
 
-export const comparisons: Comparison[] = filterComparisons(comparisonsJson.items);
+const budget = applyPhotoBudget(galleryJson.items, comparisonsJson.items);
+export const gallery: GalleryItem[] = budget.gallery;
+export const comparisons: Comparison[] = budget.comparisons;
+
+/** Homepage preview: the "Show on homepage" photos, at most FEATURED_CAP. */
+export function featuredPhotos(items: GalleryItem[] = gallery): GalleryItem[] {
+  return items.filter((g) => g.featured).slice(0, FEATURED_CAP);
+}
+
+/** What the Manager "Photos on my website" notices read (a plain snapshot of this build). */
+export interface MediaSnapshot {
+  placements: PlacementStatus[];
+  cap: number;
+  used: number;
+  withheldPhotos: number;
+  withheldPairs: number;
+  videosWithheld: number;
+  featuredExtra: number;
+  /** Photos or videos in use that the build is still preparing. */
+  pending: string[];
+  rejected: RejectedMedia[];
+}
+
+export function mediaSnapshot(
+  g: GalleryItem[] = galleryJson.items,
+  c: Comparison[] = comparisonsJson.items,
+  placements: PlacementStatus[] = photoChecks,
+  gate: PublishGate = publishGate,
+  rejected: RejectedMedia[] = allRejected(),
+): MediaSnapshot {
+  const b = applyPhotoBudget(g, c);
+  const visible = g.filter((x) => x.visible && x.image?.trim());
+  const refs = new Set<string>();
+  for (const x of visible) {
+    refs.add(x.image.trim());
+    if (x.video?.trim()) refs.add(x.video.trim());
+  }
+  for (const x of c.filter((y) => y.visible)) {
+    refs.add(x.before?.trim());
+    refs.add(x.after?.trim());
+  }
+  for (const p of placements) if (p.chosen) refs.add(p.chosen);
+  const eligibleVideos = filterGallery(g, Infinity).filter((x) => x.video?.trim());
+  const shownVideos = b.gallery.filter((x) => x.video?.trim());
+  return {
+    placements,
+    cap: b.cap,
+    used: b.used,
+    withheldPhotos: b.withheldPhotos,
+    withheldPairs: b.withheldPairs,
+    videosWithheld: Math.max(0, eligibleVideos.length - shownVideos.length),
+    featuredExtra: Math.max(0, b.gallery.filter((x) => x.featured).length - FEATURED_CAP),
+    pending: gate.pending.filter((p) => refs.has(p)),
+    rejected,
+  };
+}
 
 export interface Announcement {
   title: string;

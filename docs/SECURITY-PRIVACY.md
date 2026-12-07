@@ -31,3 +31,9 @@ Device loss: remove the device's push subscription by signing out in the app, re
 - **Owner-editable retention** (`PUT /api/owner/settings`, owner only, Origin + `X-Requested-With`, audited without personal data). With no saved setting the environment policy applies unchanged. "Indefinite" still requires the owner's written approval and a matching privacy page.
 - **Private growth pack** is served only to the signed-in owner by the Worker and is checked out of the public build by `npm run check:public-output` (`docs/PRIVATE-REPO-READINESS.md`).
 - Staging key rotation revokes sessions (tested); staging credentials are separate from production Access (`docs/STAGING.md`).
+
+## Content-Security-Policy
+
+The generated `_headers` (scripts/finalize-static.mjs, built by `scripts/lib/csp.mjs`) sends one CSP for every page: `default-src 'self'`; `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com` (inline hydration scripts change every build, so no hash list is possible on a static host); `frame-src https://challenges.cloudflare.com`; `connect-src 'self' <Worker API origin from VITE_API_BASE> https://challenges.cloudflare.com` (Turnstile needs the script, the challenge iframe and its connections); `img-src 'self' data: blob:`; `style-src 'self' 'unsafe-inline'`; `font-src 'self' data:`; `worker-src`/`manifest-src 'self'` (Manager app); `frame-ancestors 'none'`; `object-src 'none'`; `base-uri`/`form-action 'self'`. The header string is covered by `worker/test/csp-and-gate.test.ts`.
+
+**Not verified on the hosted site:** that Cloudflare Pages / Workers Static Assets apply `_headers` exactly as written, and that no page logs a CSP violation in a real browser (open the console on `/`, `/request-quote/`, `/manager/` after sign-in and submit a quote with the real Turnstile widget). If a legitimate resource is blocked, add its exact origin in `scripts/lib/csp.mjs` and rebuild; do not remove the policy.

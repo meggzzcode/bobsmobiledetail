@@ -103,13 +103,13 @@ describe("live owner client", () => {
       s.addManualReservation("v1", { slotIndex: 1, vehicle: "v", idempotencyKey: "k" }),
     );
     expect([c.url, c.method]).toEqual(["https://x.test/api/owner/visits/v1/reservations", "POST"]);
-    c = await run({ ok: true, community: {} }, (s) => s.getCommunitySettings("p-1"));
+    c = await run({ ok: true, settings: {} }, (s) => s.getCommunitySettings("p-1"));
     expect([c.url, c.method]).toEqual(["https://x.test/api/owner/partners/p-1/community", "GET"]);
-    c = await run({ ok: true, community: {} }, (s) =>
+    c = await run({ ok: true, settings: {} }, (s) =>
       s.saveCommunitySettings("p-1", { publicName: "N" }),
     );
     expect([c.method, c.body]).toEqual(["PATCH", { publicName: "N" }]);
-    c = await run({ ok: true, community: {} }, (s) => s.activateCommunity("p-1"));
+    c = await run({ ok: true, settings: {} }, (s) => s.activateCommunity("p-1"));
     expect([c.url, c.method]).toEqual([
       "https://x.test/api/owner/partners/p-1/community/activate",
       "POST",
@@ -164,7 +164,7 @@ describe("live owner client", () => {
 
 describe("live public client", () => {
   it("uses the documented endpoints and attaches the Turnstile token", async () => {
-    const f = mock({ ok: true, community: {} });
+    const f = mock({ ok: true, settings: {} });
     const s = createLivePublicScheduling({
       base: "",
       fetcher: f as unknown as typeof fetch,
@@ -178,7 +178,7 @@ describe("live public client", () => {
     expect(await s.getVisit("c1", "v1")).toEqual({ community: { name: "n" }, visit: { v: 1 } });
     expect(lastCall(f).url).toBe("/api/public/community/c1/visits/v1");
 
-    f.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, result: { ref: "R" } })));
+    f.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, ref: "R" })));
     const input = { slotIndex: 1, name: "n", phone: "p", vehicle: "v", requestId: "r1" };
     expect(await s.requestSlot("c1", "v1", input)).toEqual({ ref: "R" });
     const c = lastCall(f);
@@ -186,7 +186,7 @@ describe("live public client", () => {
     expect(c.body).toEqual({ ...input, turnstileToken: "tok" });
     expect((c.init?.headers as Record<string, string>)["X-Requested-With"]).toBeUndefined();
 
-    f.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, status: { ref: "R" } })));
+    f.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, ref: "R" })));
     expect(await s.getStatus("secret")).toEqual({ ref: "R" });
     expect([lastCall(f).url, lastCall(f).method, lastCall(f).body]).toEqual([
       "/api/public/status",

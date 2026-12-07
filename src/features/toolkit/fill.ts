@@ -50,33 +50,6 @@ export function prospectValues(p: Prospect): Values {
   };
 }
 
-function facts(list: { fact: string; sourceUrl: string | null }[], none: string): string {
-  if (!list.length) return `- ${none}`;
-  return list.map((f) => `- ${f.fact}${f.sourceUrl ? ` (source: ${f.sourceUrl})` : ""}`).join("\n");
-}
-
-/** Values for the "Prospect details (public information only)" block of the AI prompt. */
-export function promptProspectValues(p: Prospect): Values {
-  return {
-    prospectName: p.organization,
-    prospectType: p.propertyType,
-    prospectCity: [p.city, p.county ? `${p.county} County` : ""].filter(Boolean).join(", "),
-    prospectWebsite: p.website ?? "Not found",
-    prospectPhone:
-      p.publicPhone ?? "No reliable public phone confirmed (sources conflict or none found)",
-    prospectEmail: p.publicEmail ?? "No public email found",
-    prospectContact:
-      p.publicContactName ?? `Not found (likely role: ${p.suggestedDecisionMakerRole})`,
-    prospectVerifiedFacts: facts(
-      [...p.verifiedFacts, ...p.amenitiesRelevant],
-      "None recorded; verify everything",
-    ),
-    prospectAssumptions: p.assumptions.length
-      ? p.assumptions.map((a) => `- ${a}`).join("\n")
-      : "- None recorded",
-  };
-}
-
 export function fillFor(text: string, pack: ToolkitPack, prospect?: Prospect | null): string {
   return fillTemplate(text, {
     ...businessValues(pack),

@@ -193,14 +193,14 @@ website, Growth Toolkit, notifications and settings. Search never puts customer 
 
 ## Media framing and video
 
-- `Photo` has `fit="cover"` (default, unchanged) and `fit="smart"`. Smart compares the photo's shape from the media
-  manifest (`w`, `h`) with the frame (`ratio`, or `fitFrame` for class-sized frames; `fitFrame` can be `{ base, sm }`).
-  More than about 25% apart: the whole photo (`object-contain`) over a blurred, scaled decorative copy of the same URL
-  (`aria-hidden`, no extra download) on `stone`, and never wider than its own pixels. Otherwise, or with unknown
-  size: cover. Used by Our Work tiles, Home gallery, Home Meet Bob and the About portrait. The frame keeps its aspect
-  box, so there is no layout shift. The blur is static: nothing here moves, so motion and reduced-motion are unaffected.
+- `Photo` has `fit="cover"` (default, fixed frames: hero, About, service, partnership), `fit="natural"` (gallery tiles) and
+  `fit="contain"` (the larger viewer). Natural tiles take their shape from the media manifest (`w`, `h`) clamped to 2:3 ..
+  16:9 (`tileLayout`), so ordinary portrait and landscape photos show uncropped; only extreme panoramas or tall photos
+  sit whole in a plain `stone` frame (no blur layer). A tile is never wider than the photo's own pixels. Unknown size:
+  4:5 cover. The tile reserves its aspect-ratio box, so there is no layout shift. Our Work uses CSS columns (masonry,
+  consistent gutters); Home keeps its staggered `Reveal` strip.
 - `imageSrcSet` lists every manifest variant (480, 800, 1280, 1600 ...).
 - `ClickToPlayVideo` (`components/site`): poster button with a play badge, mounts a `<video controls playsInline
 preload="none" autoPlay>` only after the tap. Renders nothing if the clip is not in the video manifest, not
-  approved, or rejected. `PlayBadge` is static. Our Work tiles with a valid clip show the badge; the viewer shows the player.
-- `PhotoCheck` (`components/manager`) on Manager > My website, using the existing `Panel` and tokens.
+  publishable, or rejected (and has no poster). Never autoplays. `PlayBadge` is static. Our Work tiles with a valid clip show the badge; the viewer shows the player.
+- `MediaNotices` and `GalleryCapacity` (`components/manager`) on Manager > My website: capacity line always, notices only when something needs action (nothing when clean), using the existing tokens.

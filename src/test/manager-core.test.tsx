@@ -1,0 +1,393 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { readFileSync, readdirSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Route as LayoutRoute } from "@/routes/manager";
+import { Route as HomeRoute } from "@/routes/manager.index";
+import { Route as ScheduleRoute } from "@/routes/manager.schedule";
+import { Route as MoreRoute } from "@/routes/manager.more";
+import { InquiryDetail } from "@/components/manager/InquiryDetail";
+import { getOwnerScheduling } from "@/features/scheduling";
+import { resetDemoScheduling } from "@/features/scheduling/demo";
+import { inquirySource, resetManager } from "@/features/manager/store";
+
+// Tuesday, December 8, 2026, 10:00 AM in Georgia. The demo fixtures are built around "today".
+const NOW = new Date("2026-12-08T15:00:00Z");
+const TODAY = "2026-12-08";
+
+const comp = (r: { options: { component?: unknown } }) =>
+  r.options.component as () => React.ReactElement;
+const stub = (label: string) => () => <p>{label}</p>;
+
+function renderManager(path: string) {
+  const root = createRootRoute({ component: () => <Outlet /> });
+  const layout = createRoute({
+    getParentRoute: () => root,
+    path: "/manager",
+    component: comp(LayoutRoute),
+  });
+  const child = (p: string, component: () => React.ReactElement) =>
+    createRoute({ getParentRoute: () => layout, path: p, component });
+  const detail = () => {
+    const Inner = () => <InquiryDetail id="q-1042" />;
+    return <Inner />;
+  };
+  const router = createRouter({
+    routeTree: root.addChildren([
+      layout.addChildren([
+        child("/", comp(HomeRoute)),
+        child("/schedule", comp(ScheduleRoute)),
+        child("/more", comp(MoreRoute)),
+        child("/inquiries", stub("Inquiries list")),
+        child("/inquiries/q-1042", detail),
+        child("/inquiries/new", stub("New customer")),
+        child("/growth", stub("Growth")),
+        child("/website", stub("Website")),
+        child("/visits/$id", stub("Visit")),
+      ]),
+    ]),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+  resetManager();
+  resetDemoScheduling();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const bottomNav = () => screen.getByRole("navigation", { name: "Business Manager" });
+
+describe("navigation", () => {
+  it("has exactly four primary destinations on phone and desktop", async () => {
+    renderManager("/manager");
+    await screen.findByTestId("home-greeting");
+    // The desktop sidebar also has a short "Quick links" list below the four destinations.
+    const names = (nav: HTMLElement) =>
+      within(within(nav).getAllByRole("list")[0]!)
+        .getAllByRole("link")
+        .map((a) => a.textContent?.replace(/,.*$/, "").replace(/\d+/g, "").trim());
+    expect(names(bottomNav())).toEqual(["Home", "Schedule", "Inquiries", "More"]);
+    expect(names(screen.getByRole("navigation", { name: "Manager sections" }))).toEqual([
+      "Home",
+      "Schedule",
+      "Inquiries",
+      "More",
+    ]);
+  });
+});
+
+describe("Home", () => {
+  it("shows the sections in the agreed order with the greeting and Georgia date", async () => {
+    renderManager("/manager");
+    expect(await screen.findByRole("heading", { name: "Good morning, Bob." })).toBeInTheDocument();
+    expect(screen.getByText("Tuesday, December 8, 2026")).toBeInTheDocument();
+    await screen.findByText("Jamie Sample");
+    const ids = [
+      "home-greeting",
+      "home-counts",
+      "home-today",
+      "home-attention",
+      "home-quick",
+      "home-search",
+      "home-growth",
+    ];
+    const els = ids.map((id) => screen.getByTestId(id));
+    for (let n = 1; n < els.length; n++)
+      expect(els[n - 1]!.compareDocumentPosition(els[n]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    // Today's work: chronological, with Call, Text, Directions, View and Complete job.
+    const today = within(screen.getByTestId("home-today"));
+    const cards = today.getAllByRole("article");
+    expect(cards[0]).toHaveTextContent("Jamie Sample");
+    expect(cards[1]).toHaveTextContent("Taylor Sample");
+    expect(within(cards[0]!).getByText("Call")).toBeInTheDocument();
+    expect(within(cards[0]!).getByText("Directions")).toBeInTheDocument();
+    expect(within(cards[0]!).getByRole("button", { name: /Complete job/ })).toBeInTheDocument();
+    // The decision on a proposed visit is raised, and Growth gets the prominent shortcut.
+    expect(
+      within(screen.getByTestId("home-attention")).getByText(/requests waiting/),
+    ).toBeVisible();
+    expect(within(screen.getByTestId("home-growth")).getByText(/need your decision/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add appointment" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add customer" })).toBeInTheDocument();
+  });
+
+  it("has one calm empty state when nothing is scheduled today", async () => {
+    for (const a of (await getOwnerScheduling().getSchedule(TODAY, TODAY)).appointments)
+      await getOwnerScheduling().cancelAppointment(a.id);
+    renderManager("/manager");
+    expect(await screen.findByText("No appointments scheduled today.")).toBeInTheDocument();
+    const empty = screen.getByTestId("today-empty");
+    expect(within(empty).getByRole("button", { name: "Add appointment" })).toBeInTheDocument();
+    expect(within(screen.getByTestId("home-today")).queryAllByRole("article")).toHaveLength(0);
+  });
+
+  it("shows a community visit as ONE grouped card, never one card per resident", async () => {
+    await getOwnerScheduling().getSchedule(TODAY, TODAY); // seed the fixtures as of Dec 8
+    vi.setSystemTime(new Date("2026-12-14T15:00:00Z")); // the confirmed fixture visit is today
+    renderManager("/manager");
+    const card = await screen.findByRole("article", { name: /Community visit/ });
+    expect(within(screen.getByTestId("home-today")).getAllByRole("article")).toHaveLength(1);
+    expect(card).toHaveTextContent("Confirmed");
+    expect(card).toHaveTextContent("1 confirmed");
+    expect(card).toHaveTextContent("10:00 AM – 2:00 PM");
+    expect(within(card).getByRole("link", { name: "Open visit" })).toHaveAttribute(
+      "href",
+      "/manager/visits/visit-fixture-confirmed",
+    );
+    expect(screen.queryByText("Jordan Sample")).not.toBeInTheDocument();
+  });
+
+  it("searches customers without putting the search in the address", async () => {
+    renderManager("/manager");
+    const box = await screen.findByLabelText("Find a customer");
+    fireEvent.change(box, { target: { value: "Jamie" } });
+    const list = await screen.findByTestId("customer-results", {}, { timeout: 3000 });
+    expect(list).toHaveTextContent("Jamie Sample");
+  });
+});
+
+describe("Schedule", () => {
+  it("moves by week, selects dates and says plainly when a day is empty", async () => {
+    renderManager("/manager/schedule");
+    expect(await screen.findByTestId("week-range")).toHaveTextContent("Sun, Dec 6 – Sat, Dec 12");
+    expect(await screen.findByText("Jamie Sample")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Today" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(screen.getByTestId("week-range")).toHaveTextContent("Sun, Dec 13 – Sat, Dec 19");
+    await waitFor(() => expect(screen.queryByText("Jamie Sample")).not.toBeInTheDocument());
+    // The selected day (Tuesday Dec 15) is empty.
+    expect(await screen.findByText("No appointments scheduled.")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Add appointment" }).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Week" }));
+    await waitFor(() => expect(screen.getAllByText("No appointments scheduled.")).toHaveLength(5));
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to today" }));
+    expect(screen.getByTestId("week-range")).toHaveTextContent("Sun, Dec 6 – Sat, Dec 12");
+    fireEvent.click(screen.getByRole("button", { name: "This week" }));
+    expect(await screen.findByText("Jamie Sample")).toBeInTheDocument();
+    // Community visits appear once each, Proposed apart from Confirmed.
+    const visit = await screen.findByRole("article", { name: /Community visit/ });
+    expect(visit).toHaveTextContent("Proposed");
+    expect(visit).toHaveTextContent("2 waiting for your decision");
+    expect(screen.queryByText("Riley Sample")).not.toBeInTheDocument();
+  });
+
+  it("selecting a date shows that day only", async () => {
+    renderManager("/manager/schedule");
+    await screen.findByText("Jamie Sample");
+    fireEvent.click(screen.getByRole("button", { name: /^Wed 9 December 9, 2026/ }));
+    expect(await screen.findByText("Sam Sample")).toBeInTheDocument();
+    expect(screen.queryByText("Jamie Sample")).not.toBeInTheDocument();
+  });
+});
+
+async function openArrange() {
+  renderManager("/manager/inquiries/q-1042");
+  fireEvent.click(await screen.findByTestId("arrange-appointment"));
+  return await screen.findByRole("dialog");
+}
+const fill = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const customerAppts = async () =>
+  (await getOwnerScheduling().getSchedule("2026-12-08", "2026-12-31")).appointments.filter(
+    (a) => a.inquiryId === "q-1042",
+  );
+
+describe("arranging a private appointment", () => {
+  it("is prefilled from the record, shows the preference, and handles a clash", async () => {
+    const dialog = await openArrange();
+    const q = inquirySource.get("q-1042")!;
+    expect(within(dialog).getByTestId("appt-customer")).toHaveTextContent(q.name);
+    expect((screen.getByLabelText("Service") as HTMLInputElement).value).toBe(
+      q.kind === "quote" ? q.service : "",
+    );
+    // A website preference is only a suggestion until the owner chooses it.
+    expect(await customerAppts()).toHaveLength(0);
+
+    // Clashes with Jamie Sample's 9:00-11:00 job today.
+    fill("Date", TODAY);
+    fill("Starts", "09:30");
+    fill("Service", "Full Detail");
+    fireEvent.click(screen.getByRole("button", { name: "Save appointment" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/overlaps/i);
+    fireEvent.click(within(alert).getByRole("button", { name: "Pick another time" }));
+    expect(screen.getByLabelText("Date")).toHaveFocus();
+    expect(await customerAppts()).toHaveLength(0);
+
+    fill("Starts", "16:00");
+    fireEvent.click(screen.getByRole("button", { name: "Save appointment" }));
+    expect(await screen.findByText("Appointment saved.")).toBeInTheDocument();
+    expect(screen.getByText(/Nothing was sent/)).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByText("Call")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByText("Text")).toBeInTheDocument();
+    const appts = await customerAppts();
+    expect(appts).toHaveLength(1);
+    expect(appts[0]!.status).toBe("confirmed");
+    // The record moves on by itself: no manual status step.
+    expect(inquirySource.get("q-1042")!.status).toBe("agreed");
+  });
+
+  it("creates only one appointment when Save is tapped repeatedly", async () => {
+    await openArrange();
+    fill("Starts", "16:00");
+    fill("Service", "Full Detail");
+    const save = screen.getByRole("button", { name: "Save appointment" });
+    fireEvent.click(save);
+    fireEvent.click(save);
+    fireEvent.click(save);
+    await screen.findByText("Appointment saved.");
+    expect(await customerAppts()).toHaveLength(1);
+  });
+
+  it("can add a brand-new customer with only a name and phone", async () => {
+    renderManager("/manager/schedule");
+    fireEvent.click((await screen.findAllByRole("button", { name: "Add appointment" }))[0]!);
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "New customer" }));
+    fill("Name", "Pat Newcomer");
+    fill("Phone", "(770) 555-0199");
+    fill("Starts", "16:00");
+    fill("Service", "Exterior Shine");
+    fireEvent.click(screen.getByRole("button", { name: "Save appointment" }));
+    await screen.findByText("Appointment saved.");
+    const s = await getOwnerScheduling().getSchedule(TODAY, TODAY);
+    expect(s.appointments.some((a) => a.customerName === "Pat Newcomer")).toBe(true);
+  });
+});
+
+describe("completing a job", () => {
+  it("saves without an amount: unknown stays unknown, and it leaves the upcoming list", async () => {
+    renderManager("/manager");
+    const card = await screen.findByRole("article", { name: /Jamie Sample/ });
+    fireEvent.click(within(card).getByRole("button", { name: /Complete job/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Jamie Sample")).toBeInTheDocument();
+    expect((screen.getByLabelText("Service done") as HTMLInputElement).value).toBe(
+      "Exterior Shine",
+    );
+    const save = screen.getByRole("button", { name: "Save job" });
+    fireEvent.click(save);
+    fireEvent.click(save);
+    await screen.findByText("Job saved.");
+    const done = (await getOwnerScheduling().getSchedule(TODAY, TODAY)).appointments.find(
+      (a) => a.customerName === "Jamie Sample",
+    )!;
+    expect(done.status).toBe("completed");
+    expect(done.amountCents).toBeNull();
+    const rec = inquirySource.get(done.inquiryId!)!;
+    expect(rec.status).toBe("completed");
+    expect(rec.completion?.amountCents).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("article", { name: /Jamie Sample/ })).queryByRole("button", {
+          name: /Complete job/,
+        }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+});
+
+describe("canceling", () => {
+  it("asks first, keeps the customer, and can be undone", async () => {
+    renderManager("/manager");
+    const card = await screen.findByRole("article", { name: /Taylor Sample/ });
+    fireEvent.click(within(card).getByRole("button", { name: /View appointment/ }));
+    await screen.findByRole("dialog");
+    expect(screen.getByText(/Add to my calendar/).closest("a")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel appointment" }));
+    expect(screen.getByText(/record stays/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel appointment" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, cancel it" }));
+    await screen.findByText("Appointment canceled.");
+    const names = async () =>
+      (await getOwnerScheduling().getSchedule(TODAY, TODAY)).appointments.map(
+        (a) => a.customerName,
+      );
+    expect(await names()).not.toContain("Taylor Sample");
+    expect(inquirySource.get("q-1042")).toBeTruthy();
+    expect(inquirySource.list().some((i) => i.name === "Taylor Sample")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /Undo/ }));
+    await screen.findByText("Appointment put back.");
+    expect(await names()).toContain("Taylor Sample");
+  });
+});
+
+describe("More", () => {
+  it("lists every occasional destination, with Website moved here", async () => {
+    renderManager("/manager/more");
+    const list = await screen.findByTestId("more-list");
+    const labels = within(list)
+      .getAllByRole("link")
+      .map((a) => a.querySelector("span.font-semibold")?.textContent);
+    expect(labels).toEqual([
+      "Grow My Business",
+      "Website",
+      "Business settings",
+      "Notifications",
+      "Data export",
+      "Retention",
+      "System health",
+    ]);
+    expect(within(list).getByRole("link", { name: /Grow My Business/ })).toHaveAttribute(
+      "href",
+      "/manager/growth",
+    );
+    expect(within(list).getByRole("link", { name: /Website/ })).toHaveAttribute(
+      "href",
+      "/manager/website",
+    );
+  });
+});
+
+describe("owner-facing wording", () => {
+  const FORBIDDEN = /\b(CRM|pipeline|schema|token|entity|attribution|qualification)\b/i;
+  const dir = "src/components/manager/schedule";
+  const files = [
+    ...readdirSync(dir)
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => `${dir}/${f}`),
+    "src/components/manager/MoreList.tsx",
+    "src/routes/manager.index.tsx",
+    "src/routes/manager.schedule.tsx",
+  ];
+  it.each(files)("%s uses plain business language", (f) => {
+    const src = readFileSync(f, "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    expect(src.match(FORBIDDEN)).toBeNull();
+  });
+  it("does not use the words on the rendered Home, Schedule and sheets", async () => {
+    renderManager("/manager");
+    await screen.findByText("Jamie Sample");
+    fireEvent.click(screen.getAllByRole("button", { name: "Add appointment" })[0]!);
+    await screen.findByRole("dialog");
+    expect(document.body.textContent).not.toMatch(FORBIDDEN);
+  });
+});

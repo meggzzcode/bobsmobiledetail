@@ -263,10 +263,10 @@ Image.new("RGB", (1600, 1200), (10, 120, 200)).save(os.path.join(${u}, "shot.HEI
     },
   );
 
-  it.skipIf(!HAS_FFMPEG)("rejects a video longer than 90 seconds", () => {
+  it.skipIf(!HAS_FFMPEG)("rejects a video longer than 60 seconds", () => {
     const rej = lib("media-report.json").rejected as { path: string; reason: string }[];
     const r = rej.find((e) => e.path === "/uploads/long.mp4");
-    expect(r?.reason).toMatch(/95 seconds long; the limit is 90 seconds/);
+    expect(r?.reason).toMatch(/too long \(95 seconds\)\. Choose a clip under 60 seconds\./);
     expect(lib("video-manifest.json")["/uploads/long.mp4"]).toBeUndefined();
   });
 

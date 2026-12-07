@@ -26,7 +26,7 @@ Tips
 - **Approved photos** (`media.json`): an uploaded photo shows on the live site only after its path is listed as approved. Don't approve photos with license plates, house numbers or people you haven't asked.
 - **Permanent ID** (Services) is technical and hidden; you never manage it. See "Service IDs" below.
 - **Phone:** one field, any US format; the site formats it and uses it for Call/Text.
-- **Adding a photo:** 1) upload it where it's used (gallery, logo, homepage); 2) add it under _Approved photos_ only if you have permission and no plate/house number/face is visible. The private demo ignores step 2; the live site needs it.
+- **Adding a photo:** upload it where it's used (gallery, logo, homepage) and save. No approval step for your own photos; only the early logo and work photos on hold (`heldUploads`) need releasing, and that is the website helper's job.
 - Quote requests are saved in the private Business Manager inbox (not emailed) once launched.
 - **Partnerships page:** the "Call or email Bob" block (Pages CMS: Partnerships > Direct contact) and the "form is optional" note are editable text. The Call and Email buttons use the business phone and email from Business details; do not add claims you cannot back up.
 
@@ -34,8 +34,11 @@ Tips
 
 Every service has a permanent ID (for example `exterior-shine`, `interior-refresh`, `thorough-clean`). Quote links (`/request-quote?service=...`), gallery and before-and-after associations and page anchors use it. Owners never type or manage IDs.
 
-- The ID field in `.pages.yml` is a hidden **string** with the pattern `^[a-z0-9][a-z0-9-]{1,63}$`, not Pages CMS's `uuid` type: the `uuid` type rejects the existing readable IDs, so saving a service would fail. Existing IDs are never changed; renaming a service keeps its ID.
-- Pages CMS cannot generate a slug. A **new** service is saved with no ID (the empty field is omitted). The site then derives one from the name (`Pet Hair Rescue` becomes `pet-hair-rescue`, `-2`, `-3` if taken) while building, and it stays the same for as long as the name does not change. To make it permanent (so a later rename cannot change it), the web helper runs `node scripts/ensure-service-ids.mjs` after a new service is added and commits the result. Any ID string is accepted by the site (readable slug, uuid, random token).
+- **What Pages CMS can and cannot do (checked against the official docs, pagescms.org/docs/configuration/fields).** There is a `uuid` field type: "a stable unique ID", generated for new entries, with `generate: false`/`editable` options. The docs do NOT say a uuid is generated for each new item of a **list**, and do not say that an existing non-uuid value such as `exterior-shine` is accepted. Because a failed save of Services & Prices would be far worse than a missing id, the ID field stays a hidden **string** with the pattern `^[a-z0-9][a-z0-9-]{1,63}$` and every existing id is kept as is. (Not verified on the hosted CMS: whether `uuid` would work for list items; if it does, only the field type in `.pages.yml` needs to change, the rest of this design still applies.)
+- **How a new service or extra gets its id (automatic, no developer).** A new item is saved without an id. The GitHub Action **Ensure permanent ids** (`.github/workflows/ensure-ids.yml`, patterned on Process uploaded media) runs on the deploy branch when `src/content/services.json` or `extras.json` changes, runs `scripts/ensure-service-ids.mjs`, and commits an opaque id such as `svc-3fa91c0b72de` (extras: `extra-...`) with the message `Add permanent ids [skip ids]`. This normally takes about a minute. The id is **never derived from the name or the list position**, so renaming, reordering, hiding, or two services with the same name can never change or collide ids. If the same id is somehow used twice, the first item keeps it and the later copy gets a new one.
+- **Until the id is written** the new service is listed on the website but cannot be priced, requested in the quote form, or linked; the website helper never has to do anything by hand. `scripts/check-content.mjs` (run by the build) warns about such an item and FAILS the build on a duplicated or malformed id.
+- **Order.** The website shows services in the order of the list in the editor: drag to reorder; a new service is added at the end. There is no number to type (the old "Display order" box was removed; a leftover value in the file is ignored).
+- Extras use the same ids (`appliesTo` / `includedIn` refer to service ids; each extra has its own id). Gallery photos, before-and-after pairs, `?service=<id>` links, vehicle prices and stored quote snapshots all use these ids.
 - Hide or discontinue a service with **Show on website** off instead of deleting it. A hidden, deleted or unknown ID never breaks anything: an old quote link just opens the normal quote form, and a gallery photo or comparison that points at it stays visible without a link.
 - Quote requests store the service **name as the customer saw it** (a snapshot), not the ID, so historical inquiries are unaffected by renames, hiding or deletion.
 
@@ -61,17 +64,28 @@ The staging display flag is resolved only in `scripts/app-env.mjs` and ignored i
 
 ## To verify in the hosted Pages CMS (cannot be proven locally)
 
-1. Saving a service with a hidden string ID field and the pattern above succeeds; existing IDs are kept; a new service saves with the ID empty.
+1. Saving a service with a hidden string ID field and the pattern above succeeds; existing IDs are kept; a new service saves with the ID empty; a minute later the Action's commit adds the id (and Workers Builds rebuilds on that commit; whether it does is NOT verified).
 2. Hidden fields are preserved (not dropped) on save for existing list items.
 3. An optional field with a pattern (announcement date, ID) accepts an empty value.
 4. Saving an announcement with an empty end date leaves no `expires` value.
 5. Image thumbnails: values under `/demo-assets/...` (sample photos) and `/uploads/work/...` may not show thumbnails because the CMS media library is `public/uploads` only; uploads shown under `/uploads/...` should. If sample photos need thumbnails, add a second named media entry for `public/demo-assets`.
 6. Pages CMS writes the file with its own key order and formatting; this is harmless.
 
-## Photo permission and video (new)
+## Photos and video
 
-- Each gallery item and before/after pair has a permission box (`ownerConfirmed`); Photos & Logo has one
-  (`photosConfirmed`) for the four big photos. A ticked upload shows on the live site. The older approved-photos list
-  still works. Existing items are not ticked.
+- Routine photos need no permission box and no approval step: Bob uploads and saves. The early logo and work photos
+  (`heldUploads` in `media.json`) stay on hold until `approvedUploads` lists them; that list is for the agency/owner, not
+  for routine uploads.
+- Limits: Our Work 12 photos (each before & after pair counts as 2), 2 videos, 3 on the homepage; one photo per service.
 - Gallery items may have one optional `video`. Uploads accept heic, heif, mp4, mov, m4v and webm. See `docs/MEDIA-WORKFLOW.md`.
 - The four big photos have minimum widths (homepage 1200, About 800, Partnerships 800, Meet Bob 600 pixels); smaller ones fall back to the previous photo.
+
+## If a page in the editor will not open (stale browser draft)
+
+Pages CMS keeps unsaved edits as a **draft in your browser**. After the fields of a page change, an old draft can stop that page (for example Services & Prices) from opening. Recovery, without losing anything saved:
+
+1. Open the page in the editor. If it shows a draft notice, or has a history/menu button, choose **Discard changes** (some versions call it **Reset**). This removes only the unsaved draft in this browser; everything already saved is kept.
+2. Reload and make the change again. If the page still will not open, try a private browser window (it has no stale draft), or ask the website helper; **do not restore an old draft**.
+3. The same text is shown in the Business Manager under My website.
+
+Safeguards in the code: the website reads every content file through a tolerant normalizer (`scripts/content-shapes.mjs`), so an older or odd shape (wrong type, missing key, leftover key) loads with safe defaults and never drops the owner's text; schema changes are additive only; a renamed key needs a migration in the normalizer first. A stale draft can never turn prices on: `pricesConfirmed` is only true when the file says the boolean `true`, and production stays off until the owner confirms. Not verified: the exact wording of the hosted CMS's draft controls (they may differ by version).

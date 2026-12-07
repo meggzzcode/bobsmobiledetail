@@ -1,47 +1,74 @@
 name: Process uploaded media
 
-# Runs automatically when the owner uploads photos or videos through Pages CMS (a commit to the
-# deploy branch). It shrinks and cleans them, then commits the result back. See docs/MEDIA-PIPELINE.md.
+# Runs after the owner uploads photos or videos through Pages CMS (a commit to the deploy branch): shrinks and
+# cleans them (EXIF/GPS removed, rotated upright, HDR video tone-mapped) and commits the result back.
+# Design and failure behaviour: docs/MEDIA-PIPELINE.md.
+#
+# SAFETY NET: this job is NOT what keeps the site safe. scripts/publish-gate.mjs runs at the start of every
+# site build and withholds anything that is not yet processed output. So if this job is late, fails, or never
+# runs, visitors simply do not see the new photo yet; they never see an original.
 on:
   push:
     branches:
       - claude/bobs-detail-website-engineering-ag2ue4
+    # Uploads, and any content file (a content edit can reference/replace media and move the last-good photo).
+    # The processor is idempotent, so a content-only push is a ~1 minute no-op without a commit.
     paths:
       - "public/uploads/**"
-      - "src/content/photos.json"
-  workflow_dispatch:
+      - "src/content/**"
+  workflow_dispatch: # manual re-run (for example after a failure)
 
+# Least privilege: only what the push needs. Everything else becomes "none".
 permissions:
   contents: write
 
+# One run at a time and never cancel a running one: cancelling mid-push could leave work half done.
+# GitHub keeps only the newest queued run; that is fine because every run starts from the branch TIP
+# (see checkout `ref`) and processes everything that is unprocessed.
 concurrency:
   group: process-media
   cancel-in-progress: false
 
 jobs:
   process:
-    # The bot's own commit carries [skip media]; the script is idempotent anyway.
-    if: ${{ !contains(github.event.head_commit.message, '[skip media]') }}
+    # Loop prevention, belt and braces: the bot's commit says [skip media], and the bot is skipped by name.
+    # (A GITHUB_TOKEN push does not start workflows anyway; these guard against a token change later.)
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      (github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip media]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The branch tip at job start, not the commit that triggered a (possibly long-queued) run.
+          ref: ${{ github.ref }}
+          # Shallow is enough: the script fetches 50 commits more only if it has to rebase.
+          fetch-depth: 50
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install image libraries
-        run: pip install pillow pillow-heif
-      - name: Process new uploads
-        run: python3 scripts/process-uploads.py
-      - name: Commit results
+      - name: Install libraries
+        # Minimum versions pinned; the processor needs Pillow (ICC conversion), pillow-heif (iPhone HEIC).
+        run: pip install "pillow>=10.4" "pillow-heif>=0.18"
+      - name: Install ffmpeg if the runner image lacks it
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
+      - name: Process, commit and push
+        # The script retries a rejected push up to 4 times (fetch, rebase, re-run the processor, push). It never
+        # force-pushes and makes no commit when nothing changed. A failure here fails the job visibly (GitHub
+        # emails the repository owner); the site stays correct because of the publish gate.
+        run: bash scripts/commit-media.sh "${GITHUB_REF_NAME}"
+      - name: Summary of withheld media
+        if: always()
         run: |
-          if [ -n "$(git status --porcelain)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A public/uploads public/demo-assets src/content src/lib
-            git commit -m "Process uploaded media [skip media]"
-            git pull --rebase
-            git push
-          else
-            echo "Nothing to change."
-          fi
+          {
+            echo "### Media the website is withholding"
+            python3 - <<'PY'
+          import json
+          try:
+              rej = json.load(open("src/lib/media-report.json")).get("rejected", [])
+          except Exception:
+              rej = []
+          print("None." if not rej else "\n".join(f"- `{e['path']}`: {e['reason']}" for e in rej))
+          PY
+          } >> "$GITHUB_STEP_SUMMARY"

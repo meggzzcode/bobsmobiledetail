@@ -772,6 +772,22 @@ describe("completed vs closed filters", () => {
   }
   const idsOf = (j: Json) => (j.inquiries as { id: string }[]).map((i) => i.id).sort();
 
+  it("follow-up = contacted + quoted; arranged = agreed; an agreed record never needs a response", async () => {
+    const ids: Record<string, string> = {};
+    for (const [i, st] of (["contacted", "quoted", "agreed", "new"] as const).entries()) {
+      const r = await submit(quote(), "tok", `5.5.5.${i}`);
+      const id = ((await r.json()) as Json).reference as string;
+      raw().exec(`update inquiries set status='${st}' where id='${id}'`);
+      ids[st] = id;
+    }
+    const q = (f: string) => getJson(`/api/owner/inquiries?filter=${f}&limit=25`);
+    expect(idsOf(await q("follow-up"))).toEqual([ids["contacted"]!, ids["quoted"]!].sort());
+    expect(idsOf(await q("arranged"))).toEqual([ids["agreed"]!]);
+    const all = await q("all");
+    expect(all.counts).toMatchObject({ all: 4, new: 1, "follow-up": 2, arranged: 1 });
+    expect(await getJson("/api/owner/summary")).toMatchObject({ followUp: 2, arranged: 1 });
+  });
+
   it("separates completed, closed and finished, with counts for all", async () => {
     const ids = await seed();
     const q = (f: string) => getJson(`/api/owner/inquiries?filter=${f}&limit=25`);
@@ -783,6 +799,7 @@ describe("completed vs closed filters", () => {
       all: 4,
       new: 1,
       "follow-up": 1,
+      arranged: 0,
       completed: 1,
       closed: 1,
       finished: 2,

@@ -20,7 +20,7 @@ F. Manual records: add a customer (phone/text/social/referral/in-person) and a p
 G. Partnership: stages (Prospect identified ... Not proceeding), follow-up date shows on Home as due/overdue; notes, arrangement, previous service days; "Copy quote link" then submit a quote through it: the inquiry is attributed; complete it with an amount: partnership shows completed count and ACTUAL revenue only; estimates never counted.
 H. Customer history: a returning phone/email shows earlier inquiries with "may be the same customer" wording; a same-name-only record does not match.
 I. Completion details save; CSV export downloads, formula cells are prefixed with a quote; manual delete asks for confirmation and writes an audit row.
-J. More > Grow My Business: five prospects labelled potential opportunities; phone conflicts shown, no call link; Copy Prompt; Open ChatGPT opens in a new tab; templates copy; calculator works; "Create partnership record" creates one record.
+J. More > Growth: three sections (My partnerships, Find new partners, Promote your business); five researched organizations labelled "Researched · not contacted"; phone conflicts shown, no call link; messages copy; "Save to My partnerships" creates one record. (The AI prompt, ChatGPT link and calculators were removed.)
 K. Retention card: shows current source (env/owner); do NOT change staging retention without authorization.
 L. Anonymous/reviewer refusals: `/manager/`, `/api/owner/*` refused as before; sign-out and key rotation end sessions (`docs/STAGING.md`).
 M. PWA: install, offline page, no customer data cached.

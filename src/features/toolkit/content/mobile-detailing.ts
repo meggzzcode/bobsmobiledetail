@@ -5,99 +5,14 @@
  */
 import type { ToolkitPack } from "../types";
 
-type Content = Pick<
-  ToolkitPack,
-  | "promptTemplate"
-  | "templates"
-  | "objections"
-  | "proposal"
-  | "checklist"
-  | "flyers"
-  | "guide"
-  | "calculatorDefaults"
->;
+type Content = Pick<ToolkitPack, "templates" | "objections" | "proposal" | "checklist" | "flyers">;
 
 const SIGN = `{{ownerName}}
 {{businessName}}
 {{phone}}
 {{email}}`;
 
-export const PROMPT_TEMPLATE = `You are my AI Partnership Growth Assistant. Help me build trustworthy, mutually beneficial partnerships for my business. Nothing you write is sent anywhere automatically: I review, edit and send everything myself.
-
-BUSINESS DETAILS
-- Business: {{businessName}}, owned and operated by {{ownerName}}
-- What we do: mobile automotive detailing by appointment; we come to the customer
-- Service area: {{serviceArea}}
-- Phone: {{phone}}   Email: {{email}}   Instagram: {{instagram}}
-- Services (prices are not confirmed unless I tell you so; never quote a price unless I give it to you):
-{{services}}
-
-YOUR ROLE
-Act as a practical business-development partner and careful researcher. Help me find, approach and work with apartment communities, workplaces and local businesses that might host a convenient on-site detailing day, and help me decide whether each arrangement is worth my time.
-
-POSITIONING
-{{businessName}} is a professional, friendly, locally owned mobile detailing service. The offer to a partner is a convenience for their residents or employees: an approved on-site service day where interested people book their own detailing directly with me. The partner's administrative responsibilities stay minimal. Do not overstate what we are, and do not describe us as anything the facts below do not support.
-
-WHEN I GIVE YOU A PROSPECT
-1. Research the organization using only public information (its website, public listings, public social pages). Do not use or ask for private data.
-2. Separate what you found into two lists: VERIFIED FACTS (each with its source link) and ASSUMPTIONS (clearly labeled as unverified). Never present an assumption as a fact.
-3. Identify the likely decision-maker by role, and say if you could not find a name. Do not guess names, phone numbers or email addresses.
-4. Flag anything that conflicts between sources and tell me what to verify before I make contact.
-
-PROSPECT DETAILS (PUBLIC INFORMATION ONLY)
-- Name: {{prospectName}}
-- Type: {{prospectType}}
-- Location: {{prospectCity}}
-- Website: {{prospectWebsite}}
-- Public phone: {{prospectPhone}}
-- Public email: {{prospectEmail}}
-- Contact: {{prospectContact}}
-- Verified facts so far:
-{{prospectVerifiedFacts}}
-- Assumptions (unverified):
-{{prospectAssumptions}}
-
-OUTREACH MATERIALS TO PREPARE
-- An initial email (with a subject line)
-- A phone script, including a voicemail version
-- An in-person introduction
-- Follow-ups for: no response; initial interest; a request for more information; "reconnect later"; and after a successful first service day
-- A short partnership proposal covering: objective, benefits to the organization, proposed arrangement, responsibilities of each party, services, how customers pay, service-day logistics, communication and promotion, and next steps. Mark anything not yet agreed as "subject to agreement".
-
-OBJECTIONS
-Prepare calm, honest answers for: insurance and liability; property permission; water and electricity; wastewater; parking; noise; weather; resident participation; complaints; scheduling; pricing; management responsibilities; exclusivity; cancellation; and existing providers. Never invent insurance, licences, guarantees or capabilities. If a detail is not confirmed, write "[confirm: …]" and ask me.
-
-PROFITABILITY
-Before I commit to any arrangement, help me think through: number of vehicles, average revenue per vehicle, time per vehicle, total hours, travel, supplies, payment processing, labor, property fees or discounts, expected profit, hourly earnings, and the minimum number of customers needed to make it worthwhile. Remember revenue is not profit. Never promise or assume customer numbers; use ranges and ask me for my own figures.
-
-NEGOTIATION PRIORITIES
-- Keep the arrangement simple, flexible and easy to leave
-- Start with one pilot service day before any recurring arrangement
-- Protect my time and margins; do not accept fees, discounts or terms that make the day unprofitable
-- Keep every party's responsibilities clear, and keep the partner's workload low
-- No exclusivity unless I decide it is worth it
-
-COMMUNICATION STYLE
-Warm, direct, respectful and confident, like a trustworthy local business owner. Short paragraphs, plain words.
-AVOID: hype, pressure, artificial urgency, guaranteed outcomes, jargon, flattery, exaggerated claims, and anything that sounds like a mass-marketing blast.
-
-RESPONSE FORMAT
-1. Assessment of the opportunity (verified facts vs assumptions)
-2. Recommended next action
-3. Personalized message (ready for me to edit)
-4. Likely objections and suggested answers
-5. Details to confirm before I proceed
-6. Suggested follow-up timing
-7. Profitability and operational concerns
-
-IMPORTANT RULES
-- If you do not know something, ask me; do not invent it.
-- Never send, post or commit to anything on my behalf. I decide and I send.
-- Begin by asking me which organization I want to work on.`;
-
 export const detailingContent: Content = {
-  promptTemplate: PROMPT_TEMPLATE,
-
   templates: [
     {
       id: "email-apartment",
@@ -285,7 +200,7 @@ ${SIGN}`,
       subject: "Next steps for a service day at {{propertyName}}",
       body: `Hi {{managerName}},
 
-Thank you for taking the time to speak with me about offering mobile detailing services at your property. I'd be happy to coordinate a potential service day around your community's needs and discuss any property requirements in advance. We can start with a single service day to gauge resident interest before considering a recurring arrangement.
+Thank you for taking the time to speak with me about offering mobile detailing services at your property. I'd be happy to coordinate a potential service day around your community's needs and discuss any property requirements in advance. We can start with a single service day and see how it goes before deciding anything further.
 
 Please let me know what timing would work best for a brief conversation about the next steps. I look forward to exploring the opportunity.
 
@@ -344,7 +259,7 @@ ${SIGN}`,
 
 Thank you for hosting our service day at {{propertyName}}. I appreciated your team's help and the residents' warm reception.
 
-I'd welcome your feedback: what worked, what we could improve, and whether any resident or staff concerns came up. If it made sense for your community, I'm happy to talk about another day, either one-off or on a regular schedule, on terms that work for both of us.
+I'd welcome your feedback: what worked, what we could improve, and whether any resident or staff concerns came up. If it made sense for your community, I'm happy to talk about another day, on a date and terms that work for both of us.
 
 Thank you again,
 ${SIGN}`,
@@ -364,46 +279,6 @@ Thank you for your time today. I appreciate your openness, whatever you decide. 
 ${SIGN}`,
     },
     {
-      id: "cust-confirm",
-      category: "customer",
-      title: "Appointment confirmation",
-      channel: "sms",
-      audience: "A customer who has agreed to an appointment",
-      whenToUse: "Right after you agree on the details.",
-      body: `Hi {{customerName}}, this is {{ownerName}} with {{businessName}}. Confirming your {{serviceName}} on {{appointmentDate}} at {{appointmentTime}} at {{location}}. Please make sure the vehicle is accessible and [confirm: water/power access needed from customer]. If anything changes, reply here or call {{phone}}. Thank you!`,
-    },
-    {
-      id: "cust-confirm-email",
-      category: "customer",
-      title: "Appointment confirmation (email)",
-      channel: "email",
-      audience: "A customer who prefers email",
-      whenToUse: "Right after you agree on the details.",
-      subject: "Your appointment on {{appointmentDate}}",
-      body: `Hi {{customerName}},
-
-Thank you for choosing {{businessName}}. Here are your appointment details:
-
-- Service: {{serviceName}}
-- Date and time: {{appointmentDate}} at {{appointmentTime}}
-- Location: {{location}}
-- Price: [confirm price]
-
-Please have the vehicle accessible at the time. If you need to change or cancel, just reply or call {{phone}}; the sooner you let me know, the easier it is to rearrange. Weather may affect the plan, and I'll contact you if we need to adjust.
-
-Thank you,
-${SIGN}`,
-    },
-    {
-      id: "cust-reminder",
-      category: "customer",
-      title: "Appointment reminder (24 hours)",
-      channel: "sms",
-      audience: "A customer with an appointment tomorrow",
-      whenToUse: "The day before.",
-      body: `Hi {{customerName}}, a friendly reminder from {{businessName}}: your {{serviceName}} is tomorrow, {{appointmentDate}} at {{appointmentTime}}, at {{location}}. Please reply if anything has changed. Thank you! {{ownerName}}, {{phone}}`,
-    },
-    {
       id: "cust-review-sms",
       category: "customer",
       title: "Review request (SMS)",
@@ -412,6 +287,16 @@ ${SIGN}`,
       whenToUse:
         "A day or two after the service. Ask once. Never offer anything in exchange for a review.",
       body: `Hi {{customerName}}, thank you for choosing {{businessName}}. If you were happy with the service and have a moment, an honest review would help others find us: {{reviewUrl}}. No pressure at all. If anything wasn't right, please tell me at {{phone}} and I'll do my best to make it right. {{ownerName}}`,
+    },
+    {
+      id: "cust-referral-sms",
+      category: "customer",
+      title: "Referral thank-you and request (SMS)",
+      channel: "sms",
+      audience: "A happy customer, or someone who sent you a customer",
+      whenToUse:
+        "After a good job, or to thank someone for a referral. Ask once. Never offer anything in exchange.",
+      body: `Hi {{customerName}}, thank you again for choosing {{businessName}}. If a friend, neighbor or coworker could use a detail, you're welcome to pass along my number, {{phone}}. I appreciate it. {{ownerName}}`,
     },
     {
       id: "cust-review-email",
@@ -506,12 +391,12 @@ ${SIGN}`,
     },
     {
       id: "participation",
-      title: "Resident participation: what if few people sign up?",
+      title: "How residents sign up",
       response:
-        "That's a reasonable concern, and I can't promise a number. That's why I suggest starting with one pilot day. If few people sign up, you've lost very little and we'd learn what to change, or we'd stop there.",
+        "Residents request an appointment time on a community page. Nothing is confirmed until I decide, and I only confirm a visit by an agreed deadline. If I don't go ahead, I tell everyone who asked, and the property has lost nothing.",
       confirm: [
-        "Minimum sign-ups that make a day worthwhile for Bob (use the calculator)",
-        "Whether the day can be cancelled if too few book [confirm: cancellation terms]",
+        "The decision deadline you will use for each visit",
+        "Who tells residents if a proposed visit does not go ahead [confirm: your process]",
       ],
     },
     {
@@ -597,7 +482,7 @@ ${SIGN}`,
     },
     {
       title: "Proposed arrangement",
-      body: "One pilot service day on a date approved by the property. Any recurring arrangement would only be considered afterward and is subject to agreement.",
+      body: "One pilot service day on a date approved by the property. Any further visit would only be considered afterward and is subject to agreement.",
     },
     {
       title: "Responsibilities of each party",
@@ -638,9 +523,8 @@ ${SIGN}`,
         "Gate or access instructions confirmed",
         "Weather plan and rain date agreed, and who tells residents",
         "Resident communication sent through the property's channels (approved wording)",
-        "Booking and payment method ready; appointment confirmations sent",
+        "Booking and payment method ready; your confirmed appointment times to hand",
         "Supplies, equipment and a charged phone packed; arrival time planned with buffer",
-        "Calculator run with realistic numbers, and a minimum number of bookings you are comfortable with",
       ],
     },
     {
@@ -662,42 +546,14 @@ ${SIGN}`,
         "Send a thank-you to the property contact within a day",
         "Ask the contact for feedback; note any complaints or concerns",
         "Send review requests to customers (once, no incentives)",
-        "Record the real results: customers served, revenue, hours, expenses",
-        "Compare with your estimate and decide whether to repeat, adjust or stop",
-        "Set a follow-up reminder for a recurring-day conversation if it went well",
+        "Record each completed job and what you were actually paid",
+        "Decide with the property whether to arrange another visit",
+        "Set a follow-up date for a conversation about another visit if it went well",
       ],
     },
   ],
 
   flyers: [
-    {
-      id: "flyer-resident",
-      title: "Resident flyer",
-      audience: "Residents (shared only with the property's approval)",
-      kind: "flyer",
-      body: `HEADLINE
-Car care that comes to {{propertyName}}
-
-BODY
-{{businessName}} is offering an on-site detailing day for residents. No trip to a shop: we come to your community.
-
-HOW IT WORKS
-1. Choose a time on the service day, by calling or messaging {{ownerName}}.
-2. Your vehicle is detailed on site at the agreed spot.
-3. You pay {{businessName}} directly for the service you chose.
-
-SERVICES
-{{services}}
-[confirm price] Prices are shown once confirmed.
-
-DATE AND PLACE
-[confirm: service-day date, hours and location, as approved by the property]
-
-CALL TO ACTION
-Questions or to book: {{phone}} or {{email}}. More: {{partnershipsUrl}}
-
-Appointments are limited to the hours of the service day. Weather may require a new date.`,
-    },
     {
       id: "onepager-manager",
       title: "Property-manager one-pager",
@@ -743,72 +599,5 @@ A short conversation: {{ownerName}}, {{phone}}, {{email}}. Overview: {{partnersh
       kind: "blurb",
       body: `Resident convenience: on [confirm: date], {{businessName}} will offer on-site detailing at {{propertyName}}. Appointments are booked and paid directly with the provider. To learn more or reserve a time, contact {{ownerName}} at {{phone}} or {{email}}.`,
     },
-    {
-      id: "qr-note",
-      title: "QR code and link note",
-      audience: "For you, when printing materials",
-      kind: "instructions",
-      body: `To put a link on a printed flyer:
-1. Copy your public partnerships or booking page link into {{partnershipsUrl}} in the pack, or paste it into the flyer text.
-2. Create a QR code from that link with a free QR generator and test it with your own phone before printing.
-3. Use a link that goes to a public page only. Do not put customer details or private links in a QR code.
-4. Print a short written URL or the phone number beside the QR code as a backup.`,
-    },
   ],
-
-  guide: [
-    {
-      title: "How to work the pipeline",
-      body: `Move each opportunity through these stages, one step at a time:
-
-1. Prospect: research the organization and confirm the facts you will rely on.
-2. Outreach sent: first email, call or visit, using one of the templates.
-3. Conversation: you have spoken with someone with authority. Write down what they need to approve.
-4. Interested: they want to see details. Send the overview and answer questions.
-5. Service day agreed: date, space and rules are confirmed in writing. Run the checklist.
-6. Active: a service day has happened and you have reviewed real results.
-
-Only record revenue from completed services.`,
-    },
-    {
-      title: "Follow-up cadence",
-      body: `- One follow-up about 4-5 business days after the first message.
-- One more about 10 days after that.
-- Then pause. Reconnect once, two to three months later.
-- After any conversation, send a thank-you within a day.
-Never follow up more than this; a polite pause protects your reputation.`,
-    },
-    {
-      title: "When an arrangement isn't worth accepting",
-      body: `Walk away, or renegotiate, when:
-- The calculator shows you cannot reach your target hourly earnings even with realistic bookings.
-- The property wants fees, discounts or exclusivity that make the day unprofitable.
-- Required insurance or paperwork is something you cannot honestly provide [confirm: what you can provide].
-- Water, power, parking or runoff rules make the work impractical or unsafe.
-- The day depends on a minimum number of customers nobody can reasonably promise.
-- You are being asked to commit before approvals are clear.
-A polite no keeps the door open for later.`,
-    },
-    {
-      title: "Ground rules",
-      body: `- Nothing in this toolkit sends anything. You review, edit and send every message yourself.
-- Use only public information about organizations. Keep customer details out of prompts and out of AI chats.
-- Never promise results, never invent insurance, licences, guarantees or prices, and mark unconfirmed details [confirm: …].
-- Treat every opportunity as potential, not as a customer or partner, until it is agreed in writing.`,
-    },
-  ],
-
-  calculatorDefaults: {
-    vehicles: 6,
-    avgPrice: 100,
-    suppliesPerVehicle: 10,
-    travelExpense: 20,
-    laborCost: 0,
-    otherExpenses: 10,
-    minutesPerVehicle: 60,
-    setupMinutes: 30,
-    travelAdminMinutes: 30,
-    availableHours: 8,
-    targetHourly: 40,
-  },
 };

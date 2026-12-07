@@ -277,6 +277,8 @@ export function resetManager() {
 export function findOrCreateCustomerLocal(
   c: { name: string; phone: string; email?: string; vehicle?: string },
   now: Date = new Date(),
+  /** Fictional demo fixtures are not "added by you". */
+  fixture = false,
 ): Inquiry {
   const key = normalizePhone(c.phone);
   const hit = key
@@ -287,8 +289,8 @@ export function findOrCreateCustomerLocal(
   const full: Inquiry = {
     kind: "quote",
     id: `qm-demo-${seq}`,
-    origin: "manual-demo",
-    addedBy: "manual",
+    origin: fixture ? "sample" : "manual-demo",
+    addedBy: fixture ? "website" : "manual",
     receivedAt: now.toISOString(),
     status: "contacted",
     note: "",

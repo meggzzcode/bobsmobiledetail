@@ -30,9 +30,11 @@ SELECT
 `has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
 
 ## How to apply (preferred: Wrangler's migration runner; console paste is a fallback)
+
 Cowork's 2026-12-03 inspection found `d1_migrations` holds only `0001` and `0002`. **Use the runner**, because it records each file in `d1_migrations`; text pasted into the D1 console is not recorded, so a later runner call would then try to re-add the same columns and fail. Also, a rendered GitHub page collapses repeated spaces, so SQL copied from it corrupts the `org_norm` backfill (it replaces runs of spaces): always use the exact file from a checkout of the branch.
 
 In a cloud terminal (e.g. a Codespace) on the branch checkout, no push needed:
+
 1. `git pull`
 2. Read-only: `npx wrangler@4.170.0 d1 migrations list DB -c worker/wrangler.staging.toml --remote` (shows the pending files).
 3. Take a recovery point first (D1 Time Travel bookmark; the 2026-12-03 bookmark is `0000000f-00000000-00005136-24cb62aef6f63f457f17a3680040d426`, restore window 7 days).
@@ -445,19 +447,29 @@ Rollback: `worker/migrations/rollback/0007_down.sql` (DESTROYS every owner quote
 
 `scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts`. Run as the first build step, a failure stops the build, so **the previous Worker stays live** instead of a new Worker being deployed against a database it cannot use. (The Worker's own runtime guard, rule 4, still protects any other path.)
 
-The one-line change for Cowork (Worker > Settings > Builds > Build command; this repository does NOT change it):
+**Wiring (done in the repository; mandatory release blocker).** `npm run build:staging` (`scripts/build-staging.mjs`) now runs the gate as its FIRST step, before the brand sync, publish gate, `vite build` and finalize. So the existing Workers Builds build command already enforces it, with no dashboard change:
 
 ```text
-bun install --frozen-lockfile && node scripts/check-schema-gate.mjs && bun run build:staging
+npm ci && npm run build:staging        # build command (unchanged); deploy command stays: npx wrangler@4.170.0 deploy -c worker/wrangler.staging.toml
 ```
+
+(If Cowork prefers to run it as an explicit separate step, `npm ci && node scripts/check-schema-gate.mjs && npm run build:staging` is equivalent.) Proof it fails the build: `worker/test/csp-and-gate.test.ts` starts a local stand-in for the D1 API, runs the real CLI with a database at `REQUIRED_SCHEMA - 1` and asserts exit code 1 (the build step fails), at `REQUIRED_SCHEMA` exit 0, and with `GATE_STRICT=true` and no credentials exit 2; it also asserts the gate is the first step of `build:staging`.
+
+**Plain checklist for Cowork (each release that adds a migration):**
+
+1. Workers & Pages > the Worker > Settings > Builds > Build variables and secrets: add `CLOUDFLARE_API_TOKEN` (secret; a token that can READ D1) and `CLOUDFLARE_ACCOUNT_ID`. Do not paste them anywhere else.
+2. Run the new migration on the real database FIRST (see the release order below), then confirm `SELECT version FROM schema_meta;` equals `REQUIRED_SCHEMA` (`worker/src/schema.ts`).
+3. Push/merge. Open the build log: the first lines must say `[schema-gate] schema gate ok: database at N, Worker needs N.` A loud `SCHEMA GATE NOT RUN` warning means the credentials are missing (the build still passes until step 4).
+4. Once step 3 has shown `schema gate ok` in a real build, set the build variable `GATE_STRICT=true` so a missing credential fails the build instead of warning.
+5. Test the blocker once: with a database one version behind (or temporarily raising the required number on a branch that is not deployed), confirm the build FAILS and the previous Worker stays live. Record the date.
 
 Inputs: `CLOUDFLARE_API_TOKEN` (a token that can read D1; build variable/secret), `CLOUDFLARE_ACCOUNT_ID` (falls back to `account_id` in `worker/wrangler.staging.toml`), the database id (read from `worker/wrangler.staging.toml`, override `D1_DATABASE_ID`). Behaviour:
 
-| Situation | Result |
-| --- | --- |
-| database version >= required | exit 0, build continues |
-| database version < required (or no `schema_meta`) | **exit 1**, build fails, previous Worker stays live |
-| token/account/database id missing | loud warning, exit 0; with `GATE_STRICT=true` exit 2 (build fails) |
+| Situation                                                     | Result                                                               |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| database version >= required                                  | exit 0, build continues                                              |
+| database version < required (or no `schema_meta`)             | **exit 1**, build fails, previous Worker stays live                  |
+| token/account/database id missing                             | loud warning, exit 0; with `GATE_STRICT=true` exit 2 (build fails)   |
 | credentials present but the API call fails (401/403, network) | exit 2 (fails closed); `GATE_SOFT_FAIL=true` downgrades to a warning |
 
 The token is never printed. **NOT verified** (cannot be checked from this repository): whether Workers Builds exposes `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` to the build step (the build token Cloudflare creates for Workers Builds may not be exposed as an environment variable; you may need to add a dedicated build variable/secret), which token scope the D1 query endpoint requires (expected: D1 read; confirm in the dashboard), and that Workers Builds runs the build command exactly as written. Until the credentials are confirmed the gate only warns; turn on `GATE_STRICT=true` once a real build has shown `schema gate ok` in its log.
@@ -482,5 +494,6 @@ The token is never printed. **NOT verified** (cannot be checked from this reposi
 Locally only: unit tests and browser flows against an in-memory SQLite D1 shim that applies every migration file in order, including seeding a database at schema 0004, applying 0005 and checking existing rows remain searchable and linked (`worker/test/org-norm.test.ts`). The SQL embedded above is checked byte-for-byte against the migration files by a test, so this document cannot drift. **Not** verified against real Cloudflare D1, Access/session auth, Turnstile, Workers Builds or push delivery.
 
 ## Status log
+
 - 2026-12-03 (Cowork, read-only): live Worker `9e028f54` built from `9055833` (Workers Builds on, production branch = the engineering branch, builds auto-deploy). It contains the customer-history code but staging D1 has only migrations 0001-0002: 0003 NOT applied, `/api/owner/inquiries` returns 500, submissions closed (503 disabled), 2 fictional rows preserved. Recovery bookmark taken. Resume pushes only after 0003 (and any later migration needed by the pushed code) is applied and verified.
 - 2026-12-06 (owner): 0003 was applied by console paste, so `d1_migrations` has no row for it. Before using the runner, verify 0003 is fully applied (queries under Migration 0003), then record it: `INSERT INTO d1_migrations (name) VALUES ('0003_customer_history.sql');` (the name is the exact file name, including `.sql`). Check first with `SELECT name FROM d1_migrations;`. Then `d1 migrations list` should show only 0004 and 0005 pending. Never run the runner while 0003 is applied but unrecorded: it would re-run it and fail on duplicate columns (partial changes are possible).

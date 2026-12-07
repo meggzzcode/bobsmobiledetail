@@ -248,14 +248,17 @@ describe("demo privacy bridge", () => {
 });
 
 describe("photo approval gate", () => {
-  it("unlisted owner uploads are hidden in production but shown in the demo", () => {
-    expect(isApprovedImage("/uploads/work/a.webp", true, [], true)).toBe(true);
-    expect(isApprovedImage("/uploads/work/a.webp", true, [], false)).toBe(false);
+  const held = ["/uploads/work/a.webp"];
+  it("held legacy uploads are hidden in production, shown in the demo, released only by the approved list", () => {
+    expect(isApprovedImage("/uploads/work/a.webp", true, [], true, held)).toBe(true);
+    expect(isApprovedImage("/uploads/work/a.webp", true, [], false, held)).toBe(false);
     // the demo switch can never publish anything in production
-    expect(isApprovedImage("/uploads/work/a.webp", false, [], true)).toBe(false);
-    expect(isApprovedImage("/uploads/work/a.webp", false, [])).toBe(false);
-    expect(isApprovedImage("/uploads/work/a.webp", false, ["/uploads/work/a.webp"])).toBe(true);
-    expect(isApprovedImage("/demo-assets/x.webp", false, [])).toBe(true); // illustrative, still labelled
+    expect(isApprovedImage("/uploads/work/a.webp", false, [], true, held)).toBe(false);
+    expect(isApprovedImage("/uploads/work/a.webp", false, [], false, held)).toBe(false);
+    expect(
+      isApprovedImage("/uploads/work/a.webp", false, ["/uploads/work/a.webp"], false, held),
+    ).toBe(true);
+    expect(isApprovedImage("/demo-assets/x.webp", false, [], false, held)).toBe(true); // illustrative, still labelled
     expect(isApprovedImage("", true, [])).toBe(false);
   });
 });

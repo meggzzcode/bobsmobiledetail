@@ -19,7 +19,7 @@ content:
           name: logo,
           label: "Business logo",
           type: image,
-          description: "To replace the logo: choose a new image here. Leave empty to show the text logo. Then add it to the approved photos list before launch.",
+          description: "To replace the logo: choose a new image here. Leave empty to show the text logo.",
         }
       - {
           name: logoAlt,
@@ -31,32 +31,34 @@ content:
           name: heroImage,
           label: "Homepage photo",
           type: image,
-          description: "To replace the homepage photo: choose a new image. Landscape or portrait both work, but a big, sharp photo looks best here. Then tick the permission box at the bottom of this page.",
+          description: "To replace the homepage photo: choose a new image and save. Landscape or portrait both work, but a big, sharp photo looks best here. If it is too small, My website in your Manager will tell you.",
         }
       - { name: heroImageAlt, label: "Homepage photo description", type: string }
       - { name: aboutImage, label: "About page photo", type: image }
       - { name: partnershipImage, label: "Partnerships photo", type: image }
       - { name: meetBobImage, label: "Meet Bob photo (optional)", type: image }
-      - name: photosConfirmed
-        label: "I took these photos, or I have permission to share them, and anyone recognizable in them agreed"
-        type: boolean
-        description: "Tick this once the homepage, About, Partnerships and Meet Bob photos above are yours to share. Leave it off if you are not sure. Big photos work best for these spots. If one is too small, the website keeps showing your previous photo and tells you under Photo check."
 
   - name: approved-photos
-    label: "Photos I have permission to publish"
+    label: "Early photos released for the live website"
     type: file
     path: src/content/media.json
     format: json
     fields:
       - name: demoShowUploads
-        label: "Show my uploaded photos and logo in the private demo only"
+        label: "Show the early photos and logo in the private demo only"
         type: boolean
-        description: "Private demonstration site only. Has no effect on the live website, where only the approved photos below are shown."
+        description: "Private demonstration site only. Has no effect on the live website."
+      - name: heldUploads
+        label: "Early photos on hold"
+        type: image
+        list: true
+        hidden: true
+        description: "The logo and the first work photos, whose permission is still being settled. Managed by your website helper. Your own new photos are never on this list."
       - name: approvedUploads
         label: "Approved photos"
         type: image
         list: true
-        description: "STEP 2 of adding a photo. Step 1: upload it where you use it (gallery, logo or homepage). Step 2: add it here ONLY if you have permission to publish it and no license plate, house number or face is visible. On the live website, photos not listed here are hidden. The private demo ignores this list."
+        description: "Only for the early photos on hold. Your website helper adds a photo here once its permission is settled. Photos you upload yourself never need this."
 
   - name: gallery
     label: "Gallery photos"
@@ -68,7 +70,9 @@ content:
       - name: items
         label: "Photos"
         type: object
-        list: true
+        list:
+          max: 12
+        description: "Up to 12 photos including before & after photos (each before & after pair counts as 2). Extra photos are not shown, and nothing is deleted. Up to 3 can be shown on the homepage and up to 2 can have a video."
         fields:
           - { name: image, label: "Photo", type: image, required: true }
           - {
@@ -96,7 +100,12 @@ content:
               type: string,
               description: "Optional. Type the service name as written in Services & Prices (for example Interior Refresh), or leave empty. If that service is later renamed, hidden or removed, the photo stays in the gallery and simply has no link, so nothing breaks.",
             }
-          - { name: featured, label: "Show on homepage", type: boolean }
+          - {
+              name: featured,
+              label: "Show on homepage",
+              type: boolean,
+              description: "Up to 3 photos show on the homepage.",
+            }
           - { name: visible, label: "Show on website", type: boolean, default: true }
           - {
               name: illustrative,
@@ -105,16 +114,10 @@ content:
               description: "Turn off for your own photos.",
             }
           - {
-              name: ownerConfirmed,
-              label: "I took this photo, or I have permission to share it, and anyone recognizable in it agreed",
-              type: boolean,
-              description: "Tick this before the photo can show on the live website. Leave it off if you are not sure. Photos not ticked stay hidden for visitors.",
-            }
-          - {
               name: video,
               label: "Short video (optional)",
               type: file,
-              description: "Optional. Choose a short clip, ideally under 30 seconds. Visitors tap the photo's play button to watch it, so nothing downloads until they do. The tick box above covers the video too. If a video is too large or cannot be used, Photo check on My website tells you.",
+              description: "Optional. Choose a short clip, ideally under 30 seconds. Up to 2 videos show on the website. Visitors tap the photo's play button to watch it, so nothing downloads until they do. If a video cannot be used, My website in your Manager tells you.",
             }
 
   - name: comparisons
@@ -126,7 +129,9 @@ content:
       - name: items
         label: "Comparisons"
         type: object
-        list: true
+        list:
+          max: 6
+        description: "Up to 12 photos including before & after photos: each before & after pair counts as 2 photos."
         fields:
           - { name: title, label: "Title", type: string }
           - { name: before, label: "Before photo", type: image }
@@ -146,12 +151,6 @@ content:
               label: "Verified pair (same vehicle, same angle, unedited, I approve both photos)",
               type: boolean,
               description: "The interactive before/after slider is only shown for pairs you tick here. Leave off if you are not certain both photos show the same vehicle and area.",
-            }
-          - {
-              name: ownerConfirmed,
-              label: "I took these photos, or I have permission to share them, and anyone recognizable in them agreed",
-              type: boolean,
-              description: "Tick this before the pair can show on the live website. It covers both the before and the after photo.",
             }
 
   # ───────────── Services & Prices ─────────────

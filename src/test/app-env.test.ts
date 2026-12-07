@@ -25,6 +25,6 @@ describe("content gates follow the private-preview rule, not the live-backend ru
     expect(pricesVisible("production", false)).toBe(false);
     expect(pricesVisible("demo", false)).toBe(true);
     expect(pricesVisible("staging", false, true)).toBe(true);
-    expect(isApprovedImage("/uploads/a.webp", false, [], true)).toBe(false);
+    expect(isApprovedImage("/uploads/a.webp", false, [], true, ["/uploads/a.webp"])).toBe(false);
   });
 });

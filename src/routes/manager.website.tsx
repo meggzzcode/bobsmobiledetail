@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ExternalLink, Image, Info, Megaphone, PenLine, Store, Tag } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DemoPill, Panel, managerHead } from "@/components/manager/ui";
-import { PhotoCheck } from "@/components/manager/PhotoCheck";
+import { GalleryCapacity, MediaNotices } from "@/components/manager/MediaNotices";
 import { btn } from "@/components/site/btn";
 import { DEMO_MODE } from "@/config/demo";
 import { CMS_URL } from "@/config/runtime";
@@ -18,7 +18,7 @@ const AREAS = [
   {
     icon: Image,
     title: "Photos & Logo",
-    body: "Update the business logo, the homepage photo, the gallery and before-and-after pictures.",
+    body: "Edit my website photos: the homepage photo, the gallery, before-and-after pictures and the logo.",
   },
   {
     icon: Tag,
@@ -86,7 +86,12 @@ function WebsitePage() {
         </ul>
       </Panel>
 
-      <PhotoCheck />
+      <Panel title="Photos on my website">
+        <div className="space-y-3">
+          <GalleryCapacity />
+          <MediaNotices />
+        </div>
+      </Panel>
 
       <Panel title="If a page in the editor will not open">
         <p className="text-sm text-ink">
