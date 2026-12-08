@@ -221,10 +221,18 @@ Authorized by the owner after Cowork's first hosted-acceptance findings. The rel
    homepage "Our Work" row uses one equal-sized row of frames. Photos are cropped to the frame with the subject centred; the
    full photo still opens when tapped. A very small source photo is now enlarged to the frame width, so use photos of at least
    about 600 px wide.
-3. **Still open, not fixed:** the intermittent `live-flow` failure (waiting for the "Maple Court Apartments" heading after saving a
-   partnership; Cowork saw 3 failures in 7 full runs of 8c1783a, Claude Code saw none in 5). Its cause is unknown. Three
-   consecutive full e2e runs on this change passed, which does not explain or close it.
-4. Help accessibility (axe, screen reader, real iPhone), the 35 lint warnings and the one skipped test are unchanged.
+3. **Intermittent e2e failure: diagnosed and fixed (test-side).** `live-flow` sometimes timed out waiting for the "Maple Court
+   Apartments" heading after Save partnership. Cause: the pages are prerendered, and the script filled the form before the app
+   had attached; hydration then reset the typed organization, so the partnership saved with only the contact name and its
+   heading read "Casey Manager" (reproduced: 4 of 4 when typing before hydration). The script now waits until React owns the
+   page after every navigation on pages that hydrate at once (`arm()`/`hydrated()` in `e2e/live-flow.cjs`). Product note: on a
+   slow connection a person can likewise type into the prerendered form before the app loads and lose that text; this is the
+   same known limitation as the first-tap note, not changed here.
+4. **Intermittent unit-test failure: diagnosed and fixed (test-side).** `worker/test/duplicate-submission.test.ts` ("an id the
+   server has never seen reveals nothing") read the "first" inquiry with `ORDER BY created_at`; two inquiries stored in the
+   same millisecond tie, and the descending index returns ties newest first. The test now orders by `created_at, rowid`
+   (reproduced with a frozen clock: fails before, passes after). No product code changed for either failure.
+5. Help accessibility (axe, screen reader, real iPhone), the 35 lint warnings and the one skipped test are unchanged.
 
 ## Frozen commit
 

@@ -27,7 +27,7 @@ let env: Env;
 const raw = () => (env.DB as any).raw;
 const count = () => (raw().prepare("select count(*) n from inquiries").get() as any).n as number;
 const rows = () =>
-  raw().prepare("select id, name, details from inquiries order by created_at").all();
+  raw().prepare("select id, name, details from inquiries order by created_at, rowid").all();
 
 const tfetch = (async (u: string | URL | Request) =>
   String(u).includes("turnstile")

@@ -10,6 +10,44 @@ const ok = (c, m) => {
   if (!c) failures++;
 };
 
+/** The pages are prerendered, so a field can be typed into before the app has attached: hydration then resets it
+ * (the cause of an intermittent "Maple Court Apartments" heading timeout). Wait until React owns the element. */
+async function hydrated(page, selector) {
+  await page.waitForFunction(
+    (sel) => {
+      const el = document.querySelector(sel);
+      return !!el && Object.keys(el).some((k) => k.startsWith("__reactProps$"));
+    },
+    selector,
+    { timeout: 30000 },
+  );
+}
+
+/** Every navigation on a page that hydrates at once (the owner app, the quote form, partnerships, community pages)
+ * waits until React owns the page, so nothing is typed or ticked into the prerendered copy and then reset. */
+const HYDRATES_AT_ONCE = /^\/(manager|request-quote|partnerships|community)(\/|$)/;
+function arm(page) {
+  for (const m of ["goto", "reload"]) {
+    const orig = page[m].bind(page);
+    page[m] = async (...args) => {
+      const res = await orig(...args);
+      if (HYDRATES_AT_ONCE.test(new URL(page.url()).pathname))
+        await page
+          .waitForFunction(
+            () =>
+              [...document.querySelectorAll("body *")]
+                .slice(0, 400)
+                .some((el) => Object.keys(el).some((k) => k.startsWith("__reactProps$"))),
+            null,
+            { timeout: 30000 },
+          )
+          .catch(() => {});
+      return res;
+    };
+  }
+  return page;
+}
+
 /** Status lives behind one compact "Change status" control (a sheet), not six buttons on the page. */
 async function setStatus(page, status) {
   await page.getByTestId("change-status").click();
@@ -49,7 +87,7 @@ async function openReferral(page) {
     });
     ok(r.status() === 303, "staging owner sign-in succeeds");
   }
-  const page = await ctx.newPage();
+  const page = arm(await ctx.newPage());
   page.on("pageerror", (e) => errors.push(`${page.url()} ${e.message.slice(0, 60)}`));
   const apiCalls = [];
   page.on(
@@ -230,6 +268,7 @@ async function openReferral(page) {
   ok(second.status() === 201, "second inquiry stored (same phone/email, different format)");
   await page.goto("/manager/inquiries/");
   await page.getByText("Riley").first().waitFor();
+  await hydrated(page, "#inq-search");
   await page.fill("#inq-search", "770.555.0100");
   await page.getByText(/2 results for/).waitFor({ timeout: 8000 });
   ok(true, "phone search matches both records regardless of format; result count shown");
@@ -331,6 +370,7 @@ async function openReferral(page) {
   const wendyUrl = page.url();
 
   await page.goto("/manager/inquiries/new/?kind=partnership");
+  await hydrated(page, "#add-org");
   await page.fill("#add-org", "Maple Court Apartments");
   await page.fill("#add-name", "Casey Manager");
   await page.fill("#add-phone", "(404) 555-0123");
@@ -404,6 +444,7 @@ async function openReferral(page) {
   const submitQuote = async (path, first, email) => {
     await page.goto(path);
     // Three steps: your vehicle, your detail, your details.
+    await hydrated(page, "input[name=vehicle]");
     await page.locator("input[name=vehicle]").first().check({ force: true });
     await page.getByRole("button", { name: "Continue" }).click();
     await page
@@ -563,6 +604,7 @@ async function openReferral(page) {
   await page.getByText("Pat Partnerlink").first().waitFor();
   ok((await page.getByText("Walkup Wendy").count()) === 0, "Website filter hides your own records");
   await page.goto("/manager/inquiries/");
+  await hydrated(page, "#inq-search");
   await page.fill("#inq-search", "404.555.0123");
   await page.getByText(/1 result for/).waitFor({ timeout: 8000 });
   ok(
@@ -602,7 +644,7 @@ async function openReferral(page) {
   // 2d. Public submission error UX with MOCKED Worker replies (the abuse throttle and real keys are
   // never involved). Each reply is checked for a specific, accessible message and kept form values.
   {
-    const ep = await ctx.newPage();
+    const ep = arm(await ctx.newPage());
     ep.on("pageerror", (e) => errors.push(`${ep.url()} ${e.message.slice(0, 60)}`));
     await ep.route("**/turnstile/v0/api.js*", (r) =>
       r.fulfill({
@@ -626,6 +668,7 @@ async function openReferral(page) {
     });
     // Three-step quote form: fill every step and stop at "Send my quote request".
     const fillQuote = async () => {
+      await hydrated(ep, "input[name=vehicle]");
       await ep.locator("input[name=vehicle]").first().check({ force: true });
       await ep.getByRole("button", { name: "Continue" }).click();
       await ep
@@ -651,6 +694,7 @@ async function openReferral(page) {
       await ep.locator("#email").blur();
     };
     await ep.goto("/request-quote/");
+    await hydrated(ep, "input[name=vehicle]");
     await fillQuote();
     const send = () => ep.getByRole("button", { name: /Send my quote request|Try again/ });
     const ready = () =>
@@ -765,6 +809,7 @@ async function openReferral(page) {
     // Partnership form
     await ep.goto("/partnerships/");
     await ep.locator("#inquiry").scrollIntoViewIfNeeded();
+    await hydrated(ep, "#p-name");
     await ep.fill("#p-name", "Pat Mock");
     await ep.fill("#p-phone", "(770) 555-0122");
     await ep.fill("#p-email", "pat@example.com");
@@ -784,6 +829,7 @@ async function openReferral(page) {
     );
     await ep.reload();
     await ep.locator("#inquiry").scrollIntoViewIfNeeded();
+    await hydrated(ep, "#p-name");
     for (const [id, v] of [
       ["#p-name", "Pat Mock"],
       ["#p-phone", "(770) 555-0122"],
@@ -816,7 +862,7 @@ async function openReferral(page) {
   // 2e. Owner settings + health (MOCKED Worker contract), Completed vs Closed filters (mocked list),
   // E.164 links, and Growth Toolkit convert-to-record (real POST to the local Worker).
   {
-    const op = await ctx.newPage();
+    const op = arm(await ctx.newPage());
     op.on("pageerror", (e) => errors.push(`${op.url()} ${e.message.slice(0, 60)}`));
     let settings = { retention: { mode: "days", days: 365, source: "env" } };
     const puts = [];
@@ -992,7 +1038,7 @@ async function openReferral(page) {
     await op.close();
 
     // E.164 on the owner detail page, and Growth convert-to-record against the real local Worker
-    const gp = await ctx.newPage();
+    const gp = arm(await ctx.newPage());
     gp.on("pageerror", (e) => errors.push(`${gp.url()} ${e.message.slice(0, 60)}`));
     await gp.goto("/manager/inquiries/");
     await gp.getByText("Sam").first().click();
@@ -1117,7 +1163,7 @@ async function openReferral(page) {
       });
       ok([302, 401].includes(r.status()), `anonymous ${p} refused (${r.status()})`);
     }
-    const pg = await anon.newPage();
+    const pg = arm(await anon.newPage());
     await pg.goto("/manager/");
     ok(pg.url().includes("/staging/login"), "anonymous browser visit lands on the sign-in page");
     await pg.fill("#k", "wrong-key");
