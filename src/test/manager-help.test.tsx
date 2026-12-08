@@ -154,6 +154,8 @@ describe("Help & Support content", () => {
     expect(allText).not.toMatch(
       /\b(git|github|wrangler|cloudflare|database|D1|repository|repo|API|JSON|YAML|deploy|migration|commit|branch|SQL|terminal|command line|console|server)\b/i,
     );
+    // the production build refuses any dollar figure on a page while prices are unconfirmed
+    expect(allText).not.toMatch(/\$\d/);
     expect(allText).not.toMatch(/@|\bhttps?:|\b\d{3}[-. ]\d{3}[-. ]\d{4}\b/);
     expect(allText).not.toMatch(
       /within \d+ ?(hours?|minutes?|days?)|24\/7|guarantee|support team|we will respond|helpline/i,

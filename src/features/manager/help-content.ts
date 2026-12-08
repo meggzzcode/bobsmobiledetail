@@ -154,7 +154,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         q: "How do I finish a job and record what I was paid?",
         steps: [
           "After the job starts, tap “Complete job” on the appointment.",
-          "Enter “Amount charged, in dollars”. Leave it empty if you do not know yet. It is never counted as $0.",
+          "Enter “Amount charged, in dollars”. Leave it empty if you do not know yet. Empty never means zero dollars.",
           "Tap “Save job”.",
         ],
         note: "An agreed price is not counted as money earned until you complete the job and record what you charged.",
@@ -212,7 +212,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
           "Open the service. Under “Prices by vehicle”, set the price for Car / Sedan, SUV / Crossover, Truck / Van and Large SUV / 3-row.",
           "Tick “I have confirmed these prices” when they are right, then save.",
         ],
-        note: "Until “I have confirmed these prices” is ticked, customers see “Request a personalized quote” instead of any price. A price you leave empty is never shown as $0.",
+        note: "Until “I have confirmed these prices” is ticked, customers see “Request a personalized quote” instead of any price. A price you leave empty is never shown as zero dollars.",
         links: [{ label: "See the website’s prices", to: "website" }],
         keywords: "cost vehicle sedan suv truck confirm",
       },

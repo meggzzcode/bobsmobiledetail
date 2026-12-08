@@ -185,8 +185,9 @@ build (never `CLOUDFLARE_API_TOKEN`), and the staging owner access key. No secre
 
 The release candidate is now the commit tagged `rc-final-cycle` (`git log -1 --format=%H rc-final-cycle`, subject
 "Release candidate: Help & Support, final freeze"). It contains everything frozen at `743e4a0` plus one authorized addition:
-a private Help & Support page in the Manager (More > "Help & Support", route `/manager/help`). `743e4a0` is NOT the release
-candidate any more; nothing should be published or deployed from it.
+a private Help & Support page in the Manager (More > "Help & Support", route `/manager/help`). `743e4a0` (and an unpublished intermediate commit `057f1cd`, whose Help text tripped the production
+build's no-dollar-figure-while-prices-unconfirmed guard) are NOT the release candidate; nothing should be published or
+deployed from them.
 
 - Six collapsed categories (Customers & quotes; Appointments & scheduling; Updating your website; Growing your business;
   Using the app on your phone; Something isn't working), a search box, and links only to Manager screens that exist. Wording
