@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Download,
   Globe,
+  LifeBuoy,
   HeartPulse,
   Settings,
   Timer,
@@ -15,12 +16,19 @@ type MoreItem = {
   label: string;
   note: string;
   icon: LucideIcon;
-  to: "/manager/growth" | "/manager/website" | "/manager/more";
+  to: "/manager/growth" | "/manager/website" | "/manager/more" | "/manager/help";
   hash?: string;
   testId?: string;
 };
 /** Everything that is not daily work, in one place. */
 const MORE_ITEMS: MoreItem[] = [
+  {
+    label: "Help & Support",
+    note: "Short answers for running your business and website",
+    icon: LifeBuoy,
+    to: "/manager/help",
+    testId: "help-link",
+  },
   {
     label: "Grow My Business",
     note: "Find local partners and copy ready-to-use messages",
@@ -37,7 +45,7 @@ const MORE_ITEMS: MoreItem[] = [
   },
   {
     label: "Business settings",
-    note: "Help, sign-out and how this app works",
+    note: "Sign out and add this app to your phone",
     icon: Settings,
     to: "/manager/more",
     hash: "help",

@@ -218,6 +218,7 @@ const required = [
   "/manager/inquiries/",
   "/manager/website/",
   "/manager/more/",
+  "/manager/help/",
   "/manager/growth/",
   "/manager/partner/",
   "/manager/visit/",

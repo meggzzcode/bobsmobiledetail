@@ -337,3 +337,12 @@ time-boxed submissions window is needed. Full wording per area: `docs/FINAL-QUOT
 5. H6: the six editor entry names appear exactly as listed on the Website page; add per-entry links only if the hosted app has stable addresses.
 6. H7: media on the hosted pipeline in a PRIVATE repository: HEIC, MOV, a too-small replacement (previous image kept), a 13th photo (refused), no original in the public output.
 7. H8: GitHub Actions and Workers Builds usage limits; do not authorize paid capacity.
+
+### 18.5 Help & Support (Manager > More > Help & Support)
+
+1. Signed out, `/manager/help/` is refused or sent to sign-in like every other Manager page; a reviewer key is refused; the owner key opens it. The page is not in search results and carries noindex.
+2. More lists "Help & Support" first; it opens the page; "Back to More" returns. On a real iPhone every category opens and closes with a tap, search works with the keyboard up, and the bottom bar never covers the search box.
+3. Open each link in Help once on staging (Inquiries, Schedule, My website, Grow My Business sections, Notifications and System health on More); each lands on the named screen.
+4. Read the "Updating your website" and "Something isn't working" answers against the real editor: entry names (Photos & Logo, Gallery photos, Before & after photos, Services & Prices, Optional Extras, Travel Charges, Business Information, Special Offers), the draft-discard wording, and how long a saved change really takes to appear. Correct the Help text if the hosted behaviour differs; do not leave a promise that was not observed.
+5. Notifications answers say they work only once set up. Confirm nothing in Help implies they are on while `PUSH_ENABLED` is false.
+

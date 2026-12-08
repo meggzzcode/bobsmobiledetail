@@ -278,6 +278,12 @@ function MorePage() {
                   </li>
                 ))}
               </ol>
+              <Link
+                to="/manager/help"
+                className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+              >
+                Open Help &amp; Support
+              </Link>
               {DEMO_MODE ? (
                 <>
                   <p className="text-sm text-muted-ink">

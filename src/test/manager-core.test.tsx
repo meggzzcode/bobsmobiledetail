@@ -381,6 +381,7 @@ describe("More", () => {
       .getAllByRole("link")
       .map((a) => a.querySelector("span.font-semibold")?.textContent);
     expect(labels).toEqual([
+      "Help & Support",
       "Grow My Business",
       "Website",
       "Business settings",

@@ -181,9 +181,33 @@ target database (done by Cowork with the tracked runner); any change of `SUBMISS
 production. Cowork needs Cloudflare dashboard access to the staging account, a D1-read token named `GATE_D1_TOKEN` for the
 build (never `CLOUDFLARE_API_TOKEN`), and the staging owner access key. No secret is stored in the repository.
 
+## Final addition: Help & Support (supersedes the earlier freeze at 743e4a0)
+
+The release candidate is now the commit tagged `rc-final-cycle` (`git log -1 --format=%H rc-final-cycle`, subject
+"Release candidate: Help & Support, final freeze"). It contains everything frozen at `743e4a0` plus one authorized addition:
+a private Help & Support page in the Manager (More > "Help & Support", route `/manager/help`). `743e4a0` is NOT the release
+candidate any more; nothing should be published or deployed from it.
+
+- Six collapsed categories (Customers & quotes; Appointments & scheduling; Updating your website; Growing your business;
+  Using the app on your phone; Something isn't working), a search box, and links only to Manager screens that exist. Wording
+  lives in `src/features/manager/help-content.ts` (types in `help-types.ts`, page in `HelpCenter.tsx`); no new dependency,
+  migration, service or analytics. No support email, phone or response promise is included (the app's existing "ask your
+  website helper" wording is used).
+- Same protection as every Manager page: the Worker's `/manager` and `/manager/*` guard covers `/manager/help` (tests added
+  for signed-out, reviewer and owner), Cloudflare Access protects it in production, and it is noindex like the rest.
+- Tests: `src/test/manager-help.test.tsx` checks the six categories, unique ids, valid link targets, that every quoted button
+  or screen name exists in the app or the editor configuration, that no technical words or support promises appear, and that
+  categories start collapsed, open on tap, search and open from an address.
+- Wording about website publication timing, permanent service ids and the editor's behaviour is deliberately cautious ("wait
+  a few minutes", "ask your website helper after an hour"): hosted acceptance (sections 8, 9 and 18.4) has not verified
+  them yet. Notifications are described as working only once set up; they are not set up on staging.
+- Evidence: Help and the More list at 390, 360, 320 and 1440 px (collapsed, one open, search, empty search, all open, no
+  sideways scroll, every link loads) are in the scratchpad `evidence-final/help/`; the rest of the review pack is unchanged.
+- Hosted check added as HOSTED-ACCEPTANCE 18.5.
+
 ## Frozen commit
 
-Verified from a fresh clone and a fresh install at `a6019e5` (tsc, eslint 0 errors, build, public-output, vitest 78 files /
+Verified (before the Help addition) from a fresh clone and a fresh install at `a6019e5` (tsc, eslint 0 errors, build, public-output, vitest 78 files /
 1493 passed / 1 skipped, `npm run test:e2e` 10 of 10 scripts). Honest note on the e2e run: the first full run of that clone
 used a non-default `E2E_PORT_BASE=4960` and `live-flow` and `community-links` (staging) failed at sign-in and the first API
 call; the cause was not isolated (port choice or the sandbox, nothing in the product failed in the other eight scripts). The

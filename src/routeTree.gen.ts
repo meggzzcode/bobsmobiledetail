@@ -20,6 +20,7 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as CommunitySplatRouteImport } from './routes/community.$'
 import { Route as ManagerIndexRouteImport } from './routes/manager.index'
 import { Route as ManagerGrowthRouteImport } from './routes/manager.growth'
+import { Route as ManagerHelpRouteImport } from './routes/manager.help'
 import { Route as ManagerInquiryRouteImport } from './routes/manager.inquiry'
 import { Route as ManagerMoreRouteImport } from './routes/manager.more'
 import { Route as ManagerPartnerRouteImport } from './routes/manager.partner'
@@ -86,6 +87,11 @@ const ManagerGrowthRoute = ManagerGrowthRouteImport.update({
   path: '/growth',
   getParentRoute: () => ManagerRoute,
 } as any)
+const ManagerHelpRoute = ManagerHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => ManagerRoute,
+} as any)
 const ManagerInquiryRoute = ManagerInquiryRouteImport.update({
   id: '/inquiry',
   path: '/inquiry',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRoute
   '/community/$': typeof CommunitySplatRoute
   '/manager/growth': typeof ManagerGrowthRoute
+  '/manager/help': typeof ManagerHelpRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
   '/manager/partner': typeof ManagerPartnerRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesRoute
   '/community/$': typeof CommunitySplatRoute
   '/manager/growth': typeof ManagerGrowthRoute
+  '/manager/help': typeof ManagerHelpRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
   '/manager/partner': typeof ManagerPartnerRoute
@@ -194,6 +202,7 @@ export interface FileRoutesById {
   '/services': typeof ServicesRoute
   '/community/$': typeof CommunitySplatRoute
   '/manager/growth': typeof ManagerGrowthRoute
+  '/manager/help': typeof ManagerHelpRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
   '/manager/partner': typeof ManagerPartnerRoute
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/community/$'
     | '/manager/growth'
+    | '/manager/help'
     | '/manager/inquiry'
     | '/manager/more'
     | '/manager/partner'
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/community/$'
     | '/manager/growth'
+    | '/manager/help'
     | '/manager/inquiry'
     | '/manager/more'
     | '/manager/partner'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/community/$'
     | '/manager/growth'
+    | '/manager/help'
     | '/manager/inquiry'
     | '/manager/more'
     | '/manager/partner'
@@ -368,6 +380,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagerGrowthRouteImport
       parentRoute: typeof ManagerRoute
     }
+    '/manager/help': {
+      id: '/manager/help'
+      path: '/help'
+      fullPath: '/manager/help'
+      preLoaderRoute: typeof ManagerHelpRouteImport
+      parentRoute: typeof ManagerRoute
+    }
     '/manager/inquiry': {
       id: '/manager/inquiry'
       path: '/inquiry'
@@ -443,6 +462,7 @@ declare module '@tanstack/react-router' {
 
 interface ManagerRouteChildren {
   ManagerGrowthRoute: typeof ManagerGrowthRoute
+  ManagerHelpRoute: typeof ManagerHelpRoute
   ManagerInquiryRoute: typeof ManagerInquiryRoute
   ManagerMoreRoute: typeof ManagerMoreRoute
   ManagerPartnerRoute: typeof ManagerPartnerRoute
@@ -458,6 +478,7 @@ interface ManagerRouteChildren {
 
 const ManagerRouteChildren: ManagerRouteChildren = {
   ManagerGrowthRoute: ManagerGrowthRoute,
+  ManagerHelpRoute: ManagerHelpRoute,
   ManagerInquiryRoute: ManagerInquiryRoute,
   ManagerMoreRoute: ManagerMoreRoute,
   ManagerPartnerRoute: ManagerPartnerRoute,

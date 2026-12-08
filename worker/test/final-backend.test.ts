@@ -146,6 +146,7 @@ describe("routing classes: application route vs API vs static asset", () => {
     for (const p of ["/community/", "/community/abc/", "/community/status/", "/manager/"])
       expect((await get(p)).status, p).toBe(302);
     expect((await get("/manager/", reviewer)).status).toBe(403);
+    expect((await get("/manager/help/", reviewer)).status).toBe(403);
     expect((await get("/manager/", owner)).status).toBe(200);
   });
   it("owner-only paths cannot be reached by spelling them differently", async () => {

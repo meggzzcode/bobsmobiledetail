@@ -114,6 +114,8 @@ describe("protected static routes", () => {
       "/request-quote/",
       "/manager/",
       "/manager/inquiries/",
+      "/manager/help/",
+      "/manager/help",
       "/assets/a.js",
       "/demo-assets/x.webp",
       "/uploads/work/a.webp",
