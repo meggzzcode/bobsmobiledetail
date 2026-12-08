@@ -5,6 +5,7 @@ import {
   createLiveOwnerScheduling,
   createLivePublicScheduling,
 } from "../../src/features/scheduling/live";
+import { loadScheduleSpan } from "../../src/features/scheduling/hooks";
 import { handle } from "../src/index";
 import type { Env } from "../src/types";
 import { makeDb } from "./d1-shim";
@@ -97,5 +98,35 @@ describe("live clients against the real Worker", () => {
     expect(r.statusToken).toMatch(/\S/);
     const st = await p.getStatus(r.statusToken);
     expect(st.ref).toBe(r.ref);
+  });
+
+  it("a customer's year-long schedule loads in short requests (the Worker refuses one long request)", async () => {
+    const o = createLiveOwnerScheduling({ fetcher: bridge, base: "" });
+    // One request for about a year is refused: this is what the inquiry page used to send (it showed no appointment).
+    await expect(o.getSchedule("2026-06-11", "2027-06-06")).rejects.toThrow();
+    const a = await o.createPrivate({
+      newCustomer: { name: "Fiona Fictional", phone: "(770) 555-3003" },
+      localDate: "2026-12-11",
+      startTime: "10:00",
+      durationMin: 60,
+      vehicle: "Honda Civic",
+      service: "Interior refresh",
+      idempotencyKey: "idem-span-abcdef12",
+    } as any);
+    const span = await loadScheduleSpan(o, "2026-06-11", "2027-06-06");
+    expect(span.appointments.map((x) => x.id)).toContain(a.id);
+    expect(new Set(span.appointments.map((x) => x.id)).size).toBe(span.appointments.length);
+    // an appointment far ahead (inside the same year) is found too
+    const far = await o.createPrivate({
+      newCustomer: { name: "Gus Fictional", phone: "(770) 555-4004" },
+      localDate: "2027-04-20",
+      startTime: "10:00",
+      durationMin: 60,
+      vehicle: "Honda Civic",
+      service: "Interior refresh",
+      idempotencyKey: "idem-span-bcdefg23",
+    } as any);
+    const span2 = await loadScheduleSpan(o, "2026-06-11", "2027-06-06");
+    expect(span2.appointments.map((x) => x.id)).toEqual(expect.arrayContaining([a.id, far.id]));
   });
 });

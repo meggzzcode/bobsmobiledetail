@@ -1,4 +1,4 @@
-import { addDaysLocal, todayLocal, useSchedule } from "@/features/scheduling";
+import { addDaysLocal, todayLocal, useScheduleSpan } from "@/features/scheduling";
 import type { Appointment } from "@/shared/scheduling-types";
 import { AppointmentCard } from "./cards";
 
@@ -21,7 +21,7 @@ export function useCustomerSchedule(inquiryId: string | undefined): {
   ready: boolean;
 } {
   const today = todayLocal();
-  const q = useSchedule(addDaysLocal(today, -180), addDaysLocal(today, 180));
+  const q = useScheduleSpan(addDaysLocal(today, -180), addDaysLocal(today, 180), !!inquiryId);
   const mine = (q.data?.appointments ?? []).filter(
     (a) =>
       !!inquiryId && a.inquiryId === inquiryId && a.status === "confirmed" && a.kind !== "block",

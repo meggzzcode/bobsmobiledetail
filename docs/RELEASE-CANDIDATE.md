@@ -206,6 +206,26 @@ deployed from them.
   sideways scroll, every link loads) are in the scratchpad `evidence-final/help/`; the rest of the review pack is unchanged.
 - Hosted check added as HOSTED-ACCEPTANCE 18.5.
 
+## Post-acceptance fixes (supersede 8c1783a)
+
+Authorized by the owner after Cowork's first hosted-acceptance findings. The release candidate is the commit tagged
+`rc-final-cycle`; `8c1783a` (published to the `rc-final-cycle` branch) is superseded.
+
+1. **Customer appointments never loaded on a live Worker (Cowork-confirmed, material).** The inquiry page asked for about a year of
+   schedule in one request; the Worker accepts at most 62 days and answered 422, so a customer with a confirmed appointment saw
+   "There is no appointment on your schedule for this customer" and could not cancel or finish it from there. The page now asks
+   in 56-day pieces and merges them (`loadScheduleSpan`, `useScheduleSpan`), and only for customers (not partnerships). The
+   Worker's 62-day limit is unchanged. A regression test drives the real Worker (`worker/test/live-client-contract.test.ts`);
+   demo builds have no such limit, which is why the demo tests missed it.
+2. **Photo alignment (owner request).** Our Work now uses an even grid of equal 4:3 frames (was staggered columns) and the
+   homepage "Our Work" row uses one equal-sized row of frames. Photos are cropped to the frame with the subject centred; the
+   full photo still opens when tapped. A very small source photo is now enlarged to the frame width, so use photos of at least
+   about 600 px wide.
+3. **Still open, not fixed:** the intermittent `live-flow` failure (waiting for the "Maple Court Apartments" heading after saving a
+   partnership; Cowork saw 3 failures in 7 full runs of 8c1783a, Claude Code saw none in 5). Its cause is unknown. Three
+   consecutive full e2e runs on this change passed, which does not explain or close it.
+4. Help accessibility (axe, screen reader, real iPhone), the 35 lint warnings and the one skipped test are unchanged.
+
 ## Frozen commit
 
 Verified (before the Help addition) from a fresh clone and a fresh install at `a6019e5` (tsc, eslint 0 errors, build, public-output, vitest 78 files /

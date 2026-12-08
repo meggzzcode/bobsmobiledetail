@@ -275,13 +275,13 @@ describe("Our Work page", () => {
     expect(within(dlg).getByRole("button", { name: /close/i })).toBeInTheDocument();
   });
 
-  it("sizes every gallery photo before it loads (aspect-ratio box, no layout shift)", async () => {
+  it("gives every gallery photo the same fixed frame before it loads (even rows, no layout shift)", async () => {
     fx.gallery = [...gal, pic({ image: "/demo-assets/seat-after.webp", caption: "Four" })];
     renderPage(WorkRoute, "/our-work");
     const buttons = await screen.findAllByRole("button", { name: /View larger/ });
     expect(buttons).toHaveLength(4);
     for (const b of buttons)
-      expect((b.querySelector("figure > div") as HTMLElement).style.aspectRatio).not.toBe("");
+      expect((b.querySelector("figure") as HTMLElement).className).toContain("aspect-[4/3]");
   });
 
   it("shows a friendly message for an empty gallery and for one photo", async () => {

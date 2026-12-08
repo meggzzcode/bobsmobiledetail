@@ -1,6 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { CSSProperties } from "react";
-import { imageManifest, tileLayout } from "@/lib/media";
 import {
   business,
   featuredPhotos,
@@ -227,31 +225,34 @@ function Home() {
             </Link>
           </Reveal>
           {lead && (
-            // Each photo keeps its own proportions and is never shown wider than its own pixels; the
-            // row sits directly on the charcoal (no frame), so small photos are not lost in big boxes.
-            <div className="mt-8 flex flex-wrap items-start gap-x-4 gap-y-5 sm:mt-10 lg:gap-x-6 xl:mt-0">
-              {featured.map((g, i) => {
-                const w = tileLayout(imageManifest[g.image]).maxWidth ?? 280;
-                return (
-                  <div
-                    key={g.image}
-                    style={{ "--tile-w": `${w}px` } as CSSProperties}
-                    className={`min-w-0 w-[min(100%,var(--tile-w))] ${i === 0 ? "" : "max-sm:w-[calc(50%-0.5rem)]"}`}
-                  >
-                    <Reveal delay={i * 90}>
-                      <Photo
-                        src={g.image}
-                        alt={g.alt}
-                        sample={g.illustrative || undefined}
-                        fit="natural"
-                        sizes="(min-width: 640px) 300px, 50vw"
-                        className="photo-lift rounded-sm bg-transparent!"
-                      />
-                      {g.caption && <p className="mt-2 text-sm text-mist">{g.caption}</p>}
-                    </Reveal>
-                  </div>
-                );
-              })}
+            // One even row: every photo gets the same frame (the subject stays centred), so the tops and bottoms line up.
+            <div
+              className={`mt-8 grid gap-x-4 gap-y-5 sm:mt-10 lg:gap-x-6 xl:mt-0 ${
+                featured.length >= 3
+                  ? "grid-cols-2 sm:grid-cols-3"
+                  : featured.length === 2
+                    ? "grid-cols-2"
+                    : "grid-cols-1"
+              }`}
+            >
+              {featured.map((g, i) => (
+                <div
+                  key={g.image}
+                  className={`min-w-0 ${featured.length === 3 && i === 0 ? "max-sm:col-span-2" : ""}`}
+                >
+                  <Reveal delay={i * 90}>
+                    <Photo
+                      src={g.image}
+                      alt={g.alt}
+                      sample={g.illustrative || undefined}
+                      ratio=""
+                      sizes="(min-width: 1280px) 280px, (min-width: 640px) 30vw, 50vw"
+                      className="photo-lift aspect-[4/3] w-full rounded-sm"
+                    />
+                    {g.caption && <p className="mt-2 text-sm text-mist">{g.caption}</p>}
+                  </Reveal>
+                </div>
+              ))}
             </div>
           )}
         </div>

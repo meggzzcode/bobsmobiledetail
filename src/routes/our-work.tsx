@@ -97,9 +97,9 @@ function WorkPage() {
                   ))}
                 </div>
               )}
-              <ul className="mt-5 columns-2 gap-x-2.5 sm:mt-8 sm:columns-3 sm:gap-x-4 lg:columns-4 lg:gap-x-6">
+              <ul className="mt-5 grid grid-cols-2 gap-x-2.5 gap-y-5 sm:mt-8 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 lg:gap-x-6">
                 {items.map((g, i) => (
-                  <li key={g.image} className="mb-5 min-w-0 break-inside-avoid sm:mb-8">
+                  <li key={g.image} className="min-w-0">
                     <button
                       type="button"
                       onClick={() => setOpen(i)}
@@ -111,9 +111,9 @@ function WorkPage() {
                           src={g.image}
                           alt={g.alt}
                           sample={g.illustrative || undefined}
-                          fit="natural"
+                          ratio=""
                           sizes="(min-width: 1024px) 296px, (min-width: 640px) 33vw, 50vw"
-                          className="w-full rounded-sm"
+                          className="aspect-[4/3] w-full rounded-sm"
                           imgClassName="transition-transform duration-700 ease-out motion-reduce:transition-none group-hover:scale-[1.02]"
                           tagClassName="top-2 left-2"
                         />

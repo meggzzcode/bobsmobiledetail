@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { useRef } from "react";
 import { DEMO_MODE } from "@/config/demo";
 import { AuthError, NotFoundError } from "../manager/source";
-import { todayLocal } from "./format";
+import { addDaysLocal, todayLocal } from "./format";
 import { getOwnerScheduling, getPublicScheduling } from "./clients";
 import {
   SchedulingApiError,
@@ -15,6 +15,7 @@ import {
   type ManualReservationInput,
   type PrivateAppointmentInput,
   type PrivateAppointmentPatch,
+  type Schedule,
   type VisitInput,
 } from "./types";
 import type {
@@ -103,6 +104,41 @@ export function useSchedule(from: string, to: string) {
   return useQuery({
     queryKey: schedulingKeys.schedule(from, to),
     queryFn: () => getOwnerScheduling().getSchedule(from, to),
+    refetchInterval: poll,
+    refetchOnWindowFocus: true,
+    gcTime: 5 * 60_000,
+    retry,
+  });
+}
+/** The Worker answers at most 62 days per request, so a longer span is asked for in 56-day pieces. */
+const SPAN_CHUNK_DAYS = 56;
+
+/** A schedule over a long span (a customer's history and next months), merged from several short requests. */
+export async function loadScheduleSpan(
+  client: { getSchedule(from: string, to: string): Promise<Schedule> },
+  from: string,
+  to: string,
+): Promise<Schedule> {
+  const windows: Array<[string, string]> = [];
+  for (let start = from; start <= to; start = addDaysLocal(start, SPAN_CHUNK_DAYS)) {
+    const end = addDaysLocal(start, SPAN_CHUNK_DAYS - 1);
+    windows.push([start, end < to ? end : to]);
+  }
+  const parts = await Promise.all(windows.map(([a, b]) => client.getSchedule(a, b)));
+  const appointments = new Map<string, Schedule["appointments"][number]>();
+  const visits = new Map<string, Schedule["visits"][number]>();
+  for (const part of parts) {
+    for (const a of part.appointments) appointments.set(a.id, a);
+    for (const v of part.visits) visits.set(v.id, v);
+  }
+  return { from, to, appointments: [...appointments.values()], visits: [...visits.values()] };
+}
+
+export function useScheduleSpan(from: string, to: string, enabled = true) {
+  return useQuery({
+    queryKey: schedulingKeys.schedule(from, to),
+    enabled,
+    queryFn: () => loadScheduleSpan(getOwnerScheduling(), from, to),
     refetchInterval: poll,
     refetchOnWindowFocus: true,
     gcTime: 5 * 60_000,
