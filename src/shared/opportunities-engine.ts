@@ -284,8 +284,9 @@ export function evaluateOpportunities(input: EngineInput): EngineResult {
         if (on.referral && jobs.length >= settings.referralMinJobs)
           offer(
             "referral",
-            last,
-            since,
+            // Keyed on the FIRST completed job so later jobs never re-prompt the same customer.
+            jobs[jobs.length - 1]!,
+            jobs[jobs.length - 1]!.completedOn!,
             `${jobs.length} completed jobs`,
             "Mention that new customers are welcome",
           );

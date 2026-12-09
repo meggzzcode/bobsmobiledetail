@@ -347,6 +347,16 @@ describe("review and referral", () => {
     );
     expect(CATEGORY_PRIORITY.referral).toBeGreaterThan(CATEGORY_PRIORITY.review);
   });
+  it("referral key is stable: a dismissed referral does not return after another job", () => {
+    const one = done(200, { id: "Q-AAAAAAAA" });
+    const two = done(190, { id: "Q-BBBBBBBB" });
+    const key = run([one, two])[0]!.secondary.find((r) => r.category === "referral")!.key;
+    const three = done(150, { id: "Q-CCCCCCCC" });
+    const c = run([one, two, three], {
+      state: { byKey: { [key]: { state: "dismissed" } } },
+    });
+    expect(c[0]!.secondary.some((r) => r.category === "referral")).toBe(false);
+  });
 });
 
 describe("owner state", () => {
