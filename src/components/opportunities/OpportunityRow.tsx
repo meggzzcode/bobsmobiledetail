@@ -35,9 +35,9 @@ export function OpportunityRow({
       className="space-y-3 rounded-lg border border-line-light bg-white p-4"
     >
       <div className="space-y-1">
-        <h3 className="font-display text-[1.35rem] font-bold leading-tight text-ink">
+        <h2 className="font-display text-[1.35rem] font-bold leading-tight text-ink">
           {card.name}
-        </h3>
+        </h2>
         {card.vehicle && <p className="text-sm text-slate">{card.vehicle}</p>}
       </div>
       <div className="space-y-1">
@@ -64,6 +64,7 @@ export function OpportunityRow({
         />
         <Link
           {...opportunitiesLink({ id: card.cardId })}
+          data-return={`view-${card.cardId}`}
           className={btn({ variant: "outlineLight", size: "sm" })}
         >
           View customer
@@ -72,6 +73,7 @@ export function OpportunityRow({
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`More actions for ${card.name}`}
+            data-return={`menu-${card.cardId}`}
             className="ml-auto grid size-11 place-items-center rounded-md border border-ink/30 text-ink hover:border-ink"
           >
             <MoreHorizontal className="size-5" aria-hidden="true" />

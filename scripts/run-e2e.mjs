@@ -7,7 +7,9 @@
  * use e2e/local-server.ts (the real Worker code over an in-memory SQLite D1 shim, mocked Turnstile).
  *
  * Needs `playwright` with a Chromium (global install is fine: NODE_PATH is set from `npm root -g`).
- * Ports: 4890 demo (Pages emulation), 4891 live, 4892 staging, 4893 staging with a live (non-demo) quote form. Set E2E_PORT_BASE to move them.
+ * Ports: 4890 demo (Pages emulation), 4891 live, 4892 staging, 4893 staging with a live (non-demo) quote form, 4894 a second, fresh
+ * server on that same build for e2e/opportunities.cjs (it needs an empty database and moves the test clock). Set E2E_PORT_BASE to move them.
+ * `E2E_AXE=/path/to/axe.min.js` turns on the axe checks inside e2e/opportunities.cjs (not a dependency; skipped when unset).
  * `E2E_SKIP_QUOTE_UI=1` skips the OLD quote-form UI steps (see TODO(quote-3-step) in the scripts).
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -90,6 +92,7 @@ try {
   const live = `http://localhost:${BASE + 1}`;
   const staging = `http://localhost:${BASE + 2}`;
   const quoteErrors = `http://localhost:${BASE + 3}`;
+  const opportunities = `http://localhost:${BASE + 4}`;
   serve([nodeBin, root("e2e/pages-server.mjs"), String(BASE), join(work, "demo/.output/public")]);
   const jiti = root("node_modules/.bin/jiti");
   serve([jiti, root("e2e/local-server.ts")], {
@@ -106,7 +109,19 @@ try {
     E2E_ROOT: join(work, "quote-errors/.output/public"),
     E2E_STAGING: "1",
   });
-  await Promise.all([waitFor(demo), waitFor(live), waitFor(staging), waitFor(quoteErrors)]);
+  // A fresh Worker + database on the same staging-like build, only for the opportunities journeys.
+  serve([jiti, root("e2e/local-server.ts")], {
+    PORT: String(BASE + 4),
+    E2E_ROOT: join(work, "quote-errors/.output/public"),
+    E2E_STAGING: "1",
+  });
+  await Promise.all([
+    waitFor(demo),
+    waitFor(live),
+    waitFor(staging),
+    waitFor(quoteErrors),
+    waitFor(opportunities),
+  ]);
 
   run("mobile-flow (demo build)", "e2e/mobile-flow.cjs", [demo]);
   run("manager-detail-pages (demo)", "e2e/manager-detail-pages.cjs", [demo, "demo"]);
@@ -133,6 +148,12 @@ try {
     "quote-scenarios (staging Worker, live quote form)",
     "e2e/quote-scenarios.cjs",
     [quoteErrors, "--live"],
+    { E2E_OWNER_KEY: OWNER_KEY },
+  );
+  run(
+    "opportunities (staging Worker: empty state, repeat, quote, consolidated, partner, restriction, mobile)",
+    "e2e/opportunities.cjs",
+    [opportunities],
     { E2E_OWNER_KEY: OWNER_KEY },
   );
   run("manager-detail-pages (live)", "e2e/manager-detail-pages.cjs", [live, "live"]);

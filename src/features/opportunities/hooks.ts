@@ -16,14 +16,21 @@ import {
 import type { OwnerInquiryDto } from "@/shared/inquiry";
 import {
   DEFAULT_OPPORTUNITY_SETTINGS,
-  OPPORTUNITY_API,
-  isSettingsValid,
   type OpportunityActionRequest,
   type OpportunityFilter,
   type OpportunityList,
   type OpportunitySettings,
-  type OpportunitySummary,
 } from "@/shared/opportunities";
+import {
+  OPPORTUNITY_PAGE_SIZE,
+  fetchOpportunityPage,
+  fetchOpportunitySettings,
+  fetchOpportunitySummary,
+  fetchRestriction,
+  postOpportunityAction,
+  postRestriction,
+  putOpportunitySettings,
+} from "./client";
 import {
   demoAct,
   demoCards,
@@ -38,7 +45,7 @@ import { cardsForFilter, countCards } from "@/shared/opportunities-engine";
 import { today } from "./format";
 import type { LoadState, OpportunityView } from "./types";
 
-const PAGE = 20;
+const PAGE = OPPORTUNITY_PAGE_SIZE;
 const LIST_KEY = ["owner", "opportunities"] as const;
 const SUMMARY_KEY = ["owner", "opportunity-summary"] as const;
 const retryRule = (n: number, e: unknown) =>
@@ -59,12 +66,7 @@ export function useOpportunities(filter: OpportunityFilter = "all"): Opportunity
   const q = useInfiniteQuery({
     queryKey: [...LIST_KEY, filter, today()],
     initialPageParam: "",
-    queryFn: async ({ pageParam }) => {
-      const sp = new URLSearchParams({ limit: String(PAGE) });
-      if (filter !== "all") sp.set("filter", filter);
-      if (pageParam) sp.set("cursor", pageParam);
-      return ownerApi<OpportunityList>(`${OPPORTUNITY_API.list}?${sp}`);
-    },
+    queryFn: ({ pageParam }) => fetchOpportunityPage(filter, pageParam, PAGE),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled: !DEMO_MODE,
     refetchOnWindowFocus: true,
@@ -106,7 +108,7 @@ export function useOpportunitySummary(): { state: LoadState; total: number } {
   const version = useDemoVersion();
   const q = useQuery({
     queryKey: SUMMARY_KEY,
-    queryFn: () => ownerApi<OpportunitySummary>(OPPORTUNITY_API.summary),
+    queryFn: fetchOpportunitySummary,
     enabled: !DEMO_MODE,
     refetchOnWindowFocus: true,
     staleTime: 60_000,
@@ -167,12 +169,7 @@ export function useRestriction(inquiryId: string): { state: LoadState; restricte
   const version = useDemoVersion();
   const q = useQuery({
     queryKey: [...LIST_KEY, "restriction", inquiryId],
-    queryFn: async () =>
-      (
-        await ownerApi<{ restricted: boolean }>(
-          `${OPPORTUNITY_API.restriction}?inquiryId=${encodeURIComponent(inquiryId)}`,
-        )
-      ).restricted,
+    queryFn: () => fetchRestriction(inquiryId),
     enabled: !DEMO_MODE && !!inquiryId,
     retry: retryRule,
     gcTime: 60_000,
@@ -200,13 +197,11 @@ export function useOpportunityActions() {
     void qc.invalidateQueries({ queryKey: SUMMARY_KEY });
   };
   const act = useMutation({
-    mutationFn: (body: OpportunityActionRequest) =>
-      ownerApi(OPPORTUNITY_API.action, { method: "POST", body: JSON.stringify(body) }),
+    mutationFn: (body: OpportunityActionRequest) => postOpportunityAction(body),
     onSuccess: refresh,
   });
   const restrict = useMutation({
-    mutationFn: (v: { inquiryId: string; restricted: boolean }) =>
-      ownerApi(OPPORTUNITY_API.restriction, { method: "POST", body: JSON.stringify(v) }),
+    mutationFn: (v: { inquiryId: string; restricted: boolean }) => postRestriction(v),
     onSuccess: refresh,
   });
   return {
@@ -236,22 +231,13 @@ export function useOpportunitySettings() {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: [...LIST_KEY, "settings"],
-    queryFn: async () => {
-      const r = await ownerApi<{ settings?: unknown } & Record<string, unknown>>(
-        OPPORTUNITY_API.settings,
-      );
-      const s = r.settings ?? r;
-      return isSettingsValid(s) ? s : DEFAULT_OPPORTUNITY_SETTINGS;
-    },
+    queryFn: fetchOpportunitySettings,
     enabled: !DEMO_MODE,
     retry: retryRule,
     gcTime: 60_000,
   });
   const m = useMutation({
-    mutationFn: async (s: OpportunitySettings) => {
-      await ownerApi(OPPORTUNITY_API.settings, { method: "PUT", body: JSON.stringify(s) });
-      return s;
-    },
+    mutationFn: (s: OpportunitySettings) => putOpportunitySettings(s),
     onSuccess: (s) => {
       qc.setQueryData([...LIST_KEY, "settings"], s);
       void qc.invalidateQueries({ queryKey: LIST_KEY });

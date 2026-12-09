@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LoadGate } from "@/components/manager/ui";
 import { useAppointmentFlow } from "@/components/manager/schedule/flow";
 import { btn } from "@/components/site/btn";
@@ -14,6 +14,7 @@ import {
   type OpportunityFilter,
 } from "@/features/opportunities/types";
 import { ActionSheet, type ActionDone, type ActionKind } from "./ActionSheet";
+import { returnFocus, returnTargets } from "./focus";
 import { OpportunityDetail } from "./OpportunityDetail";
 import { OpportunityRow } from "./OpportunityRow";
 import { SettingsPanel } from "./SettingsPanel";
@@ -92,7 +93,13 @@ export function OpportunitiesPage({ search = {} }: { search?: OpportunitySearch 
   const navigate = useNavigate();
   const flow = useAppointmentFlow();
   const actions = useOpportunityActions();
-  const [action, setAction] = useState<{ card: OpportunityCard; kind: ActionKind } | null>(null);
+  const [action, setAction] = useState<{
+    card: OpportunityCard;
+    kind: ActionKind;
+    from: "row" | "detail";
+  } | null>(null);
+  const outcomeRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [done, setDone] = useState<ActionDone | null>(null);
   const [undoErr, setUndoErr] = useState(false);
 
@@ -100,6 +107,12 @@ export function OpportunitiesPage({ search = {} }: { search?: OpportunitySearch 
   const openDetail = (extra: OpportunitySearch) =>
     void navigate({ ...opportunitiesLink(extra), replace: true });
   const closeDetail = () => openDetail({ ...(search.filter ? { filter: search.filter } : {}) });
+  /** The detail was dismissed (Escape, the close button): focus goes back to its "View customer" link. */
+  const dismissDetail = () => {
+    const id = search.id;
+    closeDetail();
+    returnFocus(id ? returnTargets.view(id) : null, () => headingRef.current);
+  };
   const settingsOpen = search.panel === "settings";
 
   const arrange = (c: OpportunityCard, phone: string) => {
@@ -119,7 +132,11 @@ export function OpportunitiesPage({ search = {} }: { search?: OpportunitySearch 
         <Link {...growthLink()} className={BACK}>
           ← Grow My Business
         </Link>
-        <h1 className="font-display text-[2.4rem] font-bold leading-none text-ink">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-display text-[2.4rem] font-bold leading-none text-ink outline-none"
+        >
           Customer opportunities
         </h1>
         <p className="pt-1 text-slate">
@@ -131,6 +148,8 @@ export function OpportunitiesPage({ search = {} }: { search?: OpportunitySearch 
         <div
           role="status"
           data-testid="opportunity-outcome"
+          ref={outcomeRef}
+          tabIndex={-1}
           className="flex flex-wrap items-center justify-between gap-2 rounded-md border-2 border-teal-deep bg-white p-3"
         >
           <p className="font-semibold text-ink">{done.text}</p>
@@ -182,7 +201,7 @@ export function OpportunitiesPage({ search = {} }: { search?: OpportunitySearch 
                   <OpportunityRow
                     key={c.cardId}
                     card={c}
-                    onAction={(card, kind) => setAction({ card, kind })}
+                    onAction={(card, kind) => setAction({ card, kind, from: "row" })}
                     onArrange={arrange}
                   />
                 ))}
@@ -236,8 +255,8 @@ export function OpportunitiesPage({ search = {} }: { search?: OpportunitySearch 
       {selected && (
         <OpportunityDetail
           card={selected}
-          onClose={closeDetail}
-          onAction={(card, kind) => setAction({ card, kind })}
+          onClose={dismissDetail}
+          onAction={(card, kind) => setAction({ card, kind, from: "detail" })}
           onArrange={(c, phone) => {
             closeDetail();
             arrange(c, phone);
@@ -248,11 +267,18 @@ export function OpportunitiesPage({ search = {} }: { search?: OpportunitySearch 
         <ActionSheet
           card={action.card}
           kind={action.kind}
-          onClose={() => setAction(null)}
+          onClose={() => {
+            // Cancelled from the list: back to the card's "More actions" button. From the detail, the detail's own
+            // button still exists and gets focus back from the dialog.
+            if (action.from === "row") returnFocus(returnTargets.menu(action.card.cardId));
+            setAction(null);
+          }}
           onDone={(d) => {
             setAction(null);
             setDone(d);
             if (search.id) closeDetail();
+            // The card has usually left the list: the confirmation message takes focus.
+            returnFocus(null, () => outcomeRef.current);
           }}
         />
       )}

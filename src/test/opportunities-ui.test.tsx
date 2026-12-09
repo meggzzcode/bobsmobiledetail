@@ -86,7 +86,7 @@ describe("Customer opportunities page", () => {
     expect(await screen.findByTestId("opportunity-outcome")).toHaveTextContent(
       "Marked as reached out: Riley Sample",
     );
-    expect(screen.queryByText("Riley Sample", { selector: "h3" })).toBeNull();
+    expect(screen.queryByText("Riley Sample", { selector: "h2" })).toBeNull();
   });
 
   it("Remind me later hides the customer and never accepts a date in the past", async () => {

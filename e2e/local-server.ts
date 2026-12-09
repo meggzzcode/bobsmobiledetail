@@ -79,6 +79,12 @@ function assetResponse(url: URL): Response {
 
 createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", ORIGIN);
+  if (url.pathname === "/__e2e/advance") {
+    clockOffsetMs += Number(url.searchParams.get("minutes") ?? 0) * 60_000;
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ now: workerNow().toISOString() }));
+    return;
+  }
   if (STAGING) {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
@@ -92,7 +98,7 @@ createServer(async (req, res) => {
         ...(chunks.length && req.method !== "GET" ? { body: Buffer.concat(chunks) } : {}),
       }),
       env as never,
-      { fetcher: mockFetch },
+      { fetcher: mockFetch, now: workerNow },
     );
     const h: Record<string, string | string[]> = {};
     r.headers.forEach((v, k) => (h[k] = v));
@@ -100,12 +106,6 @@ createServer(async (req, res) => {
     if (sc?.length) h["set-cookie"] = sc;
     res.writeHead(r.status, h);
     res.end(Buffer.from(await r.arrayBuffer()));
-    return;
-  }
-  if (url.pathname === "/__e2e/advance") {
-    clockOffsetMs += Number(url.searchParams.get("minutes") ?? 0) * 60_000;
-    res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ now: workerNow().toISOString() }));
     return;
   }
   if (url.pathname.startsWith("/api/")) {
