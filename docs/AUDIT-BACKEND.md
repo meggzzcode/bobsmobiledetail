@@ -1,5 +1,7 @@
 # Final backend / security / deployment-safety audit
 
+> **Customer-opportunities branch note:** on the `customer-opportunities` branch the required schema is 8 (migration 0008); the frozen candidate described in this document remains at 7. See `docs/CUSTOMER-OPPORTUNITIES.md`.
+
 Scope: the integrated source at `2ca7e49` (worker/, src/shared/, scripts/, .github/, backend docs). Method: read the real code paths, then prove each claim through the real Worker `handle` / `stagingFetch` against the SQLite-backed D1 shim (`worker/test/d1-shim.ts`, applies every migration file). Nothing was deployed, pushed, submitted or sent; all data is fictional.
 
 Classes: **defect** (wrong behaviour; fixed + test), **weakness** (works but unsafe/fragile; fixed + test where code can fix it), **preference** (taste; not changed), **missing business info** (owner/Cowork must supply), **hosted-unverified** (cannot be proven locally; listed in `docs/HOSTED-ACCEPTANCE.md`).

@@ -24,3 +24,10 @@ Day to day after launch: open the Manager app; New inquiries appear first; set a
 - **Quote link for a partner**: on the partnership page, "Create quote link", then "Copy quote link". Requests made through it are attributed to that partner. "New link" replaces it; "Turn off" stops it working. Deleting a partnership keeps its customers.
 - **Possible match** on a partnership or customer means the same phone, email or exact organization name. It is a hint and nothing is merged for you.
 - The public Partnerships page now leads with Call and Email buttons; the form below is optional.
+
+## Customer opportunities (new, not yet live)
+
+- **Where**: Grow My Business, "Customer opportunities". It lists people and businesses that already know you, each with one plain reason to get in touch (a past customer who has not booked in a while, a quote you gave that is still waiting, and similar). Home shows a count only when there is something to look at.
+- **Nothing is sent for you.** Call, Text and Email only open your phone's own apps and record nothing. After you really have been in touch, open the customer and tap "Mark as reached out"; that reason will not come back. "Remind me later" hides it until a day you choose; "Dismiss" removes it. A new job or newly given quote can create a new reason later.
+- **Do not suggest promotional contact**: stops one customer appearing in this list. Their record, schedule and history stay as they are. It is your own note, not a legal tool.
+- **Settings**: choose how many days to wait for each kind, or turn a kind off. Prices shown come from quotes you actually gave. Deleting a customer also deletes what was recorded here about them.

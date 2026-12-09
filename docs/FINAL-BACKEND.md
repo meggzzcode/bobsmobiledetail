@@ -1,5 +1,7 @@
 # Final backend, security, routing and release-safeguard review
 
+> **Customer-opportunities branch note:** on the `customer-opportunities` branch the required schema is 8 (migration 0008); the frozen candidate described in this document remains at 7. See `docs/CUSTOMER-OPPORTUNITIES.md`.
+
 Scope: `worker/src/**` security/auth/http/staging-entry/index routing, the schema gate and its wiring, `scripts/finalize-static.mjs` routing outputs, `scripts/lib/{csp,redirects,pages-emulator}.mjs`, `e2e/pages-server.mjs`, the staging sign-in flow, and the deployment docs. Base: `community-scheduling` @ `ca47c33`. Everything below was exercised locally (Vitest through the real `handle` / `stagingFetch` against the SQLite D1 shim, a real Chromium through the real staging Worker entry and through the Pages emulator). Nothing was deployed, pushed or run against Cloudflare; the single consolidated hosted checklist is `docs/HOSTED-ACCEPTANCE.md`.
 
 Classes: **defect**, **weakness** (usability/robustness), **preference**, **missing business info**, **hosted-unverified**, **already correct**.

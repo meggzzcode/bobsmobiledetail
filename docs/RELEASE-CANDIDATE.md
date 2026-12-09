@@ -6,6 +6,8 @@ iPhone, live role isolation or a deployment: none has been observed.
 
 ## B. Release identity
 
+> **Customer-opportunities branch note:** on the `customer-opportunities` branch the required schema is 8 (migration 0008); the frozen candidate described in this document remains at 7. See `docs/CUSTOMER-OPPORTUNITIES.md`.
+
 - Local branch `community-scheduling` (integrated line), frozen at the commit recorded in the "Frozen commit" line at the
   end of this file (the commit that contains this report; tests below ran on the tree before it, which differs only in
   documentation).
