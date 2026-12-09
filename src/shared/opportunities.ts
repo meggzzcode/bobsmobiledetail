@@ -139,7 +139,7 @@ export interface OpportunityActionRequest {
   /** Reason key (see OpportunityReason.key). */
   key: string;
   action: OpportunityAction;
-  /** Required for snooze and reached_out: hold until this date (YYYY-MM-DD, not in the past). */
+  /** Required for snooze (hold until this date, YYYY-MM-DD, Georgia-today or later). Optional for reached_out: informational only, because a handled reason is never re-created (no cooldown repeats). */
   untilDate?: string;
   /** Idempotency: same id twice has the same effect once. */
   requestId: string;

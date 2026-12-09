@@ -46,6 +46,7 @@ import {
   KEEP_SCHEDULED_SQL,
   purgeScheduling,
 } from "./scheduling";
+import { cleanupOpportunities, sweepOpportunityOrphans } from "./opportunities";
 import {
   FILTER_STATUSES,
   FINISHED_STATUSES,
@@ -869,6 +870,9 @@ export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
     ).bind(id),
     env.DB.prepare("DELETE FROM visits WHERE partner_id = ?").bind(id),
     env.DB.prepare("DELETE FROM quotes WHERE inquiry_id = ?").bind(id),
+    // Opportunity decisions and the promotional restriction go with the record (no orphans).
+    env.DB.prepare("DELETE FROM opportunity_state WHERE inquiry_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM opportunity_restriction WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?").bind(id),
     env.DB.prepare("DELETE FROM notification_log WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("DELETE FROM inquiries WHERE id = ?").bind(id),
@@ -884,6 +888,7 @@ export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
       .bind(id)
       .run()
       .catch(noSchedulingTables);
+    await cleanupOpportunities(env, id).catch(noSchedulingTables);
     await env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?")
       .bind(id)
       .run();
@@ -992,6 +997,7 @@ export async function purgeExpired(env: Env, now: Date = new Date()): Promise<vo
   } else {
     await purgeScheduling(env, now.toISOString(), null).catch(noSchedulingTables);
   }
+  await sweepOpportunityOrphans(env).catch(noSchedulingTables);
   const sec = Math.floor(now.getTime() / 1000);
   await env.DB.prepare("DELETE FROM rate_events WHERE at < ?")
     .bind(sec - 86_400)

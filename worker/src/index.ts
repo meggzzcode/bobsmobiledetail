@@ -29,6 +29,7 @@ import {
 } from "../../src/shared/inquiry-filters";
 import { canonicalPricing } from "./pricing";
 import { checkQuotePricing } from "./quote-pricing";
+import { ownerOpportunities } from "./opportunities";
 import { ownerQuotes } from "./quotes";
 import { publicPricingConfig } from "../../src/shared/pricing";
 import { notifyOwnerDevices, notifyOwnerEmail } from "./push";
@@ -454,6 +455,8 @@ async function owner(
   if (q) return q;
   const sched = await ownerScheduling(req, env, deps, path, url);
   if (sched) return sched;
+  const opp = await ownerOpportunities(req, env, deps, path, url);
+  if (opp) return opp;
   return fail(404, "not_found", "Not found.");
 }
 

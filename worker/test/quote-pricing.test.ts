@@ -198,7 +198,7 @@ describe("migration 0007", () => {
     expect(after[0].pricing_snapshot).toBeNull();
     expect(after[0].pricing_version).toBeNull();
     expect((db.raw.prepare("SELECT version v FROM schema_meta").get() as any).v).toBe(7);
-    expect(REQUIRED_SCHEMA).toBe(7);
+    expect(REQUIRED_SCHEMA).toBe(8);
     expect((db.raw.prepare("SELECT COUNT(*) n FROM audit_log").get() as any).n).toBe(2);
     db.raw.exec("INSERT INTO audit_log (at, action) VALUES ('t','quote_communicate')");
     expect(() => db.raw.exec("INSERT INTO audit_log (at, action) VALUES ('t','nope')")).toThrow();

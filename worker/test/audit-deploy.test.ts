@@ -15,7 +15,7 @@ import { WRANGLER } from "../../scripts/staging-config.mjs";
 import { REQUIRED_SCHEMA } from "../src/schema";
 import { makeDb } from "./d1-shim";
 
-const SRC = "export const REQUIRED_SCHEMA = 7;";
+const SRC = "export const REQUIRED_SCHEMA = 8;";
 const DBID = "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d";
 const TOML = `name = "w-staging"\naccount_id = "acct"\n[[d1_databases]]\ndatabase_name = "db-staging"\ndatabase_id = "${DBID}"`;
 const read = (p: string) => (p.endsWith("schema.ts") ? SRC : TOML);
@@ -54,16 +54,16 @@ function gate(
 
 describe("schema gate: REHEARSAL (--require <n>) is read-only and cannot weaken a real build", () => {
   it("blocks when the database is behind the rehearsal number, passes when at or above it", async () => {
-    expect((await gate(7).run()).code).toBe(0); // real run, database at 7
-    const high = gate(7, { require: "99" });
+    expect((await gate(8).run()).code).toBe(0); // real run, database at 8
+    const high = gate(8, { require: "99" });
     const r = await high.run();
     expect(r.code).toBe(1); // "the gate would block a Worker that needs schema 99"
     expect(r.message).toContain("REHEARSAL");
     expect(high.logs.join(" ")).toMatch(/does NOT authorise a deployment/);
-    const low = await gate(7, { require: "1" }).run();
+    const low = await gate(8, { require: "1" }).run();
     expect(low.code).toBe(0);
     expect(low.message).toContain("REHEARSAL");
-    expect(low.message).toContain("real Worker needs 7");
+    expect(low.message).toContain("real Worker needs 8");
   });
 
   it("reads exactly one SELECT, never writes, never prints the token", async () => {
@@ -79,7 +79,7 @@ describe("schema gate: REHEARSAL (--require <n>) is read-only and cannot weaken 
 
   it("rejects a malformed override (exit 2) instead of ignoring it", async () => {
     for (const bad of ["", "abc", "-1", "1.5", "99999", "7; DROP TABLE x"])
-      expect((await gate(7, { require: bad }).run()).code, bad).toBe(2);
+      expect((await gate(8, { require: bad }).run()).code, bad).toBe(2);
   });
 
   it("GATE_REQUIRED works as the same override, and a real run (no override) still needs REQUIRED_SCHEMA", async () => {
@@ -134,7 +134,7 @@ describe("schema gate: REHEARSAL (--require <n>) is read-only and cannot weaken 
     const spy = (async (_u: string, init: any) => {
       seen.push(init.headers.authorization);
       return new Response(
-        JSON.stringify({ success: true, result: [{ success: true, results: [{ version: 7 }] }] }),
+        JSON.stringify({ success: true, result: [{ success: true, results: [{ version: 8 }] }] }),
       );
     }) as unknown as typeof fetch;
     for (const env of [
@@ -147,7 +147,7 @@ describe("schema gate: REHEARSAL (--require <n>) is read-only and cannot weaken 
   });
 
   it("GATE_SOFT_FAIL (the old bypass) is gone: its presence fails the gate so a stale variable is noticed", async () => {
-    const r = await gate(7, { env: { GATE_SOFT_FAIL: "true" } }).run();
+    const r = await gate(8, { env: { GATE_SOFT_FAIL: "true" } }).run();
     expect(r.code).toBe(2);
     expect(r.message).toMatch(/no longer supported/);
     expect((await gate("error", { env: { GATE_SOFT_FAIL: "true" } }).run()).code).toBe(2);
@@ -187,10 +187,10 @@ describe("schema gate: REHEARSAL (--require <n>) is read-only and cannot weaken 
     const run = (results: unknown[]) =>
       runGate({ env: { CLOUDFLARE_API_TOKEN: "t" }, read, fetcher: reply(results) });
     expect((await run([{ version: "banana" }])).code).toBe(2);
-    expect((await run([{ version: 7.5 }])).code).toBe(2);
+    expect((await run([{ version: 8.5 }])).code).toBe(2);
     expect((await run([{ version: null }])).code).toBe(2);
     expect((await run([])).code).toBe(1); // no row: behind
-    expect((await run([{ version: "7" }])).code).toBe(0);
+    expect((await run([{ version: "8" }])).code).toBe(0);
     const noResult = (async () =>
       new Response(JSON.stringify({ success: true, result: [] }))) as unknown as typeof fetch;
     expect(
@@ -199,7 +199,7 @@ describe("schema gate: REHEARSAL (--require <n>) is read-only and cannot weaken 
   });
 
   it("names the target it checked (Worker, database, abbreviated ids) and never prints the token", async () => {
-    const g = gate(7);
+    const g = gate(8);
     await g.run();
     const out = g.logs.join("\n");
     expect(out).toMatch(/Worker "w-staging", database "db-staging" \(0b1c2d3e…\), account acct/);
@@ -327,7 +327,7 @@ describe("every deployment path runs the schema gate, or is documented as one th
 
 /* ================================================================================ migration chain */
 
-describe("migrations 0001-0007: order, gaps, rollbacks, the version number and existing data", () => {
+describe("migrations 0001-0008: order, gaps, rollbacks, the version number and existing data", () => {
   const files = readdirSync("worker/migrations")
     .filter((f) => f.endsWith(".sql"))
     .sort();
@@ -365,8 +365,8 @@ describe("migrations 0001-0007: order, gaps, rollbacks, the version number and e
      INSERT INTO notification_log (inquiry_id, channel, outcome, detail, at) VALUES ('Q-SEED000${n}','push','sent','201','2026-01-0${n}T00:00:00Z');
      INSERT INTO push_subscriptions (endpoint, p256dh, auth, owner_email, created_at) VALUES ('https://push.example/${n}','p','a','o@example.com','2026-01-0${n}T00:00:00Z');`;
 
-  for (let from = 1; from < 7; from++) {
-    it(`a database at schema ${from} with data keeps every row through ${from + 1}..7`, () => {
+  for (let from = 1; from < 8; from++) {
+    it(`a database at schema ${from} with data keeps every row through ${from + 1}..8`, () => {
       const db = makeDb(String(from).padStart(4, "0"));
       db.raw.exec(SEED(String(from)));
       for (const f of files.filter((x) => num(x) > from))
@@ -391,7 +391,7 @@ describe("migrations 0001-0007: order, gaps, rollbacks, the version number and e
       if (from >= 1)
         expect(
           (db.raw.prepare("SELECT version FROM schema_meta WHERE id = 1").get() as any).version,
-        ).toBe(7);
+        ).toBe(8);
     });
   }
 
@@ -403,18 +403,18 @@ describe("migrations 0001-0007: order, gaps, rollbacks, the version number and e
         /duplicate column|already exists/i,
       );
     expect((db.raw.prepare("SELECT COUNT(*) n FROM inquiries").get() as any).n).toBe(1);
-    expect((db.raw.prepare("SELECT version FROM schema_meta").get() as any).version).toBe(7);
+    expect((db.raw.prepare("SELECT version FROM schema_meta").get() as any).version).toBe(8);
   });
 
-  it("rolling back 0007 then 0006 then re-applying both restores version 7 with the inquiry intact", () => {
+  it("rolling back 0008, 0007 then 0006 then re-applying all three restores version 8 with the inquiry intact", () => {
     const db = makeDb();
     db.raw.exec(SEED("4"));
-    for (const n of ["0007", "0006"])
+    for (const n of ["0008", "0007", "0006"])
       db.raw.exec(readFileSync(`worker/migrations/rollback/${n}_down.sql`, "utf8"));
     expect((db.raw.prepare("SELECT version FROM schema_meta").get() as any).version).toBe(5);
-    for (const f of ["0006_scheduling.sql", "0007_quote_pricing.sql"])
+    for (const f of ["0006_scheduling.sql", "0007_quote_pricing.sql", "0008_opportunities.sql"])
       db.raw.exec(readFileSync(`worker/migrations/${f}`, "utf8"));
-    expect((db.raw.prepare("SELECT version FROM schema_meta").get() as any).version).toBe(7);
+    expect((db.raw.prepare("SELECT version FROM schema_meta").get() as any).version).toBe(8);
     expect((db.raw.prepare("SELECT name FROM inquiries").get() as any).name).toBe(
       "Jordan Rivers 4",
     );

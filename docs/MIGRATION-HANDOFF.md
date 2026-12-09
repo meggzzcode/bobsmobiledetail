@@ -24,10 +24,11 @@ SELECT
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_meta') AS has_0005,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'visits') AS has_0006,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'quotes') AS has_0007,
+  (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'opportunity_state') AS has_0008,
   (SELECT count(*) FROM inquiries) AS inquiry_rows;
 ```
 
-`has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
+`has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007`, `has_0008` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
 
 ## How to apply (preferred: Wrangler's migration runner; console paste is a fallback)
 
@@ -443,9 +444,59 @@ SELECT count(*) AS rows_after_0007 FROM inquiries;                           -- 
 
 Rollback: `worker/migrations/rollback/0007_down.sql` (DESTROYS every owner quote and every stored pricing snapshot; inquiry rows stay). Deploy a Worker built for schema 6 BEFORE rolling the database back.
 
+## Migration 0008 — customer opportunities (owner decisions + promotional restriction; schema version 8)
+
+Adds two small tables: `opportunity_state` (which suggested follow-ups the owner snoozed, marked reached out, dismissed or resolved; reason keys, record ids and dates only) and `opportunity_restriction` (customers the owner excluded from promotional suggestions). No existing table, column or row is changed and `audit_log` is not rebuilt. Opportunity settings reuse the existing `settings` table. **Order: apply 0008 BEFORE deploying the Worker that needs it** (a schema-8 Worker answers 503 `schema_outdated` until then, and `scripts/check-schema-gate.mjs` stops the build).
+
+SQL (the exact contents of `worker/migrations/0008_opportunities.sql`):
+
+```sql
+-- Customer Opportunities: the owner's decisions about suggested follow-ups, and the per-customer promotional restriction.
+-- ADDITIVE and backward compatible: two new tables, no existing column, row or constraint is changed (audit_log is NOT
+-- rebuilt: these actions write no audit rows, and nothing is backfilled or invented). The previous Worker keeps working
+-- against this schema (expand step). Apply BEFORE deploying the Worker that needs it.
+-- Apply (only with the owner's go-ahead): wrangler d1 migrations apply <database> --remote
+-- Rollback: worker/migrations/rollback/0008_down.sql
+--
+-- NO customer data lives here: only opaque ids, reason keys (category:record id:event date) and dates.
+-- Owner settings (thresholds, categories on/off) are stored in the existing `settings` table under one key.
+
+-- One row per reason key the owner acted on. A dismissed / reached_out / resolved key is never offered again;
+-- a snoozed key is hidden until until_date. A new qualifying event has a new key, so it starts fresh.
+CREATE TABLE opportunity_state (
+  key         TEXT PRIMARY KEY,                       -- e.g. returning:Q-7K3M9XQA:2026-03-04
+  inquiry_id  TEXT NOT NULL,                          -- the record the key names (deleted together with it)
+  category    TEXT NOT NULL,
+  state       TEXT NOT NULL CHECK (state IN ('snoozed','reached_out','dismissed','resolved')),
+  until_date  TEXT,                                   -- YYYY-MM-DD (Georgia); snooze end, or an informational reach-out date
+  request_id  TEXT,                                   -- idempotency: the owner request that wrote this row
+  updated_at  TEXT NOT NULL
+);
+CREATE INDEX idx_opportunity_state_inquiry ON opportunity_state (inquiry_id);
+
+-- "Do not suggest promotional contact": removes the customer from opportunities only. Records, schedule and history are untouched.
+CREATE TABLE opportunity_restriction (
+  inquiry_id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL
+);
+
+UPDATE schema_meta SET version = 8 WHERE id = 1;
+```
+
+Verify:
+
+```sql
+SELECT version FROM schema_meta WHERE id = 1;                                -- 8
+SELECT count(*) AS opportunity_state_rows FROM opportunity_state;            -- 0
+SELECT count(*) AS opportunity_restriction_rows FROM opportunity_restriction; -- 0
+SELECT count(*) AS rows_after_0008 FROM inquiries;                           -- unchanged
+```
+
+Rollback: `worker/migrations/rollback/0008_down.sql` (DESTROYS the owner's opportunity decisions and restrictions; customer records stay). Deploy a Worker built for schema 7 BEFORE rolling the database back.
+
 ## Pre-deployment schema gate (Workers Builds) — FAILS CLOSED
 
-`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts` (currently 7). It runs as the first build step and again right before `wrangler deploy`, so a failure stops the release and **the previous Worker stays live** instead of a new Worker being activated against a database it cannot use. (The Worker's own runtime guard, rule 4, is only the backstop for unsupported routes.)
+`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts` (currently 8). It runs as the first build step and again right before `wrangler deploy`, so a failure stops the release and **the previous Worker stays live** instead of a new Worker being activated against a database it cannot use. (The Worker's own runtime guard, rule 4, is only the backstop for unsupported routes.)
 
 **Strict is the default.** The gate fails (never skips, never warns-and-continues) on: missing credentials, a target it cannot identify (placeholder or malformed `database_id`), an environment that names a different database/account than the Wrangler file, an unreachable or refusing API, a version it cannot establish, an incompatible (older) schema, and a leftover `GATE_SOFT_FAIL`. The single opt-out, `GATE_ALLOW_UNVERIFIED=true` / `--allow-unverified`, is for LOCAL builds without credentials only, prints a loud banner and is refused whenever `CI` or `WORKERS_CI` is set. The previous "missing credentials = warning and exit 0 unless `GATE_STRICT`" behaviour no longer exists. The complete table of conditions and exit codes, the exact commands and the supported Workers Builds configuration are in `docs/HOSTED-ACCEPTANCE.md` section 3 (the one checklist).
 

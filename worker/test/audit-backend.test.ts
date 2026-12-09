@@ -516,6 +516,13 @@ describe("every /api/owner route is closed to the staging reviewer and to anonym
     ["POST", `/api/owner/partners/${PM}/community/activate`],
     ["GET", "/api/owner/community-service"],
     ["PUT", "/api/owner/community-service"],
+    ["GET", "/api/owner/opportunities"],
+    ["GET", "/api/owner/opportunities/summary"],
+    ["POST", "/api/owner/opportunities/action"],
+    ["GET", "/api/owner/opportunities/restriction?inquiryId=Q-AAAAAAAA"],
+    ["POST", "/api/owner/opportunities/restriction"],
+    ["GET", "/api/owner/opportunities/settings"],
+    ["PUT", "/api/owner/opportunities/settings"],
     ["GET", "/api/owner/not-a-route"],
     ["POST", "/api/owner"],
   ];
