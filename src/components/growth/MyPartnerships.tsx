@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { FollowUpTag, formatDay } from "@/components/manager/ui";
 import { growthLink, partnerLink, visitLink } from "@/features/manager/links";
+import { useOpportunities } from "@/features/opportunities/hooks";
+import { opportunitiesLink } from "@/features/opportunities/links";
 import type { PartnerInquiry } from "@/features/manager/types";
 import {
   formatLocalDateShort,
@@ -63,10 +65,13 @@ function PartnerRow({
   p,
   visits,
   today,
+  suggestion,
 }: {
   p: PartnerInquiry;
   visits: VisitWithAppointments[];
   today: string;
+  /** A "previous partner" customer opportunity for this partnership, when there is one. */
+  suggestion?: { cardId: string; label: string } | undefined;
 }) {
   const s = useCommunitySettings(p.id);
   const on = !!s.data?.enabled;
@@ -96,6 +101,15 @@ function PartnerRow({
         </span>
         <ChevronRight className="size-5 shrink-0 text-slate" aria-hidden="true" />
       </Link>
+      {suggestion && (
+        <Link
+          {...opportunitiesLink({ id: suggestion.cardId })}
+          data-testid="partner-opportunity"
+          className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-teal-deep underline underline-offset-4"
+        >
+          Customer opportunity: {suggestion.label}
+        </Link>
+      )}
     </li>
   );
 }
@@ -153,6 +167,11 @@ export function MyPartnerships({
   visits: VisitWithAppointments[];
 }) {
   const today = todayLocal();
+  const opps = useOpportunities("all");
+  const suggestionFor = (id: string) => {
+    const c = opps.cards.find((x) => x.primary.category === "partner" && x.inquiryId === id);
+    return c ? { cardId: c.cardId, label: c.primary.label } : undefined;
+  };
   const nameOf = (id: string) => {
     const p = partnerships.find((x) => x.id === id);
     return p ? p.org || p.name : "Community";
@@ -250,7 +269,13 @@ export function MyPartnerships({
           <Group key={grp.id} title={grp.title} count={list.length}>
             <ul className="space-y-2">
               {list.map((p) => (
-                <PartnerRow key={p.id} p={p} visits={visits} today={today} />
+                <PartnerRow
+                  key={p.id}
+                  p={p}
+                  visits={visits}
+                  today={today}
+                  suggestion={suggestionFor(p.id)}
+                />
               ))}
             </ul>
           </Group>
@@ -293,7 +318,13 @@ export function MyPartnerships({
         <Collapsed title="Closed opportunities" count={closed.length}>
           <ul className="space-y-2">
             {closed.map((p) => (
-              <PartnerRow key={p.id} p={p} visits={visits} today={today} />
+              <PartnerRow
+                key={p.id}
+                p={p}
+                visits={visits}
+                today={today}
+                suggestion={suggestionFor(p.id)}
+              />
             ))}
           </ul>
         </Collapsed>

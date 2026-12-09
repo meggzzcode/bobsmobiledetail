@@ -23,6 +23,7 @@ import { Route as ManagerGrowthRouteImport } from './routes/manager.growth'
 import { Route as ManagerHelpRouteImport } from './routes/manager.help'
 import { Route as ManagerInquiryRouteImport } from './routes/manager.inquiry'
 import { Route as ManagerMoreRouteImport } from './routes/manager.more'
+import { Route as ManagerOpportunitiesRouteImport } from './routes/manager.opportunities'
 import { Route as ManagerPartnerRouteImport } from './routes/manager.partner'
 import { Route as ManagerScheduleRouteImport } from './routes/manager.schedule'
 import { Route as ManagerVisitRouteImport } from './routes/manager.visit'
@@ -102,6 +103,11 @@ const ManagerMoreRoute = ManagerMoreRouteImport.update({
   path: '/more',
   getParentRoute: () => ManagerRoute,
 } as any)
+const ManagerOpportunitiesRoute = ManagerOpportunitiesRouteImport.update({
+  id: '/opportunities',
+  path: '/opportunities',
+  getParentRoute: () => ManagerRoute,
+} as any)
 const ManagerPartnerRoute = ManagerPartnerRouteImport.update({
   id: '/partner',
   path: '/partner',
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/manager/help': typeof ManagerHelpRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
+  '/manager/opportunities': typeof ManagerOpportunitiesRoute
   '/manager/partner': typeof ManagerPartnerRoute
   '/manager/schedule': typeof ManagerScheduleRoute
   '/manager/visit': typeof ManagerVisitRoute
@@ -180,6 +187,7 @@ export interface FileRoutesByTo {
   '/manager/help': typeof ManagerHelpRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
+  '/manager/opportunities': typeof ManagerOpportunitiesRoute
   '/manager/partner': typeof ManagerPartnerRoute
   '/manager/schedule': typeof ManagerScheduleRoute
   '/manager/visit': typeof ManagerVisitRoute
@@ -205,6 +213,7 @@ export interface FileRoutesById {
   '/manager/help': typeof ManagerHelpRoute
   '/manager/inquiry': typeof ManagerInquiryRoute
   '/manager/more': typeof ManagerMoreRoute
+  '/manager/opportunities': typeof ManagerOpportunitiesRoute
   '/manager/partner': typeof ManagerPartnerRoute
   '/manager/schedule': typeof ManagerScheduleRoute
   '/manager/visit': typeof ManagerVisitRoute
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/manager/help'
     | '/manager/inquiry'
     | '/manager/more'
+    | '/manager/opportunities'
     | '/manager/partner'
     | '/manager/schedule'
     | '/manager/visit'
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/manager/help'
     | '/manager/inquiry'
     | '/manager/more'
+    | '/manager/opportunities'
     | '/manager/partner'
     | '/manager/schedule'
     | '/manager/visit'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/manager/help'
     | '/manager/inquiry'
     | '/manager/more'
+    | '/manager/opportunities'
     | '/manager/partner'
     | '/manager/schedule'
     | '/manager/visit'
@@ -401,6 +413,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagerMoreRouteImport
       parentRoute: typeof ManagerRoute
     }
+    '/manager/opportunities': {
+      id: '/manager/opportunities'
+      path: '/opportunities'
+      fullPath: '/manager/opportunities'
+      preLoaderRoute: typeof ManagerOpportunitiesRouteImport
+      parentRoute: typeof ManagerRoute
+    }
     '/manager/partner': {
       id: '/manager/partner'
       path: '/partner'
@@ -465,6 +484,7 @@ interface ManagerRouteChildren {
   ManagerHelpRoute: typeof ManagerHelpRoute
   ManagerInquiryRoute: typeof ManagerInquiryRoute
   ManagerMoreRoute: typeof ManagerMoreRoute
+  ManagerOpportunitiesRoute: typeof ManagerOpportunitiesRoute
   ManagerPartnerRoute: typeof ManagerPartnerRoute
   ManagerScheduleRoute: typeof ManagerScheduleRoute
   ManagerVisitRoute: typeof ManagerVisitRoute
@@ -481,6 +501,7 @@ const ManagerRouteChildren: ManagerRouteChildren = {
   ManagerHelpRoute: ManagerHelpRoute,
   ManagerInquiryRoute: ManagerInquiryRoute,
   ManagerMoreRoute: ManagerMoreRoute,
+  ManagerOpportunitiesRoute: ManagerOpportunitiesRoute,
   ManagerPartnerRoute: ManagerPartnerRoute,
   ManagerScheduleRoute: ManagerScheduleRoute,
   ManagerVisitRoute: ManagerVisitRoute,

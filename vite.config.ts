@@ -44,6 +44,7 @@ export default defineConfig({
       { path: "/manager/more" },
       { path: "/manager/help" },
       { path: "/manager/growth" },
+      { path: "/manager/opportunities" },
       // Growth detail pages: ONE static page each (demo and live), record id in ?id= / ?partnerId=
       // (hosting cannot prerender dynamic ids; see src/features/manager/links.ts).
       { path: "/manager/partner" },

@@ -9,6 +9,9 @@ import {
   type GrowthSection,
 } from "@/features/manager/links";
 import { useInquiries } from "@/features/manager/source";
+import { useOpportunitySummary } from "@/features/opportunities/hooks";
+import { opportunitiesLink } from "@/features/opportunities/links";
+import { useHydrated } from "@/hooks/use-hydrated";
 import type { PartnerInquiry } from "@/features/manager/types";
 import { useVisits } from "@/features/scheduling";
 import { attention } from "@/features/toolkit/growth-model";
@@ -35,14 +38,14 @@ function Entry({
   line,
 }: {
   n: number;
-  section: GrowthSection;
+  section: GrowthSection | "opportunities";
   title: string;
   line: string;
 }) {
   return (
     <li>
       <Link
-        {...growthLink(section)}
+        {...(section === "opportunities" ? opportunitiesLink() : growthLink(section))}
         className="grid min-h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-line-light bg-white p-4 hover:border-ink"
         data-testid={`growth-${section}`}
       >
@@ -78,6 +81,10 @@ function Overview({
   const vq = useVisits();
   const visits = vq.data ?? [];
   const sum = partnershipSummary(partnerships, visits);
+  const hydrated = useHydrated();
+  const opps = useOpportunitySummary();
+  // The count is only known in the browser (it depends on today's date); no permanent zero.
+  const oppCount = hydrated && opps.state === "ready" ? opps.total : 0;
   const nameOf = (id: string) => {
     const p = partnerships.find((x) => x.id === id);
     return p ? p.org || p.name : "Community";
@@ -118,9 +125,19 @@ function Overview({
         </div>
       )}
       <ul className="space-y-3">
-        <Entry n={1} section="partnerships" title="My partnerships" line={mine} />
         <Entry
-          n={2}
+          n={1}
+          section="opportunities"
+          title="Customer opportunities"
+          line={
+            oppCount > 0
+              ? plural(oppCount, "customer opportunity", "customer opportunities")
+              : "Customers and businesses that already know you"
+          }
+        />
+        <Entry n={2} section="partnerships" title="My partnerships" line={mine} />
+        <Entry
+          n={3}
           section="find"
           title="Find new partners"
           line={
@@ -130,7 +147,7 @@ function Overview({
           }
         />
         <Entry
-          n={3}
+          n={4}
           section="promote"
           title="Promote your business"
           line="Links, QR codes, flyers and review requests"

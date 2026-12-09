@@ -307,6 +307,41 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         keywords: "automatic manual send",
       },
       {
+        id: "opportunities",
+        q: "What are customer opportunities?",
+        body: [
+          "Open Grow My Business, then “Customer opportunities”. It lists people and businesses that already know you, each with one plain reason to get in touch, such as a past customer who has not booked in a while or a quote you gave that is still waiting. The app only suggests; nothing is sent to anyone.",
+          "Use the buttons under the list, such as “Quotes” or “Maintenance”, to look at one kind at a time.",
+        ],
+        links: [{ label: "Open Grow My Business", to: "growth" }],
+        keywords: "past customer returning follow up quote maintenance suggestion",
+      },
+      {
+        id: "opportunity-actions",
+        q: "What do I do with a customer opportunity?",
+        steps: [
+          "Tap “Text” or “Call”, or “View customer” to read the reason and your own notes first. These only open your phone’s own apps. They do not record anything.",
+          "After you really have been in touch, open the customer and tap “Mark as reached out”, then confirm.",
+          "Not now? Tap “Remind me later” and choose a day. Not interested? Tap “Dismiss”.",
+          "To book them, tap “Arrange appointment”. It opens the usual appointment form with the customer and vehicle filled in. Nothing is booked until you save it, and no old price is carried over.",
+        ],
+        note: "A customer who asks not to hear from you can be set with “Do not suggest promotional contact”. They stop appearing in this list only. Their record, schedule and history stay as they are.",
+        links: [{ label: "Open Grow My Business", to: "growth" }],
+        keywords: "reached out snooze dismiss remind restriction",
+      },
+      {
+        id: "opportunity-settings",
+        q: "How do I change when opportunities appear?",
+        steps: [
+          "Open “Customer opportunities”, then tap “Change when opportunities appear”.",
+          "Pick how many days to wait for each kind, or turn a kind off.",
+          "Tap “Restore defaults” to go back to the usual choices.",
+        ],
+        note: "These choices only decide when something shows up on your list. They never send anything.",
+        links: [{ label: "Open Grow My Business", to: "growth" }],
+        keywords: "days settings turn off defaults",
+      },
+      {
         id: "find-partners",
         q: "How do I find places to partner with?",
         steps: [

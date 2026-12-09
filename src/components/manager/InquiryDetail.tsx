@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { PromotionalContactControl } from "@/components/opportunities/PromotionalContactControl";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
 import { QuoteSections } from "@/components/manager/quote/QuoteSections";
@@ -438,6 +439,7 @@ export function InquiryDetail({ id }: { id: string }) {
         />
       )}
       {i.kind === "quote" && <History i={i} all={src.all} />}
+      {i.kind === "quote" && <PromotionalContactControl inquiryId={i.id} />}
       {i.kind === "quote" ? (
         <details
           open={adminOpen ?? adminDefault}

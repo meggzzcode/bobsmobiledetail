@@ -9,6 +9,7 @@ import { CustomerSearch } from "@/components/manager/schedule/customers";
 import { AgendaList } from "@/components/manager/schedule/AgendaList";
 import { buildAgenda, greeting, visitCounts } from "@/components/manager/schedule/agenda";
 import { visitLink } from "@/features/manager/links";
+import { useOpportunitySummary } from "@/features/opportunities/hooks";
 import { useAppointmentFlow } from "@/components/manager/schedule/flow";
 import {
   formatLocalDateLong,
@@ -44,6 +45,10 @@ function ManagerHome() {
   const visitsQ = useVisits();
   const partners = usePartnerOptions();
   const flow = useAppointmentFlow();
+  const opps = useOpportunitySummary();
+  // Today's date decides this number, so it appears only in the browser, and never as a zero.
+  const oppCount = hydrated && opps.state === "ready" ? opps.total : 0;
+  const oppText = `${oppCount} customer ${oppCount === 1 ? "opportunity" : "opportunities"}`;
 
   const newCount = list.counts.new;
   const needsResponse = list.counts["follow-up"];
@@ -258,6 +263,7 @@ function ManagerHome() {
                 </span>
                 <span className="block text-sm text-mist">
                   {waiting} {waiting === 1 ? "request needs" : "requests need"} your decision
+                  {oppCount > 0 && ` · ${oppText}`}
                 </span>
               </span>
               <ChevronRight className="size-5 text-teal" aria-hidden="true" />
@@ -268,6 +274,7 @@ function ManagerHome() {
               className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-deep underline underline-offset-4"
             >
               <TrendingUp className="size-4" aria-hidden="true" /> Grow My Business
+              {oppCount > 0 && ` · ${oppText}`}
             </Link>
           )}
         </section>
