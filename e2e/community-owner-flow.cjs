@@ -258,7 +258,7 @@ const record = (who, step, text) => {
   );
   const wText = await winner.p.getByTestId("request-result").innerText();
   ok(
-    /provisional request/i.test(wText) &&
+    /not confirmed yet/i.test(wText) &&
       /not a confirmed appointment/i.test(wText) &&
       /decision by/i.test(wText),
     "6 winner sees a provisional request with Decision by",
@@ -318,23 +318,22 @@ const record = (who, step, text) => {
     /^#[A-Za-z0-9_-]{8,}$/.test(await s8.p.evaluate(() => location.hash)),
     "8 the token stays in the address bar after a refresh (the address is the saved link)",
   );
-  const generic = async (href, label) => {
+  const generic = async (href, label, re = /couldn't find that appointment/i) => {
     const c = await browser.newContext({ ...phone });
     const p = await c.newPage();
     await p.goto(href);
     await p.waitForTimeout(900);
-    ok(
-      /couldn't find that appointment/i.test(await p.locator("main h1").first().innerText()),
-      label,
-    );
+    ok(re.test(await p.locator("main h1").first().innerText()), label);
     await c.close();
   };
-  await generic("/community/status/", "8 missing token: generic message");
+  const NOLINK = /Open your private status link/i;
+  await generic("/community/status/", "8 missing token: guidance, not a blame message", NOLINK);
   await generic("/community/status/#AAAAAAAAAAAAAAAAAAAA", "8 invalid token: generic message");
   await generic("/community/status/#bad", "8 malformed token: generic message");
   await generic(
     "/community/status/",
-    "8 a second tab/browser with no stored token: generic message (not another resident's appointment)",
+    "8 a second tab/browser with no link: guidance (never another resident's appointment)",
+    NOLINK,
   );
 
   // ---------------------------------------------------------------- 9. owner confirms
@@ -369,7 +368,7 @@ const record = (who, step, text) => {
     .first()
     .waitFor();
   ok(
-    (await pcp.locator("main").innerText()).includes("This visit is going ahead"),
+    (await pcp.locator("main").innerText()).match(/Confirmed:[\s\S]*going ahead/),
     "10 confirmed visit on the community page says it is going ahead with 'Book a time'",
   );
   await shot(pcp, "resident-community-confirmed");
