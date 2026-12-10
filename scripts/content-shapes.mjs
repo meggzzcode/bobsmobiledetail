@@ -140,31 +140,13 @@ export const SHAPES = {
   faq: { items: list({ q: "", a: "" }) },
   partnerships: {
     hero: { eyebrow: "", heading: "", supporting: "" },
-    direct: {
-      eyebrow: "",
-      heading: "",
-      body: "",
-      call: "",
-      email: "",
-      noForm: "",
-      formLink: "",
-    },
-    audiences: {
-      eyebrow: "",
-      heading: "",
-      body: "",
-      items: list({ title: "", body: "" }),
-    },
-    benefits: list({ title: "", body: "" }),
+    direct: { call: "", email: "", noForm: "", formLink: "" },
     serviceDay: { eyebrow: "", heading: "", body: "", points: [] },
-    pilot: { eyebrow: "", heading: "", body: "", points: [] },
     process: {
       eyebrow: "",
       heading: "",
-      supporting: "",
       steps: list({ title: "", body: "" }),
       closing: "",
-      cta: "",
     },
     faq: { eyebrow: "", heading: "", items: list({ q: "", a: "" }) },
     inquiry: {

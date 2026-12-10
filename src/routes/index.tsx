@@ -70,9 +70,9 @@ function Home() {
       {/* A. Hero: editorial split on the neutral canvas. Phones: headline and action first, photograph directly beneath. */}
       <section className="bg-paper">
         <div className="grid [--gutter:clamp(1rem,5vw,4rem)] max-lg:px-(--gutter) lg:grid-cols-[45fr_55fr]">
-          <div className="min-w-0 pt-7 pb-8 sm:pt-10 sm:pb-8 lg:flex lg:flex-col lg:justify-center lg:py-14 lg:pr-8 xl:pr-12 lg:pl-[max(var(--gutter),calc((100vw-1240px)/2+var(--gutter)))]">
+          <div className="min-w-0 pt-5 pb-6 sm:pt-10 sm:pb-8 lg:flex lg:flex-col lg:justify-center lg:py-14 lg:pr-8 xl:pr-12 lg:pl-[max(var(--gutter),calc((100vw-1240px)/2+var(--gutter)))]">
             <p className="eyebrow text-teal-deep">{home.hero.eyebrow}</p>
-            <h1 className="h-display mt-4 text-ink">
+            <h1 className="h-display mt-3 text-ink">
               {h1a}
               {h1b && (
                 <>
@@ -81,13 +81,9 @@ function Home() {
                 </>
               )}
             </h1>
-            <p className="mt-4 text-[1.0625rem] leading-relaxed text-muted-ink lg:hidden">
-              Bob comes to you in {business.areaLabel}. By appointment.
-            </p>
-            <p className="text-lead mt-5 hidden max-w-md text-muted-ink lg:block">
-              {home.hero.lead}
-            </p>
-            <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 lg:mt-8">
+            <p className="text-lead mt-4 max-w-md text-muted-ink">{home.hero.lead}</p>
+            <p className="mt-2 text-base text-ink">Serving {business.serviceAreaPhrase}, GA.</p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3 lg:mt-7">
               <Link
                 to="/request-quote"
                 data-hero-cta
@@ -100,38 +96,28 @@ function Home() {
                 className={btn({
                   variant: "outlineLight",
                   size: "lg",
-                  className: "hidden sm:inline-flex",
+                  className: "hidden lg:inline-flex",
                 })}
               >
                 {home.hero.secondaryCta}
               </Link>
-              <Link
-                to="/services"
-                className="group inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-teal-deep underline decoration-teal-deep/40 underline-offset-4 sm:hidden"
+            </div>
+            <p className="mt-2 flex flex-wrap items-center gap-x-1 text-base text-muted-ink">
+              Prefer to call or text Bob?
+              <ContactAction
+                kind="call"
+                className="inline-flex min-h-11 items-center px-1.5 font-semibold text-ink underline decoration-teal-deep/50 underline-offset-4 hover:decoration-teal-deep"
               >
-                {home.hero.secondaryCta} <Arrow />
-              </Link>
-            </div>
-            <div className="mt-8 hidden border-t border-line-light pt-5 text-sm text-muted-ink lg:block">
-              <p>{business.serviceAreaText}</p>
-              <p className="mt-1">
-                Prefer to talk?{" "}
-                <ContactAction
-                  kind="call"
-                  className="font-semibold text-ink underline decoration-teal-deep/50 underline-offset-4 hover:decoration-teal-deep"
-                >
-                  {business.phoneDisplay}
-                </ContactAction>{" "}
-                or{" "}
-                <ContactAction
-                  kind="text"
-                  className="font-semibold text-ink underline decoration-teal-deep/50 underline-offset-4 hover:decoration-teal-deep"
-                >
-                  text
-                </ContactAction>
-                .
-              </p>
-            </div>
+                Call
+              </ContactAction>
+              <span aria-hidden="true">·</span>
+              <ContactAction
+                kind="text"
+                className="inline-flex min-h-11 items-center px-1.5 font-semibold text-ink underline decoration-teal-deep/50 underline-offset-4 hover:decoration-teal-deep"
+              >
+                Text
+              </ContactAction>
+            </p>
           </div>
           <HeroSettle className="-mx-(--gutter) sm:mx-0 lg:min-h-[32rem]">
             <Photo
@@ -196,7 +182,7 @@ function Home() {
           >
             {services.map((s, i) => (
               <Reveal key={s.id} delay={i * 80} className="h-full max-md:pt-6 max-md:first:pt-0">
-                <ServicePanel s={s} index={i} />
+                <ServicePanel s={s} />
               </Reveal>
             ))}
           </div>

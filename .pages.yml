@@ -705,44 +705,12 @@ content:
         label: "Call or email section"
         type: object
         fields:
-          - { name: eyebrow, label: "Small heading above title", type: string }
-          - { name: heading, label: "Heading", type: string }
-          - { name: body, label: "Supporting text", type: text }
           - { name: call, label: "Call button text", type: string }
           - { name: email, label: "Email button text", type: string }
           - { name: noForm, label: "Short note under the top buttons", type: string }
           - { name: formLink, label: "Link text to the optional form", type: string }
-      - name: audiences
-        label: "Who it suits"
-        type: object
-        fields:
-          - { name: eyebrow, label: "Small heading above title", type: string }
-          - { name: heading, label: "Heading", type: string }
-          - { name: body, label: "Supporting text", type: text }
-          - name: items
-            label: "Community types"
-            type: object
-            list: true
-            fields:
-              - { name: title, label: "Name", type: string }
-              - { name: body, label: "Description", type: text }
-      - name: benefits
-        label: "Benefits"
-        type: object
-        list: true
-        fields:
-          - { name: title, label: "Benefit", type: string }
-          - { name: body, label: "Explanation", type: text }
       - name: serviceDay
         label: "The service-day idea"
-        type: object
-        fields:
-          - { name: eyebrow, label: "Small heading above title", type: string }
-          - { name: heading, label: "Heading", type: string }
-          - { name: body, label: "Supporting text", type: text }
-          - { name: points, label: "Points", type: string, list: true }
-      - name: pilot
-        label: "Simple pilot arrangement"
         type: object
         fields:
           - { name: eyebrow, label: "Small heading above title", type: string }
@@ -755,7 +723,6 @@ content:
         fields:
           - { name: eyebrow, label: "Small heading above title", type: string }
           - { name: heading, label: "Heading", type: string }
-          - { name: supporting, label: "Supporting text", type: text }
           - name: steps
             label: "Steps"
             type: object
@@ -764,7 +731,6 @@ content:
               - { name: title, label: "Step name", type: string }
               - { name: body, label: "Step text", type: text }
           - { name: closing, label: "Closing statement", type: text }
-          - { name: cta, label: "Button text", type: string }
       - name: faq
         label: "Commercial FAQ"
         type: object

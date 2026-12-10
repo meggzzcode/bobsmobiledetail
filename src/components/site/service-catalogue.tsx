@@ -8,17 +8,22 @@ import {
   QUOTE_PRICE_LABEL,
   type Service,
 } from "@/content";
+import { priceVariesByVehicle } from "./price-variance";
 import { Arrow } from "./Arrow";
 import { Photo } from "./Photo";
 
-/** Price line used by the catalogue and the comparison. Never animates; follows the price policy. */
+/** Price line used by the catalogue. Never animates; follows the price policy. */
 export function PriceLine({ s, className = "" }: { s: Service; className?: string }) {
   const label = priceLabel(s);
+  const priced = label !== QUOTE_PRICE_LABEL;
   return (
     <p className={className}>
       {label}
-      {provisionalPriceLabels() && label !== QUOTE_PRICE_LABEL && (
+      {provisionalPriceLabels() && priced && (
         <span className="font-normal text-muted-ink"> · estimate</span>
+      )}
+      {priced && priceVariesByVehicle(s) && (
+        <span className="block text-sm font-normal text-muted-ink">Price varies by vehicle</span>
       )}
     </p>
   );
@@ -29,11 +34,11 @@ export function quoteSearch(s: Pick<Service, "id">) {
 }
 
 /**
- * One editorial catalogue entry: photograph, numeral and focus, name, one line, price, who it is for,
- * the short description, an expander for inclusions/pricing note (only when there is something to
- * add), and the quote action preselected to this service. Hairline separated, no card box.
+ * One catalogue entry: photo, focus, name, plain outcome, who it is for, price (with the vehicle note when the
+ * config varies by vehicle) and the quote action preselected to this service. The longer description,
+ * inclusions and pricing note sit behind "Details" so the cards stay short.
  */
-export function ServiceEntry({ s, index }: { s: Service; index: number }) {
+export function ServiceEntry({ s }: { s: Service }) {
   const [open, setOpen] = useState(false);
   const detailId = useId();
   const inclusions = s.inclusions.filter((i) => i.trim());
@@ -41,165 +46,65 @@ export function ServiceEntry({ s, index }: { s: Service; index: number }) {
   return (
     <article
       id={s.id}
-      className="grid scroll-mt-20 grid-cols-1 gap-x-12 gap-y-5 py-8 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:py-12 md:scroll-mt-28 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:gap-x-20 lg:py-16"
+      className="grid scroll-mt-20 grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 gap-y-2 py-6 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-x-10 sm:py-10 md:scroll-mt-28 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-14"
     >
       <Photo
         src={s.image}
         alt={s.imageAlt}
         ratio=""
-        sizes="(min-width: 1024px) 304px, (min-width: 640px) 240px, 100vw"
-        className="aspect-[16/10] w-full rounded-sm sm:aspect-[4/5] sm:max-w-none max-sm:max-w-[22rem]"
+        sizes="(min-width: 1024px) 240px, (min-width: 640px) 192px, 88px"
+        className="aspect-square w-full self-start rounded-sm sm:aspect-[4/5]"
       />
       <div className="min-w-0">
-        <p className="eyebrow text-teal-deep">
-          {String(index + 1).padStart(2, "0")} · {s.focus}
+        <p className="eyebrow text-teal-deep">{s.focus}</p>
+        <h2 className="h-sub mt-1 text-ink sm:text-[2rem]">{s.name}</h2>
+        <p className="mt-1.5 text-base text-ink sm:text-lg">{s.tagline}</p>
+      </div>
+      <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
+        <p className="text-base text-muted-ink">
+          <span className="font-semibold text-ink">Best for:</span> {s.bestFor}
         </p>
-        <h2 className="h-section mt-2 text-ink">{s.name}</h2>
-        <p className="text-lead mt-2 max-w-xl text-ink">{s.tagline}</p>
-        <PriceLine s={s} className="mt-4 font-display text-2xl font-bold text-ink" />
-        <dl className="mt-5 max-w-xl border-t border-line-light">
-          <div className="grid gap-1 border-b border-line-light py-3 sm:grid-cols-[7rem_1fr] sm:gap-4">
-            <dt className="eyebrow pt-0.5 text-muted-ink">Best for</dt>
-            <dd className="text-ink">{s.bestFor}</dd>
-          </div>
-        </dl>
-        {/* The short description is always visible; only inclusions and the pricing note (when the
-            owner has added any) sit behind the toggle, so a customer never opens a panel for one sentence. */}
-        <p className="mt-3 max-w-xl text-slate">{s.description}</p>
-        {(inclusions.length > 0 || note) && (
-          <div className="mt-1 max-w-xl">
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-              aria-controls={detailId}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline decoration-teal-deep decoration-2 underline-offset-4"
-            >
-              {open ? "Hide what's included" : "What's included"}
-              <ChevronDown
-                className={`size-4 transition-transform duration-(--motion-fast) ${open ? "rotate-180" : ""}`}
-                aria-hidden="true"
-              />
-            </button>
-            <div id={detailId} hidden={!open} className="pb-2">
-              {inclusions.length > 0 && (
-                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {inclusions.map((inc) => (
-                    <li key={inc} className="flex gap-2 text-slate">
-                      <span
-                        className="mt-2.5 size-1.5 shrink-0 rounded-full bg-teal-deep"
-                        aria-hidden="true"
-                      />
-                      {inc}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {note && <p className="mt-3 text-sm text-muted-ink">{note}</p>}
-            </div>
-          </div>
-        )}
-        <Link
-          to="/request-quote"
-          search={quoteSearch(s)}
-          className="group mt-5 inline-flex min-h-12 items-center gap-2 border-b-2 border-teal-deep pb-0.5 font-semibold text-teal-deep hover:text-ink"
-        >
-          Request a quote for {s.name} <Arrow />
-        </Link>
+        <PriceLine s={s} className="mt-2 font-display text-2xl font-bold text-ink" />
+        <div className="mt-2 flex flex-wrap items-center gap-x-6">
+          <Link
+            to="/request-quote"
+            search={quoteSearch(s)}
+            className="group inline-flex min-h-12 items-center gap-2 border-b-2 border-teal-deep font-semibold text-teal-deep hover:text-ink"
+          >
+            Get a quote for {s.name} <Arrow />
+          </Link>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls={detailId}
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline decoration-line-light decoration-2 underline-offset-4 hover:decoration-teal-deep"
+          >
+            {open ? "Hide details" : "Details"}
+            <ChevronDown
+              className={`size-4 transition-transform duration-(--motion-fast) ${open ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+        <div id={detailId} hidden={!open} className="max-w-xl pb-1">
+          <p className="mt-2 text-slate">{s.description}</p>
+          {inclusions.length > 0 && (
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {inclusions.map((inc) => (
+                <li key={inc} className="flex gap-2 text-slate">
+                  <span
+                    className="mt-2.5 size-1.5 shrink-0 rounded-full bg-teal-deep"
+                    aria-hidden="true"
+                  />
+                  {inc}
+                </li>
+              ))}
+            </ul>
+          )}
+          {note && <p className="mt-3 text-sm text-muted-ink">{note}</p>}
+        </div>
       </div>
     </article>
-  );
-}
-
-/** Comparison: a real table from md up; stacked, expandable entries on phones (no tiny text, no
- * horizontal scrolling). Any number of services. */
-export function ServiceCompare({ list }: { list: Service[] }) {
-  return (
-    <>
-      <div className="mt-8 hidden md:block">
-        <table className="w-full table-fixed border-collapse text-left">
-          <caption className="sr-only">Comparison of services</caption>
-          <thead>
-            <tr>
-              <td className="w-32 border-b border-ink" />
-              {list.map((s) => (
-                <th
-                  key={s.id}
-                  scope="col"
-                  className="border-b border-ink px-4 pb-3 align-bottom font-display text-2xl font-bold text-ink first:pl-0"
-                >
-                  {s.name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="align-top">
-            {(
-              [
-                ["Focus", (s: Service) => s.focus],
-                ["Best for", (s: Service) => s.bestFor],
-                ["Price", (s: Service) => <PriceLine s={s} className="font-semibold text-ink" />],
-              ] as const
-            ).map(([label, cell]) => (
-              <tr key={label} className="border-b border-line-light">
-                <th
-                  scope="row"
-                  className="eyebrow py-4 pr-4 align-top font-semibold text-muted-ink"
-                >
-                  {label}
-                </th>
-                {list.map((s) => (
-                  <td key={s.id} className="px-4 py-4 text-ink">
-                    {cell(s)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-            <tr>
-              <td />
-              {list.map((s) => (
-                <td key={s.id} className="px-4 py-4">
-                  <Link
-                    to="/request-quote"
-                    search={quoteSearch(s)}
-                    className="inline-flex min-h-11 items-center gap-1 font-semibold text-teal-deep underline underline-offset-4"
-                  >
-                    Request {s.name} <Arrow />
-                  </Link>
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <ul className="mt-6 divide-y divide-line-light border-y border-line-light md:hidden">
-        {list.map((s) => (
-          <li key={s.id} className="py-4">
-            <p className="font-display text-xl font-bold text-ink">
-              <a href={`#${s.id}`} className="hover:underline">
-                {s.name}
-              </a>
-            </p>
-            <dl className="mt-2 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-base">
-              <dt className="eyebrow pt-1 text-muted-ink">Focus</dt>
-              <dd className="text-ink">{s.focus}</dd>
-              <dt className="eyebrow pt-1 text-muted-ink">Best for</dt>
-              <dd className="text-ink">{s.bestFor}</dd>
-              <dt className="eyebrow pt-1 text-muted-ink">Price</dt>
-              <dd>
-                <PriceLine s={s} className="font-semibold text-ink" />
-              </dd>
-            </dl>
-            <Link
-              to="/request-quote"
-              search={quoteSearch(s)}
-              className="mt-1 inline-flex min-h-11 items-center gap-1 font-semibold text-teal-deep underline underline-offset-4"
-            >
-              Request {s.name} <Arrow />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }

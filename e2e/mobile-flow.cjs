@@ -51,11 +51,11 @@ const inView = (page, sel) =>
     const p = await newPage(browser, w, h);
     await p.goto("/");
     await p.waitForLoadState("networkidle");
-    const quoteBtn = p.getByRole("link", { name: /Request a quote/ }).first();
+    const quoteBtn = p.getByRole("link", { name: /Get a quote/ }).first();
     const bb = await quoteBtn.boundingBox();
     ok(
       !!bb && bb.y + bb.height <= h - 60,
-      `${w}x${h}: "Request a quote" is on the first screen above the action bar`,
+      `${w}x${h}: "Get a quote" is on the first screen above the action bar`,
     );
     ok(await p.locator("h1").isVisible(), `${w}x${h}: headline visible`);
     ok(await noOverflow(p), `${w}x${h}: no horizontal overflow on home`);
@@ -115,7 +115,7 @@ const inView = (page, sel) =>
     await p.waitForTimeout(300);
     ok(await p.locator("[data-mobilebar]").isVisible(), "customer action bar visible on home");
     await p.evaluate(() => window.scrollTo(0, 0));
-    await p.getByRole("button", { name: "Open menu" }).click();
+    await p.locator("details[data-menu] summary").click();
     ok(await p.getByRole("navigation", { name: "Mobile" }).isVisible(), "menu opens");
     await p
       .getByRole("navigation", { name: "Mobile" })
@@ -132,7 +132,7 @@ const inView = (page, sel) =>
     );
     // services: the description is always visible; the "What's included" toggle exists only when a service
     // has inclusions or a price note, so exercise it when present.
-    const details = p.getByRole("button", { name: "What's included" }).first();
+    const details = p.getByRole("button", { name: "Details" }).first();
     if ((await details.count()) > 0) {
       await details.click();
       ok(
