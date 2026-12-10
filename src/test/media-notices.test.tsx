@@ -51,14 +51,16 @@ describe("MediaNotices", () => {
     render(<MediaNotices snapshot={clean({ placements: [place({ tooSmall: true })] })} />);
     expect(
       screen.getByText(
-        "This photo is too small for the large homepage image. Choose another photo.",
+        "The photo you chose for the large homepage image (a.webp) is too small. Choose another photo.",
       ),
     ).toBeTruthy();
     expect(
       mediaNoticeLines(
         clean({ placements: [place({ field: "meetBobImage", tooSmall: true })] }),
       )[0],
-    ).toBe("This photo is too small for the Meet Bob photo. Choose another photo.");
+    ).toBe(
+      "The photo you chose for the Meet Bob photo (a.webp) is too small. Choose another photo.",
+    );
   });
   it("explains an over-full gallery (pairs count as two photos)", () => {
     expect(mediaNoticeLines(clean({ used: 12, withheldPhotos: 1 }))[0]).toBe(

@@ -27,7 +27,10 @@ export function OpportunityRow({
   onArrange: (c: OpportunityCard, phone: string) => void;
 }) {
   const contact = useCustomerContact(card.inquiryId);
-  const line = card.primary.category === "quote" ? quoteLine(card) : lastServiceLine(card);
+  const line =
+    card.primary.category === "quote"
+      ? quoteLine(card)
+      : lastServiceLine(card).replace(/^Last service: /, "Last job: ");
   const more = secondaryLine(card);
   return (
     <li

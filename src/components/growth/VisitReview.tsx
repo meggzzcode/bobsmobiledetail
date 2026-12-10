@@ -402,7 +402,7 @@ function Directions({ s }: { s: CommunitySettings | undefined }) {
               {s.address}{" "}
               <a
                 href={directionsUrl(s.address)}
-                className="font-semibold text-teal-deep underline underline-offset-2"
+                className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-2"
               >
                 Directions
               </a>
@@ -585,43 +585,12 @@ function Review({ v, partnerName }: { v: VisitWithAppointments; partnerName: str
         />
         <Row k="Decide by" v={deadlineText(v)} />
         <Row
-          k="Appointments"
-          v={`${n} reserved of ${v.slots.length} · ${v.slots.length - n} remaining`}
+          k="Times"
+          v={`${n} ${isProposed ? "requested" : "booked"} of ${v.slots.length} times · ${v.slots.length - n} still open`}
         />
       </dl>
 
-      {v.status === "confirmed" && <Directions s={s} />}
-
-      {panel === "edit" && isProposed && n === 0 ? (
-        <Section id="edit-h" title="Change visit details">
-          <VisitForm partnerId={v.partnerId} partnerName={name} mode={{ kind: "edit", visit: v }} />
-          <button type="button" className={small} onClick={() => setPanel("")}>
-            Keep the details as they are
-          </button>
-        </Section>
-      ) : isProposed || v.status === "confirmed" || v.status === "completed" ? (
-        <Section id="appts-h" title={v.status === "confirmed" ? "Appointments" : "Requested times"}>
-          <ul className="space-y-2">
-            {v.slots.map((sl) => (
-              <SlotRow key={sl.index} v={v} slot={sl} a={bySlot(sl.index)} today={today} />
-            ))}
-          </ul>
-          {(isProposed || v.status === "confirmed") && <AddReservation v={v} />}
-          {v.status === "confirmed" && v.localDate > today && (
-            <p className="text-sm text-slate">
-              &ldquo;Complete job&rdquo; appears on the day of the visit.
-            </p>
-          )}
-        </Section>
-      ) : null}
-
-      {expired && (
-        <Notice>
-          The decision deadline has passed, so this visit closed itself and cannot be confirmed. You
-          can arrange a new visit from the partnership.
-        </Notice>
-      )}
-
+      {/* The decision comes first: it is why the owner opened this page. */}
       {isProposed && panel !== "edit" && (
         <Section id="decide-h" title="Your decision">
           {panel === "confirm" ? (
@@ -690,6 +659,38 @@ function Review({ v, partnerName }: { v: VisitWithAppointments; partnerName: str
               </p>
             ))}
         </Section>
+      )}
+
+      {v.status === "confirmed" && <Directions s={s} />}
+
+      {panel === "edit" && isProposed && n === 0 ? (
+        <Section id="edit-h" title="Change visit details">
+          <VisitForm partnerId={v.partnerId} partnerName={name} mode={{ kind: "edit", visit: v }} />
+          <button type="button" className={small} onClick={() => setPanel("")}>
+            Keep the details as they are
+          </button>
+        </Section>
+      ) : isProposed || v.status === "confirmed" || v.status === "completed" ? (
+        <Section id="appts-h" title={v.status === "confirmed" ? "Appointments" : "Requested times"}>
+          <ul className="space-y-2">
+            {v.slots.map((sl) => (
+              <SlotRow key={sl.index} v={v} slot={sl} a={bySlot(sl.index)} today={today} />
+            ))}
+          </ul>
+          {(isProposed || v.status === "confirmed") && <AddReservation v={v} />}
+          {v.status === "confirmed" && v.localDate > today && (
+            <p className="text-sm text-slate">
+              &ldquo;Complete job&rdquo; appears on the day of the visit.
+            </p>
+          )}
+        </Section>
+      ) : null}
+
+      {expired && (
+        <Notice>
+          The decision deadline has passed, so this visit closed itself and cannot be confirmed. You
+          can arrange a new visit from the partnership.
+        </Notice>
       )}
 
       {v.status === "confirmed" && (

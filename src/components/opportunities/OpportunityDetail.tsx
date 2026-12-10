@@ -36,7 +36,11 @@ export function OpportunityDetail({
   const contact = useCustomerContact(card.inquiryId);
   const reasons = [card.primary, ...card.secondary];
   const isPartner = card.primary.category === "partner";
-  const work = [lastServiceLine(card), quoteLine(card)].filter(Boolean);
+  // The reason above already says how long ago; here only the job itself (what, when, amount recorded).
+  const work = [
+    lastServiceLine(card).replace(/^Last service: /, "Last job: "),
+    quoteLine(card),
+  ].filter(Boolean);
   const hasReview = card.reviewLinkConfigured && reasons.some((r) => r.category === "review");
   const hasReferral = reasons.some((r) => r.category === "referral");
   return (
@@ -106,10 +110,12 @@ export function OpportunityDetail({
             </p>
           ) : (
             <p className="text-slate">
-              {contact.loaded ? "No private notes on this customer." : "Loading notes…"}
+              {contact.loaded ? "Nothing written on the customer record." : "Loading notes…"}
             </p>
           )}
-          <p className="text-xs text-muted-ink">Your private note from the customer record.</p>
+          {contact.note.trim() && (
+            <p className="text-xs text-muted-ink">Your private note from the customer record.</p>
+          )}
         </Block>
 
         <Block id="opp-actions" title="What would you like to do?">
@@ -176,9 +182,7 @@ export function OpportunityDetail({
               Dismiss
             </button>
           </div>
-          <p className="text-xs text-muted-ink">
-            These apply to the main reason: {card.primary.label}.
-          </p>
+          <p className="text-xs text-muted-ink">These apply to the first reason listed above.</p>
         </Block>
 
         <details className="rounded-md border border-line-light bg-white">

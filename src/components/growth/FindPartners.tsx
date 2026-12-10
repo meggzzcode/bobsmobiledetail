@@ -57,6 +57,14 @@ function ProspectCard({
         <span className="font-semibold text-ink">Why it may be relevant: </span>
         {v.why}
       </p>
+      {(v.phone || v.email || v.sourceLink) && (
+        <p className="break-words text-[0.95rem] text-slate">
+          <span className="font-semibold text-ink">Public contact: </span>
+          {v.phone ||
+            v.email ||
+            (v.sourceLink ?? "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
+        </p>
+      )}
       <p className="text-[0.95rem] text-slate">
         <span className="font-semibold text-ink">Next step: </span>
         {firstSentence(v.nextAction)}
@@ -102,7 +110,7 @@ function ProspectCard({
                         href={v.sourceLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-8 items-center gap-1 font-semibold text-teal-deep underline underline-offset-2"
+                        className="inline-flex min-h-11 items-center gap-1 font-semibold text-teal-deep underline underline-offset-2"
                       >
                         {v.sourceLink.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
                         <ExternalLink className="size-3" aria-hidden="true" />
@@ -175,7 +183,7 @@ function ProspectCard({
                           href={f.sourceUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-teal-deep underline"
+                          className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline"
                         >
                           Source<span className="sr-only"> (opens in a new tab)</span>
                         </a>

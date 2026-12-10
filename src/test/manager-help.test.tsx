@@ -119,7 +119,7 @@ describe("Help & Support content", () => {
     const more =
       readFileSync("src/routes/manager.more.tsx", "utf8") +
       readFileSync("src/components/manager/MoreList.tsx", "utf8");
-    for (const h of ["notifications", "records", "retention", "health", "help"])
+    for (const h of ["notifications", "records", "retention", "health", "phone"])
       expect(more, h).toContain(`"${h}"`);
   });
 

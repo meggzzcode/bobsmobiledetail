@@ -51,7 +51,9 @@ function VisitRow({ v, name }: { v: VisitWithAppointments; name: string }) {
             {formatMoney(v.service.priceCents)}
           </span>
           <span className="block text-sm text-slate">
-            {n === 0 ? "No requests yet" : `${n} of ${v.slots.length} times requested`}
+            {n === 0
+              ? "No requests yet"
+              : `${n} of ${v.slots.length} times ${v.status === "confirmed" ? "booked" : "requested"}`}
           </span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-slate" aria-hidden="true" />
@@ -92,7 +94,10 @@ function PartnerRow({
             {stageLabel(stage)}
             {on ? " · Community page on" : ""}
           </span>
-          {next.kind !== "none" && <span className="block text-sm text-ink">{next.text}</span>}
+          {/* A visit has its own row above; repeating "Review Monday's proposed visit" here is noise. */}
+          {next.kind !== "none" && next.kind !== "visit" && (
+            <span className="block text-sm text-ink">{next.text}</span>
+          )}
           {p.followUpDate && next.kind !== "message" && (
             <span className="block text-sm text-slate">
               Follow-up {formatDay(p.followUpDate)} <FollowUpTag i={p} />

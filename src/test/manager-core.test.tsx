@@ -254,7 +254,7 @@ describe("arranging a private appointment", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/overlaps/i);
     fireEvent.click(within(alert).getByRole("button", { name: "Pick another time" }));
-    expect(screen.getByLabelText("Date")).toHaveFocus();
+    expect(screen.getByLabelText("Starts")).toHaveFocus();
     expect(await customerAppts()).toHaveLength(0);
 
     fill("Starts", "16:00");
@@ -393,7 +393,7 @@ describe("More", () => {
       "Help & Support",
       "Grow My Business",
       "Website",
-      "Business settings",
+      "Phone and sign-in",
       "Notifications",
       "Data export",
       "Retention",
@@ -433,5 +433,101 @@ describe("owner-facing wording", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Add appointment" })[0]!);
     await screen.findByRole("dialog");
     expect(document.body.textContent).not.toMatch(FORBIDDEN);
+  });
+});
+
+describe("appointment sheet: order, defaults, conflict and focus", () => {
+  it("starts from the day the customer asked for, not silently from today", async () => {
+    await openArrange();
+    // q-1042 asked for Saturday, December 12, 2026
+    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-12-12");
+    expect(screen.getByText(/They asked for/)).toBeInTheDocument();
+  });
+
+  it("asks for the vehicle and service, then day and time, then where, price and notes, then Save", async () => {
+    const dialog = await openArrange();
+    const labels = [
+      "Service",
+      "Vehicle",
+      "Date",
+      "Starts",
+      "Ends",
+      "Where",
+      "Agreed price",
+      "Notes",
+    ];
+    const order = labels.map((l) => within(dialog).getByLabelText(new RegExp(`^${l}`)));
+    for (let i = 1; i < order.length; i++)
+      expect(
+        order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    const save = within(dialog).getByRole("button", { name: "Save appointment" });
+    expect(order[7]!.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("names who a time clashes with, next to the time fields, before saving", async () => {
+    renderManager("/manager/schedule");
+    fireEvent.click((await screen.findAllByRole("button", { name: "Add appointment" }))[0]!);
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "New customer" }));
+    fill("Name", "Pat Newcomer");
+    fill("Phone", "(770) 555-0199");
+    fill("Date", TODAY);
+    fill("Starts", "09:30");
+    const clash = await screen.findByTestId("time-clash");
+    expect(clash).toHaveTextContent(/overlaps Jamie Sample, 9:00 AM – 11:00 AM/);
+    expect(clash).not.toHaveTextContent(/A private appointment/);
+    expect(screen.getByTestId("save-clash")).toHaveTextContent(/Jamie Sample/);
+    fireEvent.click(within(clash).getByTestId("use-free-time"));
+    await waitFor(() => expect(screen.queryByTestId("time-clash")).toBeNull());
+  });
+
+  it("after saving, the heading says what happened (not 'Update the details')", async () => {
+    await openArrange();
+    fill("Starts", "16:00");
+    fill("Service", "Full Detail");
+    fireEvent.click(screen.getByRole("button", { name: "Save appointment" }));
+    await screen.findByTestId("after-change");
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Appointment saved" })).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent(/Update the details|Customer, vehicle and service/);
+  });
+
+  it("returns focus to the button that opened the sheet when it is closed with Escape", async () => {
+    renderManager("/manager/schedule");
+    const opener = (await screen.findAllByRole("button", { name: "Add appointment" }))[0]!;
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
+  it("the week list starts at today; earlier days are one tap away", async () => {
+    renderManager("/manager/schedule");
+    await screen.findByText("Jamie Sample");
+    fireEvent.click(screen.getByRole("button", { name: "This week" }));
+    await screen.findByTestId("show-earlier-days");
+    expect(screen.queryByRole("heading", { name: /Sun, Dec 6/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: /Tue, Dec 8/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("show-earlier-days"));
+    expect(await screen.findByRole("heading", { name: /Sun, Dec 6/ })).toBeInTheDocument();
+  });
+});
+
+describe("More is a menu first", () => {
+  it("keeps heavy panels closed until their entry is opened, in plain words", async () => {
+    renderManager("/manager/more");
+    await screen.findByTestId("more-list");
+    expect(screen.queryByTestId("retention-card")).toBeNull();
+    expect(screen.queryByTestId("health-card")).toBeNull();
+    const panels = screen.getByTestId("more-panels");
+    fireEvent.click(within(panels).getByText("System health"));
+    expect(await screen.findByTestId("health-card")).toBeInTheDocument();
+    expect(await screen.findByTestId("health-summary")).toBeInTheDocument();
+    expect(screen.getByTestId("health-card").textContent).not.toMatch(
+      /Database version|Spam protection key|\bv\d+\b/,
+    );
   });
 });

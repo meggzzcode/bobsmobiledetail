@@ -119,7 +119,7 @@ function DestLink({ link, className }: { link: HelpLink; className: string }) {
       );
     case "more-settings":
       return (
-        <Link to="/manager/more" hash="help" className={className}>
+        <Link to="/manager/more" hash="phone" className={className}>
           {link.label}
         </Link>
       );

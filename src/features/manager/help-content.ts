@@ -115,7 +115,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         steps: [
           "On Schedule tap “Add appointment” (Home has “Add appointment” too).",
           "Choose who it is for, or choose “New customer” and enter a name and phone.",
-          "Set the date, start and end, service and place, then tap “Save appointment”.",
+          "Fill in the vehicle and service, the date and time, and where. If the time overlaps another job, the form names it and offers the next free time. Then tap “Save appointment”.",
         ],
         links: [{ label: "Open Schedule", to: "schedule" }],
         keywords: "walk-in manual text",
@@ -272,8 +272,8 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "check-live",
         q: "How do I check my change reached the website?",
         steps: [
-          "After you save in the editor, wait a few minutes. The app says the site is rebuilt “usually within a few minutes”.",
-          "On “My website” tap “View my website” and look for your change. Refresh the page if it still shows the old version.",
+          "After you save in the editor, your website is rebuilt before the public page shows the change. The app cannot tell you when that has finished.",
+          "On “My website” tap “View my website” (it opens in a new tab) and look for your change. Refresh the page if it still shows the old version.",
         ],
         note: "The app does not show when a change has gone live, so looking at the website is the check. If it is still missing after an hour, ask your website helper.",
         links: [{ label: "Open My website", to: "website" }],
@@ -406,7 +406,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "promote",
         q: "How do I make flyers, QR codes and links?",
         body: [
-          "Open Grow My Business, then “Promote your business”. Choose a partnership, then pick what you need: a visit message, “Create a flyer”, the community booking link, “Get a QR code”, a review message or a referral message. Copy or share them yourself.",
+          "Open Grow My Business, then “Promote your business”. The tools are grouped by purpose. For a community visit, link, QR code or flyer, choose the partnership first: everything shown then comes from that partnership. “Request a review” and “Encourage referrals” need no partnership. Copy or share them yourself.",
           "While your public website address is not final, the app shows a preview link. QR codes, printing and downloading stay off until the real address is in place, so a printed code can never point to a link that does not work.",
         ],
         links: [{ label: "Promote your business", to: "growth-promote" }],
@@ -417,7 +417,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         q: "How do I ask for a review or a referral?",
         body: [
           "“Promote your business” has a short review message. It has blanks for the customer’s name and your own review link, marked “Fill in before you send”. Add them, then send it yourself. Ask once, a day or two after the job, and never offer anything in return. The app does not send or track review requests.",
-          "A referral message shares a partner’s quote link, so requests that come through it are tagged with that partner.",
+          "The referral message is a thank-you you can send to any happy customer. To share a partner’s quote link instead (so requests that come through it are tagged with that partner), choose the partnership and open “Share a community link”.",
         ],
         links: [{ label: "Promote your business", to: "growth-promote" }],
         keywords: "google review referral thank you",
@@ -439,7 +439,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
           "Next time, open it from the icon on your Home Screen.",
         ],
         note: "On Android, open it in Chrome, tap the menu, then “Install app”.",
-        links: [{ label: "More settings", to: "more-settings" }],
+        links: [{ label: "Phone and sign-in", to: "more-settings" }],
         keywords: "iphone android home screen icon app",
       },
       {
@@ -463,8 +463,8 @@ export const HELP_CATEGORIES: HelpCategory[] = [
       {
         id: "sign-out",
         q: "How do I sign out?",
-        body: ["Open More, then “Business settings”, and tap “Sign out”."],
-        links: [{ label: "Business settings", to: "more-settings" }],
+        body: ["Open More, then “Phone and sign-in”, and tap “Sign out”."],
+        links: [{ label: "Phone and sign-in", to: "more-settings" }],
         keywords: "log out leave shared phone",
       },
       {
@@ -514,7 +514,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         q: "My website changes are not appearing",
         steps: [
           "Make sure you tapped save in the editor.",
-          "Wait a few minutes, then open “View my website” and refresh the page.",
+          "Open “View my website” (it opens in a new tab) and refresh the page.",
           "Check it is the right entry: prices need “I have confirmed these prices” ticked first.",
           "If it is still the old version after an hour, ask your website helper.",
         ],

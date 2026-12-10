@@ -1,6 +1,18 @@
 import * as D from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+/** Menus and popups remove their items when they close, so they are never a place to return to. */
+const TRANSIENT = '[role="menu"],[role="menuitem"],[role="dialog"],[role="listbox"]';
+
+/** The element for a selector or function, only if it is still on the page. */
+function resolveTarget(
+  target: string | (() => HTMLElement | null) | null | undefined,
+): HTMLElement | null {
+  if (!target || typeof document === "undefined") return null;
+  const el = typeof target === "string" ? document.querySelector<HTMLElement>(target) : target();
+  return el && el.isConnected ? el : null;
+}
 
 /**
  * Space the on-screen keyboard takes from the bottom of the layout viewport (iOS Safari does not shrink it).
@@ -39,15 +51,33 @@ export function Sheet({
   onClose,
   title,
   description,
+  returnFocusTo,
+  returnFocusFallback,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   description?: string | undefined;
+  /**
+   * Where focus goes on close when the control that opened the sheet is not the right place (a card that moved,
+   * a menu item that is gone). A selector or a function. When omitted, focus returns to whatever had it when
+   * the sheet opened.
+   */
+  returnFocusTo?: string | (() => HTMLElement | null) | undefined;
+  /** Used only when neither `returnFocusTo` nor the opener is on the page any more (the owner just acted on it). */
+  returnFocusFallback?: (() => HTMLElement | null) | undefined;
   children: ReactNode;
 }) {
   const kb = useKeyboardInset(open);
+  // What had focus when the sheet opened. Read in an effect that runs before the dialog moves focus into itself.
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const a = document.activeElement;
+    opener.current =
+      a instanceof HTMLElement && a !== document.body && !a.closest(TRANSIENT) ? a : null;
+  }, [open]);
   return (
     <D.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <D.Portal>
@@ -59,6 +89,17 @@ export function Sheet({
               ? { bottom: kb.inset, maxHeight: `${Math.round(kb.visible * 0.96)}px` }
               : undefined
           }
+          onCloseAutoFocus={(e) => {
+            // Back to the control the owner was on: the caller's choice, else the opener, else the fallback.
+            const target =
+              resolveTarget(returnFocusTo) ??
+              (opener.current?.isConnected ? opener.current : null) ??
+              resolveTarget(returnFocusFallback);
+            if (target) {
+              e.preventDefault();
+              target.focus();
+            }
+          }}
           onOpenAutoFocus={(e) => {
             // Opening a sheet must not pop the keyboard up: focus the sheet itself, not its first field.
             e.preventDefault();

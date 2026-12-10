@@ -584,6 +584,7 @@ const inView = (page, sel) =>
       "still four manager tabs (Growth is not a fifth tab)",
     );
     // Retention card
+    await m.locator("#retention > summary").click();
     const card = m.getByTestId("retention-card");
     await card.waitFor();
     ok(
@@ -619,11 +620,12 @@ const inView = (page, sel) =>
       "retention: indefinite saved",
     );
     // Health card
+    await m.locator("#health > summary").click();
     const health = m.getByTestId("health-card");
     await health.scrollIntoViewIfNeeded();
     ok(
       (await health.locator("li[data-testid^=health-]").count()) >= 7 &&
-        (await health.innerText()).includes("does not mean valid"),
+        (await health.innerText()).includes("does not prove it works"),
       "health: every check listed in plain words, 'set' is not presented as valid",
     );
     await m.getByRole("button", { name: /Check again/ }).click();
