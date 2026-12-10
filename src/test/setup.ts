@@ -7,6 +7,11 @@ if (typeof window !== "undefined") {
     value: () => {},
   });
 
+  Object.defineProperty(window, "scrollBy", {
+    writable: true,
+    value: () => {},
+  });
+
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: (query: string) => ({

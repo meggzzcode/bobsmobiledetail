@@ -24,12 +24,6 @@ export interface SuccessData {
   inquiryId?: string | null;
 }
 
-const NEXT = [
-  "Bob reviews your request and contacts you.",
-  "You agree on the service and the final price.",
-  "You arrange a convenient appointment together.",
-];
-
 export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew: () => void }>(
   function Success({ data, onNew }, headingRef) {
     const [copied, setCopied] = useState<"idle" | "yes" | "no">("idle");
@@ -60,13 +54,13 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
           ) : null}
         </div>
         <h2 ref={headingRef} tabIndex={-1} className="h-section mt-4 text-ink outline-none">
-          Thanks, {data.firstName}!
+          Thanks! Your request has been received.
         </h2>
-        <p className="mt-2 text-lg text-slate" role="status">
-          {data.demo
-            ? "This is a demonstration, so your request was not actually sent. On the live website, Bob will be in touch to discuss your detail."
-            : "Your quote request has been received. Bob will be in touch to discuss your detail."}
-        </p>
+        {data.demo && (
+          <p className="mt-2 text-lg text-slate" role="status">
+            This is a demonstration, so nothing was actually sent.
+          </p>
+        )}
 
         <p
           className="mt-4 rounded-md border border-line-light bg-white px-4 py-3"
@@ -103,21 +97,12 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
           <h3 id="next-h" className="font-display text-xl font-bold text-ink">
             What happens next
           </h3>
-          <ol className="mt-2 space-y-2">
-            {NEXT.map((t, i) => (
-              <li key={t} className="flex items-start gap-3 text-ink">
-                <span
-                  aria-hidden="true"
-                  className="grid size-6 shrink-0 place-items-center rounded-full bg-teal-deep text-sm font-semibold text-white"
-                >
-                  {i + 1}
-                </span>
-                <span>{t}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-2 text-sm text-muted-ink">
-            Nothing is booked until you and Bob have agreed on a time.
+          <p className="mt-1 text-ink">
+            Bob will contact you by your preferred method to confirm the details, final price and an
+            appointment time.
+          </p>
+          <p className="mt-1 text-sm text-muted-ink">
+            This is a quote request, not a confirmed booking.
           </p>
         </section>
 
@@ -126,10 +111,11 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
           className="mt-6 rounded-md border border-line-light bg-stone p-3.5"
         >
           <h3 id="photos-h" className="flex items-center gap-2 font-semibold text-ink">
-            <Camera className="size-5 text-teal-deep" aria-hidden="true" /> Photos help (optional)
+            <Camera className="size-5 text-teal-deep" aria-hidden="true" /> Photos (optional)
           </h3>
           <p className="mt-1 text-sm text-slate">
-            Want to help Bob assess your vehicle? Text him a few photos with your request reference.
+            Want to help Bob assess your vehicle? You can text him a few photos with your request
+            reference.
           </p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <ContactAction

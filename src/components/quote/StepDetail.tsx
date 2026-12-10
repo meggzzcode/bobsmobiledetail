@@ -3,6 +3,7 @@ import { Info } from "lucide-react";
 import { services as contentServices } from "@/content";
 import { CONCERN_CHOICES, CONDITIONS } from "@/features/quote/options";
 import {
+  concernChoicesFor,
   coverageNote,
   serviceAvailability,
   servicePriceText,
@@ -36,7 +37,10 @@ interface Props extends StepProps {
 
 const meta = (id: string) => contentServices.find((s) => s.id === id);
 
-/** Step 2: what needs attention, condition, the service (with price for this vehicle), extras, interests. */
+/**
+ * Step 2, in the order a customer decides: what to clean (services with this vehicle's prices), the estimate
+ * right under it, what Bob should know (concerns, condition), compatible extras, then optional mentions.
+ */
 export function StepDetail({
   form,
   set,
@@ -57,107 +61,122 @@ export function StepDetail({
   const upgradeTo = upgrade ? offered.find((s) => s.id === upgrade.toId) : null;
   const fromName = offered.find((s) => s.id === form.serviceId)?.name ?? "";
   const gap = coverageNote(config, form.serviceId, form.concerns);
-
-  const chosen = isServiceChosen(form.serviceId) || form.serviceId === HELP_ME_CHOOSE;
+  const helping = form.serviceId === HELP_ME_CHOOSE;
+  const known = isServiceChosen(form.serviceId);
+  const chosen = known || helping;
+  const concernChips = concernChoicesFor(CONCERN_CHOICES, view.extras, form.concerns);
   const legend = "text-[1.0625rem] font-semibold text-ink";
 
-  return (
-    <div className="space-y-7">
-      {/* What needs attention: compact two-column chips, full width where a label is long */}
-      <fieldset
-        data-field="concerns"
-        aria-describedby={errors.concerns ? "concerns-err" : undefined}
-      >
-        <legend className={legend}>
-          What would you like help with?
-          <Tag kind="Required" />
-        </legend>
-        <p className="mt-0.5 text-sm text-muted-ink">Choose all that apply.</p>
-        <FieldError id="concerns-err" msg={errors.concerns} />
-        <div className="mt-2.5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-          {CONCERN_CHOICES.map((c) => (
-            <Chip
-              key={c.id}
-              type="checkbox"
-              name="concerns"
-              value={c.id}
-              checked={form.concerns.includes(c.id)}
-              onChange={() => set({ concerns: toggleConcern(form.concerns, c.id) })}
-              className={c.id === "unsure" ? "min-[360px]:col-span-2" : ""}
-            >
-              {c.label}
-            </Chip>
-          ))}
-        </div>
-      </fieldset>
-
-      {/* Condition: optional, one row of chips */}
-      <fieldset
-        data-field="condition"
-        aria-describedby={errors.condition ? "condition-err" : "condition-hint"}
-      >
-        <legend className={legend}>
-          How is your vehicle right now?
-          <Tag kind="Optional" />
-        </legend>
-        <p id="condition-hint" className="mt-0.5 text-sm text-muted-ink">
-          Helps Bob prepare. Does not change your estimate.
-        </p>
-        <FieldError id="condition-err" msg={errors.condition} />
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {CONDITIONS.map((c) => (
-            <Chip
-              key={c.id}
-              type="radio"
-              name="condition"
-              value={c.id}
-              checked={form.condition === c.id}
-              onChange={() => set({ condition: c.id })}
-            >
-              {c.label}
-            </Chip>
-          ))}
-          {form.condition && (
-            <button
-              type="button"
-              onClick={() => set({ condition: "" })}
-              className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-slate underline underline-offset-4"
-            >
-              Clear answer
-            </button>
-          )}
-        </div>
-      </fieldset>
-
-      {/* Recommendation: a starting point, shown only until a service is chosen; never an automatic choice */}
-      {rec && !form.serviceId && (
+  const concerns = (
+    <fieldset
+      key="concerns"
+      data-field="concerns"
+      aria-describedby={errors.concerns ? "concerns-err" : "concerns-hint"}
+    >
+      <legend className={legend}>
+        {known ? "Anything Bob should know about?" : "What needs attention?"}
+        <Tag kind={known ? "Optional" : "Required"} />
+      </legend>
+      <p id="concerns-hint" className="mt-0.5 text-sm text-muted-ink">
+        {known
+          ? "Notes for Bob. They don't change your service or estimate."
+          : "Choose all that apply. Bob uses this to suggest a service."}
+      </p>
+      <FieldError id="concerns-err" msg={errors.concerns} />
+      <div className="mt-2.5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+        {concernChips.map((c) => (
+          <Chip
+            key={c.id}
+            type="checkbox"
+            name="concerns"
+            value={c.id}
+            checked={form.concerns.includes(c.id)}
+            onChange={() => set({ concerns: toggleConcern(form.concerns, c.id) })}
+            className={c.id === "unsure" ? "min-[360px]:col-span-2" : ""}
+          >
+            {c.label}
+          </Chip>
+        ))}
+      </div>
+      {helping && rec && (
         <p
           data-testid="recommendation"
-          className="flex gap-2.5 rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
+          className="mt-3 flex gap-2.5 rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
         >
           <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
           <span>
             {recService ? (
               <>
                 Based on what you've selected, <strong>{recService.name}</strong> may be a good
-                starting point.
+                starting point.{" "}
+                <button
+                  type="button"
+                  onClick={() => onService(recService.id)}
+                  className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+                >
+                  Choose {recService.name}
+                </button>
               </>
             ) : rec.reason === "combination" ? (
               <>
-                The inside and the outside may need more than one service. “Help me choose” below
-                lets Bob recommend the right combination.
+                The inside and the outside may need more than one service. Keep “Help me choose” and
+                Bob will recommend the right combination.
               </>
             ) : (
-              <>Not sure yet? “Help me choose” below lets Bob help you pick the right detail.</>
+              <>Keep “Help me choose” and Bob will suggest the right detail for you.</>
             )}
           </span>
         </p>
       )}
+    </fieldset>
+  );
 
-      {/* Service */}
+  const condition = (
+    <fieldset
+      key="condition"
+      data-field="condition"
+      aria-describedby={errors.condition ? "condition-err" : "condition-hint"}
+    >
+      <legend className={legend}>
+        How is your vehicle right now?
+        <Tag kind="Optional" />
+      </legend>
+      <p id="condition-hint" className="mt-0.5 text-sm text-muted-ink">
+        Helps Bob prepare. Doesn't change your estimate.
+      </p>
+      <FieldError id="condition-err" msg={errors.condition} />
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {CONDITIONS.map((c) => (
+          <Chip
+            key={c.id}
+            type="radio"
+            name="condition"
+            value={c.id}
+            checked={form.condition === c.id}
+            onChange={() => set({ condition: c.id })}
+          >
+            {c.label}
+          </Chip>
+        ))}
+        {form.condition && (
+          <button
+            type="button"
+            onClick={() => set({ condition: "" })}
+            className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-slate underline underline-offset-4"
+          >
+            Clear answer
+          </button>
+        )}
+      </div>
+    </fieldset>
+  );
+
+  return (
+    <div className="space-y-7">
+      {/* 1-2. What to clean: the services, with the price for THIS vehicle */}
       <fieldset data-field="service" aria-describedby={errors.service ? "service-err" : undefined}>
         <legend className={legend}>
-          Choose a service
+          What would you like cleaned?
           <Tag kind="Required" />
         </legend>
         <p className="mt-0.5 text-sm text-muted-ink">
@@ -187,12 +206,15 @@ export function StepDetail({
                   <span className="min-w-0">
                     <span className="block text-base font-semibold text-ink">
                       {s.name}
-                      {recService?.id === s.id && (
+                      {recService?.id === s.id && !known && (
                         <span className="ml-2 rounded-full border border-teal-deep px-2 py-0.5 align-middle text-xs font-semibold text-teal-deep">
                           Suggested
                         </span>
                       )}
                     </span>
+                    {m?.focus && (
+                      <span className="block text-sm font-medium text-teal-deep">{m.focus}</span>
+                    )}
                     {m?.description && (
                       <span
                         className={`mt-0.5 block text-sm font-normal text-slate ${selected ? "" : "line-clamp-2"}`}
@@ -228,7 +250,7 @@ export function StepDetail({
             name="service"
             value={HELP_ME_CHOOSE}
             id={`service-${HELP_ME_CHOOSE}`}
-            checked={form.serviceId === HELP_ME_CHOOSE}
+            checked={helping}
             onChange={() => onService(HELP_ME_CHOOSE)}
           >
             <span className="flex items-start justify-between gap-3">
@@ -246,6 +268,18 @@ export function StepDetail({
         </div>
       </fieldset>
 
+      {/* Help me choose: the questions the recommendation needs come first, right under the choice */}
+      {helping && concerns}
+
+      <Notices notices={notices} />
+
+      {/* 3. The estimate sits directly under the service choice (phones; desktop has a side column) */}
+      {chosen ? estimateSlot : null}
+
+      {/* 4. Concerns and condition for a chosen service (optional notes), or before choosing */}
+      {!helping && concerns}
+      {condition}
+
       {/* A chosen service that is focused on one area while the customer mentioned the other: explain, never switch */}
       {gap && (
         <p
@@ -257,7 +291,7 @@ export function StepDetail({
         </p>
       )}
 
-      {/* One optional upgrade suggestion at a time */}
+      {/* 5. One optional alternative at a time: neutral, it never claims what a package covers */}
       {upgrade && upgradeTo && (
         <section
           aria-labelledby="upgrade-heading"
@@ -265,13 +299,12 @@ export function StepDetail({
           className="rounded-md border border-teal-deep bg-white p-3.5"
         >
           <h3 id="upgrade-heading" className="font-display text-lg font-bold text-ink">
-            Want a more thorough option?
+            Compare {upgrade.toName}
           </h3>
           <p className="mt-1 text-[0.95rem] text-slate">
             For your vehicle, {upgrade.toName} is {formatCents(upgrade.toCents)}, which is{" "}
             {formatCents(upgrade.differenceCents)} more than {fromName} (
-            {formatCents(upgrade.fromCents)}
-            ).
+            {formatCents(upgrade.fromCents)}). Ask Bob how the two differ.
           </p>
           <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:items-center">
             <button
@@ -279,7 +312,7 @@ export function StepDetail({
               onClick={() => onService(upgrade.toId, "upgrade")}
               className={btn({ variant: "outlineLight" })}
             >
-              Switch to {upgrade.toName}
+              Choose {upgrade.toName} instead
             </button>
             <button
               type="button"
@@ -334,12 +367,7 @@ export function StepDetail({
         </fieldset>
       )}
 
-      <Notices notices={notices} />
-
-      {/* The live estimate sits right under the choices that drive it (phones; desktop has a side column) */}
-      {chosen ? estimateSlot : null}
-
-      {/* Interests: optional, secondary, unchecked; they never change the estimate or buy anything */}
+      {/* 6. Interests: optional, secondary, unchecked; they never change the estimate or buy anything */}
       <fieldset
         data-field="interests"
         aria-describedby={errors.interests ? "interests-err" : undefined}
@@ -369,7 +397,9 @@ export function StepDetail({
             Regular maintenance visits
           </Chip>
         </div>
-        <p className="mt-1.5 text-xs text-muted-ink">These don't change your estimate.</p>
+        <p className="mt-1.5 text-xs text-muted-ink">
+          No appointment or charge: these don't change your estimate.
+        </p>
       </fieldset>
     </div>
   );

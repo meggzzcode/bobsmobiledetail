@@ -1,0 +1,182 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QuoteFlow } from "@/components/quote/QuoteFlow";
+import { CONCERN_CHOICES } from "@/features/quote/options";
+import { EMPTY_FORM, concernChoicesFor, validateStep, type QuoteForm } from "@/features/quote/flow";
+import { getPublicPricing } from "@/features/quote/pricing-client";
+import { HELP_ME_CHOOSE } from "@/shared/pricing";
+
+vi.mock("@tanstack/react-router", async (orig) => ({
+  ...(await orig<typeof import("@tanstack/react-router")>()),
+  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+}));
+
+const config = getPublicPricing().config;
+const radio = (name: string | RegExp) => screen.getByRole("radio", { name });
+const check = (name: string | RegExp) => screen.getByRole("checkbox", { name });
+const click = (el: HTMLElement) => fireEvent.click(el);
+const cont = () => click(screen.getByRole("button", { name: /Continue/ }));
+const heading = () => screen.getByTestId("step-heading");
+const typeInto = (label: string, v: string) =>
+  fireEvent.change(screen.getByLabelText(new RegExp(`^${label}`)), { target: { value: v } });
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = () => {};
+});
+afterEach(cleanup);
+
+const before = (a: Node, b: Node) =>
+  !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe("quote journey: known service (C-03, C-05)", () => {
+  it("echoes the chosen service on step 1", async () => {
+    render(<QuoteFlow initialService="interior-refresh" />);
+    expect(await screen.findByTestId("requesting")).toHaveTextContent(
+      "Requesting: Interior Refresh",
+    );
+  });
+
+  it("does not ask what to help with again: Continue works with no concern ticked", () => {
+    render(<QuoteFlow initialService="interior-refresh" />);
+    click(radio("SUV / Crossover"));
+    cont();
+    expect(heading()).toHaveTextContent("Your detail");
+    expect(radio(/Interior Refresh/)).toBeChecked();
+    expect(screen.getByTestId("price-interior-refresh")).toHaveTextContent("$145");
+    cont();
+    expect(heading()).toHaveTextContent("Your details");
+    expect(screen.queryByTestId("quote-error-summary")).toBeNull();
+  });
+
+  it("concerns stay required without a service, and with Help me choose", () => {
+    expect(validateStep(2, EMPTY_FORM, config).concerns).toBeTruthy();
+    const help: QuoteForm = { ...EMPTY_FORM, vehicle: "suv", serviceId: HELP_ME_CHOOSE };
+    expect(validateStep(2, help, config).concerns).toBeTruthy();
+    expect(validateStep(2, { ...help, concerns: ["unsure"] }, config).concerns).toBeUndefined();
+    const known: QuoteForm = { ...EMPTY_FORM, vehicle: "suv", serviceId: "interior-refresh" };
+    expect(validateStep(2, known, config).concerns).toBeUndefined();
+  });
+});
+
+describe("quote journey: step 2 order (C-04)", () => {
+  it("services, then the estimate, then concerns, condition, extras, secondary interests", () => {
+    render(<QuoteFlow initialService="interior-refresh" />);
+    click(radio("SUV / Crossover"));
+    cont();
+    const services = document.querySelector('[data-field="service"]')!;
+    const estimate = screen.getByTestId("estimate-panel");
+    const concerns = document.querySelector('[data-field="concerns"]')!;
+    const condition = document.querySelector('[data-field="condition"]')!;
+    const extras = screen.getByTestId("extras");
+    const interests = document.querySelector('[data-field="interests"]')!;
+    expect(before(services, estimate)).toBe(true);
+    expect(before(estimate, concerns)).toBe(true);
+    expect(before(concerns, condition)).toBe(true);
+    expect(before(condition, extras)).toBe(true);
+    expect(before(extras, interests)).toBe(true);
+    expect(screen.getByTestId("estimate-compact")).toHaveTextContent("Estimated subtotal");
+  });
+
+  it("Help me choose shows the concerns right under the choice, before the estimate", () => {
+    render(<QuoteFlow />);
+    click(radio("SUV / Crossover"));
+    cont();
+    click(radio(/Help me choose/));
+    const services = document.querySelector('[data-field="service"]')!;
+    const concerns = document.querySelector('[data-field="concerns"]')!;
+    expect(before(services, concerns)).toBe(true);
+    click(check(/Pet hair/));
+    expect(screen.getByTestId("recommendation")).toHaveTextContent("Interior Refresh");
+    expect(radio(/Interior Refresh/)).not.toBeChecked();
+  });
+});
+
+describe("quote journey: no double decisions and no scope claims (C-09)", () => {
+  it("hides the Pet hair concern while a pet-hair extra is offered, unless already selected", () => {
+    const extras = [{ name: "Pet hair removal" }];
+    expect(concernChoicesFor(CONCERN_CHOICES, extras).some((c) => c.id === "pet-hair")).toBe(false);
+    expect(
+      concernChoicesFor(CONCERN_CHOICES, extras, ["pet-hair"]).some((c) => c.id === "pet-hair"),
+    ).toBe(true);
+    expect(concernChoicesFor(CONCERN_CHOICES, []).some((c) => c.id === "pet-hair")).toBe(true);
+  });
+
+  it("with a service chosen, Pet hair is only a priced extra, never also a concern", () => {
+    render(<QuoteFlow initialService="interior-refresh" />);
+    click(radio("SUV / Crossover"));
+    cont();
+    expect(screen.getAllByRole("checkbox", { name: /Pet hair/ })).toHaveLength(1);
+    expect(screen.getByTestId("extras")).toHaveTextContent("+$40");
+    expect(check(/Pet hair removal/)).not.toBeChecked(); // never preselected
+  });
+
+  it("the alternative-package panel is neutral: no 'more thorough' claim, asks Bob", () => {
+    render(<QuoteFlow initialService="interior-refresh" />);
+    click(radio("SUV / Crossover"));
+    cont();
+    const up = screen.getByTestId("upgrade");
+    expect(up.textContent).not.toMatch(/more thorough|deeper|better|best/i);
+    expect(up).toHaveTextContent("Ask Bob how the two differ");
+    expect(up).toHaveTextContent("$55 more than Interior Refresh");
+  });
+});
+
+describe("quote journey: browser Back moves between steps (C-07)", () => {
+  it("Back from step 3 shows step 2, then step 1, with every answer intact", async () => {
+    render(<QuoteFlow initialService="interior-refresh" />);
+    click(radio("SUV / Crossover"));
+    cont();
+    click(check(/Dirty interior/));
+    cont();
+    typeInto("City", "Hiram");
+    expect(heading()).toHaveTextContent("Your details");
+    act(() => window.history.back());
+    await waitFor(() => expect(heading().textContent).toBe("Your detail"));
+    expect(check(/Dirty interior/)).toBeChecked();
+    expect(radio(/Interior Refresh/)).toBeChecked();
+    act(() => window.history.back());
+    await waitFor(() => expect(heading()).toHaveTextContent("Your vehicle"));
+    expect(radio("SUV / Crossover")).toBeChecked();
+    act(() => window.history.forward());
+    await waitFor(() => expect(heading().textContent).toBe("Your detail"));
+    act(() => window.history.forward());
+    await waitFor(() => expect(heading()).toHaveTextContent("Your details"));
+    expect(screen.getByLabelText(/^City/)).toHaveValue("Hiram");
+  });
+
+  it("the in-page Back button keeps the browser history in step", async () => {
+    render(<QuoteFlow initialService="interior-refresh" />);
+    click(radio("SUV / Crossover"));
+    cont();
+    expect(heading()).toHaveTextContent("Your detail");
+    click(screen.getByRole("button", { name: /Back/ }));
+    expect(heading()).toHaveTextContent("Your vehicle");
+    await waitFor(() => expect(window.history.state?.bmdQuoteStep ?? 1).toBe(1));
+  });
+});
+
+describe("quote journey: acknowledgment (demo)", () => {
+  it("starts with the exact received message and says it is not a booking", async () => {
+    render(<QuoteFlow initialService="interior-refresh" />);
+    click(radio("SUV / Crossover"));
+    cont();
+    cont();
+    typeInto("City", "Hiram");
+    typeInto("ZIP code", "30141");
+    typeInto("First name", "Sam");
+    typeInto("Phone number", "(770) 555-0100");
+    click(radio("Text"));
+    fireEvent.submit(document.getElementById("quote-form")!);
+    const ok = await screen.findByTestId("quote-success");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
+      "Thanks! Your request has been received.",
+    );
+    expect(ok).toHaveTextContent("This is a demonstration, so nothing was actually sent.");
+    expect(ok).toHaveTextContent(
+      "Bob will contact you by your preferred method to confirm the details, final price and an appointment time.",
+    );
+    expect(ok).toHaveTextContent("You can text him a few photos with your request reference.");
+    expect(ok.textContent).not.toMatch(/within \d|hours|minutes|has received your photos/i);
+  });
+});

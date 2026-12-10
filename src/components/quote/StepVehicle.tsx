@@ -10,9 +10,19 @@ export interface StepProps {
 }
 
 /** Step 1: vehicle category (required) and an optional make/model. Nothing else is asked. */
-export function StepVehicle({ form, set, errors }: StepProps) {
+export function StepVehicle({
+  form,
+  set,
+  errors,
+  requesting,
+}: StepProps & { requesting?: string }) {
   return (
     <div className="space-y-8">
+      {requesting && (
+        <p data-testid="requesting" className="text-[0.95rem] text-slate">
+          Requesting: <strong className="font-semibold text-ink">{requesting}</strong>
+        </p>
+      )}
       <fieldset
         data-field="vehicle"
         aria-describedby={errors.vehicle ? "vehicle-err" : "vehicle-hint"}

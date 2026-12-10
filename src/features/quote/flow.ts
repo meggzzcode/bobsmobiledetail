@@ -119,6 +119,20 @@ export function toggleConcern(current: readonly ConcernId[], id: ConcernId): Con
   return [...rest, id];
 }
 
+/**
+ * The concern chips to offer. "Pet hair" is hidden while a compatible, paid pet-hair extra is offered: otherwise
+ * the customer would decide the same thing twice (and one of the two would not be priced). The extra then carries it.
+ */
+export function concernChoicesFor<T extends { id: string }>(
+  choices: readonly T[],
+  extras: readonly { name: string }[],
+  selected: readonly string[] = [],
+): T[] {
+  const petHairExtra = extras.some((x) => /pet[\s-]*hair/i.test(x.name));
+  // An already-selected chip stays visible so the customer can still clear it.
+  return choices.filter((c) => !(petHairExtra && c.id === "pet-hair" && !selected.includes(c.id)));
+}
+
 /* ------------------------------------------------------------------------------ services & prices */
 
 export type ServiceAvailability =
@@ -354,7 +368,7 @@ export function estimateDisplay(
       ? "Bob will confirm your final price before your appointment."
       : totalKind === "subtotal"
         ? onlyTravelUnknown
-          ? "Bob will confirm travel and your final price before your appointment."
+          ? "Bob will confirm any travel charge and your final price before your appointment."
           : "Bob will confirm the remaining charges and your final price before your appointment."
         : "Bob will prepare a personalized quote. No price is estimated here.";
   const announcement =
@@ -460,7 +474,9 @@ export function validateStep(
     if (!VEHICLES.some((v) => v.id === f.vehicle)) e.vehicle = "Choose the type of vehicle.";
   }
   if (step === 2) {
-    if (f.concerns.length === 0)
+    // A chosen service already says what the customer wants: concerns are then optional notes for Bob. They are
+    // required only while there is no service (or "Help me choose"), because the recommendation needs them.
+    if (f.concerns.length === 0 && !isServiceChosen(f.serviceId))
       e.concerns = "Choose at least one, or “Not sure — I'd like some advice”.";
     if (!f.serviceId) e.service = "Choose a service, or “Help me choose”.";
     else if (

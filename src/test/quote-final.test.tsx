@@ -122,7 +122,9 @@ describe("estimate wording follows the real calculation state", () => {
       "Estimated subtotal: $145",
       "Travel: To be confirmed",
     ]);
-    expect(d.note).toBe("Bob will confirm travel and your final price before your appointment.");
+    expect(d.note).toBe(
+      "Bob will confirm any travel charge and your final price before your appointment.",
+    );
     expect(d.rows.some((r) => r.label === "Estimated total")).toBe(false);
   });
   it("travel configured as included is not unknown: a complete total, no 'to be confirmed' travel", () => {
@@ -269,7 +271,7 @@ describe("labels and acknowledgment wording", () => {
   it("the photo prompt makes no claim about Bob's text messages and asks for the reference", async () => {
     const ok = await reachSuccess();
     expect(ok).toHaveTextContent(
-      "Want to help Bob assess your vehicle? Text him a few photos with your request reference.",
+      "Want to help Bob assess your vehicle? You can text him a few photos with your request reference.",
     );
     expect(ok.textContent).not.toMatch(
       /has not received|hasn't received|have not received|received your photos|received any photos/i,

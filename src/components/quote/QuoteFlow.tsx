@@ -132,8 +132,51 @@ function focusField(f: FieldId): boolean {
     ? el
     : el.querySelector<HTMLElement>("input:not(:disabled),button,select,textarea");
   if (!target) return false;
-  target.focus();
-  return document.activeElement === target;
+  target.focus({ preventScroll: true });
+  if (document.activeElement !== target) return false;
+  // Keep the field visible: below the sticky header (about 5rem) and above the bottom edge / keyboard.
+  const r = target.getBoundingClientRect();
+  const top = headerBottom() + 12;
+  if (r.top < top || r.bottom > window.innerHeight - 24)
+    window.scrollBy({
+      top: r.top - top - Math.max(0, (window.innerHeight - top - r.height) / 3),
+      behavior: "instant",
+    });
+  return true;
+}
+
+/** Bottom edge of the sticky site header, so scrolled-to content is never hidden under it. */
+function headerBottom(): number {
+  const h = document.querySelector<HTMLElement>("header");
+  const r = h?.getBoundingClientRect();
+  return r && r.bottom > 0 ? r.bottom : 0;
+}
+
+/** Native history entries per step, so the browser Back button moves between steps (no personal data in them). */
+const STEP_KEY = "bmdQuoteStep";
+function pushStepEntry(s: StepId) {
+  try {
+    const st = (window.history.state ?? {}) as Record<string, unknown>;
+    const idx =
+      typeof st["__TSR_index"] === "number" ? (st["__TSR_index"] as number) + 1 : undefined;
+    const key = Math.random().toString(36).slice(2, 8);
+    window.history.pushState(
+      {
+        ...st,
+        key,
+        __TSR_key: key,
+        ...(idx !== undefined ? { __TSR_index: idx } : {}),
+        [STEP_KEY]: s,
+      },
+      "",
+    );
+  } catch {
+    /* history unavailable: the in-page Back button still works */
+  }
+}
+function stepFromHistory(): StepId {
+  const v = (window.history.state as Record<string, unknown> | null)?.[STEP_KEY];
+  return v === 2 || v === 3 ? v : 1;
 }
 
 function initialForm(config: PricingConfig, service?: string, concern?: string): QuoteForm {
@@ -189,6 +232,20 @@ export function QuoteFlow({
   /** True while the customer is changing an earlier answer from the summary: Continue becomes "back to summary". */
   const [fromSummary, setFromSummary] = useState(false);
   const sending = useRef(false);
+  const doneRef = useRef(false);
+  // The address (?service=) is only known in the browser, so anything that depends on it is shown after hydration.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+    // A fresh flow always starts at step 1, whatever step a previous visit left in this history entry.
+    try {
+      const st = window.history.state as Record<string, unknown> | null;
+      if (st && st[STEP_KEY] !== undefined)
+        window.history.replaceState({ ...st, [STEP_KEY]: 1 }, "");
+    } catch {
+      /* ignore */
+    }
+  }, []);
   const topRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -279,8 +336,11 @@ export function QuoteFlow({
 
   /* --------------------------------------------------------------------------- navigation */
   // The page shell resizes its heading in the SAME update as the step, so the scroll below lands on the final layout.
+  const stepRef = useRef<StepId>(1);
   const go = useCallback(
-    (s: StepId) => {
+    (s: StepId, fromHistory = false) => {
+      if (!fromHistory && s !== stepRef.current) pushStepEntry(s);
+      stepRef.current = s;
       onStepChange?.(s);
       setStep(s);
       if (s === 3) setFromSummary(false);
@@ -288,6 +348,27 @@ export function QuoteFlow({
     },
     [onStepChange],
   );
+  /** The in-page Back button: undo our own history entry when there is one, so Back never stacks entries. */
+  const goBack = (s: StepId) => {
+    if (s === stepRef.current - 1 && stepFromHistory() === stepRef.current) {
+      // Show the step now; the history move afterwards only keeps the browser's entries in step.
+      go(s, true);
+      window.history.back();
+      return;
+    }
+    go(s);
+  };
+
+  // Browser Back/Forward moves between steps; every answer stays in state.
+  useEffect(() => {
+    const onPop = () => {
+      if (sending.current || doneRef.current) return;
+      const s = stepFromHistory();
+      if (s !== stepRef.current) go(s, true);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [go]);
 
   useEffect(() => {
     if (!mounted.current) {
@@ -311,6 +392,15 @@ export function QuoteFlow({
   useEffect(() => {
     if (!focusReq) return;
     focusPending.current = false;
+    // The error summary first (clear of the sticky header), then the field, scrolled only if it is still hidden.
+    const summary = summaryRef.current;
+    summary?.scrollIntoView({ block: "start", behavior: "instant" });
+    // Several problems: the summary (with a link to each) is the place to land, so it stays in view even on a
+    // short phone screen. One problem: go straight to its field.
+    if (summary && summary.querySelectorAll("li").length > 1) {
+      summary.focus({ preventScroll: true });
+      return;
+    }
     if (focusField(focusReq.field)) return;
     const raf = window.requestAnimationFrame(() => {
       if (!focusField(focusReq.field)) summaryRef.current?.focus();
@@ -558,9 +648,11 @@ export function QuoteFlow({
     setDone(null);
     setStatus({ kind: "idle" });
     onStepChange?.(1);
+    stepRef.current = 1;
     setStep(1);
   }
 
+  doneRef.current = !!done;
   const wait = useRetryWait(status.kind === "failed" ? status.outcome : null);
   const failed = status.kind === "failed" ? status.outcome : null;
   const isSending = status.kind === "sending";
@@ -587,11 +679,12 @@ export function QuoteFlow({
   // In form order (step by step), however the errors arrived.
   const errorKeys = ([1, 2, 3] as StepId[]).flatMap((s) => STEP_FIELDS[s].filter((k) => errors[k]));
   const showAside = desktop && step === 2 && hasService;
+  const totalRow = display.rows.find((r) => r.total);
   const inlineEstimate = !desktop && hasService ? <EstimatePanel display={display} /> : null;
 
   return (
     <div ref={topRef} data-testid="quote-flow">
-      <Progress step={step} onBack={(s) => go(s)} />
+      <Progress step={step} onBack={(s) => goBack(s)} />
       {/* The single polite live region: estimate changes and removed-extra messages, debounced. */}
       <div role="status" aria-live="polite" className="sr-only" data-testid="estimate-live">
         {announce}
@@ -619,7 +712,7 @@ export function QuoteFlow({
               tabIndex={-1}
               role="alert"
               data-testid="quote-error-summary"
-              className="mt-4 rounded-md border-2 border-destructive bg-white p-4 outline-none"
+              className="mt-4 scroll-mt-28 rounded-md border-2 border-destructive bg-white p-4 outline-none"
             >
               <p className="flex items-center gap-2 font-semibold text-destructive">
                 <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
@@ -649,7 +742,14 @@ export function QuoteFlow({
           )}
 
           <div className="mt-4">
-            {step === 1 && <StepVehicle form={form} set={patch} errors={errors} />}
+            {step === 1 && (
+              <StepVehicle
+                form={form}
+                set={patch}
+                errors={errors}
+                requesting={hydrated ? serviceName : ""}
+              />
+            )}
             {step === 2 && (
               <StepDetail
                 form={form}
@@ -663,6 +763,15 @@ export function QuoteFlow({
                 onExtra={toggleExtra}
                 estimateSlot={inlineEstimate}
               />
+            )}
+            {step === 2 && !desktop && hasService && totalRow && (
+              <p
+                data-testid="estimate-compact"
+                className="mt-5 flex items-baseline justify-between gap-3 border-t border-line-light pt-3 font-semibold text-ink"
+              >
+                <span>{totalRow.label}</span>
+                <span className="text-lg">{totalRow.value}</span>
+              </p>
             )}
             {step === 3 && (
               <div className="space-y-6">
@@ -766,7 +875,7 @@ export function QuoteFlow({
             {step > 1 && (
               <button
                 type="button"
-                onClick={() => go((step - 1) as StepId)}
+                onClick={() => goBack((step - 1) as StepId)}
                 disabled={isSending}
                 className={btn({ variant: "outlineLight", size: "lg" })}
               >
