@@ -60,14 +60,14 @@ function SearchBox({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={placeholder}
-          className={`${field} pl-10 pr-11`}
+          className={`${field} pl-10 pr-12 [&::-webkit-search-cancel-button]:hidden`}
         />
         {text && (
           <button
             type="button"
             aria-label="Clear search"
             onClick={() => setText("")}
-            className="absolute right-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-slate"
+            className="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-slate"
           >
             <X className="size-5" aria-hidden="true" />
           </button>

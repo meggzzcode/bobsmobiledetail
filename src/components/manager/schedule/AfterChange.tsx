@@ -58,6 +58,7 @@ export function AfterChange({
   calendar,
   onUndo,
   undoing,
+  announceOnly,
 }: {
   appt: Appointment;
   headline: string;
@@ -65,11 +66,20 @@ export function AfterChange({
   calendar?: boolean;
   onUndo?: () => void;
   undoing?: boolean;
+  /** The sheet heading already says it: keep the message for screen readers only. */
+  announceOnly?: boolean;
 }) {
   const name = appt.customerName || "the customer";
   return (
     <div className="space-y-4" data-testid="after-change">
-      <p role="status" className="flex items-center gap-2 font-display text-2xl font-bold text-ink">
+      <p
+        role="status"
+        className={
+          announceOnly
+            ? "sr-only"
+            : "flex items-center gap-2 font-display text-2xl font-bold text-ink"
+        }
+      >
         <Check className="size-6 text-teal-deep" aria-hidden="true" /> {headline}
       </p>
       <p className="text-ink">

@@ -115,15 +115,24 @@ export function OpportunitiesPage({ search = {} }: { search?: OpportunitySearch 
   };
   const settingsOpen = search.panel === "settings";
 
-  const arrange = (c: OpportunityCard, phone: string) => {
+  const arrange = (c: OpportunityCard, phone: string, from: "row" | "detail") => {
     // Opens the existing appointment form prefilled with who and what car. It creates nothing and
     // carries no price from any earlier job or quote.
-    flow.openAdd({
-      inquiryId: c.inquiryId,
-      customerName: c.name,
-      ...(phone ? { phone } : {}),
-      ...(c.vehicle ? { vehicle: c.vehicle } : {}),
-    });
+    // When the sheet closes, focus returns to the control the owner used: the card's "More actions" button, or
+    // (from the detail) the card's "View customer" link. If the appointment was saved the card has usually left
+    // the list, so the page heading is the fallback.
+    flow.openAdd(
+      {
+        inquiryId: c.inquiryId,
+        customerName: c.name,
+        ...(phone ? { phone } : {}),
+        ...(c.vehicle ? { vehicle: c.vehicle } : {}),
+      },
+      {
+        returnTo: from === "row" ? returnTargets.menu(c.cardId) : returnTargets.view(c.cardId),
+        fallback: () => headingRef.current,
+      },
+    );
   };
 
   return (
@@ -202,7 +211,7 @@ export function OpportunitiesPage({ search = {} }: { search?: OpportunitySearch 
                     key={c.cardId}
                     card={c}
                     onAction={(card, kind) => setAction({ card, kind, from: "row" })}
-                    onArrange={arrange}
+                    onArrange={(c, phone) => arrange(c, phone, "row")}
                   />
                 ))}
               </ul>
@@ -259,7 +268,7 @@ export function OpportunitiesPage({ search = {} }: { search?: OpportunitySearch 
           onAction={(card, kind) => setAction({ card, kind, from: "detail" })}
           onArrange={(c, phone) => {
             closeDetail();
-            arrange(c, phone);
+            arrange(c, phone, "detail");
           }}
         />
       )}

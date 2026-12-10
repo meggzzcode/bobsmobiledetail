@@ -95,7 +95,13 @@ describe("Manager > My website: one editing experience", () => {
   it("claims nothing about publication when nothing is pending, and says 'finishing' (not 'published') when a service has no id yet", async () => {
     await renderPage();
     expect(screen.queryByTestId("pending-items")).toBeNull();
-    expect(screen.getByText(/rebuilt, usually within a few minutes/)).toBeInTheDocument();
+    expect(screen.getByText(/this app cannot tell you when that has finished/)).toBeInTheDocument();
+    // no unverified timing claim, and a way to check the public page
+    expect(screen.queryByText(/usually within a few minutes/)).toBeNull();
+    expect(screen.getByRole("link", { name: /View my website/ })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
     cleanup();
     pending.services = ["Ceramic Boost"];
     pending.extras = ["Odor treatment"];

@@ -297,7 +297,7 @@ async function openReferral(page) {
   await page.reload();
   await page.getByRole("heading", { name: "Riley" }).waitFor();
   ok(await page.getByText("$125.50").first().isVisible(), "completion details persisted");
-  await page.goto("/manager/more/");
+  await page.goto("/manager/more/#records");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: /Download all records/ }).click(),
@@ -614,7 +614,7 @@ async function openReferral(page) {
   await page.fill("#inq-search", "maple court");
   await page.getByText(/1 result for/).waitFor({ timeout: 8000 });
   await page.fill("#inq-search", "");
-  await page.goto("/manager/more/");
+  await page.goto("/manager/more/#records");
   const [dl2] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: /Download all records/ }).click(),
@@ -904,7 +904,7 @@ async function openReferral(page) {
         body: JSON.stringify(report(badHealth)),
       }),
     );
-    await op.goto("/manager/more/");
+    await op.goto("/manager/more/#retention");
     await op.getByTestId("retention-card").waitFor();
     ok(
       /365 days/.test(await op.getByTestId("retention-source").innerText()) &&
@@ -938,6 +938,7 @@ async function openReferral(page) {
       puts.at(-1)?.retentionMode === "indefinite" && puts.at(-1)?.retentionDays === undefined,
       "settings: indefinite sent without days",
     );
+    await op.locator("#health > summary").click();
     const hc = op.getByTestId("health-card");
     await hc.getByTestId("health-summary").waitFor();
     ok(
@@ -1180,7 +1181,7 @@ async function openReferral(page) {
     );
     await anon.close();
     // sign out from the manager clears the session
-    await page.goto("/manager/more/");
+    await page.goto("/manager/more/#phone");
     await page
       .getByRole("button", { name: /sign out/i })
       .first()

@@ -13,7 +13,15 @@ import { areaField, field, labelCls } from "./Sheet";
 import { dollarsToCents } from "./time";
 
 /** Short "job done" sheet. Amount left empty means unknown: never $0, never the listed price. */
-export function CompleteForm({ appt, onClose }: { appt: Appointment; onClose: () => void }) {
+export function CompleteForm({
+  appt,
+  onClose,
+  onSaved,
+}: {
+  appt: Appointment;
+  onClose: () => void;
+  onSaved?: () => void;
+}) {
   const complete = useCompleteAppointment();
   const busy = useRef(false);
   const [service, setService] = useState(appt.service);
@@ -67,6 +75,7 @@ export function CompleteForm({ appt, onClose }: { appt: Appointment; onClose: ()
         },
       });
       setDone(true);
+      onSaved?.();
     } catch (err) {
       setError(describeSchedulingError(err));
     } finally {

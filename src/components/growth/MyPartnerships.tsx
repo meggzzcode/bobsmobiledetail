@@ -92,7 +92,10 @@ function PartnerRow({
             {stageLabel(stage)}
             {on ? " · Community page on" : ""}
           </span>
-          {next.kind !== "none" && <span className="block text-sm text-ink">{next.text}</span>}
+          {/* A visit has its own row above; repeating "Review Monday's proposed visit" here is noise. */}
+          {next.kind !== "none" && next.kind !== "visit" && (
+            <span className="block text-sm text-ink">{next.text}</span>
+          )}
           {p.followUpDate && next.kind !== "message" && (
             <span className="block text-sm text-slate">
               Follow-up {formatDay(p.followUpDate)} <FollowUpTag i={p} />

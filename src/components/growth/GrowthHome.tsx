@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { LoadGate } from "@/components/manager/ui";
@@ -94,11 +94,7 @@ function Overview({
     ? "Loading…"
     : partnerships.length === 0
       ? "None yet. Save one from Find new partners."
-      : [
-          plural(sum.total, "partnership"),
-          sum.decisions ? `${plural(sum.decisions, "visit")} to decide` : "",
-          sum.upcoming ? `${sum.upcoming} confirmed` : "",
-        ]
+      : [plural(sum.total, "partnership"), sum.upcoming ? `${sum.upcoming} confirmed` : ""]
           .filter(Boolean)
           .join(" · ");
   return (
@@ -162,6 +158,8 @@ function Overview({
  * 1 My partnerships, 2 Find new partners, 3 Promote your business.
  */
 export function GrowthHome({ search = {} }: { search?: GrowthSearch }) {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
   const list = useInquiries();
   const pack = useToolkitPack();
   const vq = useVisits();
@@ -236,9 +234,14 @@ export function GrowthHome({ search = {} }: { search?: GrowthSearch }) {
           <Link {...growthLink()} className={BACK}>
             ← Grow My Business
           </Link>
+        ) : canGoBack ? (
+          // Reached from Home or from More: back goes to wherever the owner came from.
+          <button type="button" onClick={() => router.history.back()} className={BACK}>
+            ← Back
+          </button>
         ) : (
-          <Link to="/manager/more" className={BACK}>
-            ← More
+          <Link to="/manager" className={BACK}>
+            ← Home
           </Link>
         )}
         <h1 className="font-display text-[2.4rem] font-bold leading-none text-ink">

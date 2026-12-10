@@ -2,6 +2,9 @@ import { TriangleAlert } from "lucide-react";
 import { mediaSnapshot, type MediaSnapshot } from "@/content";
 import { FEATURED_CAP, GALLERY_PHOTO_CAP, GALLERY_VIDEO_CAP } from "@/lib/media";
 
+/** The file's own name: all the owner has to recognise a photo by. */
+const fileName = (path: string): string => path.replace(/^.*\//, "") || "photo";
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Where a too-small photo was meant to go, in the owner's words. */
@@ -23,7 +26,7 @@ export function mediaNoticeLines(s: MediaSnapshot): string[] {
   for (const p of s.placements)
     if (p.tooSmall)
       out.push(
-        `This photo is too small for ${SPOT[p.field] ?? "this spot"}. Choose another photo.`,
+        `The photo you chose for ${SPOT[p.field] ?? "this spot"} (${fileName(p.chosen)}) is too small. Choose another photo.`,
       );
   const hidden = s.withheldPhotos + s.withheldPairs * 2;
   if (hidden > 0)
@@ -76,6 +79,18 @@ export function GalleryCapacity({
   cap?: number;
 }) {
   const n = Math.min(used ?? mediaSnapshot().used, cap);
+  // Photos over the limit are not "full": say how many there are and how many show, so this line and the
+  // notice below it tell the same story.
+  const snap = used === undefined ? mediaSnapshot() : null;
+  const over = snap ? snap.withheldPhotos + snap.withheldPairs * 2 : 0;
+  if (over > 0)
+    return (
+      <p className="text-sm text-slate" data-testid="gallery-capacity">
+        <span className="font-semibold text-ink">
+          {n + over} photos in your gallery, {n} showing on your website
+        </span>
+      </p>
+    );
   return (
     <p className="text-sm text-slate" data-testid="gallery-capacity">
       <span className="font-semibold text-ink">

@@ -1,18 +1,22 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarCheck, Info } from "lucide-react";
 import {
   SchedulingApiError,
   describeSchedulingError,
   formatLocalDateLong,
+  formatTime,
   formatTimeRange,
   todayLocal,
   useCreatePrivate,
+  useSchedule,
   useUpdateAppointment,
 } from "@/features/scheduling";
 import type { Appointment } from "@/shared/scheduling-types";
 import { services } from "@/content";
 import { btn } from "@/components/site/btn";
 import { normalizePhone } from "@/shared/normalize";
+import { localToUtc } from "@/shared/scheduling";
+import { findClashes, nextFreeStart } from "./conflicts";
 import type { AddPrefill } from "./agenda";
 import { prefillFromInquiry } from "./agenda";
 import { CustomerPicker } from "./customers";
@@ -39,16 +43,20 @@ export function AppointmentForm({
   prefill,
   editing,
   onClose,
+  onSaved,
 }: {
   prefill?: AddPrefill | undefined;
   editing?: Appointment;
   onClose: () => void;
+  /** Called once the appointment exists, so the sheet heading can say so. */
+  onSaved?: () => void;
 }) {
   const today = todayLocal();
   const create = useCreatePrivate();
   const update = useUpdateAppointment();
   const busy = useRef(false);
-  const dateRef = useRef<HTMLInputElement>(null);
+  const startRef = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   const [customer, setCustomer] = useState<Customer>(() =>
     editing
@@ -69,7 +77,10 @@ export function AppointmentForm({
   );
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
-  const [date, setDate] = useState(editing?.localDate ?? prefill?.date ?? today);
+  const [date, setDate] = useState(
+    editing?.localDate ?? prefill?.date ?? prefill?.preference?.date ?? today,
+  );
+  const dateTouched = useRef(false);
   const [start, setStart] = useState(editing ? clockOf(editing.startAt) : DEFAULT_START);
   const [end, setEnd] = useState(
     editing ? clockOf(editing.endAt) : (addToTime(DEFAULT_START, DEFAULT_DURATION) ?? "11:00"),
@@ -87,7 +98,25 @@ export function AppointmentForm({
   const [saved, setSaved] = useState<{ appt: Appointment; verb: "saved" | "changed" } | null>(null);
 
   const duration = durationBetween(start, end);
+  const dayToCheck = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : today;
+  const day = useSchedule(dayToCheck, dayToCheck);
+  const clashes = customer.t === "none" ? [] : findClashes(day.data, date, start, end, editing?.id);
+  const freeStart =
+    clashes.length > 0
+      ? nextFreeStart(
+          day.data,
+          date,
+          start,
+          duration && duration > 0 ? duration : DEFAULT_DURATION,
+          editing?.id,
+        )
+      : null;
   const pending = create.isPending || update.isPending;
+
+  // A failed save puts its message where it can be read, not off-screen at the bottom of a long sheet.
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
 
   const setStartKeepingLength = (v: string) => {
     const len = duration && duration > 0 ? duration : DEFAULT_DURATION;
@@ -102,6 +131,7 @@ export function AppointmentForm({
         headline={saved.verb === "saved" ? "Appointment saved." : "Appointment changed."}
         onDone={onClose}
         calendar
+        announceOnly
       />
     );
 
@@ -139,6 +169,7 @@ export function AppointmentForm({
           },
         });
         setSaved({ appt, verb: "changed" });
+        onSaved?.();
       } else {
         const appt = await create.mutateAsync({
           ...(customer.t === "existing"
@@ -156,6 +187,7 @@ export function AppointmentForm({
           ...(notes.trim() ? { notes: notes.trim() } : {}),
         });
         setSaved({ appt, verb: "saved" });
+        onSaved?.();
       }
     } catch (err) {
       if (err instanceof SchedulingApiError && err.code === "conflict") setConflict(true);
@@ -173,6 +205,8 @@ export function AppointmentForm({
     setVehicle((v) => v || p.vehicle || "");
     setAddress((a) => a || p.address || "");
     setPref(p.preference);
+    // Their preferred day is the starting point unless the owner already chose a date.
+    if (p.preference && !dateTouched.current) setDate(p.preference.date);
   };
 
   return (
@@ -251,7 +285,10 @@ export function AppointmentForm({
               {date !== pref.date && (
                 <button
                   type="button"
-                  onClick={() => setDate(pref.date)}
+                  onClick={() => {
+                    dateTouched.current = true;
+                    setDate(pref.date);
+                  }}
                   className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
                 >
                   Use this date
@@ -260,6 +297,38 @@ export function AppointmentForm({
             </p>
           )}
 
+          <div className="space-y-1">
+            <label htmlFor="ap-service" className={labelCls}>
+              Service
+            </label>
+            <input
+              id="ap-service"
+              className={field}
+              list="ap-services"
+              autoComplete="off"
+              maxLength={120}
+              value={service}
+              onChange={(e) => setService(e.target.value)}
+            />
+            <datalist id="ap-services">
+              {serviceNames.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="ap-vehicle" className={labelCls}>
+              Vehicle <span className="font-normal text-muted-ink">(optional)</span>
+            </label>
+            <input
+              id="ap-vehicle"
+              className={field}
+              autoComplete="off"
+              maxLength={80}
+              value={vehicle}
+              onChange={(e) => setVehicle(e.target.value)}
+            />
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1 sm:col-span-1">
               <label htmlFor="ap-date" className={labelCls}>
@@ -267,13 +336,15 @@ export function AppointmentForm({
               </label>
               <input
                 id="ap-date"
-                ref={dateRef}
                 type="date"
                 required
                 className={field}
                 min={editing ? undefined : today}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => {
+                  dateTouched.current = true;
+                  setDate(e.target.value);
+                }}
               />
               {/^\d{4}-\d{2}-\d{2}$/.test(date) && (
                 <p className="text-xs text-muted-ink">{formatLocalDateLong(date)}</p>
@@ -285,6 +356,7 @@ export function AppointmentForm({
               </label>
               <input
                 id="ap-start"
+                ref={startRef}
                 type="time"
                 required
                 step={300}
@@ -321,39 +393,28 @@ export function AppointmentForm({
               </button>
             ))}
           </div>
+          {clashes.length > 0 && (
+            <div
+              role="status"
+              data-testid="time-clash"
+              className="space-y-2 rounded-md border-l-4 border-pink-deep bg-white p-3 text-sm text-ink"
+            >
+              <p className="font-semibold">
+                This time overlaps {clashes.map((c) => c.text).join("; ")}.
+              </p>
+              {freeStart && (
+                <button
+                  type="button"
+                  data-testid="use-free-time"
+                  onClick={() => setStartKeepingLength(freeStart)}
+                  className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+                >
+                  Use {formatTime(localToUtc(date, freeStart))} instead
+                </button>
+              )}
+            </div>
+          )}
 
-          <div className="space-y-1">
-            <label htmlFor="ap-service" className={labelCls}>
-              Service
-            </label>
-            <input
-              id="ap-service"
-              className={field}
-              list="ap-services"
-              autoComplete="off"
-              maxLength={120}
-              value={service}
-              onChange={(e) => setService(e.target.value)}
-            />
-            <datalist id="ap-services">
-              {serviceNames.map((n) => (
-                <option key={n} value={n} />
-              ))}
-            </datalist>
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="ap-vehicle" className={labelCls}>
-              Vehicle <span className="font-normal text-muted-ink">(optional)</span>
-            </label>
-            <input
-              id="ap-vehicle"
-              className={field}
-              autoComplete="off"
-              maxLength={80}
-              value={vehicle}
-              onChange={(e) => setVehicle(e.target.value)}
-            />
-          </div>
           <div className="space-y-1">
             <label htmlFor="ap-address" className={labelCls}>
               Where <span className="font-normal text-muted-ink">(optional)</span>
@@ -421,16 +482,23 @@ export function AppointmentForm({
             />
           </div>
 
+          {clashes.length > 0 && !error && (
+            <p data-testid="save-clash" className="text-sm font-semibold text-ink">
+              Heads up: {clashes[0]!.text} is at this time. Pick another time to save.
+            </p>
+          )}
           {error && (
             <div
               role="alert"
-              className="space-y-2 rounded-md border-2 border-destructive bg-white p-3"
+              ref={errorRef}
+              tabIndex={-1}
+              className="space-y-2 rounded-md border-2 border-destructive bg-white p-3 outline-none"
             >
               <p className="font-semibold text-destructive">{error}</p>
               {conflict && (
                 <button
                   type="button"
-                  onClick={() => dateRef.current?.focus()}
+                  onClick={() => startRef.current?.focus()}
                   className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
                 >
                   Pick another time

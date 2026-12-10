@@ -88,14 +88,15 @@ describe("system health", () => {
     };
     const rows = Object.fromEntries(healthRows(bad).map((r) => [r.id, r]));
     expect(rows["database"]).toMatchObject({ tone: "bad", value: "Not reachable" });
-    expect(rows["schema"]?.value).toContain("Out of date");
-    expect(rows["turnstile-secret"]).toMatchObject({ tone: "bad", value: "Missing" });
+    expect(rows["schema"]?.value).toBe("Needs updating");
+    expect(rows["schema"]?.value).not.toMatch(/v\d/);
+    expect(rows["turnstile-secret"]).toMatchObject({ tone: "bad", value: "Not set up" });
     expect(rows["turnstile-verify"]).toMatchObject({ tone: "bad", value: "Failed" });
     expect(rows["push"]?.value).toBe("Partly set up");
     const ok = Object.fromEntries(healthRows(DEMO_HEALTH).map((r) => [r.id, r]));
     // "Set" is information only, never a green "all good" for a key.
     expect(ok["turnstile-secret"]?.tone).toBe("info");
-    expect(ok["turnstile-secret"]?.help).toMatch(/does not mean valid/);
+    expect(ok["turnstile-secret"]?.help).toMatch(/does not prove it works/);
   });
 });
 

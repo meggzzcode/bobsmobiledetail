@@ -40,7 +40,9 @@ function SchedulePage() {
         <h1 className="h-section text-ink">Schedule</h1>
         <button
           type="button"
-          onClick={() => flow.openAdd(selected ? { date: selected } : undefined)}
+          onClick={() =>
+            flow.openAdd(selected && today && selected >= today ? { date: selected } : undefined)
+          }
           className={btn({ variant: "primary", size: "sm", className: "shrink-0" })}
         >
           <Plus className="size-4" aria-hidden="true" /> Add appointment
@@ -85,6 +87,10 @@ function Body({
   const agenda = useMemo(() => buildAgenda(q.data), [q.data]);
   const onDay = (d: string) => agenda.filter((i) => i.localDate === d);
   const thisWeek = days.includes(today);
+  // The week list starts at today: days that already passed are one tap away, not a screen of empty cards.
+  const [showEarlier, setShowEarlier] = useState(false);
+  const earlier = thisWeek ? days.filter((d) => d < today) : [];
+  const listDays = thisWeek && !showEarlier ? days.filter((d) => d >= today) : days;
   const range = `${formatLocalDateShort(first)} – ${formatLocalDateShort(last)}`;
 
   const seg = (v: View, label: string) => (
@@ -107,7 +113,7 @@ function Body({
         {withAdd && (
           <button
             type="button"
-            onClick={() => flow.openAdd({ date: d })}
+            onClick={() => flow.openAdd(d >= today ? { date: d } : undefined)}
             className={btn({ variant: "outlineLight", size: "sm" })}
           >
             <Plus className="size-4" aria-hidden="true" /> Add appointment
@@ -242,7 +248,23 @@ function Body({
         </section>
       ) : (
         <div className="space-y-6 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:space-y-0 lg:gap-y-6">
-          {days.map((d) => (
+          {earlier.length > 0 && !showEarlier && (
+            <div className="lg:col-span-2">
+              <button
+                type="button"
+                data-testid="show-earlier-days"
+                onClick={() => setShowEarlier(true)}
+                className={btn({
+                  variant: "outlineLight",
+                  size: "sm",
+                  className: "w-full sm:w-auto",
+                })}
+              >
+                Show earlier days this week ({earlier.length})
+              </button>
+            </div>
+          )}
+          {listDays.map((d) => (
             <section key={d} aria-labelledby={`wk-${d}`} className="space-y-2">
               <h2 id={`wk-${d}`} className="font-display text-[1.3rem] font-bold text-ink">
                 {formatLocalDateShort(d)}

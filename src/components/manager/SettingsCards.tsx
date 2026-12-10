@@ -227,8 +227,8 @@ export function HealthCard() {
   return (
     <Card data-testid="health-card">
       <p className="text-sm text-slate">
-        A quick check that your inquiry system is working. It never shows passwords or keys. A
-        setting marked <strong>Set</strong> only means something is present, not that it is correct.
+        A quick check that your inquiry system is working. It never shows passwords or keys. “Set
+        up” only means a setting is switched on, not that it is correct.
       </p>
       {h.state === "loading" && (
         <div role="status" className="h-32 animate-pulse rounded-md bg-line-light/60">

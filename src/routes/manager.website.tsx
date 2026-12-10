@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   ExternalLink,
@@ -100,8 +100,7 @@ function Pending() {
       <p>
         Finishing your new {all.length === 1 ? "service" : "services"}:{" "}
         <strong>{all.join(", ")}</strong>. {all.length === 1 ? "It" : "They"} can’t be priced or
-        requested until that finishes, which usually takes a few minutes. If this is still here
-        after an hour, ask your website helper.
+        requested until that finishes. If this is still here after an hour, ask your website helper.
       </p>
     </div>
   );
@@ -133,9 +132,15 @@ function WebsitePage() {
             <PenLine className="size-5" aria-hidden="true" /> Open my website editor
           </button>
         )}
-        <Link to="/" className={btn({ variant: "outlineLight", size: "lg", className: "w-full" })}>
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={btn({ variant: "outlineLight", size: "lg", className: "w-full" })}
+        >
           <ExternalLink className="size-5" aria-hidden="true" /> View my website
-        </Link>
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
       </div>
 
       <Pending />
@@ -145,18 +150,17 @@ function WebsitePage() {
         action={DEMO_MODE ? <DemoPill>Preview</DemoPill> : undefined}
       >
         <p className="mb-3 text-sm text-slate">
-          Open the editor, then choose the entry with the same name as the heading.
+          This list is for information. To change any of it, tap “Open my website editor” above and
+          choose the entry with the same name.
         </p>
         <ul className="grid gap-2 sm:grid-cols-2" data-testid="website-areas">
           {AREAS.map((a) => (
             <li
               key={a.title}
-              className="grid grid-cols-[auto_minmax(0,1fr)] content-start items-start gap-x-3 rounded-lg border border-line-light bg-white p-4"
+              className="grid grid-cols-[auto_minmax(0,1fr)] content-start items-start gap-x-3 border-t border-line-light py-3"
             >
               <a.icon className="mt-1 size-6 text-teal-deep" aria-hidden="true" />
-              <h3 className="font-display text-[1.3rem] leading-tight font-bold text-ink">
-                {a.title}
-              </h3>
+              <h3 className="text-base leading-tight font-semibold text-ink">{a.title}</h3>
               <p className="col-start-2 mt-0.5 text-sm text-slate">{a.body}</p>
               {a.title === "Photos & Logo" && (
                 <div className="col-start-2 mt-2 space-y-2">
@@ -170,7 +174,7 @@ function WebsitePage() {
                     Customers see prices only after you tick “I have confirmed these prices”.
                   </p>
                   <details className="text-sm">
-                    <summary className="cursor-pointer font-semibold text-teal-deep">
+                    <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-teal-deep">
                       See the “Starting at” prices
                     </summary>
                     <div className="mt-2">
@@ -195,7 +199,7 @@ function WebsitePage() {
       </Panel>
 
       <details className="rounded-lg border border-line-light bg-white p-4 text-sm text-ink">
-        <summary className="cursor-pointer font-semibold">
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
           If a page in the editor will not open
         </summary>
         <p className="mt-2">
@@ -220,8 +224,12 @@ function WebsitePage() {
 
       <p className="flex gap-3 rounded-md border-l-4 border-teal-deep bg-white p-4 text-sm text-ink">
         <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
-        After you save in the editor, your website is rebuilt, usually within a few minutes. You
-        never need to touch any code.
+        <span>
+          Saving in the editor saves your change; your website is then rebuilt before the public
+          page shows it, and this app cannot tell you when that has finished. To check, tap “View my
+          website” and refresh the page you changed. If it still shows the old version after an
+          hour, ask your website helper. You never need to touch any code.
+        </span>
       </p>
 
       <Dialog open={dialog} onOpenChange={setDialog}>

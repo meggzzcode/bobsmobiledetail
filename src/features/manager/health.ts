@@ -67,33 +67,31 @@ export function healthRows(h: HealthReport): HealthRow[] {
       value: db ? "Reachable" : "Not reachable",
       tone: db ? "good" : "bad",
       help: db
-        ? "The system could read the inquiry database just now."
+        ? "Your inquiries can be saved and read right now."
         : "Customer requests may not be saved. Contact your website helper.",
     },
     {
       id: "schema",
-      label: "Database version",
-      value: c.schema.ok
-        ? `Up to date (v${c.schema.version})`
-        : `Out of date (v${c.schema.version}, needs v${c.schema.required})`,
+      label: "Stored data",
+      value: c.schema.ok ? "Up to date" : "Needs updating",
       tone: c.schema.ok ? "good" : "bad",
       help: c.schema.ok
-        ? "The stored data matches what this app expects."
-        : "Online requests are paused until the database is updated. Contact your website helper.",
+        ? "Your saved records match what this app expects."
+        : "Online requests are paused until your saved records are updated. Contact your website helper.",
     },
     {
       id: "turnstile-secret",
-      label: "Spam protection key",
-      value: c.turnstileSecret === "configured" ? "Set" : "Missing",
+      label: "Spam protection",
+      value: c.turnstileSecret === "configured" ? "Set up" : "Not set up",
       tone: c.turnstileSecret === "configured" ? "info" : "bad",
       help:
         c.turnstileSecret === "configured"
-          ? "A key is present. Present does not mean valid: the next line shows whether a real visitor check has worked."
+          ? "It is switched on. That does not prove it works: the next line shows whether a real visitor check has worked."
           : "Without it, online requests cannot be accepted.",
     },
     {
       id: "turnstile-verify",
-      label: "Last spam check",
+      label: "Last visitor check",
       value:
         c.turnstileVerify === "last-ok"
           ? "Worked"
@@ -134,9 +132,9 @@ export function healthRows(h: HealthReport): HealthRow[] {
     {
       id: "auth",
       label: "Sign-in",
-      value: c.authMode,
+      value: c.authMode === "demo" ? "Not needed in the demo" : "Required",
       tone: "info",
-      help: "How the Business Manager checks who you are.",
+      help: "The Business Manager checks who you are before it shows customer details.",
     },
   ];
   const r = c.retention;
@@ -147,7 +145,7 @@ export function healthRows(h: HealthReport): HealthRow[] {
     label: "Record keeping",
     value: kept,
     tone: "info",
-    help: "How long finished inquiries are kept. Change it under Data retention.",
+    help: "How long finished inquiries are kept. Change it under Retention.",
   });
   return rows;
 }

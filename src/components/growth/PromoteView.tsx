@@ -31,21 +31,73 @@ import { Loading, Notice, card, field, labelCls } from "./kit";
 
 const noYear = (d: string) => formatLocalDateLong(d).replace(/,\s*\d{4}$/, "");
 
-const INTENTS: { id: PromoteIntent; label: string; hint: string }[] = [
+interface IntentDef {
+  id: PromoteIntent;
+  label: string;
+  hint: string;
+}
+
+/**
+ * Tools grouped by what the owner wants to do. The first three groups are community materials: they need a
+ * partnership (and then everything in them comes from THAT partnership). Reviews and referrals are about the
+ * customers the owner already has and never ask for a partnership.
+ */
+const GROUPS: { id: string; title: string; community: boolean; intents: IntentDef[] }[] = [
   {
     id: "visit",
-    label: "Share an upcoming community visit",
-    hint: "Link and message for one visit",
+    title: "Promote an upcoming community visit",
+    community: true,
+    intents: [
+      {
+        id: "visit",
+        label: "Share an upcoming community visit",
+        hint: "Link and message for one visit",
+      },
+    ],
   },
-  { id: "flyer", label: "Create a flyer", hint: "Print or download a flyer" },
   {
     id: "link",
-    label: "Share the community booking link",
-    hint: "The permanent page for this community",
+    title: "Share a community link",
+    community: true,
+    intents: [
+      {
+        id: "link",
+        label: "Share the community booking link",
+        hint: "The permanent page for this community",
+      },
+      { id: "qr", label: "Get a QR code", hint: "For a flyer, sign or table" },
+    ],
   },
-  { id: "qr", label: "Get a QR code", hint: "For a flyer, sign or table" },
-  { id: "review", label: "Ask a customer for a review", hint: "Short message to send after a job" },
-  { id: "referral", label: "Share a referral message", hint: "For partners and happy customers" },
+  {
+    id: "flyer",
+    title: "Create a flyer",
+    community: true,
+    intents: [{ id: "flyer", label: "Create a flyer", hint: "Print or download a flyer" }],
+  },
+  {
+    id: "review",
+    title: "Request a review",
+    community: false,
+    intents: [
+      {
+        id: "review",
+        label: "Ask a customer for a review",
+        hint: "Short message to send after a job",
+      },
+    ],
+  },
+  {
+    id: "referral",
+    title: "Encourage referrals",
+    community: false,
+    intents: [
+      {
+        id: "referral",
+        label: "Share a referral message",
+        hint: "A thank-you and referral request for customers",
+      },
+    ],
+  },
 ];
 
 /** One shareable destination for the chosen partnership. Every URL comes from the published-path builders. */
@@ -134,13 +186,16 @@ function IntentPanel({
     communityUrl: cUrl,
     visitUrl: v && community ? visitUrl(origin, community.communityId, v.publicId) : cUrl,
   });
-  const promotable = visits.filter((v) => promoState(v) !== "ended");
+  // Soonest first, so the next visit is the one already selected.
+  const promotable = visits
+    .filter((v) => promoState(v) !== "ended")
+    .sort((a, b) => a.startAt.localeCompare(b.startAt));
   const visitTargets: Target[] = community
     ? promotable.map((v) => {
         const url = visitUrl(origin, community.communityId, v.publicId);
         return {
           key: `visit:${v.id}`,
-          label: `${noYear(v.localDate)} (${promoState(v) === "confirmed" ? "confirmed" : "proposed"})`,
+          label: `${communityName} · ${noYear(v.localDate)} (${promoState(v) === "confirmed" ? "confirmed" : "proposed"})`,
           kind: "visit" as const,
           url,
           text: announcement(v, ctx(v)),
@@ -152,7 +207,7 @@ function IntentPanel({
     ? [
         {
           key: "community",
-          label: "Community page (always open)",
+          label: `${communityName} · community page (always open)`,
           kind: "community",
           url: cUrl,
           text: communityShareText(ctx()),
@@ -164,7 +219,7 @@ function IntentPanel({
     ? [
         {
           key: "quote",
-          label: "Quote request link",
+          label: `${communityName} · quote request link`,
           kind: "quote",
           url: referralUrl(origin, code),
           text: `Want your car detailed? Request a quote from ${business.name}: ${referralUrl(origin, code)}`,
@@ -175,73 +230,6 @@ function IntentPanel({
   const choose = (list: Target[]) => list.find((t) => t.key === pick) ?? list[0];
   const idBase = `promote-${p.id}`;
   const title = (t: Target) => `${org}: ${t.label}`;
-
-  if (intent === "review") {
-    const list = customerResources(pack).filter((r) => r.id.includes("review"));
-    return (
-      <div className="space-y-3">
-        <p className="text-sm text-slate">
-          Ask once, a day or two after a job, and never offer anything in return. Edit before you
-          use it; nothing is sent for you.
-        </p>
-        <ul className="space-y-2">
-          {list.map((r) => (
-            <ResourceCard key={r.id} r={r} />
-          ))}
-        </ul>
-      </div>
-    );
-  }
-
-  if (intent === "referral") {
-    const t = quoteTarget[0];
-    const list = customerResources(pack).filter((r) => r.id.includes("referral"));
-    return (
-      <div className="space-y-4">
-        {t ? (
-          <div className="space-y-3">
-            <p className="text-sm text-slate">
-              Customers who request a quote through this link are tagged with {org}.
-            </p>
-            {!final && <PreviewNotice />}
-            <LinkBlock idBase={`${idBase}-quote`} url={t.url} title={title(t)} />
-            <MessageBlock shareText={t.text} title={title(t)} />
-          </div>
-        ) : (
-          <div className="space-y-2">
-            <p className="text-slate">
-              {org} does not have a quote link yet. It tags anyone who requests a quote through it.
-            </p>
-            <button
-              type="button"
-              className={btn({ variant: "outlineLight", size: "sm" })}
-              onClick={() => {
-                setLinkErr("");
-                void actions
-                  .linkCode(p.id, "generate")
-                  .catch((e) => setLinkErr(describeSchedulingError(e)));
-              }}
-            >
-              Create a quote link
-            </button>
-            {linkErr && <Notice tone="warn">{linkErr}</Notice>}
-          </div>
-        )}
-        {list.length > 0 && (
-          <div className="space-y-2">
-            <h3 className="font-semibold text-ink">
-              Thank-you and referral request for a customer
-            </h3>
-            <ul className="space-y-2">
-              {list.map((r) => (
-                <ResourceCard key={r.id} r={r} />
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    );
-  }
 
   // The remaining intents need the community page.
   if (!community) return <NeedsCommunity p={p} />;
@@ -274,15 +262,45 @@ function IntentPanel({
   }
 
   if (intent === "link") {
-    const t = communityTarget[0] as Target;
+    const options = [...communityTarget, ...quoteTarget];
+    const t = choose(options) as Target;
     return (
       <div className="space-y-4" data-testid="promote-link">
         <p className="text-sm text-slate">
-          A permanent link. It always shows the visits that are open right now.
+          {t.kind === "quote"
+            ? `Customers who request a quote through this link are tagged with ${org}.`
+            : "A permanent link. It always shows the visits that are open right now."}
         </p>
+        <TargetSelect
+          id={`${idBase}-link-pick`}
+          label="Which link?"
+          options={options}
+          value={t.key}
+          onChange={setPick}
+        />
         {!final && <PreviewNotice />}
         <LinkBlock idBase={`${idBase}-c`} url={t.url} title={title(t)} />
         <MessageBlock shareText={t.text} title={title(t)} />
+        {!code && (
+          <div className="space-y-2">
+            <p className="text-sm text-slate">
+              {org} does not have a quote link yet. It tags anyone who requests a quote through it.
+            </p>
+            <button
+              type="button"
+              className={btn({ variant: "outlineLight", size: "sm" })}
+              onClick={() => {
+                setLinkErr("");
+                void actions
+                  .linkCode(p.id, "generate")
+                  .catch((e) => setLinkErr(describeSchedulingError(e)));
+              }}
+            >
+              Create a quote link
+            </button>
+            {linkErr && <Notice tone="warn">{linkErr}</Notice>}
+          </div>
+        )}
       </div>
     );
   }
@@ -338,73 +356,99 @@ function IntentPanel({
   );
 }
 
-function PartnerIntents({
+/** One tool in the list: a heading button that opens its panel in place. */
+function IntentRow({
+  it,
+  open,
+  onToggle,
+  children,
+}: {
+  it: IntentDef;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <li className="rounded-lg border border-line-light bg-white">
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`intent-${it.id}`}
+          onClick={onToggle}
+          className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left"
+        >
+          <span>
+            <span className="block font-semibold text-ink">{it.label}</span>
+            <span className="block text-sm text-slate">{it.hint}</span>
+          </span>
+          <ChevronDown
+            className={`size-5 shrink-0 text-slate transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+      </h3>
+      {open && (
+        <div id={`intent-${it.id}`} role="region" aria-label={it.label} className="px-4 pb-4">
+          {children}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Community tools for the CHOSEN partnership: every link, QR code, flyer and message comes from it. */
+function CommunityIntentBody({
+  it,
   p,
   visits,
   pack,
-  intent,
-  setIntent,
   initialVisit,
 }: {
+  it: IntentDef;
   p: PartnerInquiry;
   visits: VisitWithAppointments[];
   pack: ToolkitPack;
-  intent: PromoteIntent | null;
-  setIntent: (i: PromoteIntent | null) => void;
   initialVisit: string | undefined;
 }) {
   const q = useCommunitySettings(p.id);
   const community = q.data?.enabled && q.data.communityId ? q.data : null;
+  if (q.isLoading) return <Loading label="Loading…" />;
   return (
-    <ul className="space-y-2" data-testid="promote-intents">
-      {INTENTS.map((it) => {
-        const open = intent === it.id;
-        return (
-          <li key={it.id} className="rounded-lg border border-line-light bg-white">
-            <h2>
-              <button
-                type="button"
-                aria-expanded={open}
-                aria-controls={`intent-${it.id}`}
-                onClick={() => setIntent(open ? null : it.id)}
-                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left"
-              >
-                <span>
-                  <span className="block font-semibold text-ink">{it.label}</span>
-                  <span className="block text-sm text-slate">{it.hint}</span>
-                </span>
-                <ChevronDown
-                  className={`size-5 shrink-0 text-slate transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
-                  aria-hidden="true"
-                />
-              </button>
-            </h2>
-            {open && (
-              <div id={`intent-${it.id}`} role="region" aria-label={it.label} className="px-4 pb-4">
-                {q.isLoading && it.id !== "review" ? (
-                  <Loading label="Loading…" />
-                ) : (
-                  <IntentPanel
-                    intent={it.id}
-                    p={p}
-                    community={community}
-                    visits={visits}
-                    pack={pack}
-                    initialVisit={initialVisit}
-                  />
-                )}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <IntentPanel
+      intent={it.id}
+      p={p}
+      community={community}
+      visits={visits}
+      pack={pack}
+      initialVisit={initialVisit}
+    />
+  );
+}
+
+/** Review and referral messages: about the owner's customers, not about any partnership. */
+function CustomerIntentBody({ intent, pack }: { intent: PromoteIntent; pack: ToolkitPack }) {
+  const key = intent === "review" ? "review" : "referral";
+  const list = customerResources(pack).filter((r) => r.id.includes(key));
+  return (
+    <div className="space-y-3" data-testid={`promote-${key}`}>
+      <p className="text-sm text-slate">
+        {key === "review"
+          ? "Ask once, a day or two after a job, and never offer anything in return. Edit before you use it; nothing is sent for you."
+          : "Thank a happy customer and mention that new customers are welcome. Edit before you use it; nothing is sent for you."}
+      </p>
+      <ul className="space-y-2">
+        {list.map((r) => (
+          <ResourceCard key={r.id} r={r} />
+        ))}
+      </ul>
+    </div>
   );
 }
 
 /**
- * Promote your business, organized by what the owner wants to do. Everything is generated from the
- * chosen partnership and its real visits, with the published URL builders. Nothing is sent.
+ * Promote your business, grouped by purpose. Community tools use the partnership chosen here (never guessed
+ * for the owner when there is more than one); review and referral tools need no partnership at all.
  */
 export function PromoteView({
   pack,
@@ -424,60 +468,99 @@ export function PromoteView({
   const usable = partnerships.filter(
     (p) => effectiveStage(p.extras?.stage ?? null, p.status) !== "not_proceeding",
   );
-  const withVisit = usable.find((p) =>
-    visits.some((v) => v.partnerId === p.id && promoState(v) !== "ended"),
-  );
+  // The partner is whoever the owner came from: the one named in the link, else the owner of the named visit,
+  // else the only partnership there is. With several and no hint nothing is chosen for them.
+  const fromVisit = initial.visit
+    ? visits.find((v) => v.id === initial.visit)?.partnerId
+    : undefined;
+  const hinted = usable.find((p) => p.id === (initial.partner ?? fromVisit));
   const [partnerId, setPartnerId] = useState(
-    usable.find((p) => p.id === initial.partner)?.id ?? withVisit?.id ?? usable[0]?.id ?? "",
+    hinted?.id ?? (usable.length === 1 ? usable[0]!.id : ""),
   );
   const [intent, setIntent] = useState<PromoteIntent | null>(initial.intent ?? null);
   const p = usable.find((x) => x.id === partnerId);
+  const initialVisit =
+    initial.visit && (initial.partner === p?.id || fromVisit === p?.id) ? initial.visit : undefined;
+  const nameOf = (x: PartnerInquiry) => x.org || x.name;
+  const hasWork = (x: PartnerInquiry) =>
+    visits.some((v) => v.partnerId === x.id && promoState(v) !== "ended");
+  // Partnerships with something to promote first, so the likely choice is near the top.
+  const ordered = [...usable].sort(
+    (a, b) => Number(hasWork(b)) - Number(hasWork(a)) || nameOf(a).localeCompare(nameOf(b)),
+  );
 
   return (
-    <div className="space-y-5 lg:max-w-3xl">
-      {usable.length === 0 ? (
-        <div className={card}>
-          <p className="text-slate">
-            Review and referral messages work without a partnership. Links, QR codes and flyers
-            appear once you have one.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-1">
-          <label htmlFor="promote-partner" className={labelCls}>
-            For which partnership?
-          </label>
-          <select
-            id="promote-partner"
-            className={field}
-            value={partnerId}
-            onChange={(e) => setPartnerId(e.target.value)}
-          >
-            {usable.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.org || x.name}
-              </option>
+    <div className="space-y-6 lg:max-w-3xl" data-testid="promote-intents">
+      {GROUPS.map((g) => (
+        <section key={g.id} aria-labelledby={`pg-${g.id}`} className="space-y-2">
+          <h2 id={`pg-${g.id}`} className="font-display text-[1.4rem] font-bold text-ink">
+            {g.title}
+          </h2>
+          {g.id === "visit" && (
+            <div className="space-y-1" data-testid="promote-partner-pick">
+              {usable.length === 0 ? (
+                <p className="text-sm text-slate">
+                  Visit links, QR codes and flyers are made for one partnership, so they appear once
+                  you have one.
+                </p>
+              ) : (
+                <>
+                  <label htmlFor="promote-partner" className={labelCls}>
+                    Community materials for which partnership?
+                  </label>
+                  <select
+                    id="promote-partner"
+                    className={field}
+                    value={partnerId}
+                    onChange={(e) => setPartnerId(e.target.value)}
+                  >
+                    {!p && (
+                      <option value="" disabled>
+                        Choose a partnership
+                      </option>
+                    )}
+                    {ordered.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {nameOf(x)}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+            </div>
+          )}
+          <ul className="space-y-2">
+            {g.intents.map((it) => (
+              <IntentRow
+                key={it.id}
+                it={it}
+                open={intent === it.id && (!g.community || !!p)}
+                onToggle={() => setIntent(intent === it.id ? null : it.id)}
+              >
+                {g.community ? (
+                  p ? (
+                    <CommunityIntentBody
+                      key={p.id}
+                      it={it}
+                      p={p}
+                      visits={visits.filter((v) => v.partnerId === p.id)}
+                      pack={pack}
+                      initialVisit={initialVisit}
+                    />
+                  ) : null
+                ) : (
+                  <CustomerIntentBody intent={it.id} pack={pack} />
+                )}
+              </IntentRow>
             ))}
-          </select>
-        </div>
-      )}
-      {p ? (
-        <PartnerIntents
-          key={p.id}
-          p={p}
-          visits={visits.filter((v) => v.partnerId === p.id)}
-          pack={pack}
-          intent={intent}
-          setIntent={setIntent}
-          initialVisit={initial.partner === p.id ? initial.visit : undefined}
-        />
-      ) : (
-        <ul className="space-y-2">
-          {customerResources(pack).map((r) => (
-            <ResourceCard key={r.id} r={r} />
-          ))}
-        </ul>
-      )}
+          </ul>
+          {g.community && !p && usable.length > 0 && (
+            <p className="text-sm text-slate" data-testid="promote-choose-partner">
+              Choose a partnership above to use these.
+            </p>
+          )}
+        </section>
+      ))}
     </div>
   );
 }

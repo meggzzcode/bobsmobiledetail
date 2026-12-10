@@ -82,6 +82,35 @@ export interface AddPrefill {
   draftQuoteCents?: number | null;
 }
 
+const MONTHS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
+
+/**
+ * The day a customer asked for, as YYYY-MM-DD. Customer records keep it as the text the owner reads
+ * ("Saturday, December 12, 2026"); a plain ISO date is accepted too. Anything else is "no preference".
+ */
+export function preferredDateIso(text: string): string | null {
+  const t = text.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  const m = /([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/.exec(t);
+  if (!m) return null;
+  const mo = MONTHS.indexOf(m[1]!.toLowerCase());
+  if (mo < 0) return null;
+  return `${m[3]}-${String(mo + 1).padStart(2, "0")}-${m[2]!.padStart(2, "0")}`;
+}
+
 /** Everything useful from a customer record, so the owner types as little as possible. */
 export function prefillFromInquiry(i: Inquiry, today: string): AddPrefill {
   const base: AddPrefill = {
@@ -90,11 +119,12 @@ export function prefillFromInquiry(i: Inquiry, today: string): AddPrefill {
     phone: i.phone,
   };
   if (i.kind !== "quote") return base;
+  const prefDate = preferredDateIso(i.preferredDate);
   const pref =
-    /^\d{4}-\d{2}-\d{2}$/.test(i.preferredDate) && i.preferredDate >= today
+    prefDate && prefDate >= today
       ? {
-          date: i.preferredDate,
-          label: [formatLocalDateShort(i.preferredDate), i.preferredTime.split(" — ")[0]]
+          date: prefDate,
+          label: [formatLocalDateShort(prefDate), i.preferredTime.split(" — ")[0]]
             .filter(Boolean)
             .join(", "),
         }

@@ -44,11 +44,11 @@ const MORE_ITEMS: MoreItem[] = [
     testId: "website-photos-link",
   },
   {
-    label: "Business settings",
-    note: "Sign out and add this app to your phone",
+    label: "Phone and sign-in",
+    note: "Add this app to your phone, sign out",
     icon: Settings,
     to: "/manager/more",
-    hash: "help",
+    hash: "phone",
   },
   {
     label: "Notifications",
@@ -91,7 +91,7 @@ export function MoreList() {
               to={m.to}
               {...(m.hash ? { hash: m.hash } : {})}
               data-testid={m.testId}
-              className="flex min-h-16 items-center gap-3 rounded-lg border border-line-light bg-white px-3.5 py-2.5 hover:border-ink/40"
+              className="flex min-h-14 items-center gap-3 rounded-lg border border-line-light bg-white px-3.5 py-2 hover:border-ink/40"
             >
               <m.icon className="size-6 shrink-0 text-teal-deep" aria-hidden="true" />
               <span className="min-w-0 flex-1 leading-tight">
