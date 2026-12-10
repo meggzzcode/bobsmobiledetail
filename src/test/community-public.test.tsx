@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ShellFallback from "@/components/community/ShellFallback";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEMO_FIXTURE_COMMUNITY_ID as CID,
@@ -100,6 +102,26 @@ describe("path parsing", () => {
     expect(deadlineSentence("2026-12-24T22:30:00.000Z")).toContain(
       "Thursday, December 24 at 5:30 PM",
     );
+  });
+});
+
+describe("pre-hydration shell", () => {
+  it("shows Bob's name and a way to reach him, a no-script message, and no visit or personal details", () => {
+    const html = renderToStaticMarkup(
+      <>
+        <ShellFallback heading />
+      </>,
+    );
+    expect(html).toContain(business.name.replace("'", "&#x27;"));
+    expect(html).toContain(business.phoneDisplay);
+    expect(html).toMatch(/Call Bob/);
+    expect(html).toMatch(/Text Bob/);
+    expect(html).toMatch(/needs JavaScript/);
+    expect(html).not.toMatch(/\$\d|Decision by|Request a time|Reference/);
+  });
+  it("the route prerenders the app eagerly and keeps the lazy browser chunk", () => {
+    const src = readFileSync("src/routes/community.$.tsx", "utf8");
+    expect(src).toMatch(/import\.meta\.env\.SSR \? CommunityAppEager : CommunityAppLazy/);
   });
 });
 

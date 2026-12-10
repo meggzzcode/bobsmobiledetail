@@ -164,6 +164,8 @@ export default function RequestForm({
   }, [failTick]);
 
   const lastLost = slotLost && freeCountNow(visit, taken) === 0;
+  const lastLostRef = useRef(false);
+  lastLostRef.current = lastLost;
   useEffect(() => {
     if (lastLost) noticeRef.current?.focus();
   }, [lastLost]);
@@ -220,7 +222,9 @@ export default function RequestForm({
         onSlotTaken?.();
         setNotice(SLOT_TAKEN_MESSAGE);
         setSlotLost(true); // the wording (and focus) follow how many times are left once availability refreshes
-        window.setTimeout(() => slotsRef.current?.focus(), 0);
+        window.setTimeout(() => {
+          if (!lastLostRef.current) slotsRef.current?.focus();
+        }, 0);
       } else if (err instanceof SchedulingApiError && err.code === "disabled") {
         setClosed(true);
         setNotice(DISABLED_MESSAGE);

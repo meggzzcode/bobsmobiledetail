@@ -268,9 +268,9 @@ const record = (who, step, text) => {
     "6 private link guidance wording",
   );
   ok(
-    (await winner.p.getByRole("button", { name: "Copy link" }).count()) === 1 &&
+    (await winner.p.getByRole("button", { name: "Copy private link" }).count()) === 1 &&
       (await winner.p.getByRole("link", { name: "Open status page" }).count()) === 1,
-    "6 Copy link and Open status page retained",
+    "6 Copy private link and Open status page retained",
   );
   await shot(winner.p, "resident-request-received");
   const winnerHref = await statusLink(winner.p);
@@ -298,9 +298,9 @@ const record = (who, step, text) => {
   const s8 = await residentStatus(winnerHref, "direct status open", "resident A");
   ok(
     /Your request is received/.test(s8.h) &&
-      /Provisional/.test(s8.text) &&
+      /Not confirmed yet/.test(s8.text) &&
       /Decision by/.test(s8.text),
-    "8 private status page opens directly (token-in-fragment) and shows Provisional",
+    "8 private status page opens directly (token-in-fragment) and shows Not confirmed yet",
   );
   ok(
     /Save this link to check whether your appointment is confirmed/.test(s8.text),
@@ -315,8 +315,8 @@ const record = (who, step, text) => {
     "8 REFRESH of the status page still shows the appointment",
   );
   ok(
-    (await s8.p.evaluate(() => location.hash)) === "",
-    "8 the token stays out of the address bar after a refresh",
+    /^#[A-Za-z0-9_-]{8,}$/.test(await s8.p.evaluate(() => location.hash)),
+    "8 the token stays in the address bar after a refresh (the address is the saved link)",
   );
   const generic = async (href, label) => {
     const c = await browser.newContext({ ...phone });

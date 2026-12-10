@@ -6,7 +6,8 @@
  */
 import { PARTNER_CODE_RE, isValidPhone, EMAIL_RE } from "@/shared/inquiry";
 import { TZ } from "@/shared/scheduling";
-import { formatMoney } from "@/features/scheduling/format";
+import { formatLocalDateLong, formatMoney, formatTimeRange } from "@/features/scheduling/format";
+import type { ResidentStatusView } from "@/shared/scheduling-types";
 import { NotFoundError } from "@/features/manager/source";
 import { SchedulingApiError } from "@/features/scheduling/types";
 
@@ -197,4 +198,40 @@ export function appointmentText(v: {
     ...(v.arrival ? [`Arrival: ${v.arrival}`] : []),
     `Questions or changes: ${v.contactPhone}`,
   ].join("\n");
+}
+
+/** Copy to clipboard; false when the browser refuses (no permission, insecure context). */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function download(name: string, type: string, body: string) {
+  const url = URL.createObjectURL(new Blob([body], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function detailsText(s: ResidentStatusView): string {
+  return appointmentText({
+    ref: s.ref,
+    communityName: s.communityName,
+    dateLong: formatLocalDateLong(s.localDate),
+    timeRange: formatTimeRange(s.startAt, s.endAt),
+    durationMin: s.durationMin,
+    serviceName: s.serviceName,
+    priceCents: s.priceCents,
+    arrival: s.arrival,
+    contactPhone: s.contactPhone,
+    status: "Your appointment is confirmed.",
+  });
 }

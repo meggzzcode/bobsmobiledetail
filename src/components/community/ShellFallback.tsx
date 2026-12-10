@@ -7,8 +7,7 @@ import { ContactAction } from "@/components/site/contact";
  * script) the page cannot know which community, visit or appointment was asked for. It must still be useful:
  * Bob's name and a way to reach him (through the same contact config and demo-mode handling as everywhere else),
  * and a plain message when scripts are off. It never contains visit, price or personal details. It is also the
- * first client render, so it is identical on the server and in the browser (hydration always matches). Kept
- * dependency-light: it is imported by the route file, outside the lazy community chunk.
+ * first client render, so it is identical on the server and in the browser (hydration always matches). The route renders the app eagerly when prerendering so this is in the static HTML itself.
  */
 export default function ShellFallback({ heading = false }: { heading?: boolean }) {
   const Title = heading ? "h1" : "p";

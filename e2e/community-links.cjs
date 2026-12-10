@@ -103,13 +103,14 @@ const SUFFIX = " — Bob's Mobile Detail";
     ok(t.status() === 404, `visit (no slash): Pages answers a real 404 (${t.status()})`);
   }
 
-  // Private status link: the token is in the fragment only, is removed from the address bar, never requested.
+  // Private status link: the token is in the fragment only, stays in the address bar, never requested.
   requested.length = 0;
   await open("status", `/community/status/#${TOKEN}`, `Your appointment${SUFFIX}`, async (how) => {
     if (how === "direct open")
       ok(
-        new URL(page.url()).hash === "" && new URL(page.url()).pathname === "/community/status/",
-        "status: token removed from the address bar after it is read",
+        new URL(page.url()).hash === `#${TOKEN}` &&
+          new URL(page.url()).pathname === "/community/status/",
+        "status: the token stays in the address bar (the address is the saved link)",
       );
   });
   ok(
@@ -220,8 +221,8 @@ const SUFFIX = " — Bob's Mobile Detail";
       "bounce: the token is in no request URL and no Referer",
     );
     ok(
-      new URL(bp.url()).hash === "",
-      "bounce: the app then removes the token from the address bar",
+      new URL(bp.url()).hash === `#${BT}`,
+      "bounce: the token stays in the address bar so the address still reopens the appointment",
     );
     const refreshed = await bp.reload();
     ok(

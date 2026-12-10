@@ -133,7 +133,7 @@ export function flyerSvg(f: FlyerModel): string {
     textBlock([...FLYER_HEADLINE], 56, 236, 66, { weight: 700, font: SERIF, lh: 68, fill: INK }),
   );
   // 3. Community name
-  const nameLines = wrap(visit ? f.communityName : `At ${f.communityName}`, 30).slice(0, 2);
+  const nameLines = wrap(visit ? f.communityName : `At ${f.communityName}`, 30).slice(0, 3);
   const nameTop = 236 + 68 + 52;
   parts.push(textBlock(nameLines, 56, nameTop, 38, { fill: TEAL, weight: 700, lh: 42 }));
   let y = nameTop + (nameLines.length - 1) * 42;

@@ -12,7 +12,7 @@ import { btn } from "@/components/site/btn";
 import { calendarIcs, formatLocalDateLong, formatTimeRange } from "@/features/scheduling";
 import type { ResidentStatusView } from "@/shared/scheduling-types";
 import { CallBob, Facts } from "./parts";
-import { appointmentText, deadlineShort, formatDuration, formatMoney } from "./lib";
+import { copyText, deadlineShort, detailsText, download, formatDuration, formatMoney } from "./lib";
 
 /** What both the acknowledgement (right after booking) and the status page show. */
 export type AppointmentView = ResidentStatusView;
@@ -21,16 +21,6 @@ export const PRIVATE_LINK_SAVE_PROVISIONAL =
   "Save this link to check whether your appointment is confirmed.";
 export const PRIVATE_LINK_SAVE_CONFIRMED = "Save this link to check your appointment any time.";
 export const PRIVATE_LINK_KEEP = "Keep it private—it gives access to your appointment details.";
-
-/** Copy to clipboard; false when the browser refuses (no permission, insecure context). */
-export async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** "copied" / "failed" for a few seconds, then back to idle. */
 function useFlash() {
@@ -104,32 +94,6 @@ export function AppointmentCard({ s, confirmed }: { s: AppointmentView; confirme
       )}
     </div>
   );
-}
-
-export function download(name: string, type: string, body: string) {
-  const url = URL.createObjectURL(new Blob([body], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-export function detailsText(s: AppointmentView): string {
-  return appointmentText({
-    ref: s.ref,
-    communityName: s.communityName,
-    dateLong: formatLocalDateLong(s.localDate),
-    timeRange: formatTimeRange(s.startAt, s.endAt),
-    durationMin: s.durationMin,
-    serviceName: s.serviceName,
-    priceCents: s.priceCents,
-    arrival: s.arrival,
-    contactPhone: s.contactPhone,
-    status: "Your appointment is confirmed.",
-  });
 }
 
 /** Copy details / Save details / Add to calendar. Confirmed appointments only. */
