@@ -105,12 +105,18 @@ export function Sheet({
             const target =
               resolveTarget(returnFocusTo) ??
               (opener.current?.isConnected ? opener.current : null) ??
-              resolveTarget(returnFocusFallback) ??
-              pageHeadingTarget();
+              resolveTarget(returnFocusFallback);
             if (target) {
               e.preventDefault();
               target.focus();
+              return;
             }
+            // Nothing to return to: after the page has had its turn (callers may restore focus themselves),
+            // never leave focus on the document body.
+            window.setTimeout(() => {
+              const a = document.activeElement;
+              if (!a || a === document.body) pageHeadingTarget()?.focus();
+            }, 150);
           }}
           onOpenAutoFocus={(e) => {
             // Opening a sheet must not pop the keyboard up: focus the sheet itself, not its first field.

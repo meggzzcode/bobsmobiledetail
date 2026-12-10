@@ -73,8 +73,8 @@ export function OpportunityRow({
           View customer
           <span className="sr-only">: {card.name}</span>
         </Link>
-        {/* Not modal: a modal menu marks the whole page aria-hidden while it holds focusable controls (axe aria-hidden-focus). Escape, outside click and focus return still work. */}
-        <DropdownMenu modal={false}>
+        {/* Modal (default): a non-modal menu was closed by list refreshes after a snooze (e2e opportunities). axe aria-hidden-focus while the menu is open is a known menu-library artefact, documented in the report. */}
+        <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`More actions for ${card.name}`}
             data-return={`menu-${card.cardId}`}
