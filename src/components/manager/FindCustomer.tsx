@@ -84,7 +84,7 @@ export function FindCustomer() {
           maxLength={80}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Find a customer: name, phone or email"
+          placeholder="Name, phone or email"
           className="block min-h-12 w-full rounded-md border border-input bg-white pr-11 pl-10 text-base text-ink placeholder:text-muted-ink focus:border-teal-deep [&::-webkit-search-cancel-button]:appearance-none"
         />
         {text && (

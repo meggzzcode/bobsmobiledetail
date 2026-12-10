@@ -105,8 +105,8 @@ describe("Home", () => {
     const ids = [
       "home-greeting",
       "home-attention", // only what needs the owner: no permanent count tiles
+      "home-quick", // Add appointment / Add customer sit right under the attention list
       "home-today",
-      "home-quick",
       "home-search",
       "home-growth",
     ];
@@ -128,12 +128,14 @@ describe("Home", () => {
     // One shared card: the body opens the detail. Jamie's job (9-11, now 10:00) has started, so Complete job
     // is offered on the card.
     expect(within(cards[0]!).getByTestId("appointment-open")).toHaveAccessibleName(
-      /View appointment: Jamie Sample/,
+      /^9:00 AM .*Jamie Sample.*View appointment$/,
     );
     expect(within(cards[0]!).getByRole("button", { name: /Complete job/ })).toBeInTheDocument();
     // Taylor (1:30 PM, upcoming) is a compact row: View only, no Call/Text/Directions/Complete on the row.
     const later = within(today.getByRole("region", { name: "Later today" }));
-    expect(later.getByRole("button", { name: /View appointment: Taylor Sample/ })).toBeVisible();
+    expect(
+      later.getByRole("button", { name: /^1:30 PM .*Taylor Sample.*View appointment$/ }),
+    ).toBeVisible();
     expect(later.queryByText("Call")).toBeNull();
     expect(later.queryByRole("button", { name: /Complete job/ })).toBeNull();
     // The decision on a proposed visit is raised in the attention list; Grow is one compact entry that
@@ -157,8 +159,11 @@ describe("Home", () => {
       within(screen.getByTestId("home-quick")).getByRole("button", { name: "Add appointment" }),
     ).toBeInTheDocument();
     // Nothing today: the next appointment on a later day is shown WITH its date.
-    const next = await screen.findByTestId("home-next");
+    // It is under its own "Tomorrow" heading, never under a NEXT marker beside "Nothing left today".
+    const next = await screen.findByTestId("home-tomorrow");
+    expect(within(next).getByRole("heading", { name: "Tomorrow" })).toBeInTheDocument();
     expect(within(next).getByText(/Wed, Dec 9/)).toBeInTheDocument();
+    expect(screen.queryByTestId("home-next")).toBeNull();
   });
 
   it("shows a community visit as ONE grouped card, never one card per resident", async () => {
@@ -324,7 +329,7 @@ describe("completing a job", () => {
     // Jamie's job is done: it moves to "Earlier today" as a one-line row marked Completed, with no Complete job.
     const earlier = within(await screen.findByRole("region", { name: "Earlier today" }));
     expect(
-      earlier.getByRole("button", { name: /View appointment: Jamie Sample.*Completed/ }),
+      earlier.getByRole("button", { name: /Jamie Sample.*Completed.*View appointment/ }),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: /Complete job/ })).not.toBeInTheDocument();
   });
@@ -333,7 +338,9 @@ describe("completing a job", () => {
 describe("completing an upcoming job early", () => {
   it("needs the detail and an explicit confirmation; nothing completes by accident", async () => {
     renderManager("/manager");
-    fireEvent.click(await screen.findByRole("button", { name: /View appointment: Taylor Sample/ }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^1:30 PM .*Taylor Sample.*View appointment$/ }),
+    );
     await screen.findByRole("dialog");
     fireEvent.click(screen.getByRole("button", { name: /Complete job early/ }));
     await screen.findByTestId("complete-early");
@@ -360,7 +367,9 @@ describe("completing an upcoming job early", () => {
 describe("canceling", () => {
   it("asks first, keeps the customer, and can be undone", async () => {
     renderManager("/manager");
-    fireEvent.click(await screen.findByRole("button", { name: /View appointment: Taylor Sample/ }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^1:30 PM .*Taylor Sample.*View appointment$/ }),
+    );
     await screen.findByRole("dialog");
     expect(screen.getByText(/Add to my calendar/).closest("a")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Cancel appointment" }));
@@ -477,7 +486,9 @@ describe("appointment sheet: order, defaults, conflict and focus", () => {
     const clash = await screen.findByTestId("time-clash");
     expect(clash).toHaveTextContent(/overlaps Jamie Sample, 9:00 AM – 11:00 AM/);
     expect(clash).not.toHaveTextContent(/A private appointment/);
-    expect(screen.getByTestId("save-clash")).toHaveTextContent(/Jamie Sample/);
+    // The overlap is said ONCE, beside the times (no second "Heads up" at the bottom of the form).
+    expect(screen.queryByTestId("save-clash")).toBeNull();
+    expect(screen.getAllByText(/overlaps|is at this time/i)).toHaveLength(1);
     fireEvent.click(within(clash).getByTestId("use-free-time"));
     await waitFor(() => expect(screen.queryByTestId("time-clash")).toBeNull());
   });

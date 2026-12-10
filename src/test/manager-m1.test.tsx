@@ -70,7 +70,7 @@ describe("estimate wording is one rule everywhere (UX-OWN-05)", () => {
   it("an incomplete estimate never shows its starting figure as the estimate", async () => {
     const taylor = SAMPLE_INQUIRIES.find((i) => i.id === "q-1041")!;
     expect(estimateSentence(taylor.kind === "quote" ? taylor.pricing : null)).toBe(
-      "Estimate: to be confirmed",
+      "Estimate to be confirmed",
     );
   });
 });
@@ -88,7 +88,7 @@ describe("inquiry detail first screen", () => {
   it("keeps contact and the principal action in one bar directly after the summary", async () => {
     renderInRouter(<InquiryDetail id="q-1042" />);
     const bar = await screen.findByTestId("qd-action-bar");
-    expect(within(bar).getByRole("button", { name: "Text" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: /^Text/ })).toBeInTheDocument();
     expect(within(bar).getByTestId("prepare-quote-open")).toBeInTheDocument();
     expect(
       screen.getByTestId("qd-summary").compareDocumentPosition(bar) &

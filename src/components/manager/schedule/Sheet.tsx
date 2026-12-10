@@ -15,6 +15,17 @@ function resolveTarget(
 }
 
 /**
+ * Last resort when the opener and every fallback are gone: the page heading (made focusable), so keyboard and
+ * screen-reader users land on the page they were on and never restart from the top of the document.
+ */
+export function pageHeadingTarget(): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  const h = document.querySelector<HTMLElement>("main h1, h1");
+  if (h && !h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+  return h;
+}
+
+/**
  * Space the on-screen keyboard takes from the bottom of the layout viewport (iOS Safari does not shrink it).
  * Zero where the browser resizes the page itself or has no visual viewport. The sheet lifts by this much and
  * limits its height to what is still visible, so the focused field and the save button stay reachable.
@@ -94,7 +105,8 @@ export function Sheet({
             const target =
               resolveTarget(returnFocusTo) ??
               (opener.current?.isConnected ? opener.current : null) ??
-              resolveTarget(returnFocusFallback);
+              resolveTarget(returnFocusFallback) ??
+              pageHeadingTarget();
             if (target) {
               e.preventDefault();
               target.focus();

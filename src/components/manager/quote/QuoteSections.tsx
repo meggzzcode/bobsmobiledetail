@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import {
   CalendarCheck,
   CalendarPlus,
-  Check,
   FileText,
   ListChecks,
   Mail,
@@ -20,6 +19,7 @@ import {
   hasEmail,
   money,
   snapshotLines,
+  travelInEstimate,
   travelStatusText,
 } from "@/features/manager/quote-display";
 import type { QuoteInquiry } from "@/features/manager/types";
@@ -35,6 +35,18 @@ import type { Appointment } from "@/shared/scheduling-types";
  * the principal contact and "Prepare quote" are reachable even for a long request. Supporting records (full
  * request, history, notes and follow-up, appointments) follow. A row with nothing in it is not rendered.
  */
+
+/** Says in words which way the customer asked to be reached (a bare check icon reads as "done"). */
+function PreferredTag() {
+  return (
+    <span
+      data-testid="preferred-tag"
+      className="rounded-full bg-white/20 px-1.5 py-px text-[0.7rem] font-semibold tracking-wide uppercase ring-1 ring-current/40"
+    >
+      Preferred
+    </span>
+  );
+}
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   const shown = rows.filter(([, v]) => v !== "" && v !== null && v !== undefined && v !== false);
@@ -155,7 +167,7 @@ export function QuoteSections({
       onClick={() => next && onViewAppointment(next)}
       className={btn({ variant: "primary", size: "md", className: primary })}
     >
-      <CalendarCheck className="size-5 shrink-0" aria-hidden="true" /> View appointment
+      <CalendarCheck className="size-5 shrink-0" aria-hidden="true" /> Open appointment
     </button>
   );
 
@@ -206,7 +218,8 @@ export function QuoteSections({
         {quote && quoteButton(false)}
       </>
     );
-  } else if (status === "agreed") {
+  } else if (status === "agreed" || next) {
+    // A confirmed appointment on the schedule is the thing to open, whatever the status label still says.
     actions = (
       <>
         {next ? viewAppointment : arrangeButton(true)}
@@ -239,7 +252,8 @@ export function QuoteSections({
     .join(", ");
   const where = [i.city ?? (!i.zip ? i.location : ""), i.zip].filter(Boolean).join(" ");
   const estimate = estimateSentence(snap);
-  const travel = travelStatusText(snap);
+  // A priced travel fee is already said inside the estimate ("includes $25.00 travel"); only the other states add a phrase.
+  const travel = travelInEstimate(snap) ? "" : travelStatusText(snap);
   const extras =
     snap && snap.extras.length > 0
       ? snap.extras.map((e) => e.name).join(", ")
@@ -251,11 +265,7 @@ export function QuoteSections({
 
   // Long values are cut to one line (two for their notes) until the owner asks for everything.
   const LONG = 34;
-  const canExpand =
-    extras.length > LONG ||
-    concerns.length > LONG ||
-    timingShown.length > LONG ||
-    noteText.length > LONG;
+  const canExpand = extras.length > LONG || concerns.length > LONG || noteText.length > LONG;
   const clamp = (n: 1 | 2) => (expanded ? "" : n === 1 ? "line-clamp-1" : "line-clamp-2");
 
   // The compact top summary: what Bob needs to answer this customer, one line each, nothing empty.
@@ -294,7 +304,8 @@ export function QuoteSections({
     ],
     ["extras", "Extras", extras && <span className={clamp(1)}>{extras}</span>],
     ["concerns", "Concerns", concerns && <span className={clamp(1)}>{concerns}</span>],
-    ["timing", "Timing", timingShown && <span className={clamp(1)}>{timingShown}</span>],
+    // Timing is what Bob needs when replying: it wraps over as many lines as it needs, never clipped.
+    ["timing", "Timing", timingShown && <span data-testid="qd-timing">{timingShown}</span>],
     [
       "notes",
       "Their notes",
@@ -314,13 +325,17 @@ export function QuoteSections({
           ) : (
             <span className="text-slate">No preferred method given. </span>
           )}
-          <span className="text-slate">
-            {[i.phone, hasEmail(i) ? i.email : ""].filter(Boolean).map((v, n) => (
-              <span key={v} className="break-all">
-                {n > 0 && " · "}
-                {v}
+          <span className="block text-slate">
+            {i.phone && (
+              <span data-testid="contact-phone" className="whitespace-nowrap">
+                {i.phone}
               </span>
-            ))}
+            )}
+            {hasEmail(i) && (
+              <span data-testid="contact-email" className="block [overflow-wrap:anywhere]">
+                {i.email}
+              </span>
+            )}
             {!hasEmail(i) && " · No email address given"}
           </span>
         </span>
@@ -445,12 +460,9 @@ export function QuoteSections({
                   target={{ name: who, value: i.phone }}
                   className={contactCls(pref === "text")}
                 >
-                  {pref === "text" ? (
-                    <Check className="size-4 text-teal" aria-hidden="true" />
-                  ) : (
-                    <MessageSquare className="size-4 text-teal-deep" aria-hidden="true" />
-                  )}
+                  <MessageSquare className="size-4 text-teal-deep" aria-hidden="true" />
                   Text
+                  {pref === "text" && <PreferredTag />}
                 </ContactAction>
               )}
               {i.phone && (
@@ -459,12 +471,9 @@ export function QuoteSections({
                   target={{ name: who, value: i.phone }}
                   className={contactCls(pref === "call")}
                 >
-                  {pref === "call" ? (
-                    <Check className="size-4 text-teal" aria-hidden="true" />
-                  ) : (
-                    <Phone className="size-4 text-teal-deep" aria-hidden="true" />
-                  )}
+                  <Phone className="size-4 text-teal-deep" aria-hidden="true" />
                   Call
+                  {pref === "call" && <PreferredTag />}
                 </ContactAction>
               )}
               {hasEmail(i) && (
@@ -473,12 +482,9 @@ export function QuoteSections({
                   target={{ name: who, value: i.email }}
                   className={contactCls(pref === "email")}
                 >
-                  {pref === "email" ? (
-                    <Check className="size-4 text-teal" aria-hidden="true" />
-                  ) : (
-                    <Mail className="size-4 text-teal-deep" aria-hidden="true" />
-                  )}
+                  <Mail className="size-4 text-teal-deep" aria-hidden="true" />
                   Email
+                  {pref === "email" && <PreferredTag />}
                 </ContactAction>
               )}
             </div>

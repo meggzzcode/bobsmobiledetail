@@ -36,7 +36,7 @@ export const FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "new", label: "New" },
   { id: "follow-up", label: "Contacted or quoted" },
   { id: "due", label: "Follow-ups due" },
-  { id: "arranged", label: "Appointment arranged" },
+  { id: "arranged", label: "Appointment agreed" },
   { id: "completed", label: "Completed" },
   { id: "closed", label: "Closed" },
 ];

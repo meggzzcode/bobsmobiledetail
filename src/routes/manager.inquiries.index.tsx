@@ -42,7 +42,7 @@ const EMPTY: Record<InquiryFilter, string> = {
   new: "No new inquiries right now. You're all caught up.",
   "follow-up": "No open inquiries are at the contacted or quote provided stage right now.",
   due: "No follow-ups are due today. Nothing is overdue.",
-  arranged: "No appointments are arranged right now. Use Arrange appointment on any customer.",
+  arranged: "No appointments are agreed right now. Use Arrange appointment on any customer.",
   completed: "No completed inquiries yet. When you mark a job Completed it is listed here.",
   closed:
     "No closed inquiries. Closed means an inquiry ended without a completed service, such as a customer who declined or never replied.",

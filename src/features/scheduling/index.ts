@@ -4,3 +4,4 @@ export { SchedulingApiError } from "./types";
 export * from "./format";
 export * from "./hooks";
 export type * from "./types";
+export { noteCanceled, clearCanceledNote, useCanceledNotes } from "./canceled-notes";

@@ -95,8 +95,8 @@ export function AppointmentCard({
       <button
         type="button"
         onClick={() => onView(appt)}
-        aria-label={`View appointment: ${name}, ${when}, ${ownerAppointmentLabel(appt.status)}`}
         data-testid="appointment-open"
+        data-appt-id={appt.id}
         className="block w-full space-y-1 px-3.5 pt-3 pb-2.5 text-left hover:bg-stone/60"
       >
         <span className="flex flex-wrap items-center justify-between gap-2">
@@ -121,11 +121,14 @@ export function AppointmentCard({
             Agreed price {formatMoney(appt.priceCents)}
           </span>
         )}
-        {!dense && (
+        {/* No aria-label: the name is the visible text (time or date first), so "tap 9:00 AM" works by voice. */}
+        {!dense ? (
           <span className="flex items-center justify-between pt-1 text-sm font-semibold text-teal-deep">
             View appointment
             <ChevronRight className="size-5" aria-hidden="true" />
           </span>
+        ) : (
+          <span className="sr-only">. View appointment</span>
         )}
       </button>
       {(appt.phone || appt.address) && (

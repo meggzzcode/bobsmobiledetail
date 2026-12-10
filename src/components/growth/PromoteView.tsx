@@ -389,7 +389,13 @@ function IntentRow({
         </button>
       </h3>
       {open && (
-        <div id={`intent-${it.id}`} role="region" aria-label={it.label} className="px-4 pb-4">
+        <div
+          id={`intent-${it.id}`}
+          role="region"
+          // Not just the label: the group heading ("Create a flyer") already names a landmark, and landmark names must be unique.
+          aria-label={`${it.label}: ${it.hint}`}
+          className="px-4 pb-4"
+        >
           {children}
         </div>
       )}

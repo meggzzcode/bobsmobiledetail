@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ExternalLink,
   Image,
@@ -108,6 +108,8 @@ function Pending() {
 
 function WebsitePage() {
   const [dialog, setDialog] = useState(false);
+  // The dialog has no Radix trigger, so without this focus would fall back to the page (BODY) on Escape.
+  const editorButton = useRef<HTMLButtonElement>(null);
   const live = !DEMO_MODE && !!CMS_URL;
   return (
     <div className="space-y-6 lg:max-w-4xl">
@@ -125,6 +127,7 @@ function WebsitePage() {
           </a>
         ) : (
           <button
+            ref={editorButton}
             type="button"
             onClick={() => setDialog(true)}
             className={btn({ variant: "primary", size: "lg", className: "w-full" })}
@@ -233,7 +236,13 @@ function WebsitePage() {
       </p>
 
       <Dialog open={dialog} onOpenChange={setDialog}>
-        <DialogContent className="max-w-md border-line-light bg-white">
+        <DialogContent
+          className="max-w-md border-line-light bg-white"
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            editorButton.current?.focus();
+          }}
+        >
           {DEMO_MODE && <p className="eyebrow text-teal-deep">Demonstration preview</p>}
           <DialogTitle className="font-display text-3xl font-bold text-ink">
             Open my website editor

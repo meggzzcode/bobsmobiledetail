@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Users } from "lucide-react";
 import type { Appointment, VisitWithAppointments } from "@/shared/scheduling-types";
-import { formatTime, formatTimeRange, ownerAppointmentLabel } from "@/features/scheduling";
+import { addDaysLocal, formatTime, ownerAppointmentLabel, todayLocal } from "@/features/scheduling";
 import { usePartnerOptions } from "@/features/manager/source";
 import { visitLink } from "@/features/manager/links";
 import { splitToday } from "@/features/manager/home";
@@ -41,7 +41,7 @@ function CompactAppointment({
         type="button"
         onClick={() => onView(appt)}
         data-testid="appointment-open"
-        aria-label={`View appointment: ${name}, ${formatTimeRange(appt.startAt, appt.endAt)}, ${ownerAppointmentLabel(appt.status)}`}
+        data-appt-id={appt.id}
         className={`${rowCls} min-w-0 flex-1`}
       >
         <span className="w-[4.6rem] shrink-0 text-sm leading-tight font-semibold text-ink">
@@ -59,6 +59,7 @@ function CompactAppointment({
         ) : (
           <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
         )}
+        <span className="sr-only">. View appointment</span>
       </button>
       {needsCompleting && (
         <button
@@ -138,6 +139,12 @@ export function HomeToday({
   const hiddenLater = later.length - shownLater.length;
   const isPast = (it: AgendaItem) =>
     Date.parse(it.kind === "visit" ? it.visit.endAt : it.appt.endAt) <= nowMs;
+  // Jobs that are over but were never marked Complete come FIRST: they are the ones that can be forgotten.
+  const awaiting = earlier.filter(
+    (it) => it.kind === "private" && isPast(it) && it.appt.status === "confirmed",
+  );
+  const done = earlier.filter((it) => !awaiting.includes(it));
+  const dayAfter = nextAfterToday ? nextAfterToday.localDate : "";
 
   return (
     <div className="space-y-3" data-testid="home-today-list">
@@ -146,7 +153,24 @@ export function HomeToday({
           No appointments scheduled today.
         </p>
       )}
-      {next ? (
+      {awaiting.length > 0 && (
+        <section aria-label="Still to complete" className="space-y-1.5" data-testid="home-awaiting">
+          <h3 className="eyebrow text-muted-ink">Still to complete</h3>
+          <ul className="space-y-1.5">
+            {awaiting.map((it) => (
+              <li key={it.key} data-kind={it.kind}>
+                <Item it={it} past onView={onView} onComplete={onComplete} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!next && agenda.length > 0 && (
+        <p data-testid="today-over" className="text-slate">
+          Nothing left today.
+        </p>
+      )}
+      {next && (
         <div className="space-y-1.5" data-testid="home-next">
           <NextMark />
           {next.kind === "visit" ? (
@@ -155,21 +179,7 @@ export function HomeToday({
             <AppointmentCard appt={next.appt} onView={onView} onComplete={onComplete} dense />
           ) : null}
         </div>
-      ) : nextAfterToday ? (
-        <div className="space-y-1.5" data-testid="home-next">
-          <div className="flex items-center gap-2">
-            <NextMark />
-            {agenda.length > 0 && <span className="text-sm text-slate">Nothing left today.</span>}
-          </div>
-          <AppointmentCard
-            appt={nextAfterToday}
-            onView={onView}
-            onComplete={onComplete}
-            showDate
-            dense
-          />
-        </div>
-      ) : null}
+      )}
       {shownLater.length > 0 && (
         <section aria-label="Later today" className="space-y-1.5">
           <h3 className="eyebrow text-muted-ink">Later today</h3>
@@ -190,16 +200,30 @@ export function HomeToday({
           )}
         </section>
       )}
-      {earlier.length > 0 && (
+      {done.length > 0 && (
         <section aria-label="Earlier today" className="space-y-1.5">
           <h3 className="eyebrow text-muted-ink">Earlier today</h3>
           <ul className="space-y-1.5">
-            {earlier.map((it) => (
+            {done.map((it) => (
               <li key={it.key} data-kind={it.kind}>
                 <Item it={it} past={isPast(it)} onView={onView} onComplete={onComplete} />
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {!next && nextAfterToday && (
+        <section aria-label="Tomorrow" className="space-y-1.5" data-testid="home-tomorrow">
+          <h3 className="eyebrow text-muted-ink">
+            {dayAfter === addDaysLocal(todayLocal(new Date(nowMs)), 1) ? "Tomorrow" : "Coming up"}
+          </h3>
+          <AppointmentCard
+            appt={nextAfterToday}
+            onView={onView}
+            onComplete={onComplete}
+            showDate
+            dense
+          />
         </section>
       )}
     </div>

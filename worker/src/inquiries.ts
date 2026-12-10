@@ -491,11 +491,24 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
   ]
     .filter(Boolean)
     .join(" AND ");
+  // The unfiltered list puts what needs a reply first (New, and open records whose follow-up is due), then by date.
+  const needsReply = !statuses && !dated;
   const res = await env.DB.prepare(
     `SELECT ${COLS} FROM inquiries ${clauses ? `WHERE ${clauses}` : ""}
-     ORDER BY ${dated ? "follow_up_date ASC, " : ""}created_at DESC, id DESC LIMIT ? OFFSET ?`,
+     ORDER BY ${dated ? "follow_up_date ASC, " : ""}${
+       needsReply
+         ? `(CASE WHEN status = 'new' OR (${DATED_SQL} AND follow_up_date <= ?) THEN 0 ELSE 1 END) ASC, `
+         : ""
+     }created_at DESC, id DESC LIMIT ? OFFSET ?`,
   )
-    .bind(...base.binds, ...(statuses ?? []), ...(due ? [today] : []), limit, offset)
+    .bind(
+      ...base.binds,
+      ...(statuses ?? []),
+      ...(due ? [today] : []),
+      ...(needsReply ? [today] : []),
+      limit,
+      offset,
+    )
     .all<Row>();
   const inquiries = (res.results ?? []).map(toDto);
   return { inquiries, total, hasMore: offset + inquiries.length < total, counts };

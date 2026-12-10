@@ -78,7 +78,12 @@ export function useAppointmentFlow(): {
         title={meta.title}
         description={meta.description}
         returnFocusTo={focus?.returnTo}
-        returnFocusFallback={focus?.fallback}
+        returnFocusFallback={
+          focus?.fallback ??
+          (flow.t === "add"
+            ? undefined
+            : () => document.querySelector<HTMLElement>(`[data-appt-id="${flow.appt.id}"]`))
+        }
       >
         {flow.t === "add" && (
           <AppointmentForm key={n} prefill={flow.prefill} onClose={close} onSaved={markDone} />

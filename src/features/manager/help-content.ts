@@ -17,7 +17,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "find-new",
         q: "Where do I see new inquiries?",
         body: [
-          "On Home, the “New” tile counts requests you have not looked at yet. Tap it to see them. You can also open Inquiries at the bottom of the screen and choose “New”.",
+          "On Home, the first row under “Needs your attention” says how many new inquiries are waiting. Tap that row to see them. You can also open Inquiries at the bottom of the screen and choose “New”.",
         ],
         links: [{ label: "Open new inquiries", to: "inquiries" }],
         keywords: "request website lead",
@@ -103,7 +103,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         q: "How do I book an appointment for an inquiry?",
         steps: [
           "Open the customer and tap “Arrange appointment”.",
-          "The date they asked for is offered. Tap “Use this date” or pick another.",
+          "The date they asked for is already filled in. If you change it, tap “Use this date” to put it back.",
           "Check the time, service and place, then tap “Save appointment”.",
         ],
         note: "The date a customer asks for is only a request. It becomes an appointment once you save it. The app does not tell the customer, so call or text them.",
@@ -124,7 +124,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "view",
         q: "How do I see what is coming up?",
         body: [
-          "Schedule shows Today or the whole week. Use the arrows to move between weeks and “Back to today” to return. Tap “View appointment” on a card for the details. Home also lists today’s work.",
+          "Schedule shows Today or the whole week. Use the arrows to move between weeks, and tap “Back to today” to return. Tap “View appointment” on a card for the details. Home also lists today’s work.",
         ],
         links: [{ label: "Open Schedule", to: "schedule" }],
         keywords: "calendar week today day",
@@ -172,7 +172,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "conflict",
         q: "What happens if two times overlap?",
         body: [
-          "The app will not save a time that overlaps other work on your schedule, including community visits you have proposed or confirmed. It tells you what is in the way. Tap “Pick another time” and choose a different one. Back-to-back jobs, where one ends exactly when the next starts, are fine.",
+          "The app will not save a time that overlaps other work on your schedule, including community visits you have proposed or confirmed. It tells you what is in the way and suggests the next free time beside the time fields: tap that suggestion, or choose a different time yourself. If a save is refused for a clash, tap “Pick another time” to go back to the time. Back-to-back jobs, where one ends exactly when the next starts, are fine.",
         ],
         keywords: "double book overlap taken busy",
       },

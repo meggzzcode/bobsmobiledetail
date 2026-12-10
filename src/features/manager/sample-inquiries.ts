@@ -410,14 +410,20 @@ export const SAMPLE_INQUIRIES: Inquiry[] = [
  * scheduling demo finds them by normalized phone instead of creating them when it first loads.
  * (Casey Sample shares Jordan's number in the schedule fixtures, so it resolves to Jordan's record.)
  */
-export const SCHEDULING_FIXTURE_CUSTOMERS: { name: string; phone: string; vehicle: string }[] = [
-  { name: "Jamie Sample", phone: "(770) 555-0131", vehicle: "2021 Honda Accord" },
-  { name: "Taylor Sample", phone: "(770) 555-0132", vehicle: "2019 Ford F-150" },
-  { name: "Sam Sample", phone: "(770) 555-0133", vehicle: "2022 Toyota Camry" },
-  { name: "Drew Sample", phone: "(770) 555-0134", vehicle: "2018 Jeep Cherokee" },
-  { name: "Avery Sample", phone: "(770) 555-0135", vehicle: "2020 Subaru Outback" },
+export const SCHEDULING_FIXTURE_CUSTOMERS: {
+  name: string;
+  phone: string;
+  vehicle: string;
+  /** Has a confirmed appointment on the demo schedule, so the record already says "Appointment agreed". */
+  agreed?: boolean;
+}[] = [
+  { name: "Jamie Sample", phone: "(770) 555-0131", vehicle: "2021 Honda Accord", agreed: true },
+  { name: "Taylor Sample", phone: "(770) 555-0132", vehicle: "2019 Ford F-150", agreed: true },
+  { name: "Sam Sample", phone: "(770) 555-0133", vehicle: "2022 Toyota Camry", agreed: true },
+  { name: "Drew Sample", phone: "(770) 555-0134", vehicle: "2018 Jeep Cherokee", agreed: true },
+  { name: "Avery Sample", phone: "(770) 555-0135", vehicle: "2020 Subaru Outback", agreed: true },
   { name: "Riley Sample", phone: "(770) 555-0141", vehicle: "Honda Civic" },
-  { name: "Jordan Sample", phone: "(770) 555-0143", vehicle: "Kia Sorento" },
+  { name: "Jordan Sample", phone: "(770) 555-0143", vehicle: "Kia Sorento", agreed: true },
   { name: "Morgan Sample", phone: "(770) 555-0144", vehicle: "Nissan Altima" },
 ];
 
