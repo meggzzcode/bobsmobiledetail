@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
+import ShellFallback from "@/components/community/ShellFallback";
 
 /**
  * ONE prerendered shell for the whole public community experience (`/community/`). The static host serves it
@@ -27,13 +28,7 @@ export const Route = createFileRoute("/community/$")({
 
 function CommunityShell() {
   return (
-    <Suspense
-      fallback={
-        <p role="status" className="wrap py-16 text-lg text-muted-ink">
-          Loading
-        </p>
-      }
-    >
+    <Suspense fallback={<ShellFallback />}>
       <CommunityApp />
     </Suspense>
   );

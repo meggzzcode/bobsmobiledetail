@@ -77,6 +77,9 @@ export default function VisitPage({
       ref: s.result.ref,
       status: s.result.status,
       token: s.result.statusToken,
+      communityId,
+      visitId: v.visitId,
+      arrival: v.arrival,
       communityName: community.name,
       communityHref: home,
       localDate: v.localDate,
@@ -172,6 +175,9 @@ function LiveVisit({
   confirmed: boolean;
   onSuccess: (s: RequestSuccess) => void;
 }) {
+  // Once a resident's chosen time is taken, the form (with what they typed) must stay on screen even if that was
+  // the last time: a bare "all booked" page would throw their details away.
+  const [lostSlot, setLostSlot] = useState(false);
   return (
     <div className="space-y-8">
       <div>
@@ -187,7 +193,18 @@ function LiveVisit({
         </p>
       </div>
       <VisitDetails v={v} communityName={communityName} />
-      {free === 0 ? (
+      {lostSlot ? (
+        <Suspense fallback={<LoadingPanel label="Loading request form" />}>
+          <RequestForm
+            communityId={communityId}
+            quoteRef={quoteRef}
+            visit={v}
+            phone={phone}
+            onSuccess={onSuccess}
+            onSlotTaken={() => setLostSlot(true)}
+          />
+        </Suspense>
+      ) : free === 0 ? (
         <Note role="status">
           <p className="font-semibold">
             {confirmed && deadlinePassed(v.deadlineAt)
@@ -219,7 +236,9 @@ function LiveVisit({
             communityId={communityId}
             quoteRef={quoteRef}
             visit={v}
+            phone={phone}
             onSuccess={onSuccess}
+            onSlotTaken={() => setLostSlot(true)}
           />
         </Suspense>
       )}

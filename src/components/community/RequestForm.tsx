@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { btn } from "@/components/site/btn";
 import {
@@ -14,20 +14,23 @@ import {
   EMPTY_REQUEST,
   REQUEST_LABEL,
   REQUEST_ORDER,
+  communityHref,
   privateQuoteHref,
   validateRequest,
   type RequestErrors,
   type RequestField,
   type RequestFormState,
 } from "./lib";
-import { FieldError } from "./parts";
+import { CallBob, FieldError, NextSteps } from "./parts";
 
 export const SLOT_TAKEN_MESSAGE =
   "That time has just been taken. Please choose another available appointment.";
+export const SLOT_TAKEN_LAST_MESSAGE =
+  "That time has just been taken, and no other times are left on this visit. What you typed is kept below.";
 export const DISABLED_MESSAGE = "Online requests are not open yet.";
 
 const FOCUS_ID: Record<RequestField, string> = {
-  slot: "slot-0",
+  slot: "r-slots",
   name: "r-name",
   phone: "r-phone",
   vehicle: "r-vehicle",
@@ -51,13 +54,28 @@ function Opt() {
   );
 }
 
-function ErrorSummary({ errors }: { errors: RequestErrors }) {
+/** Moves focus to the field an error refers to. The time choice is a group: focus its first selectable time. */
+function focusField(k: RequestField) {
+  if (k === "slot") {
+    const radio = document.querySelector<HTMLInputElement>('input[name="slot"]:not(:disabled)');
+    (radio ?? document.getElementById(FOCUS_ID.slot))?.focus();
+    return;
+  }
+  document.getElementById(FOCUS_ID[k])?.focus();
+}
+
+const ErrorSummary = forwardRef<HTMLDivElement, { errors: RequestErrors }>(function ErrorSummary(
+  { errors },
+  ref,
+) {
   const keys = REQUEST_ORDER.filter((k) => errors[k]);
   if (!keys.length) return null;
   return (
     <div
+      ref={ref}
+      tabIndex={-1}
       role="alert"
-      className="rounded-md border-2 border-destructive bg-white p-4"
+      className="scroll-mt-24 rounded-md border-2 border-destructive bg-white p-4 outline-none focus-visible:ring-2 focus-visible:ring-ink"
       data-testid="request-error-summary"
     >
       <p className="flex items-center gap-2 font-semibold text-destructive">
@@ -71,7 +89,7 @@ function ErrorSummary({ errors }: { errors: RequestErrors }) {
               href={`#${FOCUS_ID[k]}`}
               onClick={(e) => {
                 e.preventDefault();
-                document.getElementById(FOCUS_ID[k])?.focus();
+                focusField(k);
               }}
               className="inline-flex min-h-11 items-center text-ink underline underline-offset-4"
             >
@@ -82,7 +100,10 @@ function ErrorSummary({ errors }: { errors: RequestErrors }) {
       </ul>
     </div>
   );
-}
+});
+
+const freeCountNow = (visit: PublicVisit, taken: ReadonlySet<number>) =>
+  visit.slots.filter((s) => s.available && !taken.has(s.index)).length;
 
 export interface RequestSuccess {
   result: ResidentRequestResult;
@@ -93,12 +114,17 @@ export default function RequestForm({
   communityId,
   quoteRef,
   visit,
+  phone,
   onSuccess,
+  onSlotTaken,
 }: {
   communityId: string;
   quoteRef?: string | null | undefined;
   visit: PublicVisit;
+  phone?: string | undefined;
   onSuccess: (s: RequestSuccess) => void;
+  /** Told when the chosen time was taken, so the page keeps this form (and what was typed) mounted. */
+  onSlotTaken?: () => void;
 }) {
   // Personal details live only in component state: never in storage, URLs or analytics.
   const [f, setF] = useState<RequestFormState>(EMPTY_REQUEST);
@@ -109,6 +135,10 @@ export default function RequestForm({
   const busy = useRef(false);
   const mutation = useRequestSlot();
   const slotsRef = useRef<HTMLFieldSetElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const [failTick, setFailTick] = useState(0);
+  const [slotLost, setSlotLost] = useState(false);
   const needsSuitability = visit.suitability.trim().length > 0;
   /** Submitting on a confirmed visit books a confirmed appointment; on a proposed visit it is provisional. */
   const isConfirmedVisit = visit.status === "confirmed";
@@ -125,6 +155,19 @@ export default function RequestForm({
       });
   };
 
+  useEffect(() => {
+    if (!failTick) return;
+    const el = summaryRef.current;
+    if (!el) return;
+    el.scrollIntoView?.({ block: "start" });
+    el.focus({ preventScroll: true });
+  }, [failTick]);
+
+  const lastLost = slotLost && freeCountNow(visit, taken) === 0;
+  useEffect(() => {
+    if (lastLost) noticeRef.current?.focus();
+  }, [lastLost]);
+
   const isFree = (index: number, available: boolean) => available && !taken.has(index);
   const freeCount = visit.slots.filter((s) => isFree(s.index, s.available)).length;
   const disabled = closed || mutation.isPending;
@@ -135,9 +178,12 @@ export default function RequestForm({
     const errs = validateRequest(f, { needsSuitability });
     setErrors(errs);
     setNotice(null);
+    setSlotLost(false);
     const first = REQUEST_ORDER.find((k) => errs[k]);
     if (first) {
-      document.getElementById(FOCUS_ID[first])?.focus();
+      // The summary sits above the form while the submit button can be screens below it: bring the summary
+      // into view and focus it (its links then jump to each field). Done after the summary has rendered.
+      setFailTick((n) => n + 1);
       return;
     }
     const slot = visit.slots.find((s) => s.index === f.slotIndex);
@@ -171,7 +217,9 @@ export default function RequestForm({
         // Keep everything typed; just mark this time unavailable and ask for another.
         setTaken((t) => new Set(t).add(slot.index));
         setF((s) => ({ ...s, slotIndex: null }));
+        onSlotTaken?.();
         setNotice(SLOT_TAKEN_MESSAGE);
+        setSlotLost(true); // the wording (and focus) follow how many times are left once availability refreshes
         window.setTimeout(() => slotsRef.current?.focus(), 0);
       } else if (err instanceof SchedulingApiError && err.code === "disabled") {
         setClosed(true);
@@ -191,20 +239,51 @@ export default function RequestForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-8" aria-busy={mutation.isPending}>
-      <ErrorSummary errors={errors} />
+      <ErrorSummary ref={summaryRef} errors={errors} />
       {notice && (
         <div
+          ref={noticeRef}
+          tabIndex={-1}
           role="alert"
           data-testid="request-notice"
-          className="flex items-start gap-2 rounded-md border-2 border-destructive bg-white p-4 font-semibold text-destructive"
+          className="flex scroll-mt-24 items-start gap-2 rounded-md border-2 border-destructive bg-white p-4 font-semibold text-destructive outline-none"
         >
           <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-          <p>{notice}</p>
+          <p>
+            {slotLost && notice === SLOT_TAKEN_MESSAGE && lastLost
+              ? SLOT_TAKEN_LAST_MESSAGE
+              : notice}
+          </p>
+        </div>
+      )}
+
+      {freeCount === 0 && (
+        <div
+          data-testid="request-no-times"
+          className="rounded-md border border-line-light bg-stone p-4"
+        >
+          <p className="font-semibold text-ink">
+            {isConfirmedVisit
+              ? "All appointment times for this visit are now booked."
+              : "All appointment times for this visit have now been requested."}
+          </p>
+          <p className="mt-1 text-slate">
+            You can still request an individual detailing appointment, check the community page for
+            future dates, or call Bob.
+          </p>
+          <NextSteps
+            communityHref={communityHref(communityId)}
+            attribution={quoteRef ?? undefined}
+          />
+          <p className="mt-3">
+            <CallBob phone={phone} />
+          </p>
         </div>
       )}
 
       <fieldset
         ref={slotsRef}
+        id="r-slots"
         tabIndex={-1}
         aria-describedby={errors.slot ? "err-slot" : undefined}
         className="min-w-0 outline-none"
@@ -248,7 +327,6 @@ export default function RequestForm({
                   </span>
                   <span className="text-sm">
                     {free ? `to ${formatTime(s.endAt)}` : "Not available"}
-                    {!free && <span className="sr-only">, unavailable</span>}
                   </span>
                 </label>
               </div>
@@ -444,7 +522,7 @@ export default function RequestForm({
         )}
         <button
           type="submit"
-          disabled={disabled}
+          disabled={disabled || freeCount === 0}
           className={`${btn({ variant: "primary", size: "lg" })} w-full sm:w-auto`}
         >
           {mutation.isPending

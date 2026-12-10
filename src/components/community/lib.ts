@@ -41,53 +41,15 @@ export const isNotFound = (e: unknown): boolean =>
   e instanceof NotFoundError || (e instanceof SchedulingApiError && e.code === "not_found");
 
 /**
- * Read the private token from the URL FRAGMENT only, then remove it from the address bar and history entry.
- * It is never taken from the path or query, never logged, and never stored.
+ * Read the private token from the URL FRAGMENT only. The fragment stays in the address bar on purpose: that is what
+ * lets a resident bookmark, copy or re-open the link later (browsers never send a fragment to a server or in a
+ * Referer header). It is never taken from the path or query, never logged, and never written to browser storage:
+ * the address bar IS the saved link.
  */
-export function takeFragmentToken(): string | null {
+export function readFragmentToken(): string | null {
   if (typeof window === "undefined") return null;
   const raw = window.location.hash.replace(/^#/, "");
-  if (!raw) return null;
-  try {
-    window.history.replaceState(
-      window.history.state,
-      "",
-      window.location.pathname + window.location.search,
-    );
-  } catch {
-    /* some embedded browsers refuse history changes: the token still stays out of every request URL */
-  }
-  return raw;
-}
-
-/**
- * Refresh support. The fragment is removed from the address bar after it is read, so the token is kept for THIS
- * TAB ONLY in sessionStorage (cleared when the tab closes, never shared with other tabs or sent anywhere except
- * the body of POST /api/public/status). It is stored only after the server accepted it, and cleared as soon as the
- * server says the link is invalid, expired or unknown.
- */
-export const STATUS_TOKEN_STORAGE_KEY = "bmd.community.status-token.v1";
-export function readStoredStatusToken(): string | null {
-  try {
-    const t = window.sessionStorage.getItem(STATUS_TOKEN_STORAGE_KEY);
-    return t && STATUS_TOKEN_RE.test(t) ? t : null;
-  } catch {
-    return null;
-  }
-}
-export function storeStatusToken(token: string): void {
-  try {
-    window.sessionStorage.setItem(STATUS_TOKEN_STORAGE_KEY, token);
-  } catch {
-    /* storage blocked: refresh then needs the original link */
-  }
-}
-export function clearStoredStatusToken(): void {
-  try {
-    window.sessionStorage.removeItem(STATUS_TOKEN_STORAGE_KEY);
-  } catch {
-    /* ignore */
-  }
+  return raw || null;
 }
 
 // ---------------------------------------------------------------- display
@@ -108,20 +70,22 @@ const clean = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
 export function formatClock(iso: string): string {
   return clean(hourFmt.format(new Date(iso))).replace(":00 ", " ");
 }
-/** "Thursday" when within a week of `now`, otherwise "Thursday, December 10". Georgia time. */
-export function formatDeadlineDay(iso: string, now: Date = new Date()): string {
+/** Always "Thursday, December 10": weekday AND date, so a deadline is never ambiguous. Georgia time. */
+export function formatDeadlineDay(iso: string): string {
   const d = new Date(iso);
-  const day = weekdayFmt.format(d);
-  const within = Math.abs(d.getTime() - now.getTime()) < 6 * 24 * 3600_000;
-  return within ? day : `${day}, ${monthDayFmt.format(d)}`;
+  return `${weekdayFmt.format(d)}, ${monthDayFmt.format(d)}`;
 }
-/** "Decision by Thursday at 5 PM." The date by which Bob decides whether a proposed visit goes ahead. */
-export function deadlineSentence(deadlineAt: string, now?: Date): string {
-  return `Decision by ${formatDeadlineDay(deadlineAt, now)} at ${formatClock(deadlineAt)}.`;
+/** "Decision by Thursday, December 10 at 5 PM." The date by which Bob decides whether a proposed visit goes ahead. */
+export function deadlineSentence(deadlineAt: string): string {
+  return `Decision by ${formatDeadlineDay(deadlineAt)} at ${formatClock(deadlineAt)}.`;
 }
-/** "Thursday at 5 PM" */
-export const deadlineShort = (deadlineAt: string, now?: Date): string =>
-  `${formatDeadlineDay(deadlineAt, now)} at ${formatClock(deadlineAt)}`;
+/** "Thursday, December 10 at 5 PM" */
+export const deadlineShort = (deadlineAt: string): string =>
+  `${formatDeadlineDay(deadlineAt)} at ${formatClock(deadlineAt)}`;
+
+/** The provisional promise, in one place: held, not confirmed, a decision date, and not guaranteed. */
+export const provisionalLead = (deadlineAt: string): string =>
+  `Your time is held provisionally. It is not a confirmed appointment yet. Decision by ${deadlineShort(deadlineAt)}. Until then the visit is not guaranteed to go ahead.`;
 
 /** True once the decision/booking deadline of a visit has passed (the server enforces the same cut-off). */
 export const deadlinePassed = (deadlineAt: string, now: Date = new Date()): boolean =>

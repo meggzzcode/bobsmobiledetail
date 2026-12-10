@@ -93,10 +93,11 @@ describe("path parsing", () => {
 
   it("formats the decision deadline in Georgia time", () => {
     // Wed Dec 9 2026 17:00 Georgia (EST) = 22:00Z
-    expect(deadlineSentence("2026-12-09T22:00:00.000Z", NOW)).toBe(
-      "Decision by Wednesday at 5 PM.",
+    // Always weekday AND date, however near the deadline is
+    expect(deadlineSentence("2026-12-09T22:00:00.000Z")).toBe(
+      "Decision by Wednesday, December 9 at 5 PM.",
     );
-    expect(deadlineSentence("2026-12-24T22:30:00.000Z", NOW)).toContain(
+    expect(deadlineSentence("2026-12-24T22:30:00.000Z")).toContain(
       "Thursday, December 24 at 5:30 PM",
     );
   });
@@ -150,7 +151,7 @@ describe("community page", () => {
     expect(within(cards[1]!).getByText("Confirmed")).toBeVisible();
     expect(within(cards[0]!).getByText(/\$65 per vehicle · about 45 min/)).toBeVisible();
     expect(within(cards[0]!).getByText("Decision by")).toBeVisible();
-    expect(within(cards[0]!).getByText("Wednesday at 12 PM")).toBeVisible();
+    expect(within(cards[0]!).getByText("Wednesday, December 9 at 12 PM")).toBeVisible();
     expect(text()).not.toMatch(/Confirmed by/);
     expect(within(cards[0]!).getByRole("link", { name: /Request a time/ })).toHaveAttribute(
       "href",
@@ -158,7 +159,12 @@ describe("community page", () => {
     );
     // confirmed: going ahead, the action directly books
     expect(within(cards[1]!).getByText("Book by")).toBeVisible();
-    expect(within(cards[1]!).getByText(/This visit is going ahead/)).toBeVisible();
+    // the explanation of proposed vs confirmed is said ONCE above the list, not repeated on every card
+    expect(within(cards[1]!).queryByText(/This visit is going ahead/)).toBeNull();
+    expect(within(cards[0]!).queryByText(/provisional/i)).toBeNull();
+    const key = screen.getByTestId("visit-key");
+    expect(key).toHaveTextContent(/Proposed:.*provisional/);
+    expect(key).toHaveTextContent(/Confirmed:.*going ahead/);
     expect(within(cards[1]!).getByRole("link", { name: /Book a time/ })).toHaveAttribute(
       "href",
       `/community/${CID}/visit/${VISITS.confirmed}`,
@@ -200,7 +206,7 @@ describe("visit page", () => {
       "Choose a time that works for you. This visit is proposed, so your appointment is provisional.",
     );
     expect(screen.getByTestId("visit-deadline")).toHaveTextContent(
-      "Decision by Wednesday at 12 PM.",
+      "Decision by Wednesday, December 9 at 12 PM.",
     );
     expect(text()).toMatch(/Park in the marked spaces behind the clubhouse/);
     expect(text()).toMatch(/Express Interior Refresh/);
@@ -216,7 +222,8 @@ describe("visit page", () => {
     expect(radios.length).toBeGreaterThan(2);
     const taken = radios.filter((r) => (r as HTMLInputElement).disabled);
     expect(taken.length).toBe(2); // the two fixture requests
-    expect(taken[0]).toHaveAccessibleName(/unavailable/i);
+    // one clean phrase: "<time> Not available" (no stray comma, no duplicated "unavailable")
+    expect(taken[0]).toHaveAccessibleName(/^\d{1,2}:\d{2} [AP]M Not available$/);
     const free = radios.find((r) => !(r as HTMLInputElement).disabled)!;
     fireEvent.click(free);
     expect((free as HTMLInputElement).checked).toBe(true);
@@ -368,7 +375,9 @@ describe("request form", () => {
     const result = screen.getByTestId("request-result");
     expect(result.textContent).not.toMatch(/booked|you're booked/i);
     expect(heading.textContent).not.toMatch(/confirmed/i);
-    expect(result).toHaveTextContent("Provisional");
+    expect(screen.getByTestId("status-badge")).toHaveTextContent("Not confirmed yet");
+    expect(result).toHaveTextContent("Requested time");
+    expect(result).toHaveTextContent("not guaranteed");
     expect(screen.getByTestId("result-ref").textContent).toMatch(/^BMD-/);
     expect(result).toHaveTextContent("Oak Ridge Commons");
     expect(result).toHaveTextContent("$65");
@@ -381,8 +390,11 @@ describe("request form", () => {
     expect(screen.getByTestId("status-link-guidance")).toHaveTextContent(
       "Save this link to check whether your appointment is confirmed. Keep it private—it gives access to your appointment details.",
     );
-    expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Open status page" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Copy private link" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open status page" })).toHaveAttribute(
+      "rel",
+      expect.stringContaining("noreferrer"),
+    );
     expect(result.textContent).not.toMatch(
       /we('| ha)ve (sent|emailed|texted)|email(ed)? (you|sent)|text(ed)? you/i,
     );
@@ -431,6 +443,75 @@ describe("request form", () => {
     expect((document.getElementById(chosen.id) as HTMLInputElement).checked).toBe(false);
   });
 
+  it("a failed submit moves focus to the error summary, and the time error is linkable to a selectable time", async () => {
+    mount(<VisitPage communityId={CID} visitId={VISITS.proposed} />);
+    await screen.findByRole("group", { name: /Choose your time/ });
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    submit();
+    const summary = await screen.findByTestId("request-error-summary");
+    await waitFor(() => expect(document.activeElement).toBe(summary));
+    expect(scroll).toHaveBeenCalled();
+    // the "Appointment time" entry is a real link that lands on a time you can pick (not a disabled one)
+    fireEvent.click(within(summary).getByRole("link", { name: /Appointment time/ }));
+    const active = document.activeElement as HTMLInputElement;
+    expect(active.name).toBe("slot");
+    expect(active.disabled).toBe(false);
+    // and a field error link focuses its field
+    fireEvent.click(within(summary).getByRole("link", { name: /Your name:/ }));
+    expect(document.activeElement).toBe(screen.getByLabelText(/Your name/));
+  });
+
+  it("when the LAST time is taken the form and typed details stay, with a specific message and other routes", async () => {
+    mount(<VisitPage communityId={CID} visitId={VISITS.proposed} />);
+    const free = await fillForm();
+    const chosen = free[0] as HTMLInputElement;
+    // every other free time goes first, then the chosen one (the page still shows them free)
+    for (const [i, r] of free.entries()) {
+      await demoPublicScheduling.requestSlot(CID, VISITS.proposed, {
+        slotIndex: Number(r.id.replace("slot-", "")),
+        name: `Other ${i}`,
+        phone: "(770) 555-0100",
+        vehicle: "Car",
+        suitableConfirmed: true,
+        requestId: `other-${i}`,
+      });
+    }
+    submit();
+    const note = await screen.findByTestId("request-notice");
+    expect(note).toHaveTextContent("That time has just been taken, and no other times are left");
+    expect(screen.queryByTestId("request-result")).toBeNull();
+    // typed details kept, form still there (not swapped for a bare "all booked" panel)
+    expect(screen.getByLabelText(/Your name/)).toHaveValue("Pat Example");
+    expect(screen.getByLabelText(/Mobile phone/)).toHaveValue("(770) 555-0199");
+    expect(screen.getByLabelText(/Vehicle make and model/)).toHaveValue("Honda Civic");
+    const none = await screen.findByTestId("request-no-times");
+    expect(within(none).getByRole("link", { name: "Check the community page" })).toBeVisible();
+    expect(within(none).getByRole("link", { name: "Request a private detail" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Request this time/ })).toBeDisabled();
+    expect((document.getElementById(chosen.id) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("a confirmed booking shows time, price, duration, parking, contact and the keep-details actions straight away", async () => {
+    mount(<VisitPage communityId={CID} visitId={VISITS.confirmed} />);
+    await fillForm();
+    submit(/Book this time/);
+    const result = await screen.findByTestId("request-result");
+    expect(screen.getByTestId("status-badge")).toHaveTextContent("Confirmed");
+    expect(result).toHaveTextContent("Your time");
+    expect(result).not.toHaveTextContent("Requested time");
+    expect(result).toHaveTextContent("Oak Ridge Commons");
+    expect(result).toHaveTextContent("$65");
+    expect(result).toHaveTextContent("About 45 min");
+    expect(screen.getByTestId("where-to-park")).toHaveTextContent(/Park /);
+    expect(result).toHaveTextContent("Contact Bob to make changes");
+    expect(screen.getByRole("button", { name: "Copy details" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Save details" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add to calendar" })).toBeVisible();
+    expect(result).toHaveTextContent(/one-time copy[\s\S]*won't update/);
+    expect(screen.getByRole("button", { name: "Copy private link" })).toBeVisible();
+  });
+
   it("shows the disabled state and NO success screen when the server says disabled", async () => {
     vi.spyOn(demoPublicScheduling, "requestSlot").mockRejectedValue(
       new SchedulingApiError("disabled", "closed"),
@@ -471,7 +552,8 @@ describe("status page", () => {
   const open = (hashOrQuery: string) =>
     window.history.replaceState({ k: 1 }, "", `/community/status/${hashOrQuery}`);
 
-  it("reads the token from the fragment, then removes it from the address and history", async () => {
+  it("reads the token from the fragment and KEEPS it in the address bar (the address is the saved link)", async () => {
+    window.sessionStorage.clear();
     open(`#${TOKENS.requested}`);
     const spy = vi.spyOn(demoPublicScheduling, "getStatus");
     mount(<StatusPage />);
@@ -480,89 +562,106 @@ describe("status page", () => {
       "Your request is received.",
     );
     expect(text()).toMatch(/not a confirmed appointment yet\. Decision by .* at /);
+    expect(text()).toMatch(/not guaranteed/);
     expect(text()).toContain(
       "Save this link to check whether your appointment is confirmed. Keep it private—it gives access to your appointment details.",
     );
-    expect(window.location.hash).toBe("");
-    expect(window.location.href).not.toContain(TOKENS.requested);
+    // the promise above is TRUE: the address bar still carries the token, nothing replaced it
+    expect(window.location.hash).toBe(`#${TOKENS.requested}`);
     expect(window.history.state).toEqual({ k: 1 });
     expect(spy).toHaveBeenCalledWith(TOKENS.requested);
     expect(text()).not.toContain(TOKENS.requested);
+    // never in browser storage
+    expect(window.sessionStorage.length).toBe(0);
+    expect(window.localStorage.length).toBe(0);
   });
 
-  it("a refresh keeps working: the token is kept for this tab only, after success, and cleared when refused", async () => {
-    window.sessionStorage.clear();
+  it("Copy private link copies the exact address that reopens this appointment, and a reload keeps working", async () => {
+    open(`#${TOKENS.requested}`);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    mount(<StatusPage />);
+    await screen.findByTestId("status-requested");
+    const field = screen.getByLabelText("Private status link") as HTMLInputElement;
+    expect(field.value).toBe(`${window.location.origin}/community/status/#${TOKENS.requested}`);
+    fireEvent.click(screen.getByRole("button", { name: "Copy private link" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(field.value));
+    expect(await screen.findByText("Private link copied.")).toBeVisible();
+    // the copied address, opened in a fresh page, restores the appointment
+    cleanup();
     open(`#${TOKENS.requested}`);
     mount(<StatusPage />);
     expect(await screen.findByTestId("status-requested")).toBeVisible();
-    expect(window.location.hash).toBe(""); // still stripped from the address bar
-    await waitFor(() =>
-      expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).toBe(TOKENS.requested),
-    );
-    cleanup();
-    // refresh: no fragment any more
-    open("");
-    mount(<StatusPage />);
-    expect(await screen.findByTestId("status-requested")).toBeVisible();
-    cleanup();
-    // an unknown token is refused and nothing is kept
-    window.sessionStorage.clear();
-    open("#AAAAAAAAAAAAAAAAAAAA");
-    mount(<StatusPage />);
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." }),
-    ).toBeVisible();
-    expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).toBeNull();
-    cleanup();
-    // a second tab (empty storage) with no fragment: the generic message, no request made
-    const spy = vi.spyOn(demoPublicScheduling, "getStatus");
-    open("");
-    mount(<StatusPage />);
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." }),
-    ).toBeVisible();
-    expect(spy).not.toHaveBeenCalled();
-    // a stored token the server no longer knows is cleared
-    cleanup();
-    window.sessionStorage.setItem("bmd.community.status-token.v1", "BBBBBBBBBBBBBBBBBBBB");
-    open("");
-    mount(<StatusPage />);
-    await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." });
-    await waitFor(() =>
-      expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).toBeNull(),
-    );
   });
 
-  it("a second private link in the same tab replaces the first at once and never shows the first reservation", async () => {
-    window.sessionStorage.clear();
+  it("another private link pasted into the same tab replaces the first at once", async () => {
     open(`#${TOKENS.requested}`);
     mount(<StatusPage />);
     expect(await screen.findByTestId("status-requested")).toBeVisible();
-    await waitFor(() =>
-      expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).toBe(TOKENS.requested),
-    );
-    cleanup();
-    // another link opened in this tab (same browser session): the old token is dropped as soon as the new one is read,
-    // so even a refresh before the server answers cannot fall back to the first reservation
-    open("#AAAAAAAAAAAAAAAAAAAA");
-    mount(<StatusPage />);
-    expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).not.toBe(
-      TOKENS.requested,
-    );
+    window.history.replaceState(null, "", `/community/status/#${TOKENS.confirmed}`);
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(await screen.findByTestId("status-confirmed")).toBeVisible();
+    expect(screen.queryByTestId("status-requested")).toBeNull();
+    // and an unknown one never shows the previous reservation
+    window.history.replaceState(null, "", "/community/status/#AAAAAAAAAAAAAAAAAAAA");
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
     expect(
       await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." }),
     ).toBeVisible();
-    expect(window.sessionStorage.getItem("bmd.community.status-token.v1")).toBeNull();
+    expect(screen.queryByTestId("status-confirmed")).toBeNull();
   });
 
-  it("ignores a token in the path or query string (fragment only)", async () => {
+  it("a token in the path or query string is ignored (fragment only) and the page explains what is needed", async () => {
     const spy = vi.spyOn(demoPublicScheduling, "getStatus");
     window.history.replaceState(null, "", `/community/status/?token=${TOKENS.requested}`);
     mount(<StatusPage />);
     expect(
-      await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." }),
+      await screen.findByRole("heading", { level: 1, name: "Open your private status link." }),
     ).toBeVisible();
+    expect(text()).not.toMatch(/couldn't find/i); // guidance, not blame
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("a status read that is rate limited says to try again shortly, not 'couldn't find'", async () => {
+    open(`#${TOKENS.requested}`);
+    vi.spyOn(demoPublicScheduling, "getStatus").mockRejectedValue(
+      new SchedulingApiError("rate_limited", ""),
+    );
+    mount(<StatusPage />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Please try again shortly." }),
+    ).toBeVisible();
+    expect(text()).not.toMatch(/couldn't find that appointment/i);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+
+  it("re-checks when the page comes back and on 'Check again', so an owner confirmation appears without a reload", async () => {
+    open(`#${TOKENS.requested}`);
+    const real = await demoPublicScheduling.getStatus(TOKENS.requested);
+    const spy = vi.spyOn(demoPublicScheduling, "getStatus");
+    mount(<StatusPage />);
+    expect(await screen.findByTestId("status-requested")).toBeVisible();
+    expect(spy).toHaveBeenCalledTimes(1);
+    // owner confirms; the resident returns to the tab
+    spy.mockResolvedValue({ ...real, status: "confirmed", visitStatus: "confirmed" });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(await screen.findByTestId("status-confirmed")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Your appointment is confirmed.",
+    );
+    expect(screen.getByTestId("status-badge")).toHaveTextContent("Confirmed");
+    expect(screen.getByText("Update: your appointment is now confirmed.")).toBeInTheDocument();
+    // the explicit control works too (and a failed re-check keeps the last answer, with an honest note)
+    spy.mockRejectedValue(new SchedulingApiError("rate_limited", ""));
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(await screen.findByText(/Too many checks just now/)).toBeVisible();
+    expect(screen.getByTestId("status-confirmed")).toBeVisible();
   });
 
   it("confirmed: full public details, save, calendar and contact (no other residents)", async () => {
@@ -573,14 +672,18 @@ describe("status page", () => {
       "Your appointment is confirmed.",
     );
     expect(box).toHaveTextContent("Oak Ridge Commons");
-    expect(box).toHaveTextContent("Start time");
+    expect(box).toHaveTextContent("Your time");
+    expect(box).not.toHaveTextContent("Requested time");
+    expect(screen.getByTestId("status-badge")).toHaveTextContent("Confirmed");
     expect(box).toHaveTextContent("About 45 min");
     expect(box).toHaveTextContent("Agreed price");
     expect(box).toHaveTextContent("$65");
     expect(box).toHaveTextContent("Park in the marked spaces behind the clubhouse");
     expect(box).toHaveTextContent(/BMD-/);
-    expect(screen.getByRole("button", { name: /Save appointment details/ })).toBeVisible();
-    expect(screen.getByRole("button", { name: /Add to my calendar/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Copy details" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Save details" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add to calendar" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Copy private link" })).toBeVisible();
     expect(text()).toMatch(/won't update if anything changes/);
     expect(text()).toMatch(/Contact Bob to make changes/);
     expect(text()).not.toMatch(/Riley|Casey|Jordan|Morgan/);
@@ -596,10 +699,6 @@ describe("status page", () => {
     mount(<StatusPage />);
     await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." });
     expect(spy).not.toHaveBeenCalled();
-    cleanup();
-    open("");
-    mount(<StatusPage />);
-    await screen.findByRole("heading", { level: 1, name: "We couldn't find that appointment." });
   });
 
   it("visit not proceeding: respectful message with links, no other date", async () => {
@@ -653,14 +752,17 @@ describe("privacy and partnerships copy", () => {
       "StatusPage",
       "parts",
       "lib",
+      "appointment",
+      "ShellFallback",
     ]) {
       const src = readFileSync(
         `src/components/community/${f}.${f === "lib" ? "ts" : "tsx"}`,
         "utf8",
       );
       expect(src, f).not.toMatch(/localStorage|indexedDB|document\.cookie/);
-      // the ONLY storage is the tab-scoped private status token (lib.ts), never resident details
-      if (f !== "lib") expect(src, f).not.toMatch(/sessionStorage/);
+      // the private status token lives in the URL fragment only, never in browser storage
+      expect(src, f).not.toMatch(/sessionStorage/);
+      expect(src, f).not.toMatch(/history\.(replace|push)State/);
       expect(src, f).not.toMatch(/console\.(log|info|debug)/);
       expect(src, f).not.toMatch(/https?:\/\/(?!maps\.apple)/);
     }

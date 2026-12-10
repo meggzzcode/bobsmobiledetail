@@ -371,7 +371,70 @@ describe("promotion links and wording", () => {
     const preview = flyerSvg({ ...base, preview: true });
     expect(preview).not.toContain('shape-rendering="crispEdges"');
     expect(preview).toContain("PREVIEW");
-    expect(flyerSvg({ ...base, kind: "community" })).toContain("Right here at Oak");
+    expect(flyerSvg({ ...base, kind: "community" })).toContain("At Oak");
+  });
+  it("leads with the benefit headline and the community name, never the generic 'Detailing visit'", () => {
+    const base = {
+      kind: "visit" as const,
+      businessName: "Bob's Mobile Detail",
+      phone: "(770) 555-0100",
+      communityName: "Oak Ridge Commons",
+      url: "https://www.example.org/community/c1/visit/v1/",
+      date: "Friday, December 11",
+      time: "12:00 PM – 4:00 PM",
+      service: "Express Refresh",
+      price: "$65",
+      duration: "about 45 min",
+      status: "proposed" as const,
+      deadline: "Wednesday, December 9, 12:00 PM",
+    };
+    for (const svg of [
+      flyerSvg(base),
+      flyerSvg({ ...base, status: "confirmed" }),
+      flyerSvg({ ...base, kind: "community" }),
+    ]) {
+      expect(svg).toContain("A cleaner car,");
+      expect(svg).toContain("right here at home.");
+      expect(svg).not.toContain("Detailing visit");
+      expect(svg).toContain("Oak Ridge Commons");
+    }
+    const p = flyerSvg(base);
+    expect(p).toContain("Proposed visit: not yet confirmed");
+    expect(p).toContain("about 45 min");
+    expect(flyerSvg({ ...base, status: "confirmed" })).not.toContain("not yet confirmed");
+  });
+  it("draws the QR code large (at least a quarter of the page width) with no empty band above it", () => {
+    const widths = (svg: string) => {
+      // the QR group is the <g transform="translate(x y)"> holding a square white rect of the QR size
+      const m =
+        /<g transform="translate\(([\d.]+) ([\d.]+)\)"><rect width="([\d.]+)" height="([\d.]+)"/.exec(
+          svg,
+        );
+      return { x: Number(m![1]), y: Number(m![2]), size: Number(m![3]) };
+    };
+    const model = {
+      kind: "visit" as const,
+      businessName: "Bob's Mobile Detail",
+      phone: "(770) 555-0100",
+      communityName: "Oak Ridge Commons",
+      url: "https://www.example.org/community/c1/visit/v1/",
+      date: "Friday, December 11",
+      time: "12:00 PM – 4:00 PM",
+      service: "Express Refresh",
+      price: "$65",
+      duration: "about 45 min",
+      status: "proposed" as const,
+      deadline: "Wednesday, December 9, 12:00 PM",
+    };
+    for (const m of [
+      model,
+      { ...model, status: "confirmed" as const },
+      { ...model, kind: "community" as const },
+    ]) {
+      const q = widths(flyerSvg(m));
+      expect(q.size / 850).toBeGreaterThanOrEqual(0.26);
+      expect(q.y + q.size).toBeLessThan(1100); // inside the page
+    }
   });
 });
 
