@@ -19,6 +19,7 @@ if (isPrerendering) {
 }
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { STEP_STATE_KEY } from "@/features/quote/flow";
 
 export const getRouter = () => {
   // One client per request: a module-level QueryClient leaks cached data between SSR requests.
@@ -27,7 +28,11 @@ export const getRouter = () => {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    scrollRestoration: true,
+    // A quote step entry (pushed by the quote flow) must not be scrolled to the top by the router a frame after
+    // the flow has scrolled to the field it is focusing: the flow places the scroll itself on every step change.
+    scrollRestoration: ({ location }) =>
+      (location.state as unknown as Record<string, unknown> | undefined)?.[STEP_STATE_KEY] ===
+      undefined,
     // "preserve" lets the static prerender (which requests /path/) render without a redirect loop.
     trailingSlash: "preserve",
     // Lets Query own freshness; set caching defaults on the QueryClient, not the router.

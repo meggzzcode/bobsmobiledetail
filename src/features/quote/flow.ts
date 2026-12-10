@@ -43,6 +43,9 @@ import {
 import { startingPriceFor, quoteView, type QuoteView } from "./pricing-client";
 
 export type StepId = 1 | 2 | 3;
+/** Key of the history-state entry that marks a quote step (see QuoteFlow and the router's scroll restoration). */
+export const STEP_STATE_KEY = "bmdQuoteStep";
+
 export const STEP_TITLES: Record<StepId, string> = {
   1: "Your vehicle",
   2: "Your detail",

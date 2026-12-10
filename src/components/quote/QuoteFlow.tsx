@@ -24,6 +24,7 @@ import {
   FIELD_LABELS,
   FIELD_STEP,
   STEP_FIELDS,
+  STEP_STATE_KEY,
   STEP_TITLES,
   estimateDisplay,
   firstInvalidStep,
@@ -153,8 +154,10 @@ function headerBottom(): number {
 }
 
 /** Native history entries per step, so the browser Back button moves between steps (no personal data in them). */
-const STEP_KEY = "bmdQuoteStep";
-function pushStepEntry(s: StepId) {
+const STEP_KEY = STEP_STATE_KEY;
+/** The step of the entry each step entry was pushed from, so the in-page Back only uses history.back() when it lands on the right step. */
+const PREV_KEY = "bmdQuotePrev";
+function pushStepEntry(s: StepId, prev: StepId) {
   try {
     const st = (window.history.state ?? {}) as Record<string, unknown>;
     const idx =
@@ -167,6 +170,7 @@ function pushStepEntry(s: StepId) {
         __TSR_key: key,
         ...(idx !== undefined ? { __TSR_index: idx } : {}),
         [STEP_KEY]: s,
+        [PREV_KEY]: prev,
       },
       "",
     );
@@ -177,6 +181,23 @@ function pushStepEntry(s: StepId) {
 function stepFromHistory(): StepId {
   const v = (window.history.state as Record<string, unknown> | null)?.[STEP_KEY];
   return v === 2 || v === 3 ? v : 1;
+}
+/** The step of the entry before this one (what history.back() would show), or null when unknown. */
+function prevStepFromHistory(): StepId | null {
+  const v = (window.history.state as Record<string, unknown> | null)?.[PREV_KEY];
+  return v === 1 || v === 2 || v === 3 ? v : null;
+}
+/** Marks the current entry as step 1 with nothing before it (a fresh flow, whatever an earlier visit left here). */
+function resetStepEntry() {
+  try {
+    const st = window.history.state as Record<string, unknown> | null;
+    if (st && (st[STEP_KEY] !== undefined || st[PREV_KEY] !== undefined)) {
+      const { [PREV_KEY]: _prev, ...rest } = st;
+      window.history.replaceState({ ...rest, [STEP_KEY]: 1 }, "");
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 function initialForm(config: PricingConfig, service?: string, concern?: string): QuoteForm {
@@ -212,7 +233,9 @@ export function QuoteFlow({
   const [token, setToken] = useState("");
   const [tokenResets, setTokenResets] = useState(0);
   const [announce, setAnnounce] = useState("");
-  const [focusReq, setFocusReq] = useState<{ field: FieldId; n: number } | null>(null);
+  const [focusReq, setFocusReq] = useState<{ field: FieldId; n: number; landing: boolean } | null>(
+    null,
+  );
   /**
    * The random id of this request (no personal data; held in memory only). It stays the same while the outcome
    * of a send is uncertain, so the server recognises a resend of the same request and answers with the original
@@ -238,13 +261,7 @@ export function QuoteFlow({
   useEffect(() => {
     setHydrated(true);
     // A fresh flow always starts at step 1, whatever step a previous visit left in this history entry.
-    try {
-      const st = window.history.state as Record<string, unknown> | null;
-      if (st && st[STEP_KEY] !== undefined)
-        window.history.replaceState({ ...st, [STEP_KEY]: 1 }, "");
-    } catch {
-      /* ignore */
-    }
+    resetStepEntry();
   }, []);
   const topRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -339,7 +356,7 @@ export function QuoteFlow({
   const stepRef = useRef<StepId>(1);
   const go = useCallback(
     (s: StepId, fromHistory = false) => {
-      if (!fromHistory && s !== stepRef.current) pushStepEntry(s);
+      if (!fromHistory && s !== stepRef.current) pushStepEntry(s, stepRef.current);
       stepRef.current = s;
       onStepChange?.(s);
       setStep(s);
@@ -350,7 +367,9 @@ export function QuoteFlow({
   );
   /** The in-page Back button: undo our own history entry when there is one, so Back never stacks entries. */
   const goBack = (s: StepId) => {
-    if (s === stepRef.current - 1 && stepFromHistory() === stepRef.current) {
+    // Only when the entry before this one IS the step asked for: after a jump (an "Edit" on the summary, a
+    // refused field on an earlier step) the entry before is a different step and history.back() would land there.
+    if (stepFromHistory() === stepRef.current && prevStepFromHistory() === s) {
       // Show the step now; the history move afterwards only keeps the browser's entries in step.
       go(s, true);
       window.history.back();
@@ -395,9 +414,10 @@ export function QuoteFlow({
     // The error summary first (clear of the sticky header), then the field, scrolled only if it is still hidden.
     const summary = summaryRef.current;
     summary?.scrollIntoView({ block: "start", behavior: "instant" });
-    // Several problems: the summary (with a link to each) is the place to land, so it stays in view even on a
-    // short phone screen. One problem: go straight to its field.
-    if (summary && summary.querySelectorAll("li").length > 1) {
+    // After a refusal with several problems: the summary (with a link to each) is the place to land, so it stays
+    // in view even on a short phone screen. One problem, or a field the customer asked for (a summary link, an
+    // Edit button): go straight to that field.
+    if (focusReq.landing && summary && summary.querySelectorAll("li").length > 1) {
       summary.focus({ preventScroll: true });
       return;
     }
@@ -408,9 +428,10 @@ export function QuoteFlow({
     return () => window.cancelAnimationFrame(raf);
   }, [focusReq]);
 
-  const requestFocus = (field: FieldId) => {
+  /** `landing`: arriving at errors (Continue or Send refused); not set when the customer chose the field. */
+  const requestFocus = (field: FieldId, landing = false) => {
     focusPending.current = true;
-    setFocusReq((r) => ({ field, n: (r?.n ?? 0) + 1 }));
+    setFocusReq((r) => ({ field, n: (r?.n ?? 0) + 1, landing }));
   };
 
   function next() {
@@ -423,7 +444,7 @@ export function QuoteFlow({
     });
     const first = STEP_FIELDS[step].find((f) => errs[f]);
     if (first) {
-      requestFocus(first);
+      requestFocus(first, true);
       return;
     }
     go((step + 1) as StepId);
@@ -443,7 +464,7 @@ export function QuoteFlow({
     });
     const first = STEP_FIELDS[step].find((f) => errs[f]);
     if (first) {
-      requestFocus(first);
+      requestFocus(first, true);
       return;
     }
     for (const s of [1, 2] as StepId[]) {
@@ -475,7 +496,7 @@ export function QuoteFlow({
       setErrors(bad.errors);
       go(bad.step);
       const f = STEP_FIELDS[bad.step].find((x) => bad.errors[x]);
-      if (f) requestFocus(f);
+      if (f) requestFocus(f, true);
       return;
     }
     if (blocked || (change && !change.reviewed)) return;
@@ -514,7 +535,7 @@ export function QuoteFlow({
         const first = STEP_FIELDS[s].find((f) => errs[f]);
         setErrors(errs);
         go(s);
-        if (first) requestFocus(first);
+        if (first) requestFocus(first, true);
       }
       if (res.error === "pricing_changed") await onPricingChanged(res.pricing);
       sending.current = false;
@@ -649,6 +670,7 @@ export function QuoteFlow({
     setStatus({ kind: "idle" });
     onStepChange?.(1);
     stepRef.current = 1;
+    resetStepEntry();
     setStep(1);
   }
 

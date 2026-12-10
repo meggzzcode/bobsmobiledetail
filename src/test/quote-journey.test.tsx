@@ -154,6 +154,51 @@ describe("quote journey: browser Back moves between steps (C-07)", () => {
     expect(heading()).toHaveTextContent("Your vehicle");
     await waitFor(() => expect(window.history.state?.bmdQuoteStep ?? 1).toBe(1));
   });
+
+  it("Back after jumping from step 3 to step 2 (summary Edit) goes to step 1, not back to step 3", async () => {
+    render(<QuoteFlow initialService="interior-refresh" />);
+    click(radio("SUV / Crossover"));
+    cont();
+    cont();
+    expect(heading()).toHaveTextContent("Your details");
+    // "Edit" on the service line of the summary is a forward jump to step 2 (a new history entry).
+    click(screen.getAllByRole("button", { name: /Edit/ })[1]!);
+    await waitFor(() => expect(heading()).toHaveTextContent("Your detail"));
+    click(screen.getByRole("button", { name: /^Back$/ }));
+    await waitFor(() => expect(heading()).toHaveTextContent("Your vehicle"));
+    // and it stays there once the browser has finished moving through its entries
+    await new Promise((r) => setTimeout(r, 50));
+    expect(heading()).toHaveTextContent("Your vehicle");
+  });
+});
+
+describe("quote journey: where focus lands on errors", () => {
+  it("several problems land on the summary; a summary link focuses exactly that field", async () => {
+    render(<QuoteFlow />);
+    click(radio("SUV / Crossover"));
+    cont();
+    cont(); // no concern, no service: two problems
+    const summary = screen.getByTestId("quote-error-summary");
+    await waitFor(() => expect(summary).toHaveFocus());
+    click(screen.getByRole("link", { name: /^Service:/ }));
+    await waitFor(() => {
+      const wrap = document.querySelector('[data-field="service"]')!;
+      expect(wrap.contains(document.activeElement)).toBe(true);
+    });
+  });
+
+  it("one problem goes straight to its field", async () => {
+    render(<QuoteFlow />);
+    click(radio("SUV / Crossover"));
+    cont();
+    click(check(/Dirty interior/)); // a concern but no service: one problem
+    cont();
+    expect(screen.getByTestId("quote-error-summary").querySelectorAll("li")).toHaveLength(1);
+    await waitFor(() => {
+      const wrap = document.querySelector('[data-field="service"]')!;
+      expect(wrap.contains(document.activeElement)).toBe(true);
+    });
+  });
 });
 
 describe("quote journey: acknowledgment (demo)", () => {
