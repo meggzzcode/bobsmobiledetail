@@ -165,13 +165,12 @@ describe("Services page", () => {
     expect((await screen.findAllByText("X")).length).toBeGreaterThan(0);
   });
 
-  it("adapts to an added service (four entries, four compare columns, four anchors)", async () => {
+  it("adapts to an added service (four entries, four anchors)", async () => {
     fx.services = [...SERVICES, svc({ id: "c", name: "Charlie" }), svc({ id: "d", name: "Delta" })];
     renderPage(ServicesRoute, "/services");
     await screen.findByRole("heading", { level: 1 });
     for (const id of ["a", "b", "c", "d"]) expect(document.getElementById(id)).toBeTruthy();
-    const table = screen.getByRole("table", { hidden: true });
-    expect(within(table).getAllByRole("columnheader", { hidden: true })).toHaveLength(4);
+    expect(screen.queryByRole("table", { hidden: true })).toBeNull();
     expect(quoteLinks().filter((h) => h.includes("service=d")).length).toBeGreaterThan(0);
   });
 
@@ -207,11 +206,11 @@ describe("Services page", () => {
     expect(screen.getAllByText(new RegExp(real.QUOTE_PRICE_LABEL)).length).toBeGreaterThan(0);
   });
 
-  it("shows inclusions and the price note only inside the expandable details", async () => {
+  it("shows the description, inclusions and price note only inside the expandable details", async () => {
     fx.priceNote = "Sample note about estimates.";
     fx.services = [svc({ id: "a", name: "Alpha", inclusions: ["Hand wax"] }), SERVICES[1]!];
     renderPage(ServicesRoute, "/services");
-    const [toggle] = await screen.findAllByRole("button", { name: "What's included" });
+    const [toggle] = await screen.findAllByRole("button", { name: "Details" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle!);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -406,29 +405,26 @@ describe("Partnerships page", () => {
     await screen.findByRole("heading", { level: 1 });
     for (const f of real.partnerships.faq.items)
       expect(screen.getByRole("button", { name: f.q })).toBeInTheDocument();
-    expect(screen.getAllByText(/Call Bob/).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText(/Email Bob/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/Call Bob/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Email Bob/).length).toBeGreaterThanOrEqual(1);
     expect(document.getElementById("inquiry")).toBeTruthy();
   });
 
-  it("omits the optional service-day and pilot sections when their copy is empty", async () => {
+  it("states the roles section only when its copy exists", async () => {
     fx.partnerships = {
       ...real.partnerships,
       serviceDay: { eyebrow: "", heading: "", body: "", points: [] },
-      pilot: { eyebrow: "", heading: "", body: "", points: [] },
     };
     renderPage(PartnersRoute, "/partnerships");
     await screen.findByRole("heading", { level: 1 });
     expect(document.getElementById("day-h")).toBeNull();
-    expect(document.getElementById("pilot-h")).toBeNull();
     expect(document.getElementById("inquiry")).toBeTruthy();
   });
 
-  it("copes with a different number of benefits, steps and FAQs", async () => {
+  it("copes with a different number of steps and FAQs", async () => {
     const p = real.partnerships;
     fx.partnerships = {
       ...p,
-      benefits: p.benefits.slice(0, 1),
       process: { ...p.process, steps: [...p.process.steps, ...p.process.steps].slice(0, 5) },
       faq: { ...p.faq, items: p.faq.items.slice(0, 2) },
     };

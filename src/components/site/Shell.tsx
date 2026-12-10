@@ -1,13 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Menu, Phone, MessageSquare, X, Instagram, Facebook, Mail } from "lucide-react";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetDescription,
-  SheetClose,
-} from "@/components/ui/sheet";
 import { DEMO_MODE, DEMO_NOTICE, PRIVATE_PREVIEW, STAGING_NOTICE } from "@/config/demo";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useTyping } from "@/hooks/use-typing";
@@ -50,7 +43,32 @@ export function DemoNotice() {
 }
 
 export function Header() {
-  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDetailsElement>(null);
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+  const closeMenu = useCallback((returnFocus: boolean) => {
+    const d = ref.current;
+    if (!d?.open) return;
+    d.open = false;
+    if (returnFocus) d.querySelector<HTMLElement>("summary")?.focus();
+  }, []);
+  // Enhancement after hydration: Escape and a tap outside close the menu (focus returns to the trigger on
+  // Escape), and following a link closes it. Opening needs no script at all (native <details>).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeMenu(true);
+    };
+    const onPointer = (e: PointerEvent) => {
+      const d = ref.current;
+      if (d?.open && e.target instanceof Node && !d.contains(e.target)) closeMenu(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [closeMenu]);
+  useEffect(() => closeMenu(false), [pathname, closeMenu]);
   return (
     <header className="sticky top-0 z-40 border-b border-line-light bg-paper">
       <div className="wrap flex h-[4.25rem] items-center justify-between gap-4 lg:h-[5rem]">
@@ -83,82 +101,69 @@ export function Header() {
             to="/request-quote"
             className={btn({ variant: "primary", size: "sm", className: "hidden sm:inline-flex" })}
           >
-            Request a quote <Arrow />
+            Get a quote <Arrow />
           </Link>
-          <button
-            type="button"
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-ink/25 pr-4 pl-3.5 text-sm font-semibold text-ink transition-colors duration-(--motion-fast) hover:border-ink lg:hidden"
-            aria-label="Open menu"
-            aria-expanded={open}
-            onClick={() => setOpen(true)}
-          >
-            <Menu className="size-5 text-teal-deep" aria-hidden="true" />
-            Menu
-          </button>
+          {/* Native disclosure: opens on the very first tap, before any script has loaded. */}
+          <details ref={ref} data-menu className="group/menu lg:hidden">
+            <summary className="inline-flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-ink/25 pr-4 pl-3.5 text-sm font-semibold text-ink transition-colors duration-(--motion-fast) hover:border-ink [&::-webkit-details-marker]:hidden">
+              <Menu className="size-5 text-teal-deep group-open/menu:hidden" aria-hidden="true" />
+              <X
+                className="hidden size-5 text-teal-deep group-open/menu:block"
+                aria-hidden="true"
+              />
+              <span className="group-open/menu:hidden">Menu</span>
+              <span className="hidden group-open/menu:inline">Close</span>
+            </summary>
+            <div
+              className="on-dark absolute inset-x-0 top-full max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-t border-line-dark bg-ink px-5 pt-2 text-white shadow-xl"
+              style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
+            >
+              <nav aria-label="Mobile">
+                <ul>
+                  {MENU_NAV.map((n) => (
+                    <li key={n.to} className="border-b border-line-dark">
+                      <Link
+                        to={n.to}
+                        activeOptions={{ exact: n.to === "/" }}
+                        onClick={() => closeMenu(false)}
+                        className="flex min-h-14 items-center justify-between font-display text-[1.7rem] font-bold text-white data-[status=active]:text-teal"
+                      >
+                        {n.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <div className="pt-5">
+                <Link
+                  to="/request-quote"
+                  onClick={() => closeMenu(false)}
+                  className={btn({ variant: "teal", size: "lg", className: "w-full" })}
+                >
+                  Get a quote <Arrow />
+                </Link>
+                <p className="mt-4 mb-2 text-sm text-mist">
+                  Prefer to call or text Bob? {business.serviceAreaText}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <ContactAction
+                    kind="call"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-md border border-line-dark font-semibold text-white"
+                  >
+                    <Phone className="size-4 text-teal" aria-hidden="true" /> Call
+                  </ContactAction>
+                  <ContactAction
+                    kind="text"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-md border border-line-dark font-semibold text-white"
+                  >
+                    <MessageSquare className="size-4 text-teal" aria-hidden="true" /> Text
+                  </ContactAction>
+                </div>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent
-          side="right"
-          className="on-dark w-full max-w-sm border-line-dark bg-ink p-0 text-white [&>button]:hidden"
-        >
-          <div className="flex h-[4.25rem] items-center justify-between border-b border-line-dark px-4">
-            <Logo tone="dark" />
-            <SheetClose
-              className="grid size-11 place-items-center rounded-full border border-line-dark"
-              aria-label="Close menu"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </SheetClose>
-          </div>
-          <SheetTitle className="sr-only">Menu</SheetTitle>
-          <SheetDescription className="sr-only">Site navigation</SheetDescription>
-          <nav
-            aria-label="Mobile"
-            className="flex h-[calc(100%-4.25rem)] flex-col overflow-y-auto px-5 pt-2"
-            style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
-          >
-            <ul>
-              {MENU_NAV.map((n) => (
-                <li key={n.to} className="border-b border-line-dark">
-                  <Link
-                    to={n.to}
-                    activeOptions={{ exact: n.to === "/" }}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-14 items-center justify-between font-display text-[1.7rem] font-bold text-white data-[status=active]:text-teal"
-                  >
-                    {n.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-auto pt-6">
-              <p className="mb-3 text-sm text-mist">{business.serviceAreaText}</p>
-              <div className="grid grid-cols-2 gap-2">
-                <ContactAction
-                  kind="call"
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-md border border-line-dark font-semibold text-white"
-                >
-                  <Phone className="size-4 text-teal" aria-hidden="true" /> Call
-                </ContactAction>
-                <ContactAction
-                  kind="text"
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-md border border-line-dark font-semibold text-white"
-                >
-                  <MessageSquare className="size-4 text-teal" aria-hidden="true" /> Text
-                </ContactAction>
-              </div>
-              <Link
-                to="/request-quote"
-                onClick={() => setOpen(false)}
-                className={btn({ variant: "teal", size: "lg", className: "mt-2 w-full" })}
-              >
-                Request a quote <Arrow />
-              </Link>
-            </div>
-          </nav>
-        </SheetContent>
-      </Sheet>
     </header>
   );
 }
@@ -219,7 +224,7 @@ export function MobileBar() {
             className: "min-h-12 px-3 text-base font-bold",
           })}
         >
-          Request a quote <Arrow className="max-[379px]:hidden" />
+          Get a quote <Arrow className="max-[379px]:hidden" />
         </Link>
       </div>
     </aside>
@@ -280,87 +285,81 @@ function CompactFooter() {
 
 export function Footer({ compact = false }: { compact?: boolean }) {
   if (compact) return <CompactFooter />;
+  const link =
+    "inline-flex min-h-11 items-center transition-colors duration-(--motion-fast) hover:text-white";
   return (
     <footer className="on-dark bg-ink-2 text-mist">
-      <div className="wrap grid gap-8 py-10 md:grid-cols-[1.3fr_1fr_1.1fr] md:gap-12 md:py-16">
+      <div className="wrap grid gap-6 py-8 md:grid-cols-[1.2fr_1fr_1fr] md:gap-12 md:py-12">
         <div>
           <Logo size="lg" tone="dark" />
-          <p className="mt-4 max-w-sm text-[0.95rem]">{business.description}</p>
-          <p className="mt-3 text-sm max-md:hidden">{business.appointmentText}</p>
+          <p className="mt-3 max-w-sm text-[0.95rem]">{business.serviceAreaText}</p>
+          <p className="mt-1 text-sm">{business.appointmentText}</p>
         </div>
         <nav aria-label="Footer">
-          <p className="eyebrow mb-3 text-white md:mb-4">Explore</p>
-          <ul className="grid grid-cols-2 gap-x-4 md:block md:space-y-1">
-            {[...NAV, { to: "/request-quote", label: "Request a quote" } as const].map((n) => (
+          <ul className="grid grid-cols-2 gap-x-4 md:block">
+            {[...NAV, { to: "/request-quote", label: "Get a quote" } as const].map((n) => (
               <li key={n.to}>
-                <Link
-                  to={n.to}
-                  className="inline-block py-1 transition-colors duration-(--motion-fast) hover:text-white"
-                >
+                <Link to={n.to} className={link}>
                   {n.label}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
-        <div>
-          <p className="eyebrow mb-3 text-white md:mb-4">Contact</p>
-          <ul className="space-y-2">
+        <ul>
+          <li>
+            <ContactAction
+              kind="call"
+              className="inline-flex min-h-11 items-center gap-2 text-left font-semibold text-white hover:text-teal"
+            >
+              <Phone className="size-4 text-teal" aria-hidden="true" /> {business.phoneDisplay}
+            </ContactAction>
+          </li>
+          {business.email && (
             <li>
               <ContactAction
-                kind="call"
-                className="inline-flex items-center gap-2 py-1 text-left font-semibold text-white hover:text-teal"
+                kind="email"
+                className="inline-flex min-h-11 items-center gap-2 text-left break-all hover:text-white"
               >
-                <Phone className="size-4 text-teal" aria-hidden="true" /> {business.phoneDisplay}
+                <Mail className="size-4 shrink-0 text-teal" aria-hidden="true" /> {business.email}
               </ContactAction>
             </li>
-            {business.email && (
-              <li>
-                <ContactAction
-                  kind="email"
-                  className="inline-flex items-center gap-2 py-1 text-left break-all hover:text-white"
+          )}
+          {(business.instagram || business.facebook) && (
+            <li className="flex gap-3 pt-2">
+              {business.instagram && (
+                <a
+                  href={business.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="grid size-11 place-items-center rounded-md border border-line-dark transition-colors duration-(--motion-fast) hover:border-teal hover:text-teal"
+                  aria-label="Bob's on Instagram (opens in a new tab)"
                 >
-                  <Mail className="size-4 shrink-0 text-teal" aria-hidden="true" /> {business.email}
-                </ContactAction>
-              </li>
-            )}
-            {(business.instagram || business.facebook) && (
-              <li className="flex gap-3 pt-1">
-                {business.instagram && (
-                  <a
-                    href={business.instagram}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="grid size-11 place-items-center rounded-md border border-line-dark transition-colors duration-(--motion-fast) hover:border-teal hover:text-teal"
-                    aria-label="Bob's on Instagram (opens in a new tab)"
-                  >
-                    <Instagram className="size-5" aria-hidden="true" />
-                  </a>
-                )}
-                {business.facebook && (
-                  <a
-                    href={business.facebook}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="grid size-11 place-items-center rounded-md border border-line-dark transition-colors duration-(--motion-fast) hover:border-teal hover:text-teal"
-                    aria-label="Bob's on Facebook (opens in a new tab)"
-                  >
-                    <Facebook className="size-5" aria-hidden="true" />
-                  </a>
-                )}
-              </li>
-            )}
-          </ul>
-          <p className="mt-4 text-sm max-md:hidden">{business.serviceAreaText}</p>
-        </div>
+                  <Instagram className="size-5" aria-hidden="true" />
+                </a>
+              )}
+              {business.facebook && (
+                <a
+                  href={business.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="grid size-11 place-items-center rounded-md border border-line-dark transition-colors duration-(--motion-fast) hover:border-teal hover:text-teal"
+                  aria-label="Bob's on Facebook (opens in a new tab)"
+                >
+                  <Facebook className="size-5" aria-hidden="true" />
+                </a>
+              )}
+            </li>
+          )}
+        </ul>
       </div>
       <div className="border-t border-line-dark">
-        <div className="wrap flex flex-col gap-2 py-5 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="wrap flex flex-col gap-1 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} {business.name}
           </p>
           {PRIVATE_PREVIEW && <p>{DEMO_MODE ? DEMO_NOTICE : STAGING_NOTICE}</p>}
-          <Link to="/privacy" className="inline-block py-1 hover:text-white">
+          <Link to="/privacy" className={link}>
             Privacy
           </Link>
         </div>

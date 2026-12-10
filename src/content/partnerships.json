@@ -1,79 +1,35 @@
 {
   "hero": {
-    "eyebrow": "For communities & local businesses",
-    "heading": "A cleaner ride. A better community experience.",
-    "supporting": "Bob sets up a dedicated page for your community and proposes detailing visits around his availability. Residents request an appointment time for a visit and arrange everything directly with Bob. There is no booking for your staff to manage."
+    "eyebrow": "For property managers and communities",
+    "heading": "Bring convenient mobile detailing to your community.",
+    "supporting": "Residents get professional car care where they live, at an appointment time they choose. Bob does the work and manages the arrangements, so there is no booking for your team to run."
   },
-  "direct": {
-    "eyebrow": "Prefer to talk first?",
-    "heading": "Call or email Bob. No form required.",
-    "body": "A short conversation is the easiest way to see whether a community visit could work for your property.",
-    "call": "Call Bob",
-    "email": "Email Bob",
-    "noForm": "No form required.",
-    "formLink": "Or send a short inquiry"
-  },
-  "audiences": {
-    "eyebrow": "Who it suits",
-    "heading": "An easy amenity for the places people already park.",
-    "body": "If your community has driveways, guest parking or a lot with room to work, it's worth a conversation.",
-    "items": [
-      {
-        "title": "Residential communities",
-        "body": "Give residents a quality service at home and make the neighborhood feel a little more taken care of."
-      },
-      {
-        "title": "Apartment communities",
-        "body": "Add a resident perk that is simple to share: a dedicated page, an agreed spot, and no booking for your team to run."
-      },
-      {
-        "title": "Local workplaces and businesses",
-        "body": "Offer employees or customers a convenience they'll remember, right in your own lot."
-      }
-    ]
-  },
-  "benefits": [
-    {
-      "title": "A convenient community perk.",
-      "body": "Give residents or employees access to professional vehicle care close to home or work."
-    },
-    {
-      "title": "Little for your team to manage.",
-      "body": "Residents request their own appointment times on your community's page and talk directly with Bob. Your staff don't manage bookings."
-    },
-    {
-      "title": "Start with one visit.",
-      "body": "Explore a single detailing visit before considering anything further. Nothing is promised in advance."
-    }
-  ],
   "process": {
-    "eyebrow": "A simple partnership",
-    "heading": "One service day. A new perk for your community.",
-    "supporting": "Give your residents or employees convenient access to professional car care without having to manage another service yourself.",
+    "eyebrow": "How it works",
+    "heading": "Four steps.",
     "steps": [
       {
-        "title": "Let's connect",
-        "body": "Tell Bob about your community, your residents or employees, and where detailing could take place."
+        "title": "Discuss your needs",
+        "body": "Tell Bob about your property and what residents might want."
       },
       {
-        "title": "Set up your page",
-        "body": "Bob creates a dedicated community page. You agree on a work area and the arrangements, subject to your property's requirements."
+        "title": "Agree on a visit",
+        "body": "You and Bob agree a date, a work area and any property requirements."
       },
       {
-        "title": "Share the page",
-        "body": "Bob proposes a visit around his availability. Share your community's page so residents can see the date, the service and the exact price."
+        "title": "Share with residents",
+        "body": "Pass the dedicated community page on to residents so they can request their own appointment times."
       },
       {
-        "title": "Residents request times",
-        "body": "Residents request an appointment time for the visit and hear from Bob directly. He confirms whether the visit is going ahead by the date shown on the page."
+        "title": "Bob manages the service",
+        "body": "Bob confirms appointments with residents and carries out the detailing."
       }
     ],
-    "closing": "Start with one visit. Decide together afterwards whether anything further makes sense.",
-    "cta": "Let's discuss a partnership"
+    "closing": "Start with one visit. Decide together afterwards whether anything further makes sense."
   },
   "faq": {
     "eyebrow": "Questions",
-    "heading": "The practical details.",
+    "heading": "Practical questions.",
     "items": [
       {
         "q": "Do we need property permission?",
@@ -97,11 +53,7 @@
       },
       {
         "q": "How are visits scheduled?",
-        "a": "Bob proposes a visit date around his availability and posts it on your community's page. Residents request an appointment time for that visit, and Bob confirms whether it is going ahead by the deadline shown on the page. Your team does not manage bookings."
-      },
-      {
-        "q": "How do residents or employees take part?",
-        "a": "Participation is optional. Residents choose an available time on the community page and send a short request. Bob then contacts them directly."
+        "a": "You and Bob agree the date of the visit. Residents then choose their own appointment times with Bob, and he confirms each one. Your team does not manage bookings."
       },
       {
         "q": "What if the weather is bad?",
@@ -110,28 +62,19 @@
       {
         "q": "How do customers pay?",
         "a": "Customers are not asked for payment when they request a time. Bob will confirm payment details with your property during your conversation."
-      },
-      {
-        "q": "Can this become a regular arrangement?",
-        "a": "Possibly, if the first visit works well. There is no fixed schedule or promised frequency: you and Bob decide together whether more visits make sense, and each visit goes ahead only when Bob confirms it."
-      },
-      {
-        "q": "Is this an established program?",
-        "a": "No. It's an arrangement Bob is glad to explore with interested properties, and every location is set up individually."
       }
     ]
   },
   "inquiry": {
     "eyebrow": "Partnership inquiry",
-    "heading": "Let's see what could work for your community.",
-    "body": "Tell us a little about your property and what you have in mind. Bob will be in touch to talk through the options — no commitment.",
+    "heading": "Tell Bob about your property.",
+    "body": "A short message is enough to start. There is no commitment.",
     "nextTitle": "What happens next",
     "nextSteps": [
-      "Send your inquiry using this form.",
       "Bob reviews your property and what you have in mind.",
       "He contacts you to talk through options and a possible date."
     ],
-    "optionalNote": "The form is optional. Use it only if you'd rather write things down first."
+    "optionalNote": "Prefer to talk first? Call or email Bob above. This form is optional."
   },
   "propertyTypes": [
     "Residential community / HOA",
@@ -142,24 +85,21 @@
   ],
   "arrangements": ["One service day", "Occasional service days", "Not sure yet — let's talk"],
   "serviceDay": {
-    "eyebrow": "The service-day idea",
-    "heading": "A dedicated page. A proposed visit. Residents choose their time.",
-    "body": "Bob proposes a visit around his availability and posts it on your community's page. Residents who want their vehicle cared for request an appointment time and deal directly with Bob.",
+    "eyebrow": "Who does what",
+    "heading": "Bob provides the service. You agree the place.",
+    "body": "",
     "points": [
-      "Bob brings the service to a work area you both agree on.",
-      "Residents request a time on your community's page and communicate directly with Bob.",
-      "Your staff do not manage bookings or a schedule.",
-      "Every location is set up individually, subject to your property's requirements."
+      "Bob provides the detailing service and manages the arrangements.",
+      "You and Bob agree the date and the location of the visit.",
+      "Your property's requirements are agreed with Bob beforehand.",
+      "Residents request an appointment time on a dedicated community page and deal directly with Bob.",
+      "You do not manage bookings or a schedule."
     ]
   },
-  "pilot": {
-    "eyebrow": "A simple pilot",
-    "heading": "Start with one day.",
-    "body": "Try a single visit before deciding anything further. If it works well, you and Bob can decide together whether more visits make sense.",
-    "points": [
-      "The arrangement is subject to agreement between your property and Bob.",
-      "A first conversation carries no commitment.",
-      "Bob will confirm the details for your property during your conversation."
-    ]
+  "direct": {
+    "call": "Call Bob",
+    "email": "Email Bob",
+    "noForm": "No form required.",
+    "formLink": "Or send a short inquiry"
   }
 }

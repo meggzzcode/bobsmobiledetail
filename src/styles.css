@@ -213,6 +213,8 @@
 
   html {
     scroll-padding-top: 6rem;
+    /* A focused control is never left under the fixed Call / Text / Get a quote bar on phones. */
+    scroll-padding-bottom: 5rem;
   }
   body {
     background-color: var(--color-background);

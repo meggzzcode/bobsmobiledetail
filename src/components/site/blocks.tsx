@@ -7,25 +7,18 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import {
-  business,
-  priceLabel,
-  priceNote,
-  provisionalPriceLabels,
-  QUOTE_PRICE_LABEL,
-  reviews,
-  type Service,
-} from "@/content";
+import { business, reviews, type Service } from "@/content";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
 import { ContactAction } from "./contact";
 import { Photo } from "./Photo";
 import { Reveal } from "./motion";
+import { PriceLine } from "./service-catalogue";
 
 export function FinalCTA({
   title = "Your car deserves a fresh start.",
-  body = "Tell us a little about your vehicle and Bob will follow up to discuss pricing and availability.",
-  cta = "Request a quote",
+  body = "Tell Bob a little about your vehicle and he will follow up to discuss pricing and availability.",
+  cta = "Get a quote",
   search,
 }: {
   title?: string;
@@ -122,20 +115,12 @@ export function RatingBadge({ tone = "dark" }: { tone?: "dark" | "light" }) {
   );
 }
 
-export function ServicePanel({
-  s,
-  index,
-  layout = "tile",
-}: {
-  s: Service;
-  index: number;
-  layout?: "tile" | "row";
-}) {
-  if (layout === "row") return <ServiceRow s={s} index={index} />;
-  // Catalogue entry: no card box. A tall photograph, a numeral, the name, one line, price and two
-  // plain links. On phones the same entry becomes a compact photo-left row.
+export function ServicePanel({ s }: { s: Service }) {
+  // Catalogue entry, no card box: photo, focus, name, plain outcome, best fit, price, and one quote action
+  // that carries the chosen service into the quote form. On phones the entry is a compact photo-left row.
+  const inclusions = s.inclusions.filter((i) => i.trim()).slice(0, 3);
   return (
-    <article className="group/tile grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 md:flex md:flex-col">
+    <article className="group/tile grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 md:flex md:flex-col">
       <Link
         to="/services"
         hash={s.id}
@@ -147,134 +132,37 @@ export function ServicePanel({
           src={s.image}
           alt=""
           ratio=""
-          sizes="(min-width: 768px) 33vw, 104px"
+          sizes="(min-width: 768px) 33vw, 88px"
           className="aspect-square md:aspect-[4/5]"
         />
       </Link>
       <div className="flex min-w-0 grow flex-col md:pt-5">
-        <p className="eyebrow text-teal-deep">
-          {String(index + 1).padStart(2, "0")} · {s.focus}
-        </p>
+        <p className="eyebrow text-teal-deep">{s.focus}</p>
         <h3 className="h-sub mt-1 text-ink md:mt-2">{s.name}</h3>
-        <p className="mt-1.5 text-base leading-snug text-muted-ink md:mt-2">{s.tagline}</p>
-        <p className="mt-2 text-sm font-semibold text-ink md:mt-3">
-          {priceLabel(s)}
-          {provisionalPriceLabels() && priceLabel(s) !== QUOTE_PRICE_LABEL && (
-            <span className="font-normal text-muted-ink"> · estimate</span>
-          )}
+        <p className="mt-1.5 text-base leading-snug text-ink md:mt-2">{s.tagline}</p>
+        <p className="mt-1.5 text-sm text-muted-ink">
+          <span className="font-semibold text-ink">Best for:</span> {s.bestFor}
         </p>
-        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-0 pt-2 md:pt-4">
+        {inclusions.length > 0 && (
+          <p className="mt-1.5 text-sm text-muted-ink">
+            <span className="font-semibold text-ink">Includes:</span> {inclusions.join(", ")}
+          </p>
+        )}
+        <PriceLine s={s} className="mt-2 text-sm font-semibold text-ink md:mt-3" />
+        <div className="mt-auto flex flex-col items-start pt-1 md:pt-3">
+          <Link
+            to="/request-quote"
+            search={{ service: s.id }}
+            className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-deep underline decoration-teal-deep/40 decoration-1 underline-offset-4 hover:decoration-teal-deep"
+          >
+            Get a quote for {s.name} <Arrow />
+          </Link>
           <Link
             to="/services"
             hash={s.id}
-            className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-deep underline decoration-teal-deep/40 decoration-1 underline-offset-4 hover:decoration-teal-deep"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline decoration-line-light decoration-2 underline-offset-4 hover:decoration-teal-deep"
           >
-            <span className="md:hidden">View details</span>
-            <span className="hidden md:inline">Explore service</span> <Arrow />
-          </Link>
-          <Link
-            to="/request-quote"
-            search={{ service: s.id }}
-            className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline decoration-teal-deep/40 decoration-1 underline-offset-4 hover:decoration-teal-deep"
-          >
-            Get a quote<span className="sr-only"> for {s.name}</span>
-          </Link>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function ServiceRow({ s, index }: { s: Service; index: number }) {
-  // Phones: a compact image-led card (photo, name, one line, price, quote) with the full details
-  // behind a toggle. From md up this is the original large row. One DOM, so no duplicate images or ids.
-  const [open, setOpen] = useState(false);
-  const flip = index % 2 === 1;
-  const detailId = useId();
-  return (
-    <article
-      id={s.id}
-      className="grid scroll-mt-20 grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 md:scroll-mt-28 md:grid-cols-1 md:items-center md:gap-8 lg:grid-cols-2 lg:gap-14"
-    >
-      <div className={flip ? "lg:order-2" : ""}>
-        <Photo
-          src={s.image}
-          alt={s.imageAlt}
-          ratio=""
-          sizes="(min-width: 1024px) 50vw, (min-width: 768px) 100vw, 104px"
-          className="aspect-square rounded-md md:aspect-[4/3] md:rounded-lg"
-        />
-      </div>
-      <div className="min-w-0 max-md:contents">
-        <div className="max-md:col-start-2 max-md:row-start-1 max-md:self-center">
-          <p className="eyebrow text-teal-deep">
-            {String(index + 1).padStart(2, "0")} · {s.focus}
-          </p>
-          <h2 className="mt-1 h-section text-ink max-md:text-[1.7rem] max-md:leading-none md:mt-3">
-            {s.name}
-          </h2>
-          <p className="mt-1.5 text-sm font-medium text-ink md:mt-3 md:text-xl">{s.tagline}</p>
-        </div>
-        <div className="flex items-center justify-between gap-3 max-md:col-span-2 md:hidden">
-          <p className="text-sm font-semibold text-ink">
-            {priceLabel(s)}
-            {provisionalPriceLabels() && priceLabel(s) !== QUOTE_PRICE_LABEL && (
-              <span className="font-normal text-slate/70"> · estimate</span>
-            )}
-          </p>
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls={detailId}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink underline decoration-teal-deep decoration-2 underline-offset-4"
-          >
-            {open ? "Hide details" : "Details"}
-          </button>
-        </div>
-        <div id={detailId} className={`max-md:col-span-2 ${open ? "" : "max-md:hidden"}`}>
-          <p className="mt-1 text-slate/80 md:mt-4">{s.description}</p>
-          <dl className="mt-4 grid gap-4 border-y border-line-light py-4 sm:grid-cols-2 md:mt-6 md:py-5">
-            <div>
-              <dt className="eyebrow text-slate/75">Best for</dt>
-              <dd className="mt-1 text-ink">{s.bestFor}</dd>
-            </div>
-            <div className="max-md:hidden">
-              <dt className="eyebrow text-slate/75">Pricing</dt>
-              <dd className="mt-1 font-semibold text-ink">{priceLabel(s)}</dd>
-              {s.priceMode !== "quote" && priceNote && (
-                <dd className="mt-1 text-sm text-slate/70">{priceNote}</dd>
-              )}
-            </div>
-            {s.priceMode !== "quote" && priceNote && (
-              <div className="md:hidden">
-                <dt className="eyebrow text-slate/75">Pricing note</dt>
-                <dd className="mt-1 text-sm text-slate/70">{priceNote}</dd>
-              </div>
-            )}
-          </dl>
-          {s.inclusions.length > 0 && (
-            <ul className="mt-4 grid gap-2 sm:grid-cols-2 md:mt-5">
-              {s.inclusions.map((inc) => (
-                <li key={inc} className="flex gap-2 text-slate">
-                  <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-teal-deep" />
-                  {inc}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="max-md:col-span-2">
-          <Link
-            to="/request-quote"
-            search={{ service: s.id }}
-            className={btn({
-              variant: "ink",
-              className: "h-auto w-full max-w-full py-3 whitespace-normal md:mt-7 md:w-auto",
-            })}
-          >
-            <span className="md:hidden">Get a quote</span>
-            <span className="hidden md:inline">Get a quote for {s.name}</span> <Arrow />
+            Details<span className="sr-only"> for {s.name}</span>
           </Link>
         </div>
       </div>

@@ -38,6 +38,9 @@ function WorkPage() {
   const items = active ? gallery.filter((g) => g.category === active) : gallery;
   const [open, setOpen] = useState<number | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const hasSamples = gallery.some((g) => g.illustrative);
   const current = open !== null ? items[open] : undefined;
   const svc = current ? getService(current.service) : undefined;
   const step = (d: number) =>
@@ -55,9 +58,9 @@ function WorkPage() {
           </div>
           <div>
             <p className="text-lead max-w-md text-muted-ink">{galleryIntro}</p>
-            {PRIVATE_PREVIEW && (
+            {PRIVATE_PREVIEW && hasSamples && (
               <p className="mt-2 max-w-md text-sm text-muted-ink">
-                Photos marked "{SAMPLE_LABEL}" are illustrative; the rest are Bob's real work.
+                Photos marked "{SAMPLE_LABEL}" are illustrative samples, not Bob's completed work.
               </p>
             )}
           </div>
@@ -80,7 +83,7 @@ function WorkPage() {
                 <div
                   role="group"
                   aria-label="Filter gallery"
-                  className="sticky top-[4.25rem] z-20 bleed flex gap-5 overflow-x-auto border-b border-line-light bg-paper px-4 sm:static sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+                  className="sticky top-[4.25rem] z-20 bleed flex [@media(max-height:639px)]:static gap-5 overflow-x-auto border-b border-line-light bg-paper px-4 sm:static sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
                 >
                   {[{ id: undefined, label: "All" }, ...cats].map((c) => (
                     <Link
@@ -102,7 +105,10 @@ function WorkPage() {
                   <li key={g.image} className="min-w-0">
                     <button
                       type="button"
-                      onClick={() => setOpen(i)}
+                      onClick={(e) => {
+                        opener.current = e.currentTarget;
+                        setOpen(i);
+                      }}
                       className="group block w-full text-left"
                       aria-label={`View larger: ${g.caption}${usableVideo(g.video) ? " (video)" : ""}`}
                     >
@@ -121,7 +127,14 @@ function WorkPage() {
                           <PlayBadge className="absolute right-2 bottom-2 size-9" />
                         )}
                       </span>
-                      <span className="mt-2 block text-sm leading-snug text-ink">{g.caption}</span>
+                      <span className="mt-2 block text-sm leading-snug text-ink">
+                        {g.caption}
+                        {getService(g.service) && (
+                          <span className="block text-muted-ink">
+                            {getService(g.service)?.name}
+                          </span>
+                        )}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -135,6 +148,17 @@ function WorkPage() {
       <Dialog open={current !== undefined} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent
           className="on-dark max-w-3xl border-line-dark bg-ink p-3 text-white max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 max-sm:p-0 sm:p-5 [&>button]:text-white max-sm:[&>button]:top-3 max-sm:[&>button]:right-3 max-sm:[&>button]:z-20 max-sm:[&>button]:grid max-sm:[&>button]:size-11 max-sm:[&>button]:place-items-center max-sm:[&>button]:rounded-full max-sm:[&>button]:bg-ink/70 max-sm:[&>button]:opacity-100"
+          ref={dialogRef}
+          // Open: focus the dialog itself (its title is announced), not an arbitrary arrow button.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            dialogRef.current?.focus();
+          }}
+          // Close: return focus to the photo that opened it.
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            opener.current?.focus();
+          }}
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") step(1);
             if (e.key === "ArrowLeft") step(-1);
@@ -207,6 +231,7 @@ function WorkPage() {
               >
                 <div className="min-w-0">
                   <p className="font-display text-2xl font-bold">{current.caption}</p>
+                  {svc && <p className="text-sm text-white">{svc.name}</p>}
                   <p className="text-sm text-mist" aria-live="polite">
                     {(open ?? 0) + 1} of {items.length}
                   </p>

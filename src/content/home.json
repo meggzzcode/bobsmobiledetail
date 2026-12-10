@@ -1,14 +1,14 @@
 {
   "hero": {
-    "eyebrow": "Mobile car detailing",
-    "lead": "Professional mobile detailing for busy families, pet owners and everyday drivers. We bring the convenience of car care to you.",
-    "primaryCta": "Request a quote",
+    "eyebrow": "Local mobile car detailing",
+    "lead": "Professional interior and exterior detailing, right at your location.",
+    "primaryCta": "Get a quote",
     "secondaryCta": "Explore our services"
   },
   "trust": {
     "items": [
       {
-        "title": "We come to you",
+        "title": "Bob comes to you",
         "text": "At home, work or your apartment community"
       },
       {
@@ -22,23 +22,23 @@
     ]
   },
   "servicesIntro": {
-    "eyebrow": "Our services",
-    "heading": "Find your perfect clean.",
-    "body": "Exterior care, a cleaner cabin or a more thorough interior clean. Choose what your vehicle needs and Bob will help confirm the right service.",
+    "eyebrow": "Services",
+    "heading": "Choose your detail.",
+    "body": "Pick the service that fits your vehicle, or ask Bob to help you choose.",
     "cta": "Compare all services"
   },
   "workmanship": {
-    "eyebrow": "Our work",
+    "eyebrow": "Workmanship",
     "heading": "The difference is in the details.",
-    "cta": "See more of our work"
+    "cta": "See more work"
   },
   "howItWorks": {
     "eyebrow": "How it works",
-    "heading": "More time for what matters.",
+    "heading": "Three simple steps.",
     "steps": [
       {
         "title": "Request a quote",
-        "body": "Tell us about your vehicle, what needs attention and where you are located."
+        "body": "Tell Bob about your vehicle, what needs attention and where you are."
       },
       {
         "title": "Arrange your detail",
@@ -50,23 +50,23 @@
       }
     ],
     "notice": "Requesting a quote is not a confirmed appointment.",
-    "cta": "Request a quote"
+    "cta": "Get a quote"
   },
   "meet": {
     "eyebrow": "Meet Bob",
     "heading": "Local car care that comes to you.",
-    "cta": "About Bob and our service areas"
+    "cta": "About Bob and where he works"
   },
   "partnershipTeaser": {
     "eyebrow": "For communities & local businesses",
-    "heading": "A cleaner ride. A better community experience.",
+    "heading": "Bring convenient mobile detailing to your community.",
     "body": "Offer residents or employees a convenient way to care for their vehicles, right where they live or work. Explore starting with one on-site detailing day.",
-    "cta": "Explore partnerships"
+    "cta": "Community partnerships"
   },
   "finalCta": {
     "heading": "Your car deserves a fresh start.",
-    "body": "Tell us a little about your vehicle and Bob will follow up to discuss pricing and availability.",
-    "cta": "Request a quote"
+    "body": "Tell Bob a little about your vehicle and he will follow up to discuss pricing and availability.",
+    "cta": "Get a quote"
   },
   "customerStory": {
     "lead": {
@@ -76,7 +76,7 @@
       "heading": "Love your dog. Not the hair.",
       "body": "Pet hair, spills, crumbs and everyday buildup can be difficult to tackle with an ordinary car wash. Bob's customers have highlighted his attention to stubborn interior messes and hard-to-reach areas.",
       "note": "Every vehicle is different. Share a few details and photographs so Bob can recommend the appropriate service.",
-      "cta": "Tell us what needs attention",
+      "cta": "Tell Bob what needs attention",
       "concern": "pet-hair"
     },
     "secondary": {

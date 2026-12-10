@@ -12,9 +12,7 @@ const names = (fs: Field[] | undefined) => (fs ?? []).map((f) => f.name).sort();
 
 describe("partnerships page content (call-first resource)", () => {
   it("has the direct call / email copy and the optional-form note", () => {
-    expect(partnerships.direct.heading).toMatch(/call or email/i);
     expect(partnerships.direct.noForm).toMatch(/no form required/i);
-    expect(partnerships.direct.eyebrow).toMatch(/prefer to talk first/i);
     expect(partnerships.inquiry.optionalNote).toMatch(/optional/i);
   });
   it("every new content key is editable in Pages CMS and nothing editable is dead", () => {
@@ -25,10 +23,10 @@ describe("partnerships page content (call-first resource)", () => {
     const hero = entry.fields.find((f) => f.name === "hero")!;
     expect(names(hero.fields)).toEqual(Object.keys(partnerships.hero).sort());
   });
-  it("the page offers Call and Email through ContactAction at the top and in the final section", () => {
+  it("the page offers Call and Email through ContactAction once, at the top (the duplicate block above the form was removed)", () => {
     const src = readFileSync("src/routes/partnerships.tsx", "utf8");
-    expect(src.match(/<ContactAction\s+kind="call"/g)?.length).toBe(2);
-    expect(src.match(/<ContactAction\s+kind="email"/g)?.length).toBe(2);
+    expect(src.match(/<ContactAction\s+kind="call"/g)?.length).toBe(1);
+    expect(src.match(/<ContactAction\s+kind="email"/g)?.length).toBe(1);
     expect(src).not.toMatch(/href=\{?["']tel:/);
     expect(src).not.toMatch(/href=\{?["']mailto:/);
     expect(src).toContain("partnerships.inquiry.optionalNote");
