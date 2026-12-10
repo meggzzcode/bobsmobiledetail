@@ -1,7 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { DEMO_MODE } from "@/config/demo";
 import { normalizePhone } from "@/shared/normalize";
-import { SAMPLE_INQUIRIES, SAMPLE_NOTIFICATIONS } from "./sample-inquiries";
+import {
+  SAMPLE_INQUIRIES,
+  SAMPLE_NOTIFICATIONS,
+  SCHEDULING_FIXTURE_CUSTOMERS,
+} from "./sample-inquiries";
 import {
   MAX_LOG_ENTRIES,
   checkFollowUpDate,
@@ -30,9 +34,54 @@ export interface ManagerState {
   retention: RetentionSettings;
 }
 
+/** A customer record created without a website request (owner-added, or a demo schedule fixture). */
+function customerRecord(
+  id: string,
+  c: { name: string; phone: string; email?: string; vehicle?: string },
+  receivedAt: string,
+  fixture: boolean,
+): Inquiry {
+  return {
+    kind: "quote",
+    id,
+    origin: fixture ? "sample" : "manual-demo",
+    addedBy: fixture ? "website" : "manual",
+    receivedAt,
+    status: "contacted",
+    note: "",
+    name: c.name,
+    phone: c.phone,
+    email: c.email ?? "",
+    location: "",
+    notes: "",
+    leadSource: "",
+    leadSourceNote: "",
+    followUpDate: "",
+    vehicle: "",
+    makeModel: c.vehicle ?? "",
+    concern: "",
+    service: "",
+    condition: "",
+    preferredDate: "",
+    preferredTime: "",
+    flexibleDates: false,
+    recurring: false,
+    partnerId: null,
+  };
+}
+
 // Sample records exist ONLY in demonstration mode; a production build never contains or renders them.
+// The schedule's fictional customers are included from the start (not added when Schedule first loads), so
+// every screen counts the same records however the owner arrived.
 const initial: ManagerState = {
-  inquiries: DEMO_MODE ? SAMPLE_INQUIRIES : [],
+  inquiries: DEMO_MODE
+    ? [
+        ...SAMPLE_INQUIRIES,
+        ...SCHEDULING_FIXTURE_CUSTOMERS.map((c, n) =>
+          customerRecord(`qm-demo-fx${n + 1}`, c, "2026-12-04T15:00:00-05:00", true),
+        ),
+      ]
+    : [],
   notifications: DEMO_MODE ? SAMPLE_NOTIFICATIONS : [],
   toast: null,
   settings: { quotes: true, partnerships: true, permission: "not-asked" },
@@ -286,33 +335,7 @@ export function findOrCreateCustomerLocal(
     : undefined;
   if (hit) return hit;
   seq += 1;
-  const full: Inquiry = {
-    kind: "quote",
-    id: `qm-demo-${seq}`,
-    origin: fixture ? "sample" : "manual-demo",
-    addedBy: fixture ? "website" : "manual",
-    receivedAt: now.toISOString(),
-    status: "contacted",
-    note: "",
-    name: c.name,
-    phone: c.phone,
-    email: c.email ?? "",
-    location: "",
-    notes: "",
-    leadSource: "",
-    leadSourceNote: "",
-    followUpDate: "",
-    vehicle: "",
-    makeModel: c.vehicle ?? "",
-    concern: "",
-    service: "",
-    condition: "",
-    preferredDate: "",
-    preferredTime: "",
-    flexibleDates: false,
-    recurring: false,
-    partnerId: null,
-  };
+  const full = customerRecord(`qm-demo-${seq}`, c, now.toISOString(), fixture);
   set({ ...state, inquiries: [full, ...state.inquiries] });
   return full;
 }

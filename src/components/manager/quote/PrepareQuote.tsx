@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarPlus, Check, Lock, Save } from "lucide-react";
 import { pricingConfig } from "@/content";
 import { btn } from "@/components/site/btn";
@@ -10,6 +10,7 @@ import {
   mileageExample,
   mileagePolicyText,
   money,
+  travelStatusText,
 } from "@/features/manager/quote-display";
 import type { QuoteInquiry } from "@/features/manager/types";
 import { QuoteApiError } from "@/features/quote/owner-quote";
@@ -205,10 +206,25 @@ function Editor({
   const [error, setError] = useState("");
   const [savedNote, setSavedNote] = useState("");
   const [open, setOpen] = useState(!!saved && !saved.finalExplicit);
+  // After a successful save the next step (tell the customer) is scrolled into view and announced, so on a short
+  // phone the owner never has to hunt for it below the form.
+  const nextRef = useRef<HTMLElement>(null);
+  const [scrollNext, setScrollNext] = useState(false);
+  useEffect(() => {
+    const el = nextRef.current;
+    if (!scrollNext || !el) return;
+    setScrollNext(false);
+    const calm =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView?.({ block: "start", behavior: calm ? "auto" : "smooth" });
+    el.focus({ preventScroll: true });
+  }, [scrollNext, saved?.updatedAt, saved?.revision]);
   const set = <K extends keyof QuoteForm>(k: K, v: QuoteForm[K]) => {
     setF((p) => ({ ...p, [k]: v }));
     setSavedNote("");
   };
+  const travelNote = travelStatusText(web);
   const travelPolicy = pricingConfig.travel;
   const mileage = travelPolicy.kind === "mileage" ? travelPolicy : null;
 
@@ -245,7 +261,8 @@ function Editor({
     if (!built.ok) return setError(built.error);
     try {
       await oq.save(built.draft);
-      setSavedNote(canTell ? "Price saved. Your message is below." : "Saved for later.");
+      setSavedNote(canTell ? "Price saved. Next step is below." : "Saved for later.");
+      if (canTell) setScrollNext(true);
     } catch (err) {
       setError(
         err instanceof QuoteApiError && err.code === "conflict"
@@ -263,34 +280,37 @@ function Editor({
 
   return (
     <div className="space-y-5" data-testid="prepare-quote">
-      <dl className="space-y-0.5 rounded-md border border-line-light bg-white p-3.5 text-sm">
-        <dt className="sr-only">Customer</dt>
-        <dd className="font-display text-[1.35rem] leading-tight font-bold text-ink">
-          {i.name || "Customer"}
-        </dd>
-        <dt className="sr-only">Vehicle</dt>
-        <dd className="text-slate">{[i.makeModel, i.vehicle].filter(Boolean).join(" · ")}</dd>
-        <dt className="sr-only">Requested service</dt>
-        <dd className="text-slate">Asked for: {i.service || i.concern || "a service"}</dd>
-      </dl>
-
-      <div
-        data-testid="website-estimate"
-        className="flex items-start gap-3 rounded-md border border-dashed border-line-light bg-stone p-3.5"
+      <section
+        aria-label="This customer and what the website showed"
+        className="space-y-1 rounded-md border border-line-light bg-white p-3.5 text-sm"
       >
-        <Lock className="mt-0.5 size-4 shrink-0 text-muted-ink" aria-hidden="true" />
-        <p className="text-sm text-ink">
-          <span className="font-semibold">Website estimate (what the customer saw): </span>
-          {web && web.pricesShown
-            ? web.totalCents !== null
-              ? money(web.totalCents)
-              : TO_CONFIRM
-            : "none shown"}
-          <span className="block text-muted-ink">
-            This never changes. Your price below is separate.
+        <p className="font-display text-[1.35rem] leading-tight font-bold text-ink">
+          {i.name || "Customer"}
+        </p>
+        <p className="text-slate">
+          {[
+            [i.makeModel, i.vehicle].filter(Boolean).join(" · "),
+            `Asked for: ${i.service || i.concern || "a service"}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <p data-testid="website-estimate" className="flex items-start gap-2 text-ink">
+          <Lock className="mt-0.5 size-4 shrink-0 text-muted-ink" aria-hidden="true" />
+          <span>
+            <span className="font-semibold">Website estimate (what the customer saw): </span>
+            {web && web.pricesShown
+              ? web.totalCents !== null
+                ? money(web.totalCents)
+                : TO_CONFIRM
+              : "none shown"}
+            {travelNote && <span data-testid="website-travel"> · {travelNote}</span>}
+            <span className="block text-muted-ink">
+              This never changes. Your price below is separate.
+            </span>
           </span>
         </p>
-      </div>
+      </section>
 
       <form onSubmit={submit} noValidate className="space-y-4">
         <div className="space-y-1">
@@ -315,7 +335,9 @@ function Editor({
             {f.finalTouched
               ? "This is your total price, including any travel or additional work."
               : itemizedKnown !== null
-                ? "Filled in from the breakdown below. Type a different amount to replace it."
+                ? saved && !saved.finalExplicit
+                  ? "Your saved breakdown adds up to this. Type a different amount to replace it."
+                  : "A suggestion from the website estimate and your price list. Change it to your price."
                 : "Enter your total price, including any travel or additional work."}
           </p>
         </div>
@@ -572,7 +594,9 @@ function Editor({
         )}
       </form>
 
-      {saved && saved.finalCents !== null && <QuoteMessage i={i} quote={saved} oq={oq} />}
+      {saved && saved.finalCents !== null && (
+        <QuoteMessage ref={nextRef} i={i} quote={saved} oq={oq} />
+      )}
 
       {saved && saved.history.length > 0 && (
         <section aria-labelledby="pq-hist" className="space-y-1" data-testid="quote-history">

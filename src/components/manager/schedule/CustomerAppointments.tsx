@@ -55,7 +55,7 @@ export function CustomerAppointments({
       <ul className="space-y-3">
         {mine.map((a) => (
           <li key={a.id}>
-            <AppointmentCard appt={a} onView={onView} onComplete={onComplete} />
+            <AppointmentCard appt={a} onView={onView} onComplete={onComplete} showDate />
           </li>
         ))}
       </ul>

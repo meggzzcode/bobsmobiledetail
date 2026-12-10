@@ -40,7 +40,7 @@ export const Route = createFileRoute("/manager/inquiries/")({
 const EMPTY: Record<InquiryFilter, string> = {
   all: "No inquiries yet. When a customer or business contacts you through the website, it shows up here. You can also add your own with the Add button.",
   new: "No new inquiries right now. You're all caught up.",
-  "follow-up": "Nobody is waiting on a response from you.",
+  "follow-up": "No open inquiries are at the contacted or quote provided stage right now.",
   due: "No follow-ups are due today. Nothing is overdue.",
   arranged: "No appointments are arranged right now. Use Arrange appointment on any customer.",
   completed: "No completed inquiries yet. When you mark a job Completed it is listed here.",
