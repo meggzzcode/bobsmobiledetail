@@ -35,7 +35,7 @@ function QuotePage() {
   return (
     <>
       <section className="border-b border-line-light bg-paper">
-        <div className={compact ? "wrap py-3 sm:py-4" : "wrap py-8 sm:py-12 lg:py-14"}>
+        <div className={compact ? "wrap py-3 sm:py-4" : "wrap py-5 sm:py-10 lg:py-14"}>
           <p className="eyebrow text-teal-deep">Request a quote</p>
           {compact ? (
             <h1 className="mt-1 font-display text-lg font-bold text-ink">
@@ -43,10 +43,11 @@ function QuotePage() {
             </h1>
           ) : (
             <>
-              <h1 className="h-display mt-3 max-w-3xl text-ink">Get your personalized quote.</h1>
-              <p className="text-lead mt-4 max-w-xl text-slate">
-                Tell me a little about your vehicle and what you need. I'll help you find the right
-                detail.
+              <h1 className="h-display mt-2 max-w-3xl text-ink max-sm:text-[2.1rem] sm:mt-3">
+                Get your personalized quote.
+              </h1>
+              <p className="text-lead mt-3 hidden max-w-xl text-slate sm:block">
+                Tell Bob about your vehicle and what you need. He'll help you find the right detail.
               </p>
             </>
           )}
