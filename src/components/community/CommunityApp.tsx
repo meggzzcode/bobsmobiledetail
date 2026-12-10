@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { LoadingPanel, Unavailable } from "./parts";
+import { Unavailable } from "./parts";
+import ShellFallback from "./ShellFallback";
 import { parseCommunityPath, type CommunityRoute } from "./lib";
 import CommunityPage from "./CommunityPage";
 import VisitPage from "./VisitPage";
@@ -33,7 +34,7 @@ export default function CommunityApp() {
     if (route) document.title = `${TITLES[route.kind]} — Bob's Mobile Detail`;
   }, [route]);
 
-  if (!route) return <LoadingPanel label="Loading" />;
+  if (!route) return <ShellFallback heading />;
   switch (route.kind) {
     case "community":
       return <CommunityPage key={route.communityId} communityId={route.communityId} />;

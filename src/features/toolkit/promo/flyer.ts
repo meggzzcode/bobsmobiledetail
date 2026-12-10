@@ -110,13 +110,15 @@ export function wrapUrl(url: string, max: number): string[] {
   return lines;
 }
 
+/** The benefit headline every flyer leads with (after Bob's branding). */
+export const FLYER_HEADLINE = ["A cleaner car,", "right here at home."] as const;
+
 export function flyerSvg(f: FlyerModel): string {
   const visit = f.kind === "visit";
   const confirmed = f.status === "confirmed";
-  const head = visit ? "Detailing visit" : "Car care that comes to you";
-  const sub = visit ? f.communityName : `Right here at ${f.communityName}.`;
   const parts: string[] = [];
   parts.push(`<rect width="${W}" height="${H}" fill="${PAPER}"/>`);
+  // 1. Bob's branding
   parts.push(`<rect width="${W}" height="150" fill="${INK}"/>`);
   parts.push(textBlock([f.businessName], 56, 92, 44, { weight: 700, fill: "#fff", font: SERIF }));
   parts.push(`<rect x="56" y="108" width="56" height="4" fill="#E850CA"/>`);
@@ -126,97 +128,109 @@ export function flyerSvg(f: FlyerModel): string {
       fill: "#16CBCD",
     }),
   );
-  parts.push(textBlock([head], 56, visit ? 232 : 250, 58, { weight: 700, font: SERIF }));
+  // 2. Benefit headline
+  parts.push(
+    textBlock([...FLYER_HEADLINE], 56, 236, 66, { weight: 700, font: SERIF, lh: 68, fill: INK }),
+  );
+  // 3. Community name
+  const nameLines = wrap(visit ? f.communityName : `At ${f.communityName}`, 30).slice(0, 3);
+  const nameTop = 236 + 68 + 52;
+  parts.push(textBlock(nameLines, 56, nameTop, 38, { fill: TEAL, weight: 700, lh: 42 }));
+  let y = nameTop + (nameLines.length - 1) * 42;
   if (visit) {
-    const nameLines = wrap(sub, 32);
-    parts.push(textBlock(nameLines, 56, 282, 34, { fill: TEAL, weight: 600, lh: 38 }));
-    let y = 282 + (nameLines.length - 1) * 38;
     if (f.workArea) {
       const where = wrap(`Where: ${f.workArea}`, 52).slice(0, 2);
       parts.push(textBlock(where, 56, y + 34, 22, { fill: "#2C3538", lh: 28 }));
-      y += 34 + (where.length - 1) * 28;
+      y += 34 + (where.length - 1) * 28 - 8;
     }
-    y += 78;
-    parts.push(textBlock([f.date ?? ""], 56, y, 46, { weight: 700, font: SERIF }));
-    parts.push(textBlock([f.time ?? ""], 56, y + 48, 34, { weight: 600 }));
-    parts.push(textBlock([f.service ?? ""], 56, y + 96, 30, { weight: 600, fill: TEAL }));
+    // 4. Visit date and time, 5. service, price, duration
+    parts.push(textBlock([f.date ?? ""], 56, y + 62, 48, { weight: 700, font: SERIF }));
+    parts.push(textBlock([f.time ?? ""], 56, y + 104, 32, { weight: 600 }));
+    parts.push(textBlock([f.service ?? ""], 56, y + 148, 30, { weight: 600, fill: TEAL }));
     parts.push(
       textBlock(
         [`${f.price ?? ""} per vehicle${f.duration ? ` · ${f.duration}` : ""}`],
         56,
-        y + 134,
+        y + 186,
         27,
       ),
     );
+    // Provisional or confirmed, in words and as a filled/outlined tag (never colour alone)
     parts.push(
-      `<rect x="56" y="${y + 160}" width="${confirmed ? 300 : 380}" height="42" rx="6" fill="${confirmed ? TEAL : "#fff"}" stroke="${TEAL}" stroke-width="2"/>`,
+      `<rect x="56" y="${y + 208}" width="${confirmed ? 300 : 430}" height="44" rx="6" fill="${confirmed ? TEAL : "#fff"}" stroke="${TEAL}" stroke-width="2"${confirmed ? "" : ' stroke-dasharray="8 5"'}/>`,
     );
     parts.push(
       textBlock(
         [confirmed ? "Visit confirmed" : "Proposed visit: not yet confirmed"],
         74,
-        y + 189,
-        21,
+        y + 238,
+        23,
         { weight: 700, fill: confirmed ? "#fff" : TEAL },
       ),
     );
-    if (f.deadline)
-      parts.push(
-        textBlock(
-          wrap(`${confirmed ? "Book by" : "Decision by"} ${f.deadline}`, 54).slice(0, 2),
-          56,
-          y + 232,
-          21,
-          { fill: INK, lh: 26 },
-        ),
-      );
+    y += 252;
+    if (f.deadline) {
+      const dl = wrap(`${confirmed ? "Book by" : "Decision by"} ${f.deadline}`, 54).slice(0, 2);
+      parts.push(textBlock(dl, 56, y + 34, 23, { fill: INK, lh: 28, weight: 600 }));
+      y += 34 + (dl.length - 1) * 28;
+    }
   } else {
-    parts.push(textBlock(wrap(sub, 46), 56, 305, 28, { fill: TEAL, weight: 600, lh: 36 }));
     parts.push(
       textBlock(
         wrap(
           "Convenient mobile detailing, right here in your community. Choose an upcoming visit and select a time that works for you.",
-          38,
+          40,
         ),
         56,
-        410,
+        y + 70,
         30,
         { lh: 40 },
       ),
     );
     parts.push(
-      textBlock(wrap("The price and times are listed with each upcoming visit.", 52), 56, 590, 22, {
-        fill: "#2C3538",
-        lh: 28,
-      }),
+      textBlock(
+        wrap("The price and times are listed with each upcoming visit.", 52),
+        56,
+        y + 230,
+        23,
+        {
+          fill: "#2C3538",
+          lh: 30,
+        },
+      ),
     );
+    y += 262;
   }
-  const top = H - 390;
+  // 6. QR + booking action. The card is anchored at the bottom and sized to the room left, so the QR is as large
+  // as the content allows and there is no empty band above it.
+  const cardBottom = H - 96;
+  const cardH = Math.max(250, Math.min(350, cardBottom - (y + 34)));
+  const top = cardBottom - cardH;
+  const q = cardH - 44;
   parts.push(
-    `<rect x="56" y="${top}" width="${W - 112}" height="270" rx="10" fill="#fff" stroke="${INK}" stroke-opacity=".15"/>`,
+    `<rect x="56" y="${top}" width="${W - 112}" height="${cardH}" rx="10" fill="#fff" stroke="${INK}" stroke-opacity=".15"/>`,
   );
   parts.push(
     f.preview
-      ? `<rect x="80" y="${top + 24}" width="210" height="210" fill="#fff" stroke="#59605D" stroke-width="3" stroke-dasharray="10 8"/>${textBlock(["PREVIEW", "QR code appears", "once your website", "address is set"], 185, top + 104, 19, { weight: 700, fill: "#2C3538", anchor: "middle", lh: 26 })}`
-      : qrSvg(f.url, 80, top + 24, 210),
+      ? `<rect x="78" y="${top + 22}" width="${q}" height="${q}" fill="#fff" stroke="#59605D" stroke-width="3" stroke-dasharray="10 8"/>${textBlock(["PREVIEW", "QR code appears", "once your website", "address is set"], 78 + q / 2, top + 22 + q / 2 - 36, 19, { weight: 700, fill: "#2C3538", anchor: "middle", lh: 26 })}`
+      : qrSvg(f.url, 78, top + 22, q),
   );
-  const cta = !visit ? ["See upcoming dates"] : confirmed ? ["Book a time"] : ["Request a time"];
-  parts.push(textBlock(cta, 316, top + 62, 36, { weight: 700, font: SERIF, lh: 44 }));
-  parts.push(
-    textBlock(["Scan with your phone camera, or visit:"], 316, top + 100, 18, { fill: "#2C3538" }),
-  );
-  // The address: broken at "/" so it always fits inside the card (never clipped at the edge).
+  const tx = 78 + q + 32;
+  const cta = !visit ? "See upcoming dates" : confirmed ? "Book a time" : "Request a time";
   const bare = f.url.replace(/^https?:\/\//, "");
-  const urlLines = wrapUrl(bare, 40);
-  const urlSize = urlLines.length > 4 ? 15 : 17;
-  parts.push(
-    textBlock(urlLines, 316, top + 132, urlSize, {
-      weight: 700,
-      fill: TEAL,
-      lh: urlSize + 6,
-    }),
-  );
-  parts.push(textBlock([`Questions? ${f.phone}`], 56, H - 70, 24, { weight: 600 }));
+  const urlLines = wrapUrl(bare, 38);
+  const urlSize = urlLines.length > 4 ? 13 : 15;
+  const scan = wrap("Scan with your phone camera, or visit:", 34);
+  const blockH = 40 + scan.length * 24 + 8 + urlLines.length * (urlSize + 6);
+  let ty = top + Math.max(24, (cardH - blockH) / 2) + 36;
+  parts.push(textBlock([cta], tx, ty, 40, { weight: 700, font: SERIF }));
+  ty += 34;
+  parts.push(textBlock(scan, tx, ty, 18, { fill: "#2C3538", lh: 24 }));
+  ty += scan.length * 24 + 8;
+  // The address: broken at "/" so it always fits inside the card (never clipped at the edge).
+  parts.push(textBlock(urlLines, tx, ty, urlSize, { weight: 700, fill: TEAL, lh: urlSize + 6 }));
+  // 7. Contact
+  parts.push(textBlock([`Questions? ${f.phone}`], 56, H - 46, 26, { weight: 600 }));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${parts.join("")}</svg>`;
 }
 

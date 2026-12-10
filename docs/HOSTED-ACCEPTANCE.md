@@ -324,7 +324,7 @@ time-boxed submissions window is needed. Full wording per area: `docs/FINAL-QUOT
 ### 18.3 Growth and community
 
 1. Real D1 under true concurrency: two phones request the same time within a second; exactly one succeeds.
-2. Status page on real iOS Safari after opening a real private link: refresh keeps working (token kept for that tab only, in sessionStorage); a second tab with no link shows the generic message; opening a DIFFERENT reservation's link in the same tab replaces the first at once (refresh never shows the first); an expired or revoked link shows the generic message and the stored token is cleared; closing the tab discards it. Confirm in Safari Web Inspector that the token appears in no URL, request header or console line (only the POST body of `/api/public/status`).
+2. Status page on real iOS Safari after opening a real private link: the address bar keeps the `#...` fragment; reload, bookmark and "Add to Home Screen" reopen the appointment; "Copy private link" pasted into a different browser reopens it; `/community/status/` with no fragment shows the "Open your private status link" guidance; opening a DIFFERENT reservation's link in the same tab replaces the first at once; an expired or revoked link shows the generic message. Confirm in Safari Web Inspector that the token appears in no URL, request header, Referer or console line (only the POST body of `/api/public/status`) and nothing is stored in browser storage.
 3. Print a flyer on paper and scan the QR with a phone; the address is fully visible.
 4. Decision-deadline expiry on the real clock (lazy expiry on the first read after the deadline).
 
@@ -345,4 +345,3 @@ time-boxed submissions window is needed. Full wording per area: `docs/FINAL-QUOT
 3. Open each link in Help once on staging (Inquiries, Schedule, My website, Grow My Business sections, Notifications and System health on More); each lands on the named screen.
 4. Read the "Updating your website" and "Something isn't working" answers against the real editor: entry names (Photos & Logo, Gallery photos, Before & after photos, Services & Prices, Optional Extras, Travel Charges, Business Information, Special Offers), the draft-discard wording, and how long a saved change really takes to appear. Correct the Help text if the hosted behaviour differs; do not leave a promise that was not observed.
 5. Notifications answers say they work only once set up. Confirm nothing in Help implies they are on while `PUSH_ENABLED` is false.
-

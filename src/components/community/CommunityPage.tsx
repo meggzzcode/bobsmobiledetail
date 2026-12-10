@@ -63,11 +63,6 @@ export function VisitCard({ communityId, v }: { communityId: string; v: PublicVi
           <dd className="font-semibold text-ink">{deadlineShort(v.deadlineAt)}</dd>
         </div>
       </dl>
-      <p className="mt-4 text-[0.97rem] text-slate">
-        {status === "confirmed"
-          ? "This visit is going ahead. Book a time and your appointment is confirmed."
-          : "This visit is proposed. A time you request is provisional until the visit is confirmed."}
-      </p>
       <div className="mt-5">
         <a
           href={visitHref(communityId, v.visitId)}
@@ -147,6 +142,20 @@ export default function CommunityPage({ communityId }: { communityId: string }) 
           <>
             <h2 className="h-section text-ink">Upcoming visits</h2>
             <p className="mt-2 text-muted-ink">In date order. Times shown are Georgia time.</p>
+            <ul className="mt-4 space-y-1 text-slate" data-testid="visit-key">
+              {c.visits.some((v) => v.status === "proposed") && (
+                <li>
+                  <strong className="text-ink">Proposed:</strong> a time you request is provisional
+                  until Bob confirms the visit by its decision date.
+                </li>
+              )}
+              {c.visits.some((v) => v.status === "confirmed") && (
+                <li>
+                  <strong className="text-ink">Confirmed:</strong> this visit is going ahead. Book a
+                  time and your appointment is confirmed.
+                </li>
+              )}
+            </ul>
             <ul className="mt-6 space-y-4">
               {c.visits.map((v) => (
                 <li key={v.visitId}>

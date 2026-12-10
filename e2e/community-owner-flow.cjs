@@ -262,7 +262,7 @@ const record = (who, step, text) => {
   );
   const wText = await winner.p.getByTestId("request-result").innerText();
   ok(
-    /provisional request/i.test(wText) &&
+    /not confirmed yet/i.test(wText) &&
       /not a confirmed appointment/i.test(wText) &&
       /decision by/i.test(wText),
     "6 winner sees a provisional request with Decision by",
@@ -272,9 +272,9 @@ const record = (who, step, text) => {
     "6 private link guidance wording",
   );
   ok(
-    (await winner.p.getByRole("button", { name: "Copy link" }).count()) === 1 &&
+    (await winner.p.getByRole("button", { name: "Copy private link" }).count()) === 1 &&
       (await winner.p.getByRole("link", { name: "Open status page" }).count()) === 1,
-    "6 Copy link and Open status page retained",
+    "6 Copy private link and Open status page retained",
   );
   await shot(winner.p, "resident-request-received");
   const winnerHref = await statusLink(winner.p);
@@ -302,9 +302,9 @@ const record = (who, step, text) => {
   const s8 = await residentStatus(winnerHref, "direct status open", "resident A");
   ok(
     /Your request is received/.test(s8.h) &&
-      /Provisional/.test(s8.text) &&
+      /Not confirmed yet/.test(s8.text) &&
       /Decision by/.test(s8.text),
-    "8 private status page opens directly (token-in-fragment) and shows Provisional",
+    "8 private status page opens directly (token-in-fragment) and shows Not confirmed yet",
   );
   ok(
     /Save this link to check whether your appointment is confirmed/.test(s8.text),
@@ -319,26 +319,25 @@ const record = (who, step, text) => {
     "8 REFRESH of the status page still shows the appointment",
   );
   ok(
-    (await s8.p.evaluate(() => location.hash)) === "",
-    "8 the token stays out of the address bar after a refresh",
+    /^#[A-Za-z0-9_-]{8,}$/.test(await s8.p.evaluate(() => location.hash)),
+    "8 the token stays in the address bar after a refresh (the address is the saved link)",
   );
-  const generic = async (href, label) => {
+  const generic = async (href, label, re = /couldn't find that appointment/i) => {
     const c = await browser.newContext({ ...phone });
     const p = await c.newPage();
     await p.goto(href);
     await p.waitForTimeout(900);
-    ok(
-      /couldn't find that appointment/i.test(await p.locator("main h1").first().innerText()),
-      label,
-    );
+    ok(re.test(await p.locator("main h1").first().innerText()), label);
     await c.close();
   };
-  await generic("/community/status/", "8 missing token: generic message");
+  const NOLINK = /Open your private status link/i;
+  await generic("/community/status/", "8 missing token: guidance, not a blame message", NOLINK);
   await generic("/community/status/#AAAAAAAAAAAAAAAAAAAA", "8 invalid token: generic message");
   await generic("/community/status/#bad", "8 malformed token: generic message");
   await generic(
     "/community/status/",
-    "8 a second tab/browser with no stored token: generic message (not another resident's appointment)",
+    "8 a second tab/browser with no link: guidance (never another resident's appointment)",
+    NOLINK,
   );
 
   // ---------------------------------------------------------------- 9. owner confirms
@@ -373,7 +372,7 @@ const record = (who, step, text) => {
     .first()
     .waitFor();
   ok(
-    (await pcp.locator("main").innerText()).includes("This visit is going ahead"),
+    (await pcp.locator("main").innerText()).match(/Confirmed:[\s\S]*going ahead/),
     "10 confirmed visit on the community page says it is going ahead with 'Book a time'",
   );
   await shot(pcp, "resident-community-confirmed");
