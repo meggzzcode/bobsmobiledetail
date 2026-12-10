@@ -16,7 +16,9 @@ import {
   formatTimeRange,
   ownerAppointmentLabel,
   ownerVisitLabel,
+  todayLocal,
 } from "@/features/scheduling";
+import { appointmentDateText } from "@/features/manager/appointment-when";
 import { usePartnerOptions } from "@/features/manager/source";
 import { ContactAction } from "@/components/site/contact";
 import type { Appointment, VisitWithAppointments } from "@/shared/scheduling-types";
@@ -65,15 +67,26 @@ export function AppointmentCard({
   appt,
   onView,
   onComplete,
+  showDate = false,
+  dense = false,
 }: {
   appt: Appointment;
   onView: (a: Appointment) => void;
   onComplete: (a: Appointment) => void;
+  /**
+   * Put the weekday and date before the time ("Sat, Dec 12 · 8:00 AM – 10:00 AM", with the year when it is not
+   * obvious). Off inside a single-day group (Home, Schedule); on wherever the card stands alone, such as a
+   * customer's record.
+   */
+  showDate?: boolean;
+  /** Home's "next" card: leaves out the agreed price and the "View appointment" footer (the card itself opens it). */
+  dense?: boolean;
 }) {
   const done = appt.status === "completed";
   const what = [appt.vehicle, appt.service].filter(Boolean).join(" · ");
   const name = appt.customerName || "Customer";
-  const when = formatTimeRange(appt.startAt, appt.endAt);
+  const time = formatTimeRange(appt.startAt, appt.endAt);
+  const when = showDate ? `${appointmentDateText(appt.localDate, todayLocal())} · ${time}` : time;
   return (
     <article
       aria-label={`${name}, ${when}`}
@@ -103,15 +116,17 @@ export function AppointmentCard({
             <span className="min-w-0 break-words">{appt.address}</span>
           </span>
         )}
-        {appt.priceCents !== null && (
+        {!dense && appt.priceCents !== null && (
           <span className="block text-sm text-muted-ink">
             Agreed price {formatMoney(appt.priceCents)}
           </span>
         )}
-        <span className="flex items-center justify-between pt-1 text-sm font-semibold text-teal-deep">
-          View appointment
-          <ChevronRight className="size-5" aria-hidden="true" />
-        </span>
+        {!dense && (
+          <span className="flex items-center justify-between pt-1 text-sm font-semibold text-teal-deep">
+            View appointment
+            <ChevronRight className="size-5" aria-hidden="true" />
+          </span>
+        )}
       </button>
       {(appt.phone || appt.address) && (
         <div className="flex gap-1.5 px-3.5 pb-3">

@@ -404,6 +404,23 @@ export const SAMPLE_INQUIRIES: Inquiry[] = [
   },
 ];
 
+/**
+ * The fictional customers behind the demo schedule (src/features/scheduling/demo.ts). They are part of the
+ * initial demo store so Home, Inquiries and search all count the SAME records on every entry path; the
+ * scheduling demo finds them by normalized phone instead of creating them when it first loads.
+ * (Casey Sample shares Jordan's number in the schedule fixtures, so it resolves to Jordan's record.)
+ */
+export const SCHEDULING_FIXTURE_CUSTOMERS: { name: string; phone: string; vehicle: string }[] = [
+  { name: "Jamie Sample", phone: "(770) 555-0131", vehicle: "2021 Honda Accord" },
+  { name: "Taylor Sample", phone: "(770) 555-0132", vehicle: "2019 Ford F-150" },
+  { name: "Sam Sample", phone: "(770) 555-0133", vehicle: "2022 Toyota Camry" },
+  { name: "Drew Sample", phone: "(770) 555-0134", vehicle: "2018 Jeep Cherokee" },
+  { name: "Avery Sample", phone: "(770) 555-0135", vehicle: "2020 Subaru Outback" },
+  { name: "Riley Sample", phone: "(770) 555-0141", vehicle: "Honda Civic" },
+  { name: "Jordan Sample", phone: "(770) 555-0143", vehicle: "Kia Sorento" },
+  { name: "Morgan Sample", phone: "(770) 555-0144", vehicle: "Nissan Altima" },
+];
+
 export const SAMPLE_NOTIFICATIONS: OwnerNotification[] = [
   {
     id: "n-1",

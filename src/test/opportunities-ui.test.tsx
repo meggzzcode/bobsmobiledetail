@@ -197,11 +197,14 @@ describe("Integration with Grow My Business and Home", () => {
     expect(link.getAttribute("href")).toContain("/manager/opportunities");
   });
 
-  it("Home adds the count to the Grow My Business card without hiding the community decision", async () => {
+  it("Home adds the count to the one compact Grow entry; the community decision stays in Needs your attention", async () => {
     await renderAt("/manager/");
     const card = await screen.findByTestId("home-growth");
     await waitFor(() => expect(card).toHaveTextContent(/\d+ customer opportunit/));
-    expect(card).toHaveTextContent(/need your decision|needs your decision/);
+    expect(card).not.toHaveTextContent(/decision/);
+    expect(
+      within(await screen.findByTestId("home-attention")).getByText(/requests? waiting/),
+    ).toBeVisible();
   });
 
   it("Help explains it with the real button names", () => {

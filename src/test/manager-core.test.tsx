@@ -104,8 +104,7 @@ describe("Home", () => {
     await screen.findByText("Jamie Sample");
     const ids = [
       "home-greeting",
-      "home-counts", // three compact counts and any community decision sit above today's work
-      "home-attention",
+      "home-attention", // only what needs the owner: no permanent count tiles
       "home-today",
       "home-quick",
       "home-search",
@@ -116,25 +115,33 @@ describe("Home", () => {
       expect(els[n - 1]!.compareDocumentPosition(els[n]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING,
       );
-    // Today's work: chronological, with Call, Text, Directions, View and Complete job.
+    expect(screen.queryByTestId("home-counts")).toBeNull();
+    expect(screen.queryByTestId("counts-note")).toBeNull();
+    // Today's work: ONE next job in full (marker, Call, Text, Directions); the rest are one-line rows.
     const today = within(screen.getByTestId("home-today"));
     const cards = today.getAllByRole("article");
+    expect(cards).toHaveLength(1);
     expect(cards[0]).toHaveTextContent("Jamie Sample");
-    expect(cards[1]).toHaveTextContent("Taylor Sample");
+    expect(within(screen.getByTestId("home-next")).getByText("Next")).toBeInTheDocument();
     expect(within(cards[0]!).getByText("Call")).toBeInTheDocument();
     expect(within(cards[0]!).getByText("Directions")).toBeInTheDocument();
     // One shared card: the body opens the detail. Jamie's job (9-11, now 10:00) has started, so Complete job
-    // is offered; Taylor's (1:30 PM) is upcoming: only View appointment, never a one-tap completion.
+    // is offered on the card.
     expect(within(cards[0]!).getByTestId("appointment-open")).toHaveAccessibleName(
       /View appointment: Jamie Sample/,
     );
     expect(within(cards[0]!).getByRole("button", { name: /Complete job/ })).toBeInTheDocument();
-    expect(within(cards[1]!).queryByRole("button", { name: /Complete job/ })).toBeNull();
-    // The decision on a proposed visit is raised, and Growth gets the prominent shortcut.
+    // Taylor (1:30 PM, upcoming) is a compact row: View only, no Call/Text/Directions/Complete on the row.
+    const later = within(today.getByRole("region", { name: "Later today" }));
+    expect(later.getByRole("button", { name: /View appointment: Taylor Sample/ })).toBeVisible();
+    expect(later.queryByText("Call")).toBeNull();
+    expect(later.queryByRole("button", { name: /Complete job/ })).toBeNull();
+    // The decision on a proposed visit is raised in the attention list; Grow is one compact entry that
+    // does not repeat it.
     expect(
       within(screen.getByTestId("home-attention")).getByText(/requests waiting/),
     ).toBeVisible();
-    expect(within(screen.getByTestId("home-growth")).getByText(/need your decision/)).toBeVisible();
+    expect(within(screen.getByTestId("home-growth")).queryByText(/need your decision/)).toBeNull();
     expect(screen.getByRole("button", { name: "Add appointment" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add customer" })).toBeInTheDocument();
   });
@@ -144,9 +151,14 @@ describe("Home", () => {
       await getOwnerScheduling().cancelAppointment(a.id);
     renderManager("/manager");
     expect(await screen.findByText("No appointments scheduled today.")).toBeInTheDocument();
-    const empty = screen.getByTestId("today-empty");
-    expect(within(empty).getByRole("button", { name: "Add appointment" })).toBeInTheDocument();
-    expect(within(screen.getByTestId("home-today")).queryAllByRole("article")).toHaveLength(0);
+    expect(screen.getByTestId("today-empty")).toBeInTheDocument();
+    // Add appointment is a quick action, not a second button inside the empty state.
+    expect(
+      within(screen.getByTestId("home-quick")).getByRole("button", { name: "Add appointment" }),
+    ).toBeInTheDocument();
+    // Nothing today: the next appointment on a later day is shown WITH its date.
+    const next = await screen.findByTestId("home-next");
+    expect(within(next).getByText(/Wed, Dec 9/)).toBeInTheDocument();
   });
 
   it("shows a community visit as ONE grouped card, never one card per resident", async () => {
@@ -309,21 +321,19 @@ describe("completing a job", () => {
     expect(rec.status).toBe("completed");
     expect(rec.completion?.amountCents).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole("article", { name: /Jamie Sample/ })).queryByRole("button", {
-          name: /Complete job/,
-        }),
-      ).not.toBeInTheDocument(),
-    );
+    // Jamie's job is done: it moves to "Earlier today" as a one-line row marked Completed, with no Complete job.
+    const earlier = within(await screen.findByRole("region", { name: "Earlier today" }));
+    expect(
+      earlier.getByRole("button", { name: /View appointment: Jamie Sample.*Completed/ }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Complete job/ })).not.toBeInTheDocument();
   });
 });
 
 describe("completing an upcoming job early", () => {
   it("needs the detail and an explicit confirmation; nothing completes by accident", async () => {
     renderManager("/manager");
-    const card = await screen.findByRole("article", { name: /Taylor Sample/ });
-    fireEvent.click(within(card).getByRole("button", { name: /View appointment/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /View appointment: Taylor Sample/ }));
     await screen.findByRole("dialog");
     fireEvent.click(screen.getByRole("button", { name: /Complete job early/ }));
     await screen.findByTestId("complete-early");
@@ -350,8 +360,7 @@ describe("completing an upcoming job early", () => {
 describe("canceling", () => {
   it("asks first, keeps the customer, and can be undone", async () => {
     renderManager("/manager");
-    const card = await screen.findByRole("article", { name: /Taylor Sample/ });
-    fireEvent.click(within(card).getByRole("button", { name: /View appointment/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /View appointment: Taylor Sample/ }));
     await screen.findByRole("dialog");
     expect(screen.getByText(/Add to my calendar/).closest("a")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Cancel appointment" }));

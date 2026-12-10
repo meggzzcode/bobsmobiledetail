@@ -1,46 +1,73 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { CalendarPlus, ChevronRight, PhoneCall, TrendingUp, UserPlus, Users } from "lucide-react";
+import {
+  CalendarClock,
+  CalendarPlus,
+  Check,
+  ChevronRight,
+  CircleDot,
+  PhoneCall,
+  TrendingUp,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { useInquirySearch, usePartnerOptions } from "@/features/manager/source";
 import { managerHead } from "@/components/manager/head";
-import { LoadGate } from "@/components/manager/ui";
-import { FollowUpsDue } from "@/components/manager/FollowUpsDue";
-import { CustomerSearch } from "@/components/manager/schedule/customers";
-import { AgendaList } from "@/components/manager/schedule/AgendaList";
+import { LoadGate, formatDay, inquiryTitle } from "@/components/manager/ui";
+import { FindCustomer } from "@/components/manager/FindCustomer";
+import { HomeToday } from "@/components/manager/HomeToday";
 import { buildAgenda, greeting, visitCounts } from "@/components/manager/schedule/agenda";
 import { visitLink } from "@/features/manager/links";
 import { useOpportunitySummary } from "@/features/opportunities/hooks";
 import { useAppointmentFlow } from "@/components/manager/schedule/flow";
 import {
+  addDaysLocal,
   formatLocalDateLong,
   formatLocalDateShort,
   formatTime,
-  formatTimeRange,
   todayLocal,
+  useScheduleSpan,
   useToday,
   useVisits,
 } from "@/features/scheduling";
+import { splitToday } from "@/features/manager/home";
 import { managerBrand } from "@/config/brand";
 import { btn } from "@/components/site/btn";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { utcToLocal } from "@/shared/scheduling";
+import type { Inquiry } from "@/features/manager/types";
 
 export const Route = createFileRoute("/manager/")({
   head: () => managerHead("Home"),
   component: ManagerHome,
 });
 
-const card =
-  "flex min-h-14 items-center gap-3 rounded-md border border-line-light bg-white px-3.5 py-2.5 transition-colors duration-(--motion-fast) hover:border-ink/40";
+const row =
+  "flex min-h-14 items-center gap-3 rounded-md border border-line-light bg-white px-3.5 py-2 transition-colors duration-(--motion-fast) hover:border-ink/40";
 
+/** "Jordan (sample), Taylor (sample) and 2 more": who is behind a count, so the number is not abstract. */
+function whoLine(list: Inquiry[], total: number): string {
+  const names = list.slice(0, 2).map(inquiryTitle);
+  const more = total - names.length;
+  return `${names.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+}
+
+/*
+ * Manager Home, for the owner between jobs.
+ *  - User/task: begin the day and keep it moving. Principal action: do the next job; see what needs me.
+ *  - Essential: what needs me now (new inquiries, follow-ups actually due, community decisions) and the next
+ *    appointment. Secondary: later appointments (one line each), quick actions, the Grow entry.
+ *  - Counts come from the SAME search (and cache entry) as the list each row opens, filtered by the same
+ *    definition: "New" = status New; "Follow-ups due" = follow-up date today or earlier on an open inquiry.
+ *    A row that would say zero is not shown, and nothing says "Contacted or quoted" here: that is not urgent.
+ */
 function ManagerHome() {
   const hydrated = useHydrated();
   // Georgia's date and hour are only known in the browser; the prerendered page stays neutral.
   const now = useMemo(() => new Date(), [hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
   const today = todayLocal(now);
-  // Home's three counts come from the SAME search call (and cache entry) as the unfiltered Inquiries list,
-  // so each number equals what its link then lists (src/test/manager-home-counts.test.tsx).
-  const list = useInquirySearch({ q: "", filter: "all", kind: "all" });
+  const newList = useInquirySearch({ q: "", filter: "new", kind: "all" });
+  const dueList = useInquirySearch({ q: "", filter: "due", kind: "all" });
   const todayQ = useToday(now);
   const visitsQ = useVisits();
   const partners = usePartnerOptions();
@@ -50,10 +77,14 @@ function ManagerHome() {
   const oppCount = hydrated && opps.state === "ready" ? opps.total : 0;
   const oppText = `${oppCount} customer ${oppCount === 1 ? "opportunity" : "opportunities"}`;
 
-  const newCount = list.counts.new;
-  const needsResponse = list.counts["follow-up"];
-  const dueCount = list.counts.due;
   const agenda = buildAgenda(todayQ.data, today);
+  const nothingLeftToday = !!todayQ.data && !splitToday(agenda, now.getTime()).next;
+  // Only when nothing is left today: the first appointment on a later day, with its date.
+  const ahead = useScheduleSpan(addDaysLocal(today, 1), addDaysLocal(today, 14), nothingLeftToday);
+  const nextAfterToday =
+    (ahead.data?.appointments ?? [])
+      .filter((a) => a.kind === "private" && a.status === "confirmed")
+      .sort((a, b) => (a.startAt < b.startAt ? -1 : 1))[0] ?? null;
 
   const visits = visitsQ.data ?? [];
   const partnerName = (id: string) => partners.find((p) => p.id === id)?.label || "A community";
@@ -69,103 +100,145 @@ function ManagerHome() {
         .length,
     }))
     .filter((x) => x.n > 0);
-  const hasCommunityAttention = decide.length > 0 || contact.length > 0;
-  const waiting = decide.reduce((n, v) => n + visitCounts(v).requested, 0);
+
+  const newN = newList.total;
+  const dueN = dueList.total;
+  const inquiriesReady = newList.state === "ready" && dueList.state === "ready";
+  const attentionCount = (newN > 0 ? 1 : 0) + (dueN > 0 ? 1 : 0) + decide.length + contact.length;
+  const visitsReady = visitsQ.isSuccess || visitsQ.isError;
+  const firstOverdue = dueList.inquiries[0]?.followUpDate;
 
   return (
-    <div className="space-y-7 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10 lg:gap-y-7 lg:space-y-0">
+    <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10 lg:gap-y-6 lg:space-y-0">
+      {/* B. greeting and the date in Georgia. Hidden (not replaced) until the browser knows the hour, so a
+          neutral "Hello" never flashes before the real greeting. */}
       <header data-testid="home-greeting" className="lg:col-span-2">
-        <h1 className="h-section text-ink">
-          {hydrated ? greeting(now) : "Hello"}, {managerBrand.ownerName}.
+        <h1 className={`h-section text-ink ${hydrated ? "" : "invisible"}`}>
+          {hydrated ? greeting(now) : "Good day"}, {managerBrand.ownerName}.
         </h1>
-        <p className="mt-1 text-slate">{hydrated ? formatLocalDateLong(today) : " "}</p>
+        <p className={`mt-1 text-slate ${hydrated ? "" : "invisible"}`}>
+          {hydrated ? formatLocalDateLong(today) : "Today"}
+        </p>
       </header>
 
-      <div className="min-w-0 space-y-7">
-        <LoadGate list={list}>
-          <section aria-label="Needs a look" data-testid="home-counts" className="space-y-1.5">
-            <ul className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ["new", newCount, "new-count", "New"],
-                  ["follow-up", needsResponse, "needs-response-count", "Contacted or quoted"],
-                  ["due", dueCount, "followup-count", "Follow-ups due"],
-                ] as const
-              ).map(([filter, n, testId, label]) => (
-                <li key={filter}>
-                  <Link
-                    to="/manager/inquiries"
-                    search={{ filter }}
-                    aria-label={`${label}: ${n}. Show the list`}
-                    className="flex min-h-16 flex-col justify-between rounded-md border border-line-light bg-white px-3 py-2 transition-colors duration-(--motion-fast) hover:border-ink/40"
-                  >
-                    <span
-                      className="block font-display text-2xl leading-none font-bold text-ink"
-                      data-testid={testId}
+      <div className="min-w-0 space-y-5">
+        {/* C. only what needs the owner, each row opening the list or record it counts */}
+        <section aria-labelledby="attn-h" data-testid="home-attention" className="space-y-2">
+          <h2 id="attn-h" className="h-sub text-ink">
+            Needs your attention
+          </h2>
+          <LoadGate list={newList.state !== "ready" ? newList : dueList}>
+            {attentionCount === 0 ? (
+              visitsReady && inquiriesReady ? (
+                <p
+                  data-testid="attention-clear"
+                  className="flex items-center gap-2 text-slate"
+                  role="status"
+                >
+                  <Check className="size-5 text-teal-deep" aria-hidden="true" />
+                  Nothing needs your attention right now.
+                </p>
+              ) : null
+            ) : (
+              <ul className="space-y-2">
+                {newN > 0 && (
+                  <li>
+                    <Link
+                      to="/manager/inquiries"
+                      search={{ filter: "new" }}
+                      data-testid="attn-new"
+                      className={row}
                     >
-                      {n}
-                    </span>
-                    <span className="block text-xs leading-tight font-semibold text-slate">
-                      {label}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-muted-ink" data-testid="counts-note">
-              Counts can overlap: a follow-up due may also be new, contacted or quoted.
-            </p>
-          </section>
-        </LoadGate>
-
-        {hasCommunityAttention && (
-          <section aria-labelledby="attn-h" data-testid="home-attention" className="space-y-2">
-            <h2 id="attn-h" className="sr-only">
-              Community visits that need you
-            </h2>
-            <ul className="space-y-2">
-              {decide.map((v) => {
-                const n = visitCounts(v).requested;
-                const by = utcToLocal(v.deadlineAt).date;
-                return (
-                  <li key={`d-${v.id}`}>
-                    <Link {...visitLink(v.id)} className={card}>
-                      <Users className="size-5 shrink-0 text-pink-deep" aria-hidden="true" />
+                      <CircleDot className="size-5 shrink-0 text-teal-deep" aria-hidden="true" />
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="block font-semibold text-ink">
-                          {partnerName(v.partnerId)}: {n} {n === 1 ? "request" : "requests"} waiting
+                          <span data-testid="new-count">{newN}</span> new{" "}
+                          {newN === 1 ? "inquiry" : "inquiries"}
                         </span>
-                        <span className="block text-sm text-slate">
-                          Visit {formatLocalDateShort(v.localDate)},{" "}
-                          {formatTimeRange(v.startAt, v.endAt)}. Decide by{" "}
-                          {formatLocalDateShort(by)}, {formatTime(v.deadlineAt)}.
+                        <span className="block truncate text-sm text-slate">
+                          {whoLine(newList.inquiries, newN)}
                         </span>
                       </span>
                       <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
                     </Link>
                   </li>
-                );
-              })}
-              {contact.map(({ v, n }) => (
-                <li key={`c-${v.id}`}>
-                  <Link {...visitLink(v.id)} className={card}>
-                    <PhoneCall className="size-5 shrink-0 text-destructive" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 leading-tight">
-                      <span className="block font-semibold text-ink">
-                        {partnerName(v.partnerId)} visit on {formatLocalDateShort(v.localDate)} is
-                        not happening
+                )}
+                {dueN > 0 && (
+                  <li>
+                    <Link
+                      to="/manager/inquiries"
+                      search={{ filter: "due" }}
+                      data-testid="attn-due"
+                      className={row}
+                    >
+                      <CalendarClock
+                        className="size-5 shrink-0 text-pink-deep"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 flex-1 leading-tight">
+                        <span className="block font-semibold text-ink">
+                          <span data-testid="followup-count">{dueN}</span>{" "}
+                          {dueN === 1 ? "follow-up" : "follow-ups"} due
+                        </span>
+                        <span className="block truncate text-sm text-slate">
+                          {whoLine(dueList.inquiries, dueN)}
+                          {firstOverdue && firstOverdue < today
+                            ? `. Oldest: ${formatDay(firstOverdue)}`
+                            : ""}
+                        </span>
                       </span>
-                      <span className="block text-sm text-slate">
-                        Let {n} {n === 1 ? "person" : "people"} know by phone or text.
+                      <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
+                    </Link>
+                  </li>
+                )}
+                {decide.map((v) => {
+                  const n = visitCounts(v).requested;
+                  const by = utcToLocal(v.deadlineAt).date;
+                  return (
+                    <li key={`d-${v.id}`}>
+                      <Link {...visitLink(v.id)} className={row}>
+                        <Users className="size-5 shrink-0 text-pink-deep" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 leading-tight">
+                          <span className="block truncate font-semibold text-ink">
+                            {partnerName(v.partnerId)}: {n} {n === 1 ? "request" : "requests"}{" "}
+                            waiting
+                          </span>
+                          <span className="block truncate text-sm text-slate">
+                            Visit {formatLocalDateShort(v.localDate)} · decide by{" "}
+                            {formatLocalDateShort(by)}, {formatTime(v.deadlineAt)}
+                          </span>
+                        </span>
+                        <ChevronRight
+                          className="size-5 shrink-0 text-muted-ink"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    </li>
+                  );
+                })}
+                {contact.map(({ v, n }) => (
+                  <li key={`c-${v.id}`}>
+                    <Link {...visitLink(v.id)} className={row}>
+                      <PhoneCall className="size-5 shrink-0 text-destructive" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 leading-tight">
+                        <span className="block font-semibold text-ink">
+                          {partnerName(v.partnerId)} visit on {formatLocalDateShort(v.localDate)} is
+                          not happening
+                        </span>
+                        <span className="block text-sm text-slate">
+                          Let {n} {n === 1 ? "person" : "people"} know by phone or text.
+                        </span>
                       </span>
-                    </span>
-                    <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+                      <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </LoadGate>
+        </section>
+
+        {/* D. today's work: the next job in full, the rest one line each */}
         <section aria-labelledby="today-h" data-testid="home-today" className="space-y-3">
           <div className="flex items-end justify-between gap-3">
             <h2 id="today-h" className="h-sub text-ink">
@@ -199,84 +272,50 @@ function ManagerHome() {
             >
               <span className="sr-only">Loading today's work…</span>
             </div>
-          ) : agenda.length === 0 ? (
-            <div
-              data-testid="today-empty"
-              className="space-y-3 rounded-lg border border-dashed border-line-light bg-white p-6 text-center"
-            >
-              <p className="text-lg text-slate">No appointments scheduled today.</p>
-              <button
-                type="button"
-                onClick={() => flow.openAdd({ date: today })}
-                className={btn({ variant: "primary" })}
-              >
-                <CalendarPlus className="size-5" aria-hidden="true" /> Add appointment
-              </button>
-            </div>
           ) : (
-            <AgendaList items={agenda} onView={flow.openView} onComplete={flow.openComplete} />
+            <HomeToday
+              agenda={agenda}
+              nowMs={now.getTime()}
+              onView={flow.openView}
+              onComplete={flow.openComplete}
+              nextAfterToday={nextAfterToday}
+            />
           )}
         </section>
-
-        <FollowUpsDue dueOnly />
       </div>
 
-      <div className="min-w-0 space-y-7">
-        <section
-          aria-label="Quick actions"
-          data-testid="home-quick"
-          className="grid grid-cols-2 gap-3"
-        >
-          <Link
-            to="/manager/inquiries/new"
-            className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-md border-2 border-ink bg-white px-2 text-center font-semibold text-ink hover:bg-stone"
-          >
-            <UserPlus className="size-6 text-teal-deep" aria-hidden="true" />
-            Add customer
-          </Link>
-          <button
-            type="button"
-            onClick={() => flow.openAdd({ date: today })}
-            className="on-dark flex min-h-20 flex-col items-center justify-center gap-1 rounded-md bg-ink px-2 text-center font-semibold text-white hover:bg-surface"
-          >
-            <CalendarPlus className="size-6 text-teal" aria-hidden="true" />
-            Add appointment
-          </button>
+      <div className="min-w-0 space-y-4">
+        {/* E. quick actions, near the top of the page */}
+        <section aria-label="Quick actions" data-testid="home-quick" className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => flow.openAdd({ date: today })}
+              className={btn({ variant: "primary", size: "md", className: "min-h-12" })}
+            >
+              <CalendarPlus className="size-5" aria-hidden="true" /> Add appointment
+            </button>
+            <Link
+              to="/manager/inquiries/new"
+              className={btn({ variant: "outlineLight", size: "md", className: "min-h-12" })}
+            >
+              <UserPlus className="size-5" aria-hidden="true" /> Add customer
+            </Link>
+          </div>
+          <div data-testid="home-search">
+            <FindCustomer />
+          </div>
         </section>
 
-        <section data-testid="home-search" aria-label="Customer search">
-          <CustomerSearch />
-        </section>
-
+        {/* F. one compact Grow entry (follow-ups and community decisions are above, not repeated here) */}
         <section data-testid="home-growth" aria-label="Grow My Business">
-          {decide.length > 0 ? (
-            <Link
-              to="/manager/growth"
-              className="on-dark grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg bg-ink p-4 text-white hover:bg-ink-2"
-            >
-              <span className="grid size-11 place-items-center rounded-full bg-teal/15">
-                <TrendingUp className="size-5 text-teal" aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-display text-[1.3rem] leading-tight font-bold">
-                  Grow My Business
-                </span>
-                <span className="block text-sm text-mist">
-                  {waiting} {waiting === 1 ? "request needs" : "requests need"} your decision
-                  {oppCount > 0 && ` · ${oppText}`}
-                </span>
-              </span>
-              <ChevronRight className="size-5 text-teal" aria-hidden="true" />
-            </Link>
-          ) : (
-            <Link
-              to="/manager/growth"
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-deep underline underline-offset-4"
-            >
-              <TrendingUp className="size-4" aria-hidden="true" /> Grow My Business
-              {oppCount > 0 && ` · ${oppText}`}
-            </Link>
-          )}
+          <Link
+            to="/manager/growth"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-deep underline underline-offset-4"
+          >
+            <TrendingUp className="size-4" aria-hidden="true" /> Grow My Business
+            {oppCount > 0 && ` · ${oppText}`}
+          </Link>
         </section>
       </div>
 

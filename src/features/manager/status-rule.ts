@@ -2,7 +2,7 @@ import type { InquiryStatus } from "./types";
 
 export type StatusRule =
   | { kind: "plain"; hint?: undefined }
-  | { kind: "arrange" | "complete" | "blocked"; hint: string }
+  | { kind: "arrange" | "complete" | "blocked" | "record-quote"; hint: string }
   | { kind: "plain"; hint: string };
 
 /**
@@ -10,6 +10,9 @@ export type StatusRule =
  *  - Appointment agreed needs an appointment on the schedule: with none, it opens "Arrange appointment";
  *  - Completed with an open appointment opens "Complete job" for it; with none it records work that was never
  *    scheduled (nothing is forced through the other stages);
+ *  - Quote provided needs the price the customer was given: with no recorded quote, choosing it opens a short
+ *    "what price did you give?" step (covers a quote given by phone or in person), and the status changes when
+ *    that is recorded. The label is never changed on its own, so "Quote provided" never sits beside "No quote yet";
  *  - Completed / Closed cannot be chosen while an appointment is still open, and an agreed record is not moved
  *    back to New / Contacted / Quote provided while its appointment exists: finish or cancel it first.
  */
@@ -17,8 +20,15 @@ export function statusRule(
   st: InquiryStatus,
   cur: InquiryStatus,
   sched: { upcoming: unknown[]; any: boolean },
+  /** True when the owner has already recorded giving the customer a price (quote status "communicated"). */
+  quoteProvided = false,
 ): StatusRule {
   const open = sched.any || sched.upcoming.length > 0;
+  if (st === "quoted" && !quoteProvided && !(cur === "agreed" && open))
+    return {
+      kind: "record-quote",
+      hint: "Asks for the price you gave. The status changes when you record it.",
+    };
   if (st === "agreed")
     return open
       ? { kind: "plain" }

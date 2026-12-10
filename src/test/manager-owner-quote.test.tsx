@@ -121,7 +121,7 @@ describe("inquiry detail layout", () => {
     await screen.findByTestId("qd-actions");
     expect(screen.queryByRole("button", { name: "Email" })).toBeNull();
     expect(screen.getByRole("button", { name: "Text" })).toBeInTheDocument();
-    expect(screen.getByTestId("qd-contact")).toHaveTextContent("No email address given");
+    expect(screen.getByTestId("qd-row-contact")).toHaveTextContent("No email address given");
     expect(screen.getByTestId("qd-more")).toHaveTextContent("Regular maintenance");
     expect(screen.queryByText("Another vehicle")).toBeNull();
     cleanup();
@@ -143,7 +143,7 @@ describe("inquiry detail layout", () => {
 });
 
 describe("prepare quote, message, communicate, arrange", () => {
-  it("opening a message app never records the quote; only 'I sent this quote' does; appointment prefilled", async () => {
+  it("opening a message app never records the quote; only “I gave the customer this price” does; appointment prefilled", async () => {
     Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
     renderAt("/manager/inquiries/detail", "q-1042");
     fireEvent.click(await screen.findByTestId("prepare-quote-open"));
@@ -217,39 +217,6 @@ describe("prepare quote, message, communicate, arrange", () => {
   });
 });
 
-describe("Home counts", () => {
-  it("each Home count equals its filtered list, and the labels say what they mean", async () => {
-    renderAt("/manager");
-    await screen.findByTestId("new-count");
-    const today = todayInGeorgia();
-    const list = (filter: "new" | "follow-up" | "due") =>
-      searchLocal(inquirySource.list(), { q: "", filter, kind: "all", today }, 100, 0).total;
-    await waitFor(() =>
-      expect(screen.getByTestId("new-count")).toHaveTextContent(String(list("new"))),
-    );
-    expect(screen.getByTestId("needs-response-count")).toHaveTextContent(String(list("follow-up")));
-    expect(screen.getByTestId("followup-count")).toHaveTextContent(String(list("due")));
-    const counts = screen.getByTestId("home-counts");
-    expect(counts).toHaveTextContent("Contacted or quoted");
-    expect(counts).not.toHaveTextContent("Needs a response");
-    expect(counts).toHaveTextContent("Follow-ups due");
-    // the overlap is explained in one short line
-    expect(screen.getByTestId("counts-note")).toHaveTextContent(/Counts can overlap/);
-    // each number is a link to its own list
-    for (const [name, filter] of [
-      [/^New: /, "new"],
-      [/^Contacted or quoted: /, "follow-up"],
-      [/^Follow-ups due: /, "due"],
-    ] as const)
-      expect(within(counts).getByRole("link", { name })).toHaveAttribute(
-        "href",
-        expect.stringContaining(`filter=${filter}`),
-      );
-    // the sample data really has due follow-ups (q-1046 follow-up Dec 5) so the number is not trivially 0
-    expect(list("due")).toBeGreaterThan(0);
-  });
-});
-
 describe("Website pricing guidance", () => {
   it("shows derived starting prices and the travel summary read-only", () => {
     render(
@@ -295,12 +262,15 @@ describe("inquiry detail is organised around the next action for its status", ()
     expect(screen.getByRole("textbox", { name: "Private notes" })).toBeInTheDocument();
   });
 
-  it("QUOTE PROVIDED without a saved quote: Prepare quote, then Arrange appointment", async () => {
+  it("QUOTE PROVIDED without a saved quote: Arrange appointment first, and the missing price is stated and recordable", async () => {
     await detail("q-1039");
     const names = within(screen.getByTestId("qd-actions"))
       .getAllByRole("button")
       .map((b) => b.textContent?.trim());
-    expect(names).toEqual(["Prepare quote", "Arrange appointment"]); // no saved quote in the demo yet
+    expect(names).toEqual(["Arrange appointment", "Prepare quote"]); // no saved quote in the demo yet
+    // the badge never sits beside "No quote yet": it says the price is not recorded and offers to record it
+    expect(screen.queryByText(/No quote yet/)).toBeNull();
+    expect(screen.getByTestId("record-given-open")).toHaveTextContent(/Price not recorded/);
   });
 
   it("COMPLETED does not look new: no Prepare quote, shows the completed service, offers another appointment", async () => {
@@ -337,9 +307,57 @@ describe("inquiry detail is organised around the next action for its status", ()
       "Completed",
       "Closed",
     ]);
-    // skipping steps is fine: Contacted, then straight to Quote provided
+    // skipping steps is fine, but "Quote provided" asks for the price that was given: nothing is guessed
+    expect(screen.getByTestId("status-hint-quoted")).toHaveTextContent(/price you gave/i);
     fireEvent.click(group.getByRole("button", { name: "Quote provided" }));
+    expect(await screen.findByRole("dialog", { name: "Record the price you gave" })).toBeVisible();
+    expect(inquirySource.get("q-1042")!.status).toBe("new"); // unchanged until a price is recorded
+  });
+
+  it("recording a quote given by phone saves the typed price, marks it provided, and invents nothing", async () => {
+    await detail("q-1042");
+    fireEvent.click(screen.getByTestId("change-status"));
+    fireEvent.click(await screen.findByRole("button", { name: "Quote provided" }));
+    const field = (await screen.findByLabelText(/Price you gave the customer/)) as HTMLInputElement;
+    expect(field.value).toBe(""); // not taken from the $265 website estimate
+    fireEvent.click(screen.getByTestId("record-given-submit"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Enter the price you gave/);
+    expect(inquirySource.get("q-1042")!.status).toBe("new");
+    fireEvent.change(field, { target: { value: "240" } });
+    fireEvent.click(screen.getByTestId("record-given-submit"));
     await waitFor(() => expect(inquirySource.get("q-1042")!.status).toBe("quoted"));
+    const q = (await getOwnerQuotes().get("q-1042")).quote;
+    expect(q?.status).toBe("communicated");
+    expect(q?.finalCents).toBe(24000);
+    expect(q?.finalExplicit).toBe(true);
+    // the original website estimate is untouched
+    expect((await getOwnerQuotes().get("q-1042")).website?.totalCents).toBe(26500);
+    await waitFor(() =>
+      expect(screen.getByTestId("quote-state")).toHaveTextContent("Quote provided: $240.00"),
+    );
+    expect(screen.queryByTestId("record-given-open")).toBeNull();
+  });
+
+  it("a saved draft is not 'provided', and the badge never claims a quote that was not recorded", async () => {
+    await detail("q-1042");
+    fireEvent.click(screen.getByTestId("prepare-quote-open"));
+    fireEvent.change(await screen.findByLabelText(/Your total price/), {
+      target: { value: "250" },
+    });
+    fireEvent.click(screen.getByTestId("save-quote"));
+    await screen.findByTestId("quote-message");
+    expect(inquirySource.get("q-1042")!.status).toBe("new");
+    expect((await getOwnerQuotes().get("q-1042")).quote?.status).toBe("draft");
+    // the next-step block offers contact, topics and a suggested message that is tucked away
+    expect(
+      within(screen.getByTestId("qm-contact")).getByRole("button", { name: /Text/ }),
+    ).toBeVisible();
+    expect(screen.getByTestId("qm-topics")).toHaveTextContent(/Service/);
+    expect(screen.getByTestId("qm-suggested")).not.toHaveAttribute("open");
+    // wording covers a price given by phone or in person
+    expect(screen.getByTestId("record-communicated")).toHaveTextContent(
+      "I gave the customer this price",
+    );
   });
 
   it("Appointment agreed with no appointment opens Arrange appointment and changes nothing until it is saved", async () => {

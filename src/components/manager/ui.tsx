@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 import { STATUS_LABELS, type Inquiry, type InquiryStatus } from "@/features/manager/types";
 import { effectiveStage, followUpBucket, isOpenStatus, stageLabel } from "@/shared/outbound";
 import { todayInGeorgia } from "@/shared/inquiry";
-import { listPreview, TO_CONFIRM } from "@/features/manager/quote-display";
+import { listPreview } from "@/features/manager/quote-display";
 
 export function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -139,7 +139,7 @@ export function inquirySubtitle(i: Inquiry) {
   return [i.propertyType, i.location].filter(Boolean).join(" · ");
 }
 
-/** Concise list preview of a quote request: vehicle, service, location, estimate, "another vehicle". */
+/** Concise list preview of a quote request: vehicle, service, location, the estimate sentence, "another vehicle". */
 function QuotePreview({ i }: { i: Extract<Inquiry, { kind: "quote" }> }) {
   const p = listPreview(i);
   const veh = [i.makeModel || i.vehicle, i.makeModel && i.vehicle ? `(${i.vehicle})` : ""]
@@ -155,11 +155,8 @@ function QuotePreview({ i }: { i: Extract<Inquiry, { kind: "quote" }> }) {
           {p.location}
           {p.location && p.estimate ? " · " : ""}
           {p.estimate && (
-            <span data-testid="row-estimate">
-              Estimate{" "}
-              <span className="font-semibold text-ink">
-                {p.estimate === TO_CONFIRM ? TO_CONFIRM.toLowerCase() : p.estimate}
-              </span>
+            <span data-testid="row-estimate" className="font-semibold text-ink">
+              {p.estimate}
             </span>
           )}
         </span>
@@ -178,19 +175,17 @@ export function InquiryRow({ i }: { i: Inquiry }) {
     i.kind === "quote"
       ? [i.preferredDate, i.preferredTime.split(" — ")[0]].filter(Boolean).join(", ")
       : i.timeframe;
-  // Left accent separates the two kinds at a glance (teal = customer quote, magenta = partnership);
-  // a filled dot marks anything still new.
+  // Left accent separates the two kinds at a glance (teal = customer quote, magenta = partnership).
+  // "Website" is the default source, so only the exception ("Added by you") and partnerships get a tag.
   const className = `relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-l-4 border-line-light bg-white py-3 pr-3 pl-3.5 transition-colors duration-(--motion-fast) hover:border-ink/40 ${i.kind === "quote" ? "border-l-teal" : "border-l-pink"}`;
   const body = (
     <>
       <span className="min-w-0">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <KindTag kind={i.kind} />
-          <OriginChip i={i} />
-          <span className="text-xs text-muted-ink">{formatWhen(i.receivedAt)}</span>
-        </span>
-        <span className="mt-1 block truncate font-display text-[1.35rem] leading-tight font-bold text-ink">
-          {inquiryTitle(i)}
+        <span className="flex items-start justify-between gap-2">
+          <span className="min-w-0 truncate font-display text-[1.3rem] leading-tight font-bold text-ink">
+            {inquiryTitle(i)}
+          </span>
+          <StatusBadge status={i.status} />
         </span>
         {i.kind === "quote" ? (
           <QuotePreview i={i} />
@@ -198,17 +193,17 @@ export function InquiryRow({ i }: { i: Inquiry }) {
           <span className="block truncate text-sm text-slate">{inquirySubtitle(i)}</span>
         )}
         {pref && (
-          <span className="mt-0.5 block truncate text-sm text-muted-ink">Prefers: {pref}</span>
-        )}
-        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <StatusBadge status={i.status} />
-          <StageBadge i={i} />
-        </span>
-        {i.followUpDate && isOpenStatus(i.status) && (
-          <span className="mt-1 block">
-            <FollowUpTag i={i} />
+          <span className="block truncate text-sm text-muted-ink">
+            {i.kind === "quote" ? "Prefers" : "Timeframe"}: {pref}
           </span>
         )}
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-ink">
+          {i.kind === "partnership" && <KindTag kind={i.kind} />}
+          {i.kind === "partnership" && <StageBadge i={i} />}
+          {i.addedBy === "manual" && <OriginChip i={i} />}
+          <span>Received {formatWhen(i.receivedAt)}</span>
+          {i.followUpDate && isOpenStatus(i.status) && <FollowUpTag i={i} />}
+        </span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
     </>

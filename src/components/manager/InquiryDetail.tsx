@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
 import { QuoteSections } from "@/components/manager/quote/QuoteSections";
 import { PrepareQuote } from "@/components/manager/quote/PrepareQuote";
+import { RecordGivenQuote } from "@/components/manager/quote/RecordGivenQuote";
 import { Sheet } from "@/components/manager/schedule/Sheet";
 import { useOwnerQuote } from "@/features/manager/use-owner-quote";
 import { money as quoteMoney } from "@/features/manager/quote-display";
@@ -306,6 +307,7 @@ export function InquiryDetail({ id }: { id: string }) {
   const navigate = useNavigate();
   const flow = useAppointmentFlow();
   const [preparing, setPreparing] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState<boolean | null>(null);
@@ -422,13 +424,6 @@ export function InquiryDetail({ id }: { id: string }) {
   );
   const lower = (
     <div className="space-y-5">
-      {i.kind === "quote" && (
-        <CustomerAppointments
-          inquiryId={i.id}
-          onView={flow.openView}
-          onComplete={flow.openComplete}
-        />
-      )}
       {i.status === "completed" && (
         <CompletionSection
           key={i.id}
@@ -439,7 +434,6 @@ export function InquiryDetail({ id }: { id: string }) {
         />
       )}
       {i.kind === "quote" && <History i={i} all={src.all} />}
-      {i.kind === "quote" && <PromotionalContactControl inquiryId={i.id} />}
       {i.kind === "quote" ? (
         <details
           open={adminOpen ?? adminDefault}
@@ -466,6 +460,14 @@ export function InquiryDetail({ id }: { id: string }) {
           {notesBlock}
         </>
       )}
+      {i.kind === "quote" && (
+        <CustomerAppointments
+          inquiryId={i.id}
+          onView={flow.openView}
+          onComplete={flow.openComplete}
+        />
+      )}
+      {i.kind === "quote" && <PromotionalContactControl inquiryId={i.id} />}
       <div className="space-y-2" role="status" aria-live="polite">
         {!DEMO_MODE && (
           <>
@@ -556,22 +558,27 @@ export function InquiryDetail({ id }: { id: string }) {
       </details>
     </div>
   );
+  const backLink = (
+    <Link
+      to="/manager/inquiries"
+      className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink"
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" /> All inquiries
+    </Link>
+  );
   const action =
     "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg bg-ink text-sm font-semibold text-white hover:bg-surface";
   return (
     <div className="space-y-6">
-      <Link
-        to="/manager/inquiries"
-        className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" /> All inquiries
-      </Link>
+      {i.kind !== "quote" && backLink}
       {i.kind === "quote" ? (
         <QuoteSections
           i={i}
           quote={oq.view?.quote}
           upcoming={upcoming}
+          back={backLink}
           onPrepare={() => setPreparing(true)}
+          onRecordGiven={() => setRecording(true)}
           onArrange={() => arrange(oq.view?.quote ?? null)}
           onViewAppointment={flow.openView}
           onChangeStatus={() => setStatusOpen(true)}
@@ -688,7 +695,9 @@ export function InquiryDetail({ id }: { id: string }) {
         <div className="space-y-2" role="group" aria-label="Status">
           {STATUS_ORDER.map((st) => {
             const current = i.status === st;
-            const rule = isQuote ? statusRule(st, i.status, sched) : { kind: "plain" as const };
+            const rule = isQuote
+              ? statusRule(st, i.status, sched, oq.view?.quote?.status === "communicated")
+              : { kind: "plain" as const };
             const blocked = rule.kind === "blocked";
             return (
               <div key={st}>
@@ -703,6 +712,8 @@ export function InquiryDetail({ id }: { id: string }) {
                     // Choosing a status that means "there is an appointment" or "the job is done" opens the
                     // workflow that makes it true, instead of only changing a label.
                     if (rule.kind === "arrange") return arrange(oq.view?.quote ?? null);
+                    // Quote provided needs the price that was given (also covers a quote given by phone).
+                    if (rule.kind === "record-quote") return setRecording(true);
                     if (rule.kind === "complete" && upcoming[0])
                       return flow.openComplete(upcoming[0]);
                     actions.setStatus(i.id, st);
@@ -731,6 +742,16 @@ export function InquiryDetail({ id }: { id: string }) {
           reply).
         </p>
       </Sheet>
+      {i.kind === "quote" && (
+        <Sheet
+          open={recording}
+          onClose={() => setRecording(false)}
+          title="Record the price you gave"
+          description="Marks this customer Quote provided. Nothing is sent."
+        >
+          <RecordGivenQuote i={i} onDone={() => setRecording(false)} />
+        </Sheet>
+      )}
       {i.kind === "quote" && (
         <Sheet
           open={preparing}

@@ -82,14 +82,31 @@ export function snapshotLines(s: PricingSnapshot): {
   };
 }
 
-/** Short customer-facing "estimate" text for list rows and the detail's requested-service section. */
+/**
+ * The ONE estimate rule for the owner's screens (list row, record summary, Full request): a known total is
+ * shown as that amount; anything else is "To be confirmed". A starting figure ("From $95") is never shown as
+ * if it were the estimate: the Full request lists the amounts the customer saw, line by line.
+ * Returns "" when the customer saw no prices.
+ */
 export function estimateText(s: PricingSnapshot | null | undefined): string {
   if (!s || !s.pricesShown) return "";
-  return s.totalCents === null
-    ? s.serviceCents === null
-      ? TO_CONFIRM
-      : `From ${money(s.subtotalCents)} (${TO_CONFIRM.toLowerCase()})`
-    : money(s.totalCents);
+  return s.totalCents === null ? TO_CONFIRM : money(s.totalCents);
+}
+
+/** "Estimate: $245.00" / "Estimate: to be confirmed" (identical in the list and on the record), or "". */
+export function estimateSentence(s: PricingSnapshot | null | undefined): string {
+  const v = estimateText(s);
+  if (!v) return "";
+  return `Estimate: ${v === TO_CONFIRM ? v.toLowerCase() : v}`;
+}
+
+/** Travel status the customer saw, in words: "Travel to be confirmed", "Travel included", "Travel $25.00". */
+export function travelStatusText(s: PricingSnapshot | null | undefined): string {
+  if (!s || !s.pricesShown) return "";
+  const t = s.travel;
+  if (t.status === "to-confirm" || t.cents === null) return "Travel to be confirmed";
+  if (t.status === "included" || t.cents === 0) return "Travel included";
+  return `Travel ${money(t.cents)}`;
 }
 
 export function firstName(name: string): string {
@@ -139,7 +156,7 @@ export function listPreview(i: QuoteInquiry): {
     vehicle: [i.vehicle, i.makeModel].filter(Boolean).join(" · "),
     service: i.service || i.concern,
     location: [i.city, i.zip].filter(Boolean).join(" ") || i.location,
-    estimate: estimateText(i.pricing),
+    estimate: estimateSentence(i.pricing),
     another: i.additionalVehicle === true,
   };
 }
@@ -193,4 +210,29 @@ export function mileageExample(o: {
       ? `${calc}. You set it to ${money(r.feeCents)}.`
       : `${calc}.`;
   return { text, feeCents: r.feeCents, extraMiles: r.extraMiles };
+}
+
+/** What is worth covering with this customer, as short topics (facts from the request and the saved price). */
+export function talkingPoints(i: QuoteInquiry, quote: OwnerQuoteDto): [string, string][] {
+  const extras = quote.extras.map((e) => e.name);
+  const concerns = i.concerns?.length ? i.concerns.join(", ") : i.concern;
+  const timing = [i.preferredDate, i.preferredTime, i.flexibleDates ? "flexible on dates" : ""]
+    .filter(Boolean)
+    .join(", ");
+  const travel =
+    quote.travel.waived === true
+      ? "Waived"
+      : quote.travel.cents === null
+        ? "Still to confirm"
+        : (quote.travel.cents ?? 0) === 0
+          ? "Included"
+          : money(quote.travel.cents);
+  const rows: [string, string][] = [
+    ["Service", quote.service.name || i.service || ""],
+    ["Extras", extras.join(", ")],
+    ["Concerns", concerns],
+    ["Travel", travel],
+    ["Timing", timing],
+  ];
+  return rows.filter(([, v]) => v.trim() !== "");
 }
