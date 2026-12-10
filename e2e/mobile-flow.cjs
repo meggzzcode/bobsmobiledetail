@@ -130,10 +130,19 @@ const inView = (page, sel) =>
       !(await p.getByRole("navigation", { name: "Mobile" }).isVisible()),
       "menu closes after choosing a page",
     );
-    // services: the description is always visible; the "What's included" toggle exists only when a service
-    // has inclusions or a price note, so exercise it when present.
-    const details = p.getByRole("button", { name: "Details" }).first();
+    // Services (P): every card has a "Details" toggle for its description and inclusions. Wait for the cards first:
+    // after a client-side navigation they render a moment after the URL changes, and a bare name match on
+    // "Details" also matches the footer's e-mail button ("bobsmobiledetailservice@gmail.com"), which would open
+    // the e-mail dialog instead. So: the card's own button, and only once a service card is on the page.
+    await p.locator("main article[id]").first().waitFor();
+    // (the button is found by its place in the card, not its name, because its name changes to "Hide details")
+    const details = p.locator("main article[id] button[aria-expanded]").first();
     if ((await details.count()) > 0) {
+      ok(
+        (await details.innerText()).trim() === "Details" &&
+          (await details.getAttribute("aria-expanded")) === "false",
+        "service card starts with its details collapsed",
+      );
       await details.click();
       ok(
         (await details.getAttribute("aria-expanded")) === "true",
@@ -179,7 +188,7 @@ const inView = (page, sel) =>
     await p.fill("#p-location", "Dallas, GA");
     await p.locator("#p-location").blur();
     await p.getByRole("button", { name: /Send partnership inquiry/ }).click();
-    await p.getByText(/Your inquiry is ready/).waitFor();
+    await p.getByText(/Demonstration only: nothing was sent/).waitFor();
     ok(true, "partnership inquiry submits and confirms (demo)");
     ok(await inView(p, "#p-status"), "confirmation is scrolled into view");
     await p.context().close();
@@ -397,13 +406,36 @@ const inView = (page, sel) =>
     await p.keyboard.press("Escape");
     await p.getByRole("dialog").waitFor({ state: "hidden" });
     await p.locator("#inquiry").scrollIntoViewIfNeeded();
+    // The duplicate Call/Email card above the form was removed on purpose (P): Call and Email stay in the hero,
+    // and the form section points back to them ("Call or email Bob above"). Prove both halves of that promise:
+    // the real Call/Email buttons exist above the inquiry section, and the section says the form is optional.
+    const inqTop =
+      (await p.locator("#inquiry").boundingBox()).y + (await p.evaluate(() => scrollY));
+    const heroCall = await p
+      .getByRole("button", { name: /Call Bob/ })
+      .first()
+      .boundingBox();
+    const heroEmail = await p
+      .getByRole("button", { name: /Email Bob/ })
+      .first()
+      .boundingBox();
+    const sy = await p.evaluate(() => scrollY);
     ok(
-      (await p.getByTestId("talk-first").isVisible()) &&
-        (await p.getByTestId("talk-first").getByRole("button").count()) === 2,
-      "partnerships: final section leads with Call and Email, form below is optional",
+      !!heroCall &&
+        !!heroEmail &&
+        heroCall.y + sy + heroCall.height <= inqTop &&
+        heroEmail.y + sy + heroEmail.height <= inqTop &&
+        (await p
+          .locator("#inquiry")
+          .getByText(/Call or email Bob above/)
+          .isVisible()),
+      "partnerships: Call and Email sit above the form section, which points back to them",
     );
     ok(
-      await p.getByText(/The form is optional/).isVisible(),
+      await p
+        .locator("#inquiry")
+        .getByText(/This form is optional/)
+        .isVisible(),
       "partnerships: form is labelled optional",
     );
     ok(await noOverflow(p), "partnerships: no horizontal overflow");
@@ -461,9 +493,13 @@ const inView = (page, sel) =>
       "demo: quote link generated and clearly marked as not connected",
     );
     await tab("Home").click();
-    await m.getByTestId("followups-due").waitFor();
+    // Home (M1) shows follow-ups due as one "Needs your attention" row that names who and opens the due list.
+    await m.getByTestId("attn-due").waitFor();
     ok(
-      (await m.getByTestId("followups-due").getByText("Maple Court Apartments").count()) === 1,
+      (await m
+        .getByTestId("attn-due")
+        .getByText(/Maple Court Apartments/)
+        .count()) === 1 && /follow-up/.test(await m.getByTestId("attn-due").innerText()),
       "home lists today's follow-up",
     );
     await tab("Inquiries").click();

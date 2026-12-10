@@ -472,8 +472,13 @@ const sendEnabled = (p) =>
       }),
     );
 
-/** Asserts the whole error state for `field` (step, rendered input, text, aria link, summary, focus). */
-async function assertErrorState(page, field, label) {
+/**
+ * Asserts the whole error state for `field` (step, rendered input, text, aria link, summary, focus).
+ * One refusal: focus goes straight to the field, which must be on screen. Several refusals (`summaryFirst`, the
+ * quote flow's rule): focus lands on the error summary (role=alert, below the sticky header, on screen), whose links
+ * take the customer to each field; the field's own focus/visibility is asserted when its link is used.
+ */
+async function assertErrorState(page, field, label, { summaryFirst = false } = {}) {
   const F = FIELD[field];
   await onStep(page, F.step);
   ok(true, `${label}: lands on step ${F.step} (${await heading(page).innerText()})`);
@@ -511,31 +516,52 @@ async function assertErrorState(page, field, label) {
       (await link.getAttribute("href")) === `#${field}`,
     `${label}: error summary (role=alert) lists and links the field`,
   );
-  await page
-    .waitForFunction(
-      (field) => {
-        const w = document.querySelector(`#quote-form [data-field="${field}"]`);
-        const a = document.activeElement;
-        return !!w && !!a && (a === w || w.contains(a));
-      },
-      field,
-      { timeout: 4000 },
-    )
-    .then(
-      () => ok(true, `${label}: focus is on the input`),
-      () => ok(false, `${label}: focus is on the input (active: ${"?"})`),
+  if (summaryFirst) {
+    ok(
+      await page.evaluate(
+        () =>
+          document.activeElement === document.querySelector('[data-testid="quote-error-summary"]'),
+      ),
+      `${label}: focus is on the error summary (several problems)`,
     );
+  } else {
+    await page
+      .waitForFunction(
+        (field) => {
+          const w = document.querySelector(`#quote-form [data-field="${field}"]`);
+          const a = document.activeElement;
+          return !!w && !!a && (a === w || w.contains(a));
+        },
+        field,
+        { timeout: 4000 },
+      )
+      .then(
+        () => ok(true, `${label}: focus is on the input`),
+        () => ok(false, `${label}: focus is on the input (active: ${"?"})`),
+      );
+  }
   ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     ),
     `${label}: no horizontal overflow`,
   );
-  const inView = await page.evaluate((field) => {
-    const r = document.querySelector(`#quote-form [data-field="${field}"]`).getBoundingClientRect();
-    return r.bottom > 0 && r.top < innerHeight;
-  }, field);
-  ok(inView, `${label}: the focused input is scrolled into view`);
+  // On screen AND not hidden under the sticky site header (what the customer can actually see).
+  const inView = await page.evaluate(
+    ({ field, summaryFirst }) => {
+      const el = summaryFirst
+        ? document.querySelector('[data-testid="quote-error-summary"]')
+        : document.querySelector(`#quote-form [data-field="${field}"]`);
+      const r = el.getBoundingClientRect();
+      const hb = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+      return r.bottom > Math.max(0, hb) && r.top < innerHeight;
+    },
+    { field, summaryFirst },
+  );
+  ok(
+    inView,
+    `${label}: the ${summaryFirst ? "error summary" : "focused input"} is scrolled into view`,
+  );
   await axeCheck(page, `${label} error state`);
 }
 
@@ -619,7 +645,7 @@ async function runMulti(browser, vp, session) {
     new Set(JSON.parse(log[0].body).error.fields).size === 3,
     `${label}: the Worker named three fields`,
   );
-  await assertErrorState(page, "vehicle", `${label} (earliest step)`);
+  await assertErrorState(page, "vehicle", `${label} (earliest step)`, { summaryFirst: true });
   const links = await page.getByTestId("quote-error-summary").getByRole("link").allInnerTexts();
   ok(
     links.length === 3 &&

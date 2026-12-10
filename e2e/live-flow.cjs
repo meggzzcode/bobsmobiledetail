@@ -353,8 +353,12 @@ async function openReferral(page) {
   await page.getByRole("button", { name: "Save customer" }).click();
   await page.waitForURL(/\/manager\/inquiry\/?\?id=QM-[A-Z0-9]{8}/);
   await page.getByRole("heading", { name: "Walkup Wendy" }).waitFor();
+  // M1 moved the source out of the header into the "Full request" disclosure (a Source row), so open it.
+  const fullRequest = page.locator("details", { hasText: "Full request and website price" });
+  await fullRequest.locator("summary").click();
   ok(
-    (await page.getByTestId("origin-chip").first().textContent()) === "Added by you",
+    (await fullRequest.getByText("Source", { exact: true }).isVisible()) &&
+      (await fullRequest.getByText("Added by you", { exact: true }).isVisible()),
     "manual customer is labelled Added by you",
   );
   ok(
@@ -579,13 +583,22 @@ async function openReferral(page) {
 
   // Home: follow-ups due; Inquiries: follow-up and source filters; search; CSV
   await page.goto("/manager/");
-  await page.getByTestId("followups-due").waitFor();
+  // Home (M1) summarises follow-ups due as one "Needs your attention" row (count + who) that opens the due list.
+  await page.getByTestId("attn-due").waitFor();
+  const attnDue = await page.getByTestId("attn-due").innerText();
   ok(
-    (await page.getByTestId("followups-due").locator('section[data-bucket="today"]').count()) ===
-      1 &&
-      (await page.getByTestId("followups-due").getByText("Maple Court Apartments").count()) === 1 &&
-      (await page.getByTestId("followups-due").getByText("Walkup Wendy").count()) === 1,
+    (await page.getByTestId("followup-count").textContent()) === "2" &&
+      /Maple Court Apartments/.test(attnDue) &&
+      /Walkup Wendy/.test(attnDue),
     "Home lists today's follow-ups",
+  );
+  await page.getByTestId("attn-due").click();
+  await page.waitForURL(/\/manager\/inquiries\/?\?.*filter=due/);
+  await page.getByText("Maple Court Apartments").first().waitFor();
+  ok(
+    (await page.getByText("Walkup Wendy").count()) >= 1 &&
+      (await page.getByText("Pat Partnerlink").count()) === 0,
+    "the Home follow-up row opens the due list with the same two records",
   );
   await page.goto("/manager/inquiries/?filter=dated");
   await page.getByText("Maple Court Apartments").first().waitFor();

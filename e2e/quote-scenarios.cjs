@@ -187,7 +187,14 @@ async function scenarioA(page) {
   ok(/Interior Refresh/.test(sum) && /SUV/.test(sum), "A: summary names vehicle and service");
   ok(/to be confirmed/i.test(sum), "A: summary says travel is still to be confirmed");
   await submit(r);
-  ok(/Thanks, Sam/.test(await page.getByTestId("quote-success").textContent()), "A: success");
+  // The acknowledgment no longer greets by first name (Q): it says the request was received and gives the reference.
+  const successText = await page.getByTestId("quote-success").textContent();
+  ok(
+    /Thanks! Your request has been received\./.test(successText) &&
+      (await page.getByTestId("success-reference").isVisible()) &&
+      /\S/.test(await page.getByTestId("success-reference").textContent()),
+    "A: success",
+  );
   return r;
 }
 
@@ -271,11 +278,13 @@ async function scenarioD(page) {
   await r.next();
   r.rec("2");
   await stepTo(r, "Your detail");
+  // The recommendation belongs to "Help me choose" (Q): a customer who already picked a service only leaves notes.
+  await r.choose(radio(page, /Help me choose/));
   await r.choose(check(page, /Inside and outside/));
   const rec = await page.getByTestId("recommendation").textContent();
   ok(
-    /Bob recommend the right combination/.test(rec) && !/Thorough Clean/.test(rec),
-    "D: inside and outside is answered with 'Bob can recommend the right combination', not a single interior service",
+    /Bob will recommend the right combination/.test(rec) && !/Thorough Clean/.test(rec),
+    "D: inside and outside is answered with 'Bob will recommend the right combination', not a single interior service",
   );
   await r.choose(radio(page, /Thorough Clean/));
   await r.next();
@@ -287,8 +296,8 @@ async function scenarioD(page) {
   ok(!/Estimated total/.test(sum), "D: a subtotal is never shown as a final total");
   ok(/Estimated subtotal/i.test(sum), "D: shown as a subtotal");
   ok(
-    /Bob will confirm travel and your final price before your appointment/.test(sum),
-    "D: the note says Bob confirms travel and the final price",
+    /Bob will confirm any travel charge and your final price before your appointment/.test(sum),
+    "D: the note says Bob confirms any travel charge and the final price",
   );
   ok(!/Not a final total/.test(sum), "D: no duplicate disclaimer");
   await submit(r);
