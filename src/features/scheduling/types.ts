@@ -19,10 +19,20 @@ import type {
   VisitWithAppointments,
 } from "@/shared/scheduling-types";
 
+/** "about ten minutes" for the Worker's 600 s window (the default when no Retry-After was readable). */
+export function waitPhrase(sec?: number): string {
+  const s = sec && Number.isFinite(sec) && sec > 0 ? sec : 600;
+  if (s <= 90) return "a minute";
+  const m = Math.round(s / 60);
+  return m === 10 ? "about ten minutes" : `about ${m} minutes`;
+}
+
 export class SchedulingApiError extends Error {
   constructor(
     public code: SchedulingErrorCode,
     message: string,
+    /** Seconds from the server's Retry-After header (rate_limited only), when it sent one. */
+    public retryAfterSec?: number,
   ) {
     super(message);
   }

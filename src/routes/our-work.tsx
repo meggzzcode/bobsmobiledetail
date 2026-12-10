@@ -93,13 +93,18 @@ function WorkPage() {
                       replace
                       resetScroll={false}
                       aria-current={active === c.id ? "true" : undefined}
-                      className={`inline-flex min-h-12 shrink-0 items-center border-b-2 text-sm font-semibold whitespace-nowrap transition-colors ${active === c.id ? "border-teal-deep text-ink" : "border-transparent text-muted-ink hover:text-ink"}`}
+                      className={`inline-flex min-h-12 min-w-11 shrink-0 items-center justify-center border-b-2 text-sm font-semibold whitespace-nowrap transition-colors ${active === c.id ? "border-teal-deep text-ink" : "border-transparent text-muted-ink hover:text-ink"}`}
                     >
                       {c.label}
                     </Link>
                   ))}
                 </div>
               )}
+              <p role="status" className="sr-only">
+                {`Showing ${items.length} ${items.length === 1 ? "photo" : "photos"}${
+                  active ? ` in ${cats.find((c) => c.id === active)?.label ?? active}` : ""
+                }`}
+              </p>
               <ul className="mt-5 grid grid-cols-2 gap-x-2.5 gap-y-5 sm:mt-8 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 lg:gap-x-6">
                 {items.map((g, i) => (
                   <li key={g.image} className="min-w-0">
@@ -110,7 +115,7 @@ function WorkPage() {
                         setOpen(i);
                       }}
                       className="group block w-full text-left"
-                      aria-label={`View larger: ${g.caption}${usableVideo(g.video) ? " (video)" : ""}`}
+                      aria-label={`View larger: ${g.caption}${getService(g.service) ? ` ${getService(g.service)?.name}` : ""}${usableVideo(g.video) ? " (video)" : ""}`}
                     >
                       <span className="relative block">
                         <Photo
@@ -128,7 +133,7 @@ function WorkPage() {
                         )}
                       </span>
                       <span className="mt-2 block text-sm leading-snug text-ink">
-                        {g.caption}
+                        {g.caption}{" "}
                         {getService(g.service) && (
                           <span className="block text-muted-ink">
                             {getService(g.service)?.name}
@@ -147,7 +152,7 @@ function WorkPage() {
 
       <Dialog open={current !== undefined} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent
-          className="on-dark max-w-3xl border-line-dark bg-ink p-3 text-white max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 max-sm:p-0 sm:p-5 [&>button]:text-white max-sm:[&>button]:top-3 max-sm:[&>button]:right-3 max-sm:[&>button]:z-20 max-sm:[&>button]:grid max-sm:[&>button]:size-11 max-sm:[&>button]:place-items-center max-sm:[&>button]:rounded-full max-sm:[&>button]:bg-ink/70 max-sm:[&>button]:opacity-100"
+          className="on-dark max-w-3xl sm:max-w-4xl border-line-dark bg-ink p-3 text-white max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 max-sm:p-0 sm:p-5 [&>button]:text-white max-sm:[&>button]:top-3 max-sm:[&>button]:right-3 max-sm:[&>button]:z-20 max-sm:[&>button]:grid max-sm:[&>button]:size-11 max-sm:[&>button]:place-items-center max-sm:[&>button]:rounded-full max-sm:[&>button]:bg-ink/70 max-sm:[&>button]:opacity-100"
           ref={dialogRef}
           // Open: focus the dialog itself (its title is announced), not an arbitrary arrow button.
           onOpenAutoFocus={(e) => {
@@ -193,7 +198,7 @@ function WorkPage() {
                     key={current.video}
                     src={current.video ?? ""}
                     label={current.caption}
-                    className="mx-auto max-h-[68vh] w-full touch-pan-y sm:max-w-[30rem] sm:rounded-sm"
+                    className="mx-auto max-h-[68vh] w-full touch-pan-y sm:max-w-[40rem] sm:rounded-sm"
                   />
                 ) : (
                   <Photo
@@ -204,7 +209,7 @@ function WorkPage() {
                     fit="contain"
                     priority
                     sizes="(min-width: 1024px) 480px, 100vw"
-                    className="mx-auto h-full touch-pan-y bg-ink sm:aspect-[4/5] sm:h-auto sm:max-h-[68vh] sm:max-w-[30rem] sm:rounded-sm"
+                    className="mx-auto h-full touch-pan-y bg-ink sm:aspect-[4/3] sm:h-auto sm:max-h-[70vh] sm:max-w-[44rem] sm:rounded-sm"
                     tagClassName="top-3 left-3"
                   />
                 )}

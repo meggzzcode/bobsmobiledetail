@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DEMO_MODE } from "@/config/demo";
 import { business } from "@/content";
@@ -53,12 +53,28 @@ const TITLES: Record<ContactKind, string> = {
 
 export function ContactProvider({ children }: { children: ReactNode }) {
   const [preview, setPreview] = useState<Preview | null>(null);
-  const open = useCallback((p: Preview) => setPreview(p), []);
+  // The element that opened the dialog gets focus back on close (N-03), even when the dialog was
+  // opened programmatically and Radix has no <DialogTrigger> to return to.
+  const trigger = useRef<HTMLElement | null>(null);
+  const open = useCallback((p: Preview) => {
+    trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPreview(p);
+  }, []);
   return (
     <Ctx.Provider value={open}>
       {children}
       <Dialog open={preview !== null} onOpenChange={(o) => !o && setPreview(null)}>
-        <DialogContent className="max-w-md border-line-light bg-white">
+        <DialogContent
+          className="max-w-md border-line-light bg-white"
+          onCloseAutoFocus={(e) => {
+            const el = trigger.current;
+            trigger.current = null;
+            if (el?.isConnected) {
+              e.preventDefault();
+              el.focus();
+            }
+          }}
+        >
           {preview && (
             <>
               <p className="eyebrow text-teal-deep">Demonstration preview</p>

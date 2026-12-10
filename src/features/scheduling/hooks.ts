@@ -11,6 +11,7 @@ import { addDaysLocal, todayLocal } from "./format";
 import { getOwnerScheduling, getPublicScheduling } from "./clients";
 import {
   SchedulingApiError,
+  waitPhrase,
   type CompleteInput,
   type ManualReservationInput,
   type PrivateAppointmentInput,
@@ -42,7 +43,7 @@ export function describeSchedulingError(e: unknown): string {
       case "disabled":
         return "Appointment requests are not open yet. Please check back soon.";
       case "rate_limited":
-        return "Too many attempts. Please wait a minute and try again.";
+        return `Too many attempts. Please wait ${waitPhrase(e.retryAfterSec)} and try again.`;
       case "schema_outdated":
         return "This feature is being updated. Please try again in a few minutes.";
       case "not_found":

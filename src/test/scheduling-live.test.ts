@@ -203,6 +203,24 @@ describe("live public client", () => {
       createLivePublicScheduling({ fetcher: plain429 as unknown as typeof fetch }).getStatus("t"),
     ).rejects.toMatchObject({ code: "rate_limited" });
   });
+  it("carries the server's Retry-After seconds on a 429 (JSON or plain body)", async () => {
+    const json = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ ok: false, code: "rate_limited", message: "" }), {
+          status: 429,
+          headers: { "Content-Type": "application/json", "Retry-After": "600" },
+        }),
+    );
+    await expect(
+      createLivePublicScheduling({ fetcher: json as unknown as typeof fetch }).getStatus("t"),
+    ).rejects.toMatchObject({ code: "rate_limited", retryAfterSec: 600 });
+    const plain = vi.fn(
+      async () => new Response("slow", { status: 429, headers: { "Retry-After": "120" } }),
+    );
+    await expect(
+      createLivePublicScheduling({ fetcher: plain as unknown as typeof fetch }).getStatus("t"),
+    ).rejects.toMatchObject({ code: "rate_limited", retryAfterSec: 120 });
+  });
 });
 
 describe("describeSchedulingError", () => {

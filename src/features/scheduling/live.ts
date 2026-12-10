@@ -48,6 +48,11 @@ interface Opts {
   fetcher?: Fetcher;
 }
 
+function retryAfterSec(res: Response): number | undefined {
+  const n = Number(res.headers?.get?.("Retry-After"));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 3600) : undefined;
+}
+
 function makeCall(owner: boolean, { base = API_BASE, fetcher }: Opts) {
   return async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = { Accept: "application/json" };
@@ -80,11 +85,15 @@ function makeCall(owner: boolean, { base = API_BASE, fetcher }: Opts) {
     if (json && json.ok === true) return json as T;
     if (json && json.ok === false) {
       const code = isCode(json.code) ? json.code : res.status === 429 ? "rate_limited" : "invalid";
-      throw new SchedulingApiError(code, typeof json.message === "string" ? json.message : "");
+      throw new SchedulingApiError(
+        code,
+        typeof json.message === "string" ? json.message : "",
+        code === "rate_limited" ? retryAfterSec(res) : undefined,
+      );
     }
     if (owner && res.status === 403) throw new AuthError("session");
     if (res.status === 404) throw new NotFoundError("missing");
-    if (res.status === 429) throw new SchedulingApiError("rate_limited", "");
+    if (res.status === 429) throw new SchedulingApiError("rate_limited", "", retryAfterSec(res));
     throw new Error(`status ${res.status}`);
   };
 }

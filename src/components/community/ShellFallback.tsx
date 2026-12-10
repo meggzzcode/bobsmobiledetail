@@ -16,7 +16,7 @@ export default function ShellFallback({ heading = false }: { heading?: boolean }
       <div className="wrap max-w-3xl">
         <p className="eyebrow text-teal-deep">{business.name}</p>
         <div role="status">
-          <Title className="mt-3 text-lg font-normal text-ink">Loading your community page</Title>
+          <Title className="mt-3 text-lg font-normal text-ink">Loading this page</Title>
         </div>
         <div aria-hidden="true" className="mt-5 space-y-3">
           <div className="h-8 w-2/3 animate-pulse rounded bg-stone motion-reduce:animate-none" />
@@ -36,8 +36,8 @@ export default function ShellFallback({ heading = false }: { heading?: boolean }
         </div>
         <noscript>
           <p className="mt-6 font-semibold text-ink">
-            This page needs JavaScript to show visit times and to request an appointment. Please
-            turn it on and reload, or call or text Bob at {business.phoneDisplay}.
+            This page needs JavaScript to load. Please turn it on and reload, or call or text Bob at{" "}
+            {business.phoneDisplay}.
           </p>
         </noscript>
       </div>

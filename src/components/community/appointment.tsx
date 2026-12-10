@@ -255,7 +255,7 @@ export function ContactLine({ s, confirmed }: { s: AppointmentView; confirmed: b
       {confirmed ? "Need to make a change? " : "Questions? "}
       <CallBob
         phone={s.contactPhone}
-        className="font-semibold text-teal-deep underline underline-offset-4"
+        className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
         label={confirmed ? `Contact Bob to make changes: ${s.contactPhone}` : s.contactPhone}
       />
     </p>

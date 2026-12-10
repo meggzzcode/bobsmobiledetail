@@ -138,6 +138,7 @@ export default function RequestForm({
   const summaryRef = useRef<HTMLDivElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const [failTick, setFailTick] = useState(0);
+  const [noticeTick, setNoticeTick] = useState(0);
   const [slotLost, setSlotLost] = useState(false);
   const needsSuitability = visit.suitability.trim().length > 0;
   /** Submitting on a confirmed visit books a confirmed appointment; on a proposed visit it is provisional. */
@@ -162,6 +163,16 @@ export default function RequestForm({
     el.scrollIntoView?.({ block: "start" });
     el.focus({ preventScroll: true });
   }, [failTick]);
+
+  // A server error (too many attempts, closed, generic failure) shows its alert above the form while the
+  // submit button can be screens below: bring it into view and focus it, as the slot-taken path does.
+  useEffect(() => {
+    if (!noticeTick) return;
+    const el = noticeRef.current;
+    if (!el) return;
+    el.scrollIntoView?.({ block: "start" });
+    el.focus({ preventScroll: true });
+  }, [noticeTick]);
 
   const lastLost = slotLost && freeCountNow(visit, taken) === 0;
   const lastLostRef = useRef(false);
@@ -228,8 +239,10 @@ export default function RequestForm({
       } else if (err instanceof SchedulingApiError && err.code === "disabled") {
         setClosed(true);
         setNotice(DISABLED_MESSAGE);
+        setNoticeTick((n) => n + 1);
       } else {
         setNotice(describeSchedulingError(err));
+        setNoticeTick((n) => n + 1);
       }
     } finally {
       busy.current = false;
@@ -496,7 +509,7 @@ export default function RequestForm({
             Need more extensive detailing?{" "}
             <a
               href={privateQuoteHref(quoteRef ?? undefined)}
-              className="font-semibold text-teal-deep underline underline-offset-4"
+              className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
             >
               Request a private detail
             </a>
@@ -509,7 +522,7 @@ export default function RequestForm({
           Need more extensive detailing?{" "}
           <a
             href={privateQuoteHref(quoteRef ?? undefined)}
-            className="font-semibold text-teal-deep underline underline-offset-4"
+            className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
           >
             Request a private detail
           </a>

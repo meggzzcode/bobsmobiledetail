@@ -117,6 +117,9 @@ describe("pre-hydration shell", () => {
     expect(html).toMatch(/Call Bob/);
     expect(html).toMatch(/Text Bob/);
     expect(html).toMatch(/needs JavaScript/);
+    // neutral: the one shell serves status pages too, so it must not claim a "community page" or visit times
+    expect(html).toContain("Loading this page");
+    expect(html).not.toMatch(/community page|visit times|request an appointment/i);
     expect(html).not.toMatch(/\$\d|Decision by|Request a time|Reference/);
   });
   it("the route prerenders the app eagerly and keeps the lazy browser chunk", () => {
@@ -465,6 +468,43 @@ describe("request form", () => {
     expect((document.getElementById(chosen.id) as HTMLInputElement).checked).toBe(false);
   });
 
+  it("a rate-limited booking (429) scrolls to and focuses the alert, and its wait matches the server's ten minutes", async () => {
+    mount(<VisitPage communityId={CID} visitId={VISITS.proposed} />);
+    await fillForm();
+    vi.spyOn(demoPublicScheduling, "requestSlot").mockRejectedValue(
+      new SchedulingApiError("rate_limited", ""),
+    );
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    submit();
+    const note = await screen.findByTestId("request-notice");
+    expect(note).toHaveTextContent("Too many attempts. Please wait about ten minutes");
+    expect(note.textContent).not.toMatch(/a minute/);
+    await waitFor(() => expect(document.activeElement).toBe(note));
+    expect(scroll).toHaveBeenCalled();
+  });
+
+  it("the booking wait follows a readable Retry-After (seconds), else about ten minutes", async () => {
+    const { describeSchedulingError } = await import("@/features/scheduling");
+    expect(describeSchedulingError(new SchedulingApiError("rate_limited", ""))).toContain(
+      "about ten minutes",
+    );
+    expect(describeSchedulingError(new SchedulingApiError("rate_limited", "", 60))).toContain(
+      "wait a minute",
+    );
+    expect(describeSchedulingError(new SchedulingApiError("rate_limited", "", 900))).toContain(
+      "about 15 minutes",
+    );
+  });
+
+  it("inline action links in the form and status pages are at least 44px tall targets", () => {
+    for (const f of ["RequestForm", "StatusPage", "CommunityPage", "appointment"]) {
+      const src = readFileSync(`src/components/community/${f}.tsx`, "utf8");
+      for (const m of src.matchAll(/className="([^"]*underline underline-offset-4[^"]*)"/g))
+        expect(m[1], `${f}: ${m[1]}`).toMatch(/min-h-11/);
+    }
+  });
+
   it("a failed submit moves focus to the error summary, and the time error is linkable to a selectable time", async () => {
     mount(<VisitPage communityId={CID} visitId={VISITS.proposed} />);
     await screen.findByRole("group", { name: /Choose your time/ });
@@ -659,6 +699,8 @@ describe("status page", () => {
     ).toBeVisible();
     expect(text()).not.toMatch(/couldn't find that appointment/i);
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    expect(text()).toMatch(/wait about ten minutes/);
+    expect(text()).not.toMatch(/a minute/);
   });
 
   it("re-checks when the page comes back and on 'Check again', so an owner confirmation appears without a reload", async () => {
@@ -683,6 +725,7 @@ describe("status page", () => {
     spy.mockRejectedValue(new SchedulingApiError("rate_limited", ""));
     fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     expect(await screen.findByText(/Too many checks just now/)).toBeVisible();
+    expect(screen.getByText(/try again in about ten minutes/)).toBeVisible();
     expect(screen.getByTestId("status-confirmed")).toBeVisible();
   });
 

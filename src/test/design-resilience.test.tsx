@@ -252,7 +252,9 @@ describe("Our Work page", () => {
   it("keeps each photo associated with its own service in the viewer", async () => {
     fx.gallery = gal;
     renderPage(WorkRoute, "/our-work");
-    const open = await screen.findByRole("button", { name: "View larger: Landscape two" });
+    const open = await screen.findByRole("button", {
+      name: /^View larger: Landscape two( Alpha| Bravo)?$/,
+    });
     fireEvent.click(open);
     const dlg = await screen.findByRole("dialog");
     expect(dlg).toHaveAccessibleName("Landscape two");
@@ -263,7 +265,9 @@ describe("Our Work page", () => {
   it("opens the viewer as an accessible dialog with a title, a description and keyboard stepping", async () => {
     fx.gallery = gal;
     renderPage(WorkRoute, "/our-work");
-    fireEvent.click(await screen.findByRole("button", { name: "View larger: Portrait one" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^View larger: Portrait one( Alpha| Bravo)?$/ }),
+    );
     const dlg = await screen.findByRole("dialog");
     expect(dlg).toHaveAccessibleName("Portrait one");
     expect(dlg).toHaveAccessibleDescription(/arrow keys/i);

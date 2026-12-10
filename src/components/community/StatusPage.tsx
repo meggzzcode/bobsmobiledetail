@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { btn } from "@/components/site/btn";
-import { SchedulingApiError, useResidentStatus } from "@/features/scheduling";
+import { SchedulingApiError, useResidentStatus, waitPhrase } from "@/features/scheduling";
 import type { ResidentStatusView } from "@/shared/scheduling-types";
 import {
   STATUS_TOKEN_RE,
@@ -120,8 +120,9 @@ export default function StatusPage() {
       >
         {limited ? (
           <p>
-            There have been a lot of checks from this connection. Your link is fine. Please wait a
-            minute and try again.
+            There have been a lot of checks from this connection. Your link is fine. Please wait{" "}
+            {waitPhrase(q.error instanceof SchedulingApiError ? q.error.retryAfterSec : undefined)}{" "}
+            and try again.
           </p>
         ) : missing ? (
           <>
@@ -160,6 +161,7 @@ export default function StatusPage() {
       checking={isFetching}
       onRefresh={() => void refetch()}
       refreshProblem={q.isError ? (isRateLimited(q.error) ? "rate" : "other") : null}
+      refreshRetryAfter={q.error instanceof SchedulingApiError ? q.error.retryAfterSec : undefined}
     />
   );
 }
@@ -174,6 +176,7 @@ export function StatusView({
   checking = false,
   onRefresh,
   refreshProblem = null,
+  refreshRetryAfter,
 }: {
   s: ResidentStatusView;
   /** The private link (with its fragment) so it can be copied from this page. */
@@ -182,6 +185,7 @@ export function StatusView({
   checking?: boolean;
   onRefresh?: () => void;
   refreshProblem?: "rate" | "other" | null;
+  refreshRetryAfter?: number | undefined;
 }) {
   const home = communityHref(s.communityId);
   const notGoing =
@@ -230,7 +234,7 @@ export function StatusView({
               Questions?{" "}
               <CallBob
                 phone={s.contactPhone}
-                className="font-semibold text-teal-deep underline underline-offset-4"
+                className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
                 label={s.contactPhone}
               />
             </p>
@@ -260,7 +264,7 @@ export function StatusView({
               Questions?{" "}
               <CallBob
                 phone={s.contactPhone}
-                className="font-semibold text-teal-deep underline underline-offset-4"
+                className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
                 label={s.contactPhone}
               />
             </p>
@@ -311,7 +315,7 @@ export function StatusView({
               </button>
               <p role="status" className="text-sm text-muted-ink">
                 {refreshProblem === "rate"
-                  ? "Too many checks just now. Please try again shortly. "
+                  ? `Too many checks just now. Please try again in ${waitPhrase(refreshRetryAfter)}. `
                   : refreshProblem === "other"
                     ? "We couldn't refresh just now, so this may be out of date. "
                     : ""}

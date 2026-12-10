@@ -21,7 +21,7 @@ export function Logo({
         className={
           size === "lg"
             ? "h-24 w-auto max-w-[300px] object-contain"
-            : "h-14 w-auto max-w-[190px] object-contain lg:h-16 lg:max-w-[220px]"
+            : "h-14 w-auto max-w-[190px] min-w-0 object-contain lg:h-16 lg:max-w-[220px]"
         }
       />
     );
@@ -30,9 +30,8 @@ export function Logo({
   // Wordmark: the owner's name large and tight, the trade set small and spaced beneath a short
   // magenta rule (the one place magenta appears in the interface chrome).
   return (
-    <span className="inline-flex flex-col leading-none" aria-label={business.logoWording}>
+    <span className="inline-flex flex-col leading-none">
       <span
-        aria-hidden="true"
         className={`font-display font-bold tracking-[0.01em] ${dark ? "text-white" : "text-ink"} ${size === "lg" ? "text-[3.25rem]" : "text-[1.85rem] sm:text-[2.1rem]"}`}
       >
         Bob’s
@@ -42,7 +41,6 @@ export function Logo({
         className={`mt-1 block h-[2px] bg-pink ${size === "lg" ? "w-10" : "w-6"}`}
       />
       <span
-        aria-hidden="true"
         className={`mt-1.5 font-sans font-semibold tracking-[0.24em] uppercase ${dark ? "text-teal" : "text-teal-deep"} ${size === "lg" ? "text-xs" : "text-[0.62rem]"}`}
       >
         Mobile Detail

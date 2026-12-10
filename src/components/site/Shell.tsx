@@ -68,12 +68,20 @@ export function Header() {
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [closeMenu]);
-  useEffect(() => closeMenu(false), [pathname, closeMenu]);
+  // Close only on a real route CHANGE. This effect also runs on mount, which would close a menu the
+  // visitor opened natively before hydration finished (N-01).
+  const prevPath = useRef(pathname);
+  useEffect(() => {
+    if (prevPath.current === pathname) return;
+    prevPath.current = pathname;
+    closeMenu(false);
+  }, [pathname, closeMenu]);
   return (
     <header className="sticky top-0 z-40 border-b border-line-light bg-paper">
-      <div className="wrap flex h-[4.25rem] items-center justify-between gap-4 lg:h-[5rem]">
-        <Link to="/" className="shrink-0 rounded-sm" aria-label={`${business.name} — home`}>
+      <div className="wrap flex min-h-[4.25rem] flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1 lg:min-h-[5rem]">
+        <Link to="/" className="min-w-0 shrink rounded-sm">
           <Logo />
+          <span className="sr-only"> — home</span>
         </Link>
         <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-1 xl:gap-3">
@@ -89,10 +97,10 @@ export function Header() {
             ))}
           </ul>
         </nav>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <ContactAction
             kind="call"
-            className="hidden items-center gap-2 rounded-sm px-2 py-2 text-sm font-semibold text-ink hover:text-teal-deep xl:inline-flex"
+            className="hidden min-h-11 items-center gap-2 rounded-sm px-2 py-2 text-sm font-semibold text-ink hover:text-teal-deep xl:inline-flex"
           >
             <Phone className="size-4 text-teal-deep" aria-hidden="true" />
             {business.phoneDisplay}
@@ -237,12 +245,9 @@ function CompactFooter() {
   return (
     <footer className="on-dark bg-ink-2 text-mist">
       <div className="wrap flex flex-col gap-5 py-7 sm:flex-row sm:items-center sm:justify-between">
-        <Link
-          to="/"
-          className="shrink-0 self-start rounded-sm"
-          aria-label={`${business.name} — home`}
-        >
+        <Link to="/" className="shrink-0 self-start rounded-sm">
           <Logo tone="dark" />
+          <span className="sr-only"> — home</span>
         </Link>
         <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
           <li>
@@ -319,7 +324,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
             <li>
               <ContactAction
                 kind="email"
-                className="inline-flex min-h-11 items-center gap-2 text-left break-all hover:text-white"
+                className="inline-flex min-h-11 items-center gap-2 text-left text-[0.95rem] [overflow-wrap:anywhere] hover:text-white xl:whitespace-nowrap"
               >
                 <Mail className="size-4 shrink-0 text-teal" aria-hidden="true" /> {business.email}
               </ContactAction>

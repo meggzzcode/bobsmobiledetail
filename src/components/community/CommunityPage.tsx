@@ -168,14 +168,14 @@ export default function CommunityPage({ communityId }: { communityId: string }) 
                 Need your vehicle detailed sooner, or something more thorough?{" "}
                 <a
                   href={privateQuoteHref(c.quoteRef ?? undefined)}
-                  className="font-semibold text-teal-deep underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
                 >
                   Request a private detail
                 </a>{" "}
                 or{" "}
                 <CallBob
                   phone={c.contactPhone}
-                  className="font-semibold text-teal-deep underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
                   label={c.contactPhone}
                 />
                 .

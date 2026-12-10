@@ -53,11 +53,18 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
             </span>
           ) : null}
         </div>
-        <h2 ref={headingRef} tabIndex={-1} className="h-section mt-4 text-ink outline-none">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className={`h-section text-ink outline-none ${data.demo ? "mt-4 mb-0" : "mt-4"}`}
+        >
           Thanks! Your request has been received.
         </h2>
         {data.demo && (
-          <p className="mt-2 text-lg text-slate" role="status">
+          <p
+            className="mt-1 border-l-2 border-dashed border-input pl-3 text-lg text-slate"
+            role="status"
+          >
             This is a demonstration, so nothing was actually sent.
           </p>
         )}

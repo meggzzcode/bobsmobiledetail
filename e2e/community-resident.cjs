@@ -680,7 +680,7 @@ let ipN = 10;
     ok(
       /Bob's Mobile Detail/i.test(t2) &&
         /\(\d{3}\) \d{3}-\d{4}/.test(t2) &&
-        /Loading your community page/.test(t2),
+        /Loading this page/.test(t2),
       "9 scripts blocked: the loading shell still shows business name, phone and a plain message",
     );
     await c2.close();
