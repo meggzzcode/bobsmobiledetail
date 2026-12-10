@@ -165,6 +165,10 @@ const record = (who, step, text) => {
 
   // ---------------------------------------------------------------- 3. link + promo
   await m.goto("/manager/growth/?section=promote");
+  // Community materials are made for the partnership the owner picks (nothing is guessed when several exist).
+  await m
+    .getByLabel("Community materials for which partnership?")
+    .selectOption({ label: "Fictional Oaks Apartments" });
   await m.getByRole("button", { name: /Share an upcoming community visit/ }).click();
   const which = m.getByTestId("promote-visit").getByLabel("Which visit?");
   const dayLabel = new Intl.DateTimeFormat("en-US", {
@@ -173,7 +177,7 @@ const record = (who, step, text) => {
     month: "long",
     day: "numeric",
   }).format(new Date(`${D1}T12:00:00Z`));
-  await which.selectOption({ label: `${dayLabel} (proposed)` });
+  await which.selectOption({ label: `Fictional Oaks Apartments · ${dayLabel} (proposed)` });
   const link = await m.getByTestId("promote-visit").getByLabel("Link").inputValue();
   ok(
     !!link && /^https:\/\/[^/]+\/community\/[^/]+\/visit\/[^/]+\/$/.test(link),
