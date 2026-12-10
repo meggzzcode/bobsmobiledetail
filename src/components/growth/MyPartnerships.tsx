@@ -51,7 +51,9 @@ function VisitRow({ v, name }: { v: VisitWithAppointments; name: string }) {
             {formatMoney(v.service.priceCents)}
           </span>
           <span className="block text-sm text-slate">
-            {n === 0 ? "No requests yet" : `${n} of ${v.slots.length} times requested`}
+            {n === 0
+              ? "No requests yet"
+              : `${n} of ${v.slots.length} times ${v.status === "confirmed" ? "booked" : "requested"}`}
           </span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-slate" aria-hidden="true" />
