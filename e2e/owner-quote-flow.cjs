@@ -127,7 +127,7 @@ const noOverflow = (page) =>
     ok((await page.getByText(/Appointment saved/).count()) > 0, "appointment saved");
     await tap(page.getByRole("button", { name: /Done|Close/ }).first());
     await page.waitForTimeout(300);
-    // The appointment is in the future: the record offers View appointment, and completing it is a deliberate,
+    // The appointment is in the future: the record offers Open appointment, and completing it is a deliberate,
     // confirmed step in the detail ("Complete job early"), never a one-tap button.
     await tap(page.getByTestId("view-appointment"));
     ok(

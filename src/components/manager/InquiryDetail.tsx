@@ -142,7 +142,7 @@ function CompletionSection({
     >
       <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold text-ink">
         <span>Completed service</span>
-        <span className="min-w-0 truncate text-sm font-normal text-muted-ink">
+        <span className="min-w-0 break-words text-right text-sm font-normal text-muted-ink">
           {summary || "No details yet. Add"}
         </span>
       </summary>
@@ -443,7 +443,7 @@ export function InquiryDetail({ id }: { id: string }) {
         >
           <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold text-ink">
             <span>Follow-up, referral and notes</span>
-            <span className="min-w-0 truncate text-sm font-normal text-muted-ink">
+            <span className="min-w-0 break-words text-right text-sm font-normal text-muted-ink">
               {adminHint || "Nothing added"}
             </span>
           </summary>

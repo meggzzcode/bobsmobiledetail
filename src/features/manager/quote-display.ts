@@ -93,11 +93,25 @@ export function estimateText(s: PricingSnapshot | null | undefined): string {
   return s.totalCents === null ? TO_CONFIRM : money(s.totalCents);
 }
 
-/** "Estimate: $245.00" / "Estimate: to be confirmed" (identical in the list and on the record), or "". */
-export function estimateSentence(s: PricingSnapshot | null | undefined): string {
+/** True when the website total already contains a priced travel fee (so the fee is said once, inside the estimate). */
+export function travelInEstimate(s: PricingSnapshot | null | undefined): boolean {
+  if (!s || !s.pricesShown || s.totalCents === null) return false;
+  const t = s.travel;
+  return t.status !== "to-confirm" && t.status !== "included" && t.cents !== null && t.cents > 0;
+}
+
+/** "$265.00 (includes $25.00 travel)", "$245.00", "To be confirmed", or "" when the customer saw no prices. */
+export function estimateAmountText(s: PricingSnapshot | null | undefined): string {
   const v = estimateText(s);
   if (!v) return "";
-  return `Estimate: ${v === TO_CONFIRM ? v.toLowerCase() : v}`;
+  return travelInEstimate(s) ? `${v} (includes ${money(s!.travel.cents)} travel)` : v;
+}
+
+/** "Estimate $265.00 (includes $25.00 travel)" / "Estimate to be confirmed" (identical in the list and on the record), or "". */
+export function estimateSentence(s: PricingSnapshot | null | undefined): string {
+  const v = estimateAmountText(s);
+  if (!v) return "";
+  return `Estimate ${v === TO_CONFIRM ? v.toLowerCase() : v}`;
 }
 
 /** Travel status the customer saw, in words: "Travel to be confirmed", "Travel included", "Travel $25.00". */

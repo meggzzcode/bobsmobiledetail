@@ -599,7 +599,8 @@ const sheet = (page) => page.getByTestId("sheet");
     await fay.getByRole("link", { name: /View customer/ }).click();
     await sheet(p).waitFor();
     const reasons = await p.locator("#opp-why").locator("..").locator("li").count();
-    ok(reasons >= 2, `C  detail lists both reasons (${reasons})`);
+    // The second reason ("Last service N days ago") is already inside the main one, so it is not repeated.
+    ok(reasons === 1, `C  detail shows one reason line, not the same words twice (${reasons})`);
     await axeRun(p, "C detail (390)");
     await p.keyboard.press("Escape");
     await sheet(p).waitFor({ state: "detached" });

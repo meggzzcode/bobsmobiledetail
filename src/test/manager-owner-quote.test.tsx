@@ -110,7 +110,7 @@ describe("inquiry detail layout", () => {
     // contact buttons, preferred method highlighted in the text
     expect(screen.getByTestId("contact-pref")).toHaveTextContent(/Prefers text message/);
     for (const t of ["Text", "Call", "Email"])
-      expect(screen.getByRole("button", { name: t })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: new RegExp(`^${t}`) })).toBeInTheDocument();
     // main actions
     expect(screen.getByTestId("prepare-quote-open")).toHaveTextContent("Prepare quote");
     expect(screen.getByTestId("arrange-appointment")).toHaveTextContent("Arrange appointment");
@@ -120,7 +120,7 @@ describe("inquiry detail layout", () => {
     renderAt("/manager/inquiries/detail", "q-1045");
     await screen.findByTestId("qd-actions");
     expect(screen.queryByRole("button", { name: "Email" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Text" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Text/ })).toBeInTheDocument();
     expect(screen.getByTestId("qd-row-contact")).toHaveTextContent("No email address given");
     expect(screen.getByTestId("qd-more")).toHaveTextContent("Regular maintenance");
     expect(screen.queryByText("Another vehicle")).toBeNull();

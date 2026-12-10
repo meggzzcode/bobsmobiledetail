@@ -73,7 +73,8 @@ export function OpportunityRow({
           View customer
           <span className="sr-only">: {card.name}</span>
         </Link>
-        <DropdownMenu>
+        {/* Not modal: a modal menu marks the whole page aria-hidden while it holds focusable controls (axe aria-hidden-focus). Escape, outside click and focus return still work. */}
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger
             aria-label={`More actions for ${card.name}`}
             data-return={`menu-${card.cardId}`}

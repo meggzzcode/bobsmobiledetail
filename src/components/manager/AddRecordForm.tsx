@@ -2,7 +2,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { DEMO_MODE } from "@/config/demo";
-import { useAddRecord, usePartnerOptions } from "@/features/manager/source";
+import { useAddRecord, useInquirySearch, usePartnerOptions } from "@/features/manager/source";
+import { formatPhone } from "@/features/manager/home";
+import { normalizePhone } from "@/shared/normalize";
+import { InquiryLink, inquiryTitle } from "@/components/manager/ui";
 import { todayInGeorgia } from "@/shared/inquiry";
 import { LEAD_SOURCES, PARTNER_STAGES, manualSchema } from "@/shared/outbound";
 import { btn } from "@/components/site/btn";
@@ -81,6 +84,25 @@ function Row({
 }
 
 /** Simple mobile form: the owner records a lead or partnership found outside the website. */
+/** Tells the owner, before saving, that this number already belongs to a record. Nothing is merged. */
+function PhoneMatch({ phone }: { phone: string }) {
+  const digits = normalizePhone(phone);
+  const res = useInquirySearch({ q: digits, filter: "all", kind: "all" });
+  const hit = res.inquiries.find((i) => normalizePhone(i.phone) === digits);
+  if (!hit) return null;
+  return (
+    <p role="status" data-testid="phone-match" className="text-sm text-ink">
+      Matches <strong>{inquiryTitle(hit)}</strong>.{" "}
+      <InquiryLink
+        id={hit.id}
+        className="font-semibold text-teal-deep underline underline-offset-4"
+      >
+        Open that record
+      </InquiryLink>
+    </p>
+  );
+}
+
 export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
   const [kind, setKind] = useState<Kind>(initialKind);
   const [f, setF] = useState<Form>(EMPTY);
@@ -102,7 +124,8 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
       submissionId: submissionId.current,
       name: f.name,
       org: f.org,
-      phone: f.phone,
+      // One phone format everywhere ("(770) 555-0131"); anything that is not 10 digits is kept as typed.
+      phone: formatPhone(f.phone),
       email: f.email,
       leadSource: f.leadSource,
       leadSourceNote: f.leadSourceNote,
@@ -229,6 +252,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
             value={f.phone}
             onChange={set("phone")}
           />
+          {normalizePhone(f.phone).length === 10 && <PhoneMatch phone={f.phone} />}
         </Row>
         <Row id="add-email" label="Email (optional)" error={errors["email"]}>
           <input

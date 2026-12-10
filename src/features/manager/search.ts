@@ -47,6 +47,10 @@ export function matchesSearch(i: Inquiry, q: string): boolean {
 
 const byNewest = (a: Inquiry, b: Inquiry) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt);
 
+/** What needs a reply comes first in the unfiltered list: New, and open records whose follow-up is due. */
+const needsReply = (i: Inquiry, today: string): boolean =>
+  i.status === "new" || matchesInquiryFilter(i, "due", today);
+
 export function searchLocal(
   all: Inquiry[],
   p: {
@@ -85,7 +89,9 @@ export function searchLocal(
     .sort(
       p.filter === "dated" || p.filter === "due"
         ? (a, b) => (a.followUpDate ?? "").localeCompare(b.followUpDate ?? "")
-        : () => 0,
+        : p.filter === "all"
+          ? (a, b) => Number(needsReply(b, today)) - Number(needsReply(a, today))
+          : () => 0,
     );
   const inquiries = matching.slice(offset, offset + limit);
   return {

@@ -8,6 +8,7 @@
  * but NEVER stored (same rule as src/features/manager/from-website.ts); a fictional placeholder
  * customer is created instead.
  */
+import { resetCanceledNotes } from "./canceled-notes";
 import { business } from "@/content";
 import { todayInGeorgia } from "@/shared/inquiry";
 import { normalizePhone } from "@/shared/normalize";
@@ -98,6 +99,7 @@ let S: State | null = null;
 /** Throw away demo scheduling state (and reseed on next use). Tests call this after resetManager(). */
 export function resetDemoScheduling(): void {
   S = null;
+  resetCanceledNotes();
 }
 function st(): State {
   if (!S) {

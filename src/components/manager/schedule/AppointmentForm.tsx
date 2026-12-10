@@ -29,6 +29,8 @@ import {
   clockOf,
   dollarsToCents,
   durationBetween,
+  fromMin,
+  toMin,
 } from "./time";
 
 type Customer =
@@ -36,6 +38,16 @@ type Customer =
 
 const DEFAULT_START = "09:00";
 const DEFAULT_DURATION = 120;
+
+/**
+ * Where a NEW appointment starts: today means "the next half hour after now" (never a time that has passed),
+ * any other day starts at 9:00. Before 7:00 or after 18:00 it falls back to 9:00.
+ */
+export function defaultStartFor(date: string, today: string, nowClock: string): string {
+  if (date !== today) return DEFAULT_START;
+  const m = Math.ceil((toMin(nowClock) + 1) / 30) * 30;
+  return m < 7 * 60 || m > 18 * 60 ? DEFAULT_START : fromMin(m);
+}
 const serviceNames = services.map((s) => s.name);
 
 /** Add (from a customer record or from scratch) or change a private appointment. */
@@ -81,10 +93,25 @@ export function AppointmentForm({
     editing?.localDate ?? prefill?.date ?? prefill?.preference?.date ?? today,
   );
   const dateTouched = useRef(false);
-  const [start, setStart] = useState(editing ? clockOf(editing.startAt) : DEFAULT_START);
-  const [end, setEnd] = useState(
-    editing ? clockOf(editing.endAt) : (addToTime(DEFAULT_START, DEFAULT_DURATION) ?? "11:00"),
+  const [start, setStart] = useState(() =>
+    editing
+      ? clockOf(editing.startAt)
+      : defaultStartFor(
+          editing ? "" : (prefill?.date ?? prefill?.preference?.date ?? today),
+          today,
+          clockOf(new Date().toISOString()),
+        ),
   );
+  const [end, setEnd] = useState(() =>
+    editing
+      ? clockOf(editing.endAt)
+      : (addToTime(start, DEFAULT_DURATION) ??
+        addToTime(DEFAULT_START, DEFAULT_DURATION) ??
+        "11:00"),
+  );
+  // The owner's own choice of start time always wins over the suggested free slot.
+  const startTouched = useRef(false);
+  const autoMoved = useRef(false);
   const [service, setService] = useState(editing?.service ?? prefill?.service ?? "");
   const [vehicle, setVehicle] = useState(editing?.vehicle ?? prefill?.vehicle ?? "");
   const [address, setAddress] = useState(editing?.address ?? prefill?.address ?? "");
@@ -117,6 +144,15 @@ export function AppointmentForm({
   useEffect(() => {
     if (error) errorRef.current?.focus();
   }, [error]);
+
+  // A new appointment opens on the next free slot, not on a time that is taken (moved once, never after the owner chose).
+  useEffect(() => {
+    if (editing || startTouched.current || autoMoved.current || !freeStart) return;
+    autoMoved.current = true;
+    const len = duration && duration > 0 ? duration : DEFAULT_DURATION;
+    setStart(freeStart);
+    setEnd(addToTime(freeStart, len) ?? end);
+  }, [editing, freeStart, duration, end]);
 
   const setStartKeepingLength = (v: string) => {
     const len = duration && duration > 0 ? duration : DEFAULT_DURATION;
@@ -362,7 +398,10 @@ export function AppointmentForm({
                 step={300}
                 className={field}
                 value={start}
-                onChange={(e) => setStartKeepingLength(e.target.value)}
+                onChange={(e) => {
+                  startTouched.current = true;
+                  setStartKeepingLength(e.target.value);
+                }}
               />
             </div>
             <div className="space-y-1">
@@ -406,7 +445,10 @@ export function AppointmentForm({
                 <button
                   type="button"
                   data-testid="use-free-time"
-                  onClick={() => setStartKeepingLength(freeStart)}
+                  onClick={() => {
+                    startTouched.current = true;
+                    setStartKeepingLength(freeStart);
+                  }}
                   className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
                 >
                   Use {formatTime(localToUtc(date, freeStart))} instead
@@ -482,11 +524,6 @@ export function AppointmentForm({
             />
           </div>
 
-          {clashes.length > 0 && !error && (
-            <p data-testid="save-clash" className="text-sm font-semibold text-ink">
-              Heads up: {clashes[0]!.text} is at this time. Pick another time to save.
-            </p>
-          )}
           {error && (
             <div
               role="alert"

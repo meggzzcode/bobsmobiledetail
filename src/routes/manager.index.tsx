@@ -43,7 +43,7 @@ export const Route = createFileRoute("/manager/")({
 });
 
 const row =
-  "flex min-h-14 items-center gap-3 rounded-md border border-line-light bg-white px-3.5 py-2 transition-colors duration-(--motion-fast) hover:border-ink/40";
+  "flex min-h-14 items-center gap-3 rounded-md border border-line-light bg-white px-3.5 py-1.5 transition-colors duration-(--motion-fast) hover:border-ink/40";
 
 /** "Jordan (sample), Taylor (sample) and 2 more": who is behind a count, so the number is not abstract. */
 function whoLine(list: Inquiry[], total: number): string {
@@ -121,7 +121,7 @@ function ManagerHome() {
         </p>
       </header>
 
-      <div className="min-w-0 space-y-5">
+      <div className="min-w-0 space-y-4">
         {/* C. only what needs the owner, each row opening the list or record it counts */}
         <section aria-labelledby="attn-h" data-testid="home-attention" className="space-y-2">
           <h2 id="attn-h" className="h-sub text-ink">
@@ -155,7 +155,7 @@ function ManagerHome() {
                           <span data-testid="new-count">{newN}</span> new{" "}
                           {newN === 1 ? "inquiry" : "inquiries"}
                         </span>
-                        <span className="block truncate text-sm text-slate">
+                        <span className="block break-words text-sm text-slate">
                           {whoLine(newList.inquiries, newN)}
                         </span>
                       </span>
@@ -180,10 +180,10 @@ function ManagerHome() {
                           <span data-testid="followup-count">{dueN}</span>{" "}
                           {dueN === 1 ? "follow-up" : "follow-ups"} due
                         </span>
-                        <span className="block truncate text-sm text-slate">
+                        <span className="block break-words text-sm text-slate">
                           {whoLine(dueList.inquiries, dueN)}
                           {firstOverdue && firstOverdue < today
-                            ? `. Oldest: ${formatDay(firstOverdue)}`
+                            ? `, since ${formatDay(firstOverdue).replace(/, \d{4}$/, "")}`
                             : ""}
                         </span>
                       </span>
@@ -199,13 +199,12 @@ function ManagerHome() {
                       <Link {...visitLink(v.id)} className={row}>
                         <Users className="size-5 shrink-0 text-pink-deep" aria-hidden="true" />
                         <span className="min-w-0 flex-1 leading-tight">
-                          <span className="block truncate font-semibold text-ink">
+                          <span className="block break-words font-semibold text-ink">
                             {partnerName(v.partnerId)}: {n} {n === 1 ? "request" : "requests"}{" "}
                             waiting
                           </span>
-                          <span className="block truncate text-sm text-slate">
-                            Visit {formatLocalDateShort(v.localDate)} · decide by{" "}
-                            {formatLocalDateShort(by)}, {formatTime(v.deadlineAt)}
+                          <span className="block break-words text-sm text-slate">
+                            Decide by {formatLocalDateShort(by)}, {formatTime(v.deadlineAt)}
                           </span>
                         </span>
                         <ChevronRight
@@ -236,6 +235,26 @@ function ManagerHome() {
               </ul>
             )}
           </LoadGate>
+        </section>
+
+        {/* C2. quick actions directly under the attention list, so a phone call can start a booking
+            without scrolling past today's work */}
+        <section aria-label="Quick actions" data-testid="home-quick">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => flow.openAdd({ date: today })}
+              className={btn({ variant: "primary", size: "md", className: "min-h-12" })}
+            >
+              <CalendarPlus className="size-5" aria-hidden="true" /> Add appointment
+            </button>
+            <Link
+              to="/manager/inquiries/new"
+              className={btn({ variant: "outlineLight", size: "md", className: "min-h-12" })}
+            >
+              <UserPlus className="size-5" aria-hidden="true" /> Add customer
+            </Link>
+          </div>
         </section>
 
         {/* D. today's work: the next job in full, the rest one line each */}
@@ -285,23 +304,8 @@ function ManagerHome() {
       </div>
 
       <div className="min-w-0 space-y-4">
-        {/* E. quick actions, near the top of the page */}
-        <section aria-label="Quick actions" data-testid="home-quick" className="space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => flow.openAdd({ date: today })}
-              className={btn({ variant: "primary", size: "md", className: "min-h-12" })}
-            >
-              <CalendarPlus className="size-5" aria-hidden="true" /> Add appointment
-            </button>
-            <Link
-              to="/manager/inquiries/new"
-              className={btn({ variant: "outlineLight", size: "md", className: "min-h-12" })}
-            >
-              <UserPlus className="size-5" aria-hidden="true" /> Add customer
-            </Link>
-          </div>
+        {/* E. find a customer */}
+        <section aria-label="Search" className="space-y-3">
           <div data-testid="home-search">
             <FindCustomer />
           </div>

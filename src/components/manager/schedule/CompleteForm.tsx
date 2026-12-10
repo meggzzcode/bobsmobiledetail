@@ -10,6 +10,7 @@ import {
 import type { Appointment } from "@/shared/scheduling-types";
 import { btn } from "@/components/site/btn";
 import { areaField, field, labelCls } from "./Sheet";
+import { money } from "@/features/manager/quote-display";
 import { dollarsToCents } from "./time";
 
 /** Short "job done" sheet. Amount left empty means unknown: never $0, never the listed price. */
@@ -29,6 +30,8 @@ export function CompleteForm({
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  /** What was saved, echoed back: the amount in dollars, or null when none was recorded. */
+  const [recorded, setRecorded] = useState<number | null>(null);
   // An appointment that has not started yet can still be completed early (the work may really be done),
   // but only after an explicit confirmation.
   const early = Date.parse(appt.startAt) > Date.now();
@@ -46,6 +49,9 @@ export function CompleteForm({
         </p>
         <p className="text-slate">
           It's now in {appt.customerName || "the customer"}'s history and off your upcoming list.
+        </p>
+        <p className="font-semibold text-ink" data-testid="complete-recorded">
+          {recorded !== null ? `Recorded ${money(recorded)}.` : "No amount recorded."}
         </p>
         <button
           type="button"
@@ -74,6 +80,7 @@ export function CompleteForm({
           ...(notes.trim() ? { notes: notes.trim() } : {}),
         },
       });
+      setRecorded(cents);
       setDone(true);
       onSaved?.();
     } catch (err) {

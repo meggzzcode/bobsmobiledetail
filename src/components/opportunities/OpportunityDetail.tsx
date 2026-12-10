@@ -21,6 +21,19 @@ function Block({ id, title, children }: { id: string; title: string; children: R
   );
 }
 
+/** Reasons whose label is already contained in a longer reason are not repeated. */
+export function distinctReasons<T extends { label: string }>(reasons: T[]): T[] {
+  return reasons.filter(
+    (r, n) =>
+      !reasons.some(
+        (o, m) =>
+          m !== n &&
+          o.label.length > r.label.length &&
+          o.label.toLowerCase().includes(r.label.toLowerCase()),
+      ),
+  );
+}
+
 /** One customer, one clear reason, nothing sent. Every action here is explicit. */
 export function OpportunityDetail({
   card,
@@ -35,6 +48,9 @@ export function OpportunityDetail({
 }) {
   const contact = useCustomerContact(card.inquiryId);
   const reasons = [card.primary, ...card.secondary];
+  // One line per reason, and never the same words twice: "Last service 94 days ago" alone is dropped when the
+  // main reason already says it ("Last service 94 days ago; asked about regular care").
+  const shownReasons = distinctReasons(reasons);
   const isPartner = card.primary.category === "partner";
   // The reason above already says how long ago; here only the job itself (what, when, amount recorded).
   const work = [
@@ -74,7 +90,7 @@ export function OpportunityDetail({
 
         <Block id="opp-why" title="Why this is an opportunity">
           <ul className="space-y-2">
-            {reasons.map((r) => (
+            {shownReasons.map((r) => (
               <li key={r.key} className="flex flex-wrap items-center gap-2">
                 <CategoryTag category={r.category} />
                 <span className="font-semibold text-ink">{r.label}</span>

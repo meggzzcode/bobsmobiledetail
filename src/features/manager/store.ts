@@ -37,7 +37,7 @@ export interface ManagerState {
 /** A customer record created without a website request (owner-added, or a demo schedule fixture). */
 function customerRecord(
   id: string,
-  c: { name: string; phone: string; email?: string; vehicle?: string },
+  c: { name: string; phone: string; email?: string; vehicle?: string; agreed?: boolean },
   receivedAt: string,
   fixture: boolean,
 ): Inquiry {
@@ -47,7 +47,7 @@ function customerRecord(
     origin: fixture ? "sample" : "manual-demo",
     addedBy: fixture ? "website" : "manual",
     receivedAt,
-    status: "contacted",
+    status: c.agreed ? "agreed" : "contacted",
     note: "",
     name: c.name,
     phone: c.phone,

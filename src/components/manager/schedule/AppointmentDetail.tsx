@@ -7,6 +7,8 @@ import {
   formatMoney,
   formatTimeRange,
   ownerAppointmentLabel,
+  clearCanceledNote,
+  noteCanceled,
   useCancelAppointment,
   useCreatePrivate,
 } from "@/features/scheduling";
@@ -59,6 +61,7 @@ export function AppointmentDetail({
             setError("");
             try {
               // Canceled appointments cannot be reopened, so the same details are booked again.
+              clearCanceledNote(appt.id);
               setRestored(
                 await restore.mutateAsync({
                   ...(appt.inquiryId ? { inquiryId: appt.inquiryId } : {}),
@@ -214,6 +217,7 @@ export function AppointmentDetail({
                     setError("");
                     try {
                       await cancel.mutateAsync(appt.id);
+                      noteCanceled(appt);
                       setCanceled(true);
                     } catch (e) {
                       setError(describeSchedulingError(e));

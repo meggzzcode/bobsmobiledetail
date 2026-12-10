@@ -711,6 +711,50 @@ const inView = (page, sel) =>
     await m.context().close();
   }
 
+  // Home quick actions sit under the attention list: above the bottom navigation on small phones, and nothing
+  // urgent ends in an ellipsis; the facts on a customer record wrap instead of being cut.
+  for (const [w, h] of [
+    [390, 844],
+    [320, 640],
+  ]) {
+    const m = await newPage(browser, w, h);
+    await m.goto("/manager/");
+    await m.getByTestId("home-quick").waitFor();
+    const r = await m.evaluate(() => {
+      const nav = [...document.querySelectorAll("nav")].find(
+        (n) => n.getAttribute("aria-label") === "Business Manager",
+      );
+      const q = document.querySelector('[data-testid="home-quick"]').getBoundingClientRect();
+      const clipped = [...document.querySelectorAll('[data-testid="home-attention"] *')].filter(
+        (e) =>
+          getComputedStyle(e).textOverflow === "ellipsis" ||
+          (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible"),
+      ).length;
+      return { navTop: nav.getBoundingClientRect().top, quickBottom: q.bottom, clipped };
+    });
+    ok(
+      r.quickBottom <= r.navTop,
+      `home ${w}x${h}: Add appointment / Add customer are above the bottom nav (${Math.round(r.quickBottom)} <= ${Math.round(r.navTop)})`,
+    );
+    ok(r.clipped === 0, `home ${w}x${h}: no attention row is clipped or ends in an ellipsis`);
+    await m.goto("/manager/inquiries/q-1042/");
+    await m.getByTestId("qd-timing").waitFor();
+    const d = await m.evaluate(() => {
+      const lines = (e) =>
+        Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
+      const t = document.querySelector('[data-testid="qd-timing"]');
+      const ph = document.querySelector('[data-testid="contact-phone"]');
+      return {
+        timingClipped:
+          t.scrollHeight > t.clientHeight + 1 || getComputedStyle(t).textOverflow === "ellipsis",
+        phoneLines: lines(ph),
+      };
+    });
+    ok(!d.timingClipped, `detail ${w}: Timing is shown in full`);
+    ok(d.phoneLines === 1, `detail ${w}: the phone number is on one line`);
+    await m.context().close();
+  }
+
   {
     const m = await newPage(browser);
     await m.goto("/manager/inquiries/");
