@@ -345,3 +345,19 @@ time-boxed submissions window is needed. Full wording per area: `docs/FINAL-QUOT
 3. Open each link in Help once on staging (Inquiries, Schedule, My website, Grow My Business sections, Notifications and System health on More); each lands on the named screen.
 4. Read the "Updating your website" and "Something isn't working" answers against the real editor: entry names (Photos & Logo, Gallery photos, Before & after photos, Services & Prices, Optional Extras, Travel Charges, Business Information, Special Offers), the draft-discard wording, and how long a saved change really takes to appear. Correct the Help text if the hosted behaviour differs; do not leave a promise that was not observed.
 5. Notifications answers say they work only once set up. Confirm nothing in Help implies they are on while `PUSH_ENABLED` is false.
+
+## 19. UX correction addendum (extends sections 1–18; replaces none)
+
+Applies to the `ux-correction` candidate (UX-CORRECTION-REPORT.md). Test by task outcome, not button by button. Label every result: hosted / staging / real iPhone / local.
+
+1. **First tap.** On a real iPhone and an Android phone, open the live home page, tap Menu on first paint (before the page finishes loading) and wait 10 seconds: the menu stays open until chosen, Escape or an outside tap closes it, choosing a link opens that page with the menu closed.
+2. **Quote in four taps.** Home → Get a quote → pick a service → fill the form → send. Browser Back goes one step back with answers kept; the acknowledgement's first message is exactly "Thanks! Your request has been received." and, on staging, the request appears in the owner inbox once.
+3. **Large text.** iOS Dynamic Type at the largest accessibility size: header, menu and quote form stay inside the screen (known gap: the home page body still overflows at 200% root text, see report).
+4. **Manager begin-day.** With realistic staging data: Home shows only actionable items; the counts equal the destination lists; Add appointment and Add customer are visible without scrolling on the owner's actual phone; the next job's time and customer are visible.
+5. **Status and schedule agree.** Save an appointment from Home, from Schedule and from an inquiry: each customer becomes "Appointment agreed" and appears under the "Appointment agreed" filter; the inquiry shows "Open appointment" as its main action.
+6. **Dates on appointment cards.** Upcoming, rescheduled, multiple, completed and canceled appointments show weekday, date and time on the inquiry page.
+7. **Focus.** With a keyboard (iPad or desktop) and VoiceOver: closing every sheet and dialog returns focus to the control that opened it (known gap: the Opportunities "…" menu reports aria-hidden-focus to axe while open).
+8. **Resident booking.** On a phone over cellular: open a community link, book a time, see "held provisionally", reopen the private status link from the address bar and from a bookmark, and confirm the booking page never shows the private token anywhere else; repeat until the 429 message ("about ten minutes") appears on staging and check its wording against the real Retry-After.
+9. **Flyers.** Print and screen-scan the QR code of a real flyer from the hosted site with two phone cameras.
+10. **CMS.** Edit a price and replace a photo in the real Pages CMS editor; confirm publication (the demo could only show "not connected").
+11. **Token trade-off.** Confirm the owner accepts that the resident's private status address stays in the address bar and browser history.
