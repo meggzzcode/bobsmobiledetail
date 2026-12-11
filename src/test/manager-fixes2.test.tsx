@@ -219,7 +219,9 @@ describe("N-03 Home order and quick actions", () => {
     expect(within(tomorrow).getByText(/Sam Sample/)).toBeInTheDocument();
     expect(screen.queryByTestId("home-next")).toBeNull();
     expect(screen.queryByText("Next")).toBeNull();
-    expect(screen.getByText("Nothing left today.")).toBeInTheDocument();
+    // unfinished jobs are listed above, so the line must not claim nothing is left
+    expect(screen.queryByText("Nothing left today.")).toBeNull();
+    expect(screen.getByText("Nothing else is scheduled today.")).toBeInTheDocument();
     const awaiting = screen.getByRole("region", { name: "Still to complete" });
     expect(within(awaiting).getAllByRole("listitem")).toHaveLength(2); // Jamie and Taylor
     expect(

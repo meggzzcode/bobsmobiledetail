@@ -167,7 +167,7 @@ export function HomeToday({
       )}
       {!next && agenda.length > 0 && (
         <p data-testid="today-over" className="text-slate">
-          Nothing left today.
+          {awaiting.length > 0 ? "Nothing else is scheduled today." : "Nothing left today."}
         </p>
       )}
       {next && (
