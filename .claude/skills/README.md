@@ -21,6 +21,10 @@ No AI/LLM features, chatbots or AI-written customer messages; no automated custo
 | frontend-performance-reliability | load/interaction changes | none | integration lead | throttled first-tap, lab metrics |
 | business-workflow-integrity | any data/status change | none | integration lead, final reviewer | worker tests, full suite |
 | independent-owner-handover | Website, Help, editor | none | integration lead | owner-task walk + hosted scenario |
+| creative-quality | after any visual, imagery or motion change | owner-supplied (sister project), adapted | independent-qa, reviewers | rendered screens actually viewed |
+| release-verification | before calling any change done | owner-supplied (sister project), adapted | independent-qa, final reviewer | tsc/eslint/vitest/builds/e2e + clean checkout |
+| objective-execution | any whole-objective request | owner-supplied (sister project), adapted | integration lead | evidence-labelled outcome report |
+| market-and-growth | messaging, page order, CTAs, trust content | owner-supplied (sister project), narrowed to this product's boundaries | conversion designer | copy honesty audit |
 
 ## Specialist agents (`.claude/agents/`)
 - **senior-product-conversion-designer** – public site and quote journey; edits only assigned files.
@@ -28,6 +32,7 @@ No AI/LLM features, chatbots or AI-written customer messages; no automated custo
 - **independent-ux-accessibility-reviewer** – read-only tester/critic, separated from implementers.
 - **engineering-integration-lead** – baseline, ownership, backend consequences, regression, handoff.
 - **final-product-quality-reviewer** – read-only, eight quality gates.
+- **independent-qa** – read-only verifier for material changes (owner-supplied definition, adapted); loads release-verification and creative-quality.
 Implementation and criticism are separated: reviewers have no Edit/Write tools and are given goals, not instructions. Agents list their skills in frontmatter (`skills:` preloads them in Claude Code). If a runtime does not load a project agent, paste the relevant `SKILL.md` text into the worker brief explicitly.
 
 ## Official sources reviewed (2026-12-10)
