@@ -105,7 +105,7 @@ export function HeroSettle({
 }) {
   // The clip box keeps the 1.015 scale from ever causing horizontal overflow at the viewport edge.
   return (
-    <div className={`hero-shine overflow-hidden ${className}`}>
+    <div className={`overflow-hidden ${className}`}>
       <div className="hero-settle h-full">{children}</div>
     </div>
   );

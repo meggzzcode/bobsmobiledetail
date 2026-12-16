@@ -118,7 +118,7 @@
       "category": "trucks-suvs",
       "service": "exterior-shine",
       "featured": false,
-      "visible": true,
+      "visible": false,
       "illustrative": false,
       "video": ""
     },
@@ -129,7 +129,7 @@
       "category": "trucks-suvs",
       "service": "exterior-shine",
       "featured": false,
-      "visible": true,
+      "visible": false,
       "illustrative": false,
       "video": ""
     },
@@ -140,7 +140,7 @@
       "category": "trucks-suvs",
       "service": "exterior-shine",
       "featured": false,
-      "visible": true,
+      "visible": false,
       "illustrative": false,
       "video": ""
     },
@@ -151,7 +151,7 @@
       "category": "interiors",
       "service": "thorough-clean",
       "featured": false,
-      "visible": true,
+      "visible": false,
       "illustrative": true,
       "video": ""
     },
@@ -162,7 +162,7 @@
       "category": "interiors",
       "service": "thorough-clean",
       "featured": false,
-      "visible": true,
+      "visible": false,
       "illustrative": true,
       "video": ""
     }
