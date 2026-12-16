@@ -206,6 +206,12 @@ function Home() {
               >
                 <p>Drag the handle to compare before and after.</p>
               </SectionHead>
+              <Link
+                to="/our-work"
+                className="group inline-flex min-h-11 items-center gap-2 font-semibold text-teal-deep underline decoration-teal-deep/40 underline-offset-4 hover:decoration-teal-deep"
+              >
+                See more of our work <Arrow />
+              </Link>
             </Reveal>
             <Reveal>
               <BeforeAfter c={pair} sweep />
