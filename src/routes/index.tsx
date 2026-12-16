@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   business,
+  comparisons,
   featuredPhotos,
   gallery,
   galleryIntro,
@@ -10,6 +11,7 @@ import {
 } from "@/content";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
+import { BeforeAfter, canShowComparison } from "@/components/site/BeforeAfter";
 import { ContactAction } from "@/components/site/contact";
 import { HeroSettle, Reveal } from "@/components/site/motion";
 import { Photo, imageSrcSet } from "@/components/site/Photo";
@@ -64,6 +66,7 @@ function Home() {
   const meetShown = meet.show && meet.body.trim();
   const meetImage = meetShown && meet.image && isApprovedImage(meet.image) ? meet.image : "";
   const trust = home.trust.items;
+  const pair = comparisons.find(canShowComparison);
   const r = business.rating;
   return (
     <>
@@ -188,6 +191,28 @@ function Home() {
           </div>
         </div>
       </section>
+
+      {/* D2. See the difference: the owner's own before/after pair, only when one is verified (or a labelled
+          sample in a private preview). The slider sweeps once when it scrolls into view. */}
+      {pair && (
+        <section className="relative overflow-hidden bg-paper section-y" aria-labelledby="diff-h">
+          <div className="wrap-wide grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)] lg:gap-16">
+            <Reveal className="flex flex-col items-start gap-5">
+              <SectionHead
+                id="diff-h"
+                eyebrow="The difference"
+                title="See what a visit changes"
+                rule
+              >
+                <p>Drag the handle to compare before and after.</p>
+              </SectionHead>
+            </Reveal>
+            <Reveal>
+              <BeforeAfter c={pair} sweep />
+            </Reveal>
+          </div>
+        </section>
+      )}
 
       {/* E. Workmanship (charcoal). Photo-forward: the heading sits above one aligned row of the owner's
           photographs, each shown at its own proportions (never cropped, never blown past its pixels). */}

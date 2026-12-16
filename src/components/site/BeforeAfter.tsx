@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ILLUSTRATIVE_LABEL, PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
 import { isApprovedImage, type Comparison } from "@/content";
 import { imageSrcSet } from "./Photo";
@@ -21,26 +21,74 @@ export function canShowComparison(c: Comparison): boolean {
 const STEP = 5;
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
 
+/**
+ * One quiet cue that the slider moves: when it first scrolls into view the handle sweeps out and back once
+ * (about 1.6 s). Never with reduced motion, never after the visitor has touched it, never repeated.
+ */
+function useSweepOnce(
+  enabled: boolean,
+  box: React.RefObject<HTMLDivElement | null>,
+  setPos: (n: number) => void,
+  touched: React.RefObject<boolean>,
+) {
+  useEffect(() => {
+    const el = box.current;
+    if (!enabled || !el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        const start = performance.now();
+        const dur = 1600;
+        const tick = (now: number) => {
+          if (touched.current) return;
+          const t = Math.min(1, (now - start) / dur);
+          // 50 -> 12 -> 88 -> 50, eased
+          const wave =
+            t < 0.35 ? -t / 0.35 : t < 0.8 ? -1 + ((t - 0.35) / 0.45) * 2 : 1 - (t - 0.8) / 0.2;
+          setPos(Math.round(50 + 38 * wave));
+          if (t < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [enabled, box, setPos, touched]);
+}
+
 export function BeforeAfter({
   c,
   sizes = "(min-width: 1024px) 40vw, 100vw",
+  sweep = false,
 }: {
   c: Comparison;
   sizes?: string;
+  sweep?: boolean;
 }) {
   const [pos, setPos] = useState(50);
   const [broken, setBroken] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
+  const touched = useRef(false);
   const labelId = useId();
+  useSweepOnce(sweep, box, setPos, touched);
   if (broken || !canShowComparison(c)) return null;
 
   const fromPointer = (e: PointerEvent) => {
+    touched.current = true;
     const r = box.current?.getBoundingClientRect();
     if (!r || r.width === 0) return;
     setPos(clamp(Math.round(((e.clientX - r.left) / r.width) * 100)));
   };
   const onKey = (e: KeyboardEvent) => {
+    touched.current = true;
     const big = e.shiftKey ? 4 : 1;
     const k = e.key;
     if (k === "ArrowLeft" || k === "ArrowDown") setPos((p) => clamp(p - STEP * big));
