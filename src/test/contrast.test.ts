@@ -142,6 +142,21 @@ describe("motion safety CSS", () => {
   it("content is only hidden by an attribute that script sets after hydration", () => {
     // No unconditional opacity:0 on .reveal; hiding needs data-reveal="pending".
     const hidden = [...css.matchAll(/([^{}]+)\{[^{}]*opacity:\s*0\s*;/g)].map((m) => m[1]!.trim());
-    for (const sel of hidden) expect(sel).toContain('[data-reveal="pending"]');
+    // Keyframe steps (from / to / 40%) are not hiding rules: they only run where an animation is applied, and the
+    // scrub story applies them only inside the reduced-motion + animation-timeline block (checked below).
+    const rules = hidden.filter((sel) => !/^(from|to|\d+(\.\d+)?%)$/.test(sel));
+    for (const sel of rules) expect(sel).toContain('[data-reveal="pending"]');
+  });
+  it("scroll-scrubbed animations apply only where motion is allowed and animation-timeline is supported", () => {
+    const start = css.indexOf(
+      "@media (prefers-reduced-motion: no-preference) {\n  @supports (animation-timeline: view())",
+    );
+    expect(start).toBeGreaterThan(-1);
+    const end = css.indexOf("@keyframes scrub-in", start);
+    const before = css.slice(0, start);
+    const after = css.slice(end);
+    // outside that block no rule may attach a scroll timeline
+    expect(before).not.toMatch(/animation-timeline:\s*--scrub/);
+    expect(after).not.toMatch(/animation-timeline:\s*--scrub/);
   });
 });

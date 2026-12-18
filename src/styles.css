@@ -391,6 +391,165 @@
   transform-origin: 50% 40%;
 }
 
+/* Scrubbed story ("From foam to finish"). Default and fallback: a plain row of captioned photos. Enhanced only
+   where scroll-driven animation exists AND motion is allowed: a sticky stage whose beats crossfade, with a slow
+   push-in, as the track scrolls past. CSS only; content is always in the document; nothing is hidden or inert. */
+.scrub-stage {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .scrub-stage {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.scrub-beat {
+  margin: 0;
+}
+.scrub-frame {
+  overflow: hidden;
+  border-radius: 0.125rem;
+  aspect-ratio: 4 / 3;
+}
+.scrub-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scrub-cap {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-mist, #c9d2d4);
+}
+.scrub-sample {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-mist, #c9d2d4);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .scrub {
+      --stage-h: min(68svh, 34rem);
+      --stage-top: max(5rem, calc((100svh - var(--stage-h)) / 2));
+      --step: 42svh;
+      /* scroll offset (from the track entering the viewport) at which the stage starts to stick */
+      --a: calc(100svh - var(--stage-top));
+    }
+    .scrub-track {
+      view-timeline: --scrub block;
+      /* ignore the page's scroll-padding (the sticky action bar) so the ranges below match the real scroll offsets */
+      view-timeline-inset: 0px 0px;
+      height: calc(var(--stage-h) + (var(--n) - 1) * var(--step));
+    }
+    .scrub-stage {
+      display: block;
+      position: sticky;
+      top: var(--stage-top);
+      height: var(--stage-h);
+      max-width: 52rem;
+      margin-inline: auto;
+      overflow: hidden;
+      border-radius: 0.25rem;
+      background: #172125;
+    }
+    .scrub-beat {
+      position: absolute;
+      inset: 0;
+      z-index: calc(var(--i) + 1);
+    }
+    .scrub-beat:not(:first-of-type) {
+      animation: scrub-in linear both;
+      animation-timeline: --scrub;
+      animation-range: cover calc(var(--a) + (var(--i) - 0.6) * var(--step)) cover
+        calc(var(--a) + (var(--i) - 0.1) * var(--step));
+    }
+    .scrub-frame {
+      height: 100%;
+      aspect-ratio: auto;
+      border-radius: 0;
+    }
+    .scrub-img {
+      animation: scrub-push linear both;
+      animation-timeline: --scrub;
+      animation-range: cover var(--a) cover calc(var(--a) + (var(--n) - 1) * var(--step));
+    }
+    .scrub-cap {
+      position: absolute;
+      inset: auto 0 0 0;
+      margin: 0;
+      padding: 2.5rem 1.25rem 1.1rem;
+      color: #fff;
+      font-family: var(--font-display, inherit);
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.1;
+      background: linear-gradient(to top, rgb(23 33 37 / 0.82), transparent);
+    }
+    /* Captions change in turn (old one out first, new one in last) so two never overlap mid-crossfade. */
+    .scrub-beat .scrub-cap {
+      animation-timeline: --scrub, --scrub;
+      animation-fill-mode: both, forwards;
+      animation-timing-function: linear, linear;
+    }
+    .scrub-beat:first-of-type .scrub-cap {
+      animation-name: scrub-out;
+      animation-fill-mode: forwards;
+      animation-range: cover calc(var(--a) + (var(--i) + 0.4) * var(--step)) cover
+        calc(var(--a) + (var(--i) + 0.6) * var(--step));
+    }
+    .scrub-beat:not(:first-of-type):not(:last-of-type) .scrub-cap {
+      animation-name: scrub-in, scrub-out;
+      animation-range:
+        cover calc(var(--a) + (var(--i) - 0.3) * var(--step)) cover
+          calc(var(--a) + (var(--i) - 0.1) * var(--step)),
+        cover calc(var(--a) + (var(--i) + 0.4) * var(--step)) cover
+          calc(var(--a) + (var(--i) + 0.6) * var(--step));
+    }
+    .scrub-beat:last-of-type:not(:first-of-type) .scrub-cap {
+      animation-name: scrub-in;
+      animation-range: cover calc(var(--a) + (var(--i) - 0.3) * var(--step)) cover
+        calc(var(--a) + (var(--i) - 0.1) * var(--step));
+    }
+    .scrub-sample {
+      position: absolute;
+      z-index: 10;
+      top: 0.75rem;
+      left: 0.75rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.125rem;
+      background: rgb(23 33 37 / 0.85);
+      color: #fff;
+    }
+  }
+}
+@keyframes scrub-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes scrub-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes scrub-push {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
 /* Quiet photo hover on desktop pointers only (no hover-dependent information). */
 @media (hover: hover) and (pointer: fine) {
   .photo-lift img {

@@ -12,6 +12,7 @@ import {
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { BeforeAfter, canShowComparison } from "@/components/site/BeforeAfter";
+import { ScrubStory, type Beat } from "@/components/site/ScrubStory";
 import { ContactAction } from "@/components/site/contact";
 import { HeroSettle, Reveal } from "@/components/site/motion";
 import { Photo, imageSrcSet } from "@/components/site/Photo";
@@ -19,6 +20,26 @@ import { SectionHead } from "@/components/site/Section";
 import { FinalCTA, Reviews, ServicePanel } from "@/components/site/blocks";
 import { localBusinessJsonLd, pageHead } from "@/components/site/seo";
 import { PRIVATE_PREVIEW } from "@/config/demo";
+
+/** Prototype beats (private preview only: every image must be approved and these are labelled samples). Move to
+ *  content JSON + Pages CMS once the owner has his own large photographs (his uploads are under 400 px wide). */
+const SCRUB_BEATS: Beat[] = [
+  {
+    image: "/demo-assets/foam-truck.webp",
+    alt: "A pickup truck covered in white foam while a detailer sprays it down in a driveway",
+    caption: "A thick foam wash, by hand",
+  },
+  {
+    image: "/demo-assets/interior-refresh.webp",
+    alt: "A gloved hand wiping the dashboard and centre console of a car with a blue microfiber cloth",
+    caption: "Inside, wiped down by hand",
+  },
+  {
+    image: "/demo-assets/truck-driveway.webp",
+    alt: "A clean, glossy dark blue pickup truck on a wet driveway at sunset",
+    caption: "Finished, right in your driveway",
+  },
+];
 
 const HERO_SIZES = "(min-width: 1024px) 55vw, 100vw";
 
@@ -161,6 +182,26 @@ function Home() {
           )}
         </div>
       </section>
+
+      {/* C2. From foam to finish: a short scroll-driven story, private preview only (see SCRUB_BEATS). */}
+      {PRIVATE_PREVIEW && (
+        <section className="on-dark bg-ink section-y text-white" aria-labelledby="scrub-h">
+          <div className="wrap-wide">
+            <Reveal className="mb-8 flex flex-col items-start gap-3 sm:mb-10">
+              <SectionHead
+                id="scrub-h"
+                eyebrow="How a visit goes"
+                title="From foam to finish"
+                tone="dark"
+                rule
+              >
+                <p>From the first rinse to the finished driveway.</p>
+              </SectionHead>
+            </Reveal>
+            <ScrubStory beats={SCRUB_BEATS} sample />
+          </div>
+        </section>
+      )}
 
       {/* D. Services */}
       <section className="bg-paper section-y" aria-labelledby="svc-h">
