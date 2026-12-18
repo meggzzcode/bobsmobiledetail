@@ -434,7 +434,7 @@
     .scrub {
       --stage-h: min(68svh, 34rem);
       --stage-top: max(5rem, calc((100svh - var(--stage-h)) / 2));
-      --step: 42svh;
+      --step: 50svh;
       /* scroll offset (from the track entering the viewport) at which the stage starts to stick */
       --a: calc(100svh - var(--stage-top));
     }
@@ -480,7 +480,7 @@
       position: absolute;
       inset: auto 0 0 0;
       margin: 0;
-      padding: 2.5rem 1.25rem 1.1rem;
+      padding: 2.5rem 1.25rem 2.6rem;
       color: #fff;
       font-family: var(--font-display, inherit);
       font-size: 1.5rem;
@@ -516,12 +516,12 @@
     .scrub-sample {
       position: absolute;
       z-index: 10;
-      top: 0.75rem;
-      left: 0.75rem;
-      padding: 0.25rem 0.5rem;
-      border-radius: 0.125rem;
-      background: rgb(23 33 37 / 0.85);
-      color: #fff;
+      bottom: 0.6rem;
+      left: 1.25rem;
+      right: 1.25rem;
+      padding: 0;
+      background: none;
+      color: rgb(255 255 255 / 0.85);
     }
   }
 }

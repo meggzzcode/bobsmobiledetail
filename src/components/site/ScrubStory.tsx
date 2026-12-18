@@ -30,7 +30,7 @@ export function ScrubStory({ beats, sample }: { beats: Beat[]; sample: boolean }
                   className="scrub-img"
                   src={b.image}
                   srcSet={imageSrcSet(b.image)}
-                  sizes="(min-width: 1024px) 832px, 100vw"
+                  sizes="(min-width: 1024px) 832px, 160vw"
                   alt={b.alt}
                   width={1536}
                   height={1024}
