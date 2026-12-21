@@ -213,7 +213,7 @@ function conflictsFor(
     if (a.kind === "community" || !isOccupying(a) || a.id === ignore.apptId) continue;
     if (intervalsOverlap(startAt, endAt, a.startAt, a.endAt))
       out.push(
-        `${a.kind === "block" ? "Blocked time" : "A private appointment"} on ${formatLocalDateLong(a.localDate)}, ${formatTimeRange(a.startAt, a.endAt)}`,
+        `${a.kind === "block" ? "Blocked time" : "Another appointment"} on ${formatLocalDateLong(a.localDate)}, ${formatTimeRange(a.startAt, a.endAt)}`,
       );
   }
   for (const v of s.visits) {

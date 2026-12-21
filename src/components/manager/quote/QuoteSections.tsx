@@ -128,7 +128,7 @@ export function QuoteSections({
   const primary = "h-auto min-h-12 w-full whitespace-normal px-3 py-2 text-center";
   const next = upcoming[0];
   const contactCls = (preferred: boolean) =>
-    `flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-center text-sm font-semibold ${preferred ? "bg-ink text-white hover:bg-surface" : "border-2 border-ink bg-white text-ink hover:bg-stone"}`;
+    `flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-lg px-2 py-1 text-center text-sm font-semibold ${preferred ? "bg-ink text-white hover:bg-surface" : "border-2 border-ink bg-white text-ink hover:bg-stone"}`;
 
   // Which actions this record needs now. Exactly one is the principal action.
   const quoteButton = (principal: boolean) => (
