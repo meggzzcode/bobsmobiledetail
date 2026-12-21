@@ -2,7 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const base = cva(
-  "group inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 text-[0.95rem] font-semibold whitespace-nowrap transition-[background-color,color,border-color,transform] duration-(--motion-fast) ease-(--ease-out) active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
+  "group inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 text-[0.95rem] font-semibold whitespace-nowrap transition-[background-color,color,border-color,transform] duration-(--motion-fast) ease-(--ease-out) touch-manipulation active:translate-y-px active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {

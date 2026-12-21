@@ -778,7 +778,7 @@ export function QuoteFlow({
             </div>
           )}
 
-          <div className="mt-4">
+          <div className="mt-4 step-in" key={step}>
             {step === 1 && (
               <StepVehicle
                 form={form}
@@ -996,7 +996,7 @@ function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void 
                 aria-hidden="true"
                 className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-semibold ${state === "done" ? "bg-teal-deep text-white" : state === "current" ? "bg-ink text-white" : "border border-input bg-white text-muted-ink"}`}
               >
-                {state === "done" ? <Check className="size-3" strokeWidth={3} /> : s}
+                {state === "done" ? <Check className="pop-in size-3" strokeWidth={3} /> : s}
               </span>
               <span
                 className={`min-w-0 text-[0.8rem] leading-tight break-words min-[360px]:text-sm ${state === "current" ? "font-semibold text-ink" : state === "done" ? "text-ink" : "text-muted-ink"}`}
@@ -1010,7 +1010,7 @@ function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void 
             <li
               key={s}
               aria-current={state === "current" ? "step" : undefined}
-              className={`border-t-4 ${state === "current" ? "border-ink" : state === "done" ? "border-teal-deep" : "border-line-light"}`}
+              className={`border-t-4 transition-colors duration-(--motion-base) ${state === "current" ? "border-ink" : state === "done" ? "border-teal-deep" : "border-line-light"}`}
             >
               {state === "done" ? (
                 <button

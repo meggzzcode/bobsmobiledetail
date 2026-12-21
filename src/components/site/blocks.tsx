@@ -130,7 +130,7 @@ export function ServicePanel({ s }: { s: Service }) {
       <Link
         to="/services"
         hash={s.id}
-        className="photo-lift block overflow-hidden rounded-sm max-md:self-start"
+        className="photo-lift paint-sweep block overflow-hidden rounded-sm max-md:self-start"
         tabIndex={-1}
         aria-hidden="true"
       >

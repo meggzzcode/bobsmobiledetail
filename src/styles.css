@@ -587,6 +587,150 @@
   }
 }
 
+/* ---- Motion pack: small, honest, one-shot moves. Everything is decoration over content that is already
+   readable; the reduced-motion block above forces every duration to ~0, and nothing here hides content. ---- */
+@keyframes step-in {
+  from {
+    opacity: 0.35;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.step-in {
+  animation: step-in var(--motion-base) var(--ease-out) both;
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.7);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.pop-in {
+  animation: pop-in var(--motion-fast) var(--ease-out) both;
+}
+
+/* the changed estimate line is tinted for a moment, then settles; the number itself never animates */
+@keyframes settle-tint {
+  from {
+    background-color: color-mix(in oklab, var(--teal-deep) 14%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.settle-tint {
+  animation: settle-tint var(--motion-slow) var(--ease-out) both;
+  border-radius: 4px;
+}
+
+/* confirmation check draws once */
+@keyframes draw-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.draw-check path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: draw-check var(--motion-slow) var(--ease-out) 120ms forwards;
+}
+
+/* soft light crossing the photo frame once on hover or keyboard focus; the photo pixels are untouched */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .paint-sweep {
+    position: relative;
+    overflow: hidden;
+  }
+  .paint-sweep::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 38%,
+      rgb(255 255 255 / 0.28) 50%,
+      transparent 62%
+    );
+    transform: translateX(-100%);
+  }
+  .paint-sweep:hover::after,
+  .paint-sweep:focus-within::after {
+    animation: paint-sweep var(--motion-slow) var(--ease-out) 1 both;
+  }
+}
+@keyframes paint-sweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+/* manager sheets: rise and fade in, leave faster (Radix waits for the exit animation to end) */
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheet-fall {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes scrim-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.sheet-panel[data-state="open"] {
+  animation: sheet-rise var(--motion-base) var(--ease-out) both;
+}
+.sheet-panel[data-state="closed"] {
+  animation: sheet-fall var(--motion-fast) var(--ease-out) both;
+}
+.sheet-scrim[data-state="open"] {
+  animation: scrim-in var(--motion-base) var(--ease-out) both;
+}
+.sheet-scrim[data-state="closed"] {
+  animation: scrim-out var(--motion-fast) var(--ease-out) both;
+}
+
+/* the next job settles in once; no looping attention motion */
+.next-settle {
+  animation: step-in var(--motion-base) var(--ease-out) both;
+}
+
 /* Reduced motion: no decorative movement, delays or scale; content and controls stay, functional
    feedback (colour, focus) stays instant. */
 @media (prefers-reduced-motion: reduce) {

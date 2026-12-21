@@ -171,7 +171,10 @@ export function HomeToday({
         </p>
       )}
       {next && (
-        <div className="space-y-1.5" data-testid="home-next">
+        <div
+          className="next-settle space-y-1.5 border-l-4 border-teal-deep pl-3"
+          data-testid="home-next"
+        >
           <NextMark />
           {next.kind === "visit" ? (
             <VisitCard visit={next.visit} />

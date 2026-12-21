@@ -1,6 +1,6 @@
 import { forwardRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Camera, Check, Copy } from "lucide-react";
+import { Camera, Copy } from "lucide-react";
 import { PRIVATE_PREVIEW, STAGING } from "@/config/demo";
 import { quoteContent } from "@/content";
 import { btn } from "@/components/site/btn";
@@ -52,7 +52,18 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
       <div className="mx-auto max-w-2xl" data-testid="quote-success">
         <div className="flex flex-wrap items-center gap-3">
           <span className="grid size-11 place-items-center rounded-full border-2 border-teal-deep text-teal-deep">
-            <Check className="size-6" aria-hidden="true" />
+            <svg
+              viewBox="0 0 24 24"
+              className="draw-check size-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
           </span>
           {data.demo ? (
             <span className="rounded-full border border-dashed border-input px-3 py-1 text-sm font-semibold text-slate">

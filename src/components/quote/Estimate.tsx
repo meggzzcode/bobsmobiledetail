@@ -12,7 +12,8 @@ export function EstimateLines({ display }: { display: EstimateDisplay }) {
           >
             <dt className={r.total ? "text-ink" : "text-slate"}>{r.label}</dt>
             <dd
-              className={`shrink-0 text-right font-semibold text-ink ${r.total ? "text-xl" : ""}`}
+              key={`${r.key}:${r.value}`}
+              className={`settle-tint shrink-0 px-1 text-right font-semibold text-ink ${r.total ? "text-xl" : ""}`}
               data-testid={`est-${r.key}`}
             >
               {r.value}

@@ -134,7 +134,8 @@ function ManagerHome() {
               <span
                 role="img"
                 aria-label={`${attentionCount} ${attentionCount === 1 ? "item" : "items"}`}
-                className="ml-2 inline-flex min-w-6 items-center justify-center rounded-full bg-teal-deep px-2 text-sm font-semibold text-white"
+                key={attentionCount}
+                className="pop-in ml-2 inline-flex min-w-6 items-center justify-center rounded-full bg-teal-deep px-2 text-sm font-semibold text-white"
               >
                 {attentionCount}
               </span>

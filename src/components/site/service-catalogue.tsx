@@ -53,7 +53,7 @@ export function ServiceEntry({ s }: { s: Service }) {
         alt={s.imageAlt}
         ratio=""
         sizes="(min-width: 1024px) 240px, (min-width: 640px) 192px, 88px"
-        className="aspect-square w-full self-start rounded-sm sm:row-span-2 sm:aspect-[4/5]"
+        className="paint-sweep aspect-square w-full self-start rounded-sm sm:row-span-2 sm:aspect-[4/5]"
       />
       <div className="min-w-0">
         <p className="eyebrow text-teal-deep">{s.focus}</p>
