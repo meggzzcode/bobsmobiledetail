@@ -47,6 +47,10 @@ Render the real page (phone 390, desktop 1280) and LOOK. Then run `node scripts/
 
 - Template leftovers (lorem ipsum, "Your Company", unused demo sections), dead links, "Learn more" buttons with no destination, placeholder alt text, duplicated sections, console errors, unused dependencies pulled in for one effect.
 
+### Template tells (added from the pattern research)
+
+Three equal feature cards repeated down the page; centred hero with gradient headline and two buttons; purple/indigo gradients; emoji as icons; glassmorphism everywhere; "Trusted by" logo walls with no real logos; stock handshake or smiling-headset photos; identical section padding top to bottom; every heading followed by a one-line subhead; testimonials with no names, dates or source; stat counters (10,000+) with no source; fake urgency. Replace each with something only Bob has (his photo, his words, his service area, his real review).
+
 ## 3. Replace with specificity
 
 For each removal write down the specific replacement: a real photo, a real number from `src/content/*.json`, a local place name, the owner's own words (with permission), a concrete process step. If no real material exists, leave the space simpler and add the missing input to the business-inputs list rather than inventing it.
