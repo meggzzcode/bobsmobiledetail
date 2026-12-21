@@ -22,11 +22,11 @@ Unsupported browsers and reduced-motion users get the static state. Use a named 
 ## Effects (ranked; first two are worth shipping)
 
 1. **Paint-reflection sweep.** A diagonal highlight crosses a photo once as it enters view: a pseudo-element with `linear-gradient(105deg, transparent 40%, rgb(255 255 255 / .35) 50%, transparent 60%)`, translated across via scroll-driven animation. Once, not looping. Only on real or labelled-sample vehicle photos.
-2. **Scroll-driven before/after wipe.** `clip-path: inset(0 X% 0 0)` driven by `view()`; the slider stays as the accessible control.
+2. **Scroll-driven before/after wipe.** `clip-path: inset(0 X% 0 0)` driven by `view()`; the slider stays as the accessible control. `clip-path` is a paint property, a documented exception to "transform/opacity only"; keep it to one element.
 3. **Depth parallax.** Two to three layers, max 24 px of translate, only on photos at least 1000 px wide. None on small uploads.
-4. **Glass panel.** `backdrop-filter: blur(12px)` with an opaque fallback inside `@supports (backdrop-filter: blur(1px))`. Check text contrast on the worst-case background, in `contrast.test.ts` terms.
+4. **Glass panel** (one per page at most; glassmorphism everywhere is a slop tell). `backdrop-filter: blur(12px)` with an opaque fallback inside `@supports (backdrop-filter: blur(1px))`. Check text contrast on the worst-case background, in `contrast.test.ts` terms.
 5. **Animated gradient.** `@property --angle` plus a slow conic or linear gradient; very low contrast, behind content only. Verify `@property` support on caniuse before use (not verified here).
-6. **View transitions** for page crossfade: `@view-transition { navigation: auto }` only if the site stays static-prerendered and focus handling is verified.
+6. **View transitions** for page crossfade (cross-document `@view-transition { navigation: auto }` is supported in some browsers only; others simply get no transition): only if the site stays static-prerendered and focus handling is verified.
 
 ## Do not
 

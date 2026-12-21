@@ -13,9 +13,9 @@ Real photos only (or labelled samples). Motion must not imply content that is no
 2. **Crossfade pair** of two stills with the same framing (see `ScrubStory.tsx`).
 3. **Rendered clip** only if a video element is truly needed:
    ```
-   ffmpeg -loop 1 -i photo.webp -vf "scale=2560:-2,zoompan=z='min(zoom+0.0006,1.15)':d=96:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1280x720:fps=24" -t 4 -an -c:v libx264 -crf 26 -pix_fmt yuv420p push.mp4
+   ffmpeg -loop 1 -i photo.webp -vf "scale=2560:1440:force_original_aspect_ratio=increase,crop=2560:1440,zoompan=z='min(zoom+0.0009,1.08)':d=96:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1280x720:fps=24" -t 4 -an -c:v libx264 -g 2 -crf 26 -pix_fmt yuv420p push.mp4
    ```
-   (tested). Multi-photo sequences with crossfades: Editly (MIT), config-driven, local only.
+   (ran and checked for distortion: crop to 16:9 first, or the image is squashed; `-g 2` keeps it scrub-friendly; the zoom reaches about 1.08 in 4 s). Multi-photo sequences with crossfades: Editly (MIT), config-driven, local only.
 
 ## Source size rule
 

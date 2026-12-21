@@ -18,8 +18,8 @@ Research basis (read by subagents, not installed, versions unverified): Paper Sh
 
 - One canvas per page, maximum. Not above the first screen on phones.
 - Dynamic `import()` after `load` and idle, only when reduced motion is off, `saveData` is off, and the element is near the viewport; pause when off-screen (IntersectionObserver) and when the tab is hidden.
-- Cap devicePixelRatio at 1.5, frame rate at 30, and ship no shader on devices that fail a one-time frame-time probe.
-- Pin the exact package version; add its licence to `docs/THIRD-PARTY.md`; check bundle size delta (target under 30 KB gzipped added to the lazy chunk).
+- Cap devicePixelRatio at 1.5 and frame rate at 30. One-time probe: if the median frame time over the first 30 frames is above 24 ms, stop the shader and show the poster.
+- Pin the exact package version; record its licence (read at adoption) in `docs/COSTS.md` or `docs/asset-register.md` (a new third-party doc only with the owner's approval); check bundle size delta (inside the 30 KB motion budget in `motion-performance-budget`, lazy chunk included).
 - Colours from the palette only. Slow, low contrast, low amplitude.
 - Teardown: cancel the animation frame, remove listeners, dispose GL resources on unmount.
 - Failure (no WebGL, context lost): the poster stays, no layout shift.

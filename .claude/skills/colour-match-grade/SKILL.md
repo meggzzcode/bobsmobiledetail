@@ -19,10 +19,10 @@ Clean and warm, matching the palette (#F7F8F6, #F6F3EC, #172125, #085A63). Sligh
 4. Same aspect ratios per slot (hero 3:2, card 4:3, portrait 4:5). Decide the crop before the grade.
 5. Apply to video with ffmpeg so clips match the stills:
    ```
-   ffmpeg -i in.mp4 -vf "eq=contrast=1.06:saturation=1.04:gamma=1.0,colorbalance=rs=-0.02:bs=0.02" out.mp4
+   ffmpeg -i in.mp4 -vf "eq=contrast=1.06:saturation=1.04" graded.mp4
    ```
-   (starting values; judge by eye on real frames, never by numbers alone).
-6. Keep a before/after check: grade must never make a result look better than it was. The honesty rules in `footage-honesty-and-captions` win.
+   (starting values within the ceilings above; judge by eye on real frames. Do this on the stabilised master BEFORE the scrub encode, or re-add the `-g`/`-keyint_min` flags from `raw-footage-to-scrub-clip` and re-run the ffprobe keyframe check).
+6. Keep a before/after check: grade must never make a result look better than it was. The honesty rules in `footage-honesty-and-captions` win. Check: view graded and ungraded side by side with the paint defects still visible.
 
 ## Art direction checklist (add to creative-quality reviews)
 

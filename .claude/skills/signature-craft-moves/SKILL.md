@@ -15,10 +15,10 @@ What a customer cannot build with a template: real, consistent material and deli
 4. **One orchestrated moment** (hero entrance, or the scrub story), not scattered effects. Spend boldness in one place; the rest is calm.
 5. **Section rhythm:** alternate dense and airy, vary layout (not three equal cards repeated), one clear idea per screen.
 6. **Mobile is its own composition,** not a squeezed desktop: thumb-reachable calls, shorter hero, fewer effects.
-7. **Speed is the conversion lever** (NN/g: peripheral motion distracts). Premium means fast first.
+7. **Speed comes first.** Premium means fast first. (Research notes cite NN/g that peripheral motion distracts; not re-verified, treat as a heuristic.)
 8. **Page crossfade** (view transitions) only after focus handling is verified.
 
-Low priority or skip: custom cursor, first-visit loader, bespoke icon set (conflicts with "no vector shapes").
+Low priority or skip: custom cursor, first-visit loader, bespoke icon set (the owner said no vector shapes; keep decoration out).
 
 ## Process
 

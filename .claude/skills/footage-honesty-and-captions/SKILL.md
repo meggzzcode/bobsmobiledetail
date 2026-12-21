@@ -9,7 +9,7 @@ The site sells trust. One misleading image costs more than any effect earns.
 
 ## Provenance record
 
-Every media file has a row in `docs/MEDIA-PROVENANCE.md` (create it if absent): file path, source (Bob's phone / sample / AI atmosphere), date shot or made, what edits were applied (crop, stabilise, grade, upscale), and who approved. No row, no publish.
+Every media file has a row in the existing `docs/asset-register.md` (do not start a second register). Extend its columns when first needed with: date shot or made, edits applied (crop, stabilise, grade, upscale) and approver. No row, no publish.
 
 ## Rules
 
@@ -17,7 +17,8 @@ Every media file has a row in `docs/MEDIA-PROVENANCE.md` (create it if absent): 
 - **Before/after** only from one visit, same angle, same light, verified by Bob. Otherwise the pair is "illustrative sample" and says so.
 - **Samples** are labelled on the page where they appear, not only in a footer.
 - **No staged reviews or fake customers.** Reviews are verbatim and owner-supplied.
-- **Privacy:** plates, faces, house numbers, street signs, children, screens: crop or blur before the file leaves the machine. Strip EXIF (location!): `exiftool -all= file`.
+- **Privacy:** plates, faces, house numbers, street signs, children, screens: crop or blur before the file leaves the machine. Strip metadata (location!): photos `exiftool -all= -overwrite_original file` (then check `git status` for stray `*_original` files); video `ffmpeg -i in.mp4 -map_metadata -1 -c copy out.mp4`.
+- **Existing demo samples:** everything in `public/demo-assets` is AI-generated and labelled illustrative in `docs/asset-register.md` (including staged pairs). That is the accepted, grandfathered exception until real photos arrive; do not flag it as a violation, and do not add to it.
 - **Generated atmosphere:** see `generated-atmosphere-honesty`. Never mixed in here.
 
 ## Alt text and captions
@@ -35,4 +36,4 @@ Every media file has a row in `docs/MEDIA-PROVENANCE.md` (create it if absent): 
 
 ## Verify
 
-Provenance row exists for every `approvedUploads` entry and sample; EXIF stripped (`exiftool` shows no GPS); every `<img>` has correct alt; every sample has a visible label.
+Provenance row exists for every `approvedUploads` entry and sample; metadata stripped (`exiftool` or `ffprobe -show_format` shows no GPS or location tags); every `<img>` has correct alt; every sample has a visible label.
