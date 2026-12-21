@@ -75,6 +75,8 @@ export function StepDetail({
     (form.additionalVehicle ? 1 : 0) +
     (form.recurring ? 1 : 0);
   const moreHasError = !!(errors.concerns || errors.condition || errors.interests);
+  // An error opens the section and it stays open, so fixing the field never folds it away under the visitor.
+  if (moreHasError && !moreOpen) setMoreOpen(true);
   const moreShown = moreOpen || moreHasError;
 
   const concerns = (
