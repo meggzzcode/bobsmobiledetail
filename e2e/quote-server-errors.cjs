@@ -15,6 +15,7 @@
  *   VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run build:static
  * Needs `playwright`. Customer data here is fictional. Exit code 1 on any FAIL. */
 const { chromium } = require("playwright");
+const { autoOpenMore } = require("./more-details.cjs");
 const fs = require("node:fs");
 
 const argv = process.argv.slice(2);
@@ -109,7 +110,7 @@ const FIELD = {
     msg: /couldn't check part of this request/,
   },
 };
-const HEADINGS = { 1: /^Your vehicle$/, 2: /^Your detail$/, 3: /^Your details$/ };
+const HEADINGS = { 1: /^Vehicle$/, 2: /^Service$/, 3: /^Contact$/ };
 
 /* ------------------------------------------------------------------------------------------------- the answers */
 const future = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
@@ -222,7 +223,7 @@ const readStep = (page) =>
 
 /** Walks 1 -> 2 -> 3 with Continue (the form must be error-free for this) and returns every answer. */
 async function collectAll(page) {
-  const back = page.getByTestId("progress").getByRole("button", { name: /Your vehicle/ });
+  const back = page.getByTestId("progress").getByRole("button", { name: /Vehicle/ });
   if (await back.count()) await back.click();
   await onStep(page, 1);
   const all = { ...(await readStep(page)) };
@@ -427,6 +428,7 @@ async function newSession(browser, vp) {
 /** A page whose FIRST /api/inquiries request is changed by `mutate` (the Worker answers for real). */
 async function openPage(ctx, mutate, opts = {}) {
   const page = await ctx.newPage();
+  await autoOpenMore(page);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message.slice(0, 80)));
   await page.route("**/turnstile/v0/api.js*", (r) =>
@@ -665,7 +667,7 @@ async function runMulti(browser, vp, session) {
   await assertErrorState(page, "zip", `${label} (via summary link)`);
   await page
     .getByTestId("progress")
-    .getByRole("button", { name: /Your vehicle/ })
+    .getByRole("button", { name: /Vehicle/ })
     .click();
   await radio(page, "Car / Sedan / Coupe").check({ force: true });
   await radio(page, "SUV / Crossover").check({ force: true });

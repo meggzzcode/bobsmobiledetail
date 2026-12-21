@@ -47,9 +47,9 @@ export type StepId = 1 | 2 | 3;
 export const STEP_STATE_KEY = "bmdQuoteStep";
 
 export const STEP_TITLES: Record<StepId, string> = {
-  1: "Your vehicle",
-  2: "Your detail",
-  3: "Your details",
+  1: "Vehicle",
+  2: "Service",
+  3: "Contact",
 };
 
 /** Everything the customer has entered. Lives in component state only: never storage, URL or analytics. */
@@ -92,7 +92,7 @@ export const EMPTY_FORM: QuoteForm = {
   time: "",
   firstName: "",
   phone: "",
-  contactPreference: "",
+  contactPreference: "text",
   email: "",
   notes: "",
 };
@@ -658,8 +658,17 @@ export function timeText(id: string, windows: readonly TimeWindow[]): string {
 }
 
 /** The pre-filled text message for sending photos. Contains only the reference: no personal details. */
-export function photoMessage(reference: string | undefined): string {
+export function photoMessage(
+  reference: string | undefined,
+  who?: { firstName?: string; vehicle?: string },
+): string {
+  // The reference is what lets Bob match a text from any number to the request in his Manager; the first name
+  // and vehicle are a courtesy so he knows who it is at a glance. Built only when the customer taps the button.
+  const name = who?.firstName?.trim();
+  const vehicle = who?.vehicle?.trim();
+  const intro = name ? `Hi Bob, it's ${name}.` : "Hi Bob,";
+  const of = vehicle ? `my ${vehicle.toLowerCase()}` : "my vehicle";
   return reference
-    ? `Hi Bob, here are some photos of my vehicle for quote request ${reference}.`
-    : "Hi Bob, here are some photos of my vehicle for my quote request.";
+    ? `${intro} Here are some photos of ${of} for quote request ${reference}.`
+    : `${intro} Here are some photos of ${of} for my quote request.`;
 }

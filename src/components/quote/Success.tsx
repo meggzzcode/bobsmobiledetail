@@ -1,7 +1,8 @@
 import { forwardRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Camera, Check, Copy } from "lucide-react";
-import { STAGING } from "@/config/demo";
+import { PRIVATE_PREVIEW, STAGING } from "@/config/demo";
+import { quoteContent } from "@/content";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
@@ -27,7 +28,17 @@ export interface SuccessData {
 export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew: () => void }>(
   function Success({ data, onNew }, headingRef) {
     const [copied, setCopied] = useState<"idle" | "yes" | "no">("idle");
-    const message = photoMessage(data.reference);
+    const message = photoMessage(data.reference, {
+      firstName: data.firstName,
+      vehicle: data.vehicle,
+    });
+    const heading = quoteContent.successHeading.replace("{firstName}", data.firstName.trim());
+    // Bob's own words once supplied; a plain sample line in a private preview only, until then.
+    const bobLine =
+      quoteContent.bobNote.trim() ||
+      (PRIVATE_PREVIEW
+        ? "Thanks for trusting me with your vehicle. I will be in touch to go over the details."
+        : "");
     async function copy() {
       try {
         await navigator.clipboard.writeText(message);
@@ -58,15 +69,18 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
           tabIndex={-1}
           className={`h-section text-ink outline-none ${data.demo ? "mt-4 mb-0" : "mt-4"}`}
         >
-          Thanks! Your request has been received.
+          {heading}
         </h2>
-        {data.demo && (
-          <p
-            className="mt-1 border-l-2 border-dashed border-input pl-3 text-lg text-slate"
-            role="status"
-          >
-            This is a demonstration, so nothing was actually sent.
-          </p>
+        <p className="mt-2 text-lg text-ink">
+          {data.demo
+            ? "Bob will contact you using the information provided."
+            : quoteContent.successBody}
+        </p>
+        {bobLine && (
+          <figure className="mt-4 border-l-4 border-teal-deep pl-4">
+            <blockquote className="font-display text-xl font-bold text-ink">“{bobLine}”</blockquote>
+            <figcaption className="mt-1 text-sm text-muted-ink">Bob</figcaption>
+          </figure>
         )}
 
         <p
@@ -79,36 +93,29 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
           </span>
         </p>
 
-        <section
-          aria-label="Your request"
-          className="mt-3 rounded-md border border-line-light bg-white p-4"
-          data-testid="success-summary"
-        >
-          <p className="font-semibold text-ink">
-            {data.service}
-            <span className="font-normal text-slate"> · {data.vehicle}</span>
-          </p>
-          {data.extras.length > 0 && (
-            <p className="text-sm text-slate">Extras: {data.extras.join(", ")}</p>
-          )}
-          <p className="text-sm text-slate">
-            {data.location} · travel {data.travelStatus.toLowerCase()} · contact by{" "}
-            {CONTACT_LABELS[data.contact].toLowerCase()}
-          </p>
-          <div className="mt-2 border-t border-line-light pt-2">
-            <EstimateLines display={data.display} />
-          </div>
-        </section>
-
         <section aria-labelledby="next-h" className="mt-6">
           <h3 id="next-h" className="font-display text-xl font-bold text-ink">
             What happens next
           </h3>
-          <p className="mt-1 text-ink">
-            Bob will contact you by your preferred method to confirm the details, final price and an
-            appointment time.
-          </p>
-          <p className="mt-1 text-sm text-muted-ink">
+          <ol className="mt-2 space-y-2">
+            {quoteContent.nextSteps
+              .filter((n) => n.text.trim())
+              .map((n, i) => (
+                <li
+                  key={n.text}
+                  className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2 text-ink"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid size-7 place-items-center rounded-full bg-ink text-sm font-semibold text-white"
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="pt-0.5">{n.text}</span>
+                </li>
+              ))}
+          </ol>
+          <p className="mt-3 text-sm text-muted-ink">
             This is a quote request, not a confirmed booking.
           </p>
         </section>
@@ -118,11 +125,12 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
           className="mt-6 rounded-md border border-line-light bg-stone p-3.5"
         >
           <h3 id="photos-h" className="flex items-center gap-2 font-semibold text-ink">
-            <Camera className="size-5 text-teal-deep" aria-hidden="true" /> Photos (optional)
+            <Camera className="size-5 text-teal-deep" aria-hidden="true" /> Send Bob photos
+            (optional)
           </h3>
           <p className="mt-1 text-sm text-slate">
-            Want to help Bob assess your vehicle? You can text him a few photos with your request
-            reference.
+            Photos help Bob quote accurately. The message is filled in with your name and reference,
+            so he knows exactly which request they belong to.
           </p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <ContactAction
@@ -162,6 +170,27 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
                 ? "Copying isn't available here. Show the message, select it and copy it."
                 : ""}
           </p>
+        </section>
+
+        <section
+          aria-label="Your request"
+          className="mt-6 rounded-md border border-line-light bg-white p-4"
+          data-testid="success-summary"
+        >
+          <p className="font-semibold text-ink">
+            {data.service}
+            <span className="font-normal text-slate"> · {data.vehicle}</span>
+          </p>
+          {data.extras.length > 0 && (
+            <p className="text-sm text-slate">Extras: {data.extras.join(", ")}</p>
+          )}
+          <p className="text-sm text-slate">
+            {data.location} · travel {data.travelStatus.toLowerCase()} · contact by{" "}
+            {CONTACT_LABELS[data.contact].toLowerCase()}
+          </p>
+          <div className="mt-2 border-t border-line-light pt-2">
+            <EstimateLines display={data.display} />
+          </div>
         </section>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">

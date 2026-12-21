@@ -225,6 +225,15 @@ export function QuoteFlow({
     initialForm(pricing.config, initialService, initialConcern),
   );
   const [step, setStep] = useState<StepId>(1);
+  // The step count leads the tab title so screen-reader users and tab switchers know where they are.
+  const baseTitle = useRef("");
+  useEffect(() => {
+    if (!baseTitle.current) baseTitle.current = document.title;
+    document.title = `Step ${step} of 3: ${STEP_TITLES[step]} | ${baseTitle.current}`;
+    return () => {
+      document.title = baseTitle.current;
+    };
+  }, [step]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [notices, setNotices] = useState<string[]>([]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -311,7 +320,10 @@ export function QuoteFlow({
         if (f) delete n[f];
       }
       if (keys.includes("contactPreference")) delete n.email;
-      if (keys.includes("serviceId")) delete n.extras;
+      if (keys.includes("serviceId")) {
+        delete n.extras;
+        delete n.concerns; // concerns are only required while no service is chosen
+      }
       delete n.request; // a whole-request problem is stale as soon as anything is changed
       return n;
     });
@@ -720,10 +732,13 @@ export function QuoteFlow({
           onSubmit={submit}
           className="mx-auto w-full min-w-0 max-w-2xl"
         >
+          <p className="eyebrow text-teal-deep" data-testid="step-count">
+            Step {step} of 3
+          </p>
           <h2
             ref={headingRef}
             tabIndex={-1}
-            className="h-section text-ink outline-none"
+            className="h-section mt-1 text-ink outline-none"
             data-testid="step-heading"
           >
             {STEP_TITLES[step]}
@@ -814,7 +829,7 @@ export function QuoteFlow({
                     </p>
                     <p className="mt-1 text-slate">
                       {blocked
-                        ? "Nothing was sent. Please go back to “Your detail” and check your choices."
+                        ? "Nothing was sent. Please go back to “Service” and check your choices."
                         : "Nothing was sent. Your estimate below is updated. Please review it, then send your request again."}
                     </p>
                     {blocked ? (
@@ -984,7 +999,7 @@ function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void 
                 {state === "done" ? <Check className="size-3" strokeWidth={3} /> : s}
               </span>
               <span
-                className={`min-w-0 text-[0.8rem] leading-tight min-[360px]:text-sm ${state === "current" ? "font-semibold text-ink" : state === "done" ? "text-ink" : "text-muted-ink"}`}
+                className={`min-w-0 text-[0.8rem] leading-tight break-words min-[360px]:text-sm ${state === "current" ? "font-semibold text-ink" : state === "done" ? "text-ink" : "text-muted-ink"}`}
               >
                 {STEP_TITLES[s]}
                 {state === "done" && <span className="sr-only"> (done, go back to edit)</span>}

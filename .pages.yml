@@ -547,6 +547,24 @@ content:
       - { name: timeWindowsNote, label: "Note under time windows", type: string }
       - { name: appointmentNotice, label: "Appointment notice (not a booking)", type: text }
       - { name: photoFollowUp, label: "Photo suggestion note", type: string }
+      - {
+          name: photoHint,
+          label: "Photo line on the service step",
+          type: string,
+          description: "A quiet line saying photos can be texted after sending.",
+        }
+      - name: nextSteps
+        label: "What happens next (confirmation screen, in order)"
+        type: object
+        list: true
+        fields:
+          - { name: text, label: "Step", type: string }
+      - {
+          name: bobNote,
+          label: "A line from Bob on the confirmation screen",
+          type: text,
+          description: "In your own words, first person. Leave empty to hide it.",
+        }
       - { name: demoHeading, label: "Demo confirmation heading", type: string }
       - { name: demoBody, label: "Demo confirmation text", type: string }
       - {
@@ -652,7 +670,11 @@ content:
           - { name: show, label: "Show rating", type: boolean }
           - { name: value, label: "Rating", type: string }
           - { name: count, label: "Number of reviews", type: number }
-          - { name: observed, label: "Date checked (for your records, not shown on the site)", type: string }
+          - {
+              name: observed,
+              label: "Date checked (for your records, not shown on the site)",
+              type: string,
+            }
           - { name: source, label: "Source", type: string }
           - { name: note, label: "Note", type: string }
 

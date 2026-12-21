@@ -45,8 +45,23 @@ function fake(...outcomes: SubmitOutcome[]) {
 }
 
 const emailInput = () => screen.getByLabelText(/^Email/, { selector: "input[type=email]" });
-const radio = (name: string | RegExp) => screen.getByRole("radio", { name });
-const check = (name: string | RegExp) => screen.getByRole("checkbox", { name });
+const radio = (name: string | RegExp) => {
+  const el = screen.queryByRole("radio", { name });
+  if (el) return el;
+  openMore();
+  return screen.getByRole("radio", { name });
+};
+// The optional notes for Bob fold away once a service is chosen; open them when a test needs a chip inside.
+function openMore() {
+  const b = screen.queryByRole("button", { name: /Add details for Bob/ });
+  if (b && b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
+}
+const check = (name: string | RegExp) => {
+  const el = screen.queryByRole("checkbox", { name });
+  if (el) return el;
+  openMore();
+  return screen.getByRole("checkbox", { name });
+};
 const click = (el: HTMLElement) => fireEvent.click(el);
 const cont = () => click(screen.getByRole("button", { name: /Continue/ }));
 const back = () => click(screen.getByRole("button", { name: /Back/ }));
@@ -238,7 +253,7 @@ describe("quote flow", () => {
     const steps = within(screen.getByTestId("progress")).getAllByRole("listitem");
     expect(steps).toHaveLength(3);
     expect(steps[0]).toHaveAttribute("aria-current", "step");
-    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your vehicle");
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Vehicle");
   });
 
   it("requires a vehicle, accepts Other / Not sure", () => {
@@ -247,7 +262,7 @@ describe("quote flow", () => {
     expect(screen.getByTestId("quote-error-summary")).toBeInTheDocument();
     click(radio("Other / Not sure"));
     cont();
-    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your detail");
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Service");
   });
 
   it("shows the vehicle-specific price on each service and updates when the vehicle changes", () => {
@@ -496,7 +511,7 @@ describe("quote flow", () => {
     expect(items[2]).not.toHaveAttribute("aria-current");
     expect(within(items[2]!).queryByRole("button")).toBeNull();
     click(within(items[0]!).getByRole("button"));
-    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your vehicle");
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Vehicle");
   });
 
   it("reports the step to the page shell so only step 1 shows the full heading", () => {
@@ -562,7 +577,7 @@ describe("quote flow", () => {
     toStep3();
     fillStep3("Text");
     click(screen.getByRole("button", { name: "Edit vehicle" }));
-    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your vehicle");
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Vehicle");
     // Make/model typed earlier never decides the pricing category: the choice made here does.
     expect(screen.getByLabelText(/^Make and model/)).toHaveValue("Ford Escape");
     click(radio("Pickup truck"));
@@ -570,7 +585,7 @@ describe("quote flow", () => {
     expect(screen.queryByRole("button", { name: /^Continue/ })).toBeNull();
     click(screen.getByTestId("return-to-summary"));
     // Back on the summary after ONE tap: steps 2 is not repeated, nothing was asked again.
-    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your details");
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Contact");
     expect(screen.getByLabelText(/^City/)).toHaveValue("Hiram");
     expect(screen.getByLabelText(/^First name/)).toHaveValue("Sam");
     expect(screen.getByTestId("summary-estimate")).toHaveTextContent("$150");
@@ -578,7 +593,7 @@ describe("quote flow", () => {
     expect(screen.getByTestId("final-summary")).toHaveTextContent("Ford Escape");
     expect(screen.getByTestId("final-summary")).toHaveTextContent("Interior Refresh");
     click(screen.getByRole("button", { name: "Edit service" }));
-    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your detail");
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Service");
     expect(radio(/Interior Refresh/)).toBeChecked();
     expect(check(/^Pet hair$/)).toBeChecked();
   });
@@ -593,7 +608,7 @@ describe("quote flow", () => {
     click(screen.getByRole("button", { name: "Edit vehicle" }));
     const back = screen.getByTestId("return-to-summary");
     click(back);
-    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your details");
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Contact");
     // The button now on screen is the Send button, a new element: a tap on Back must not have reached it.
     expect(screen.getByRole("button", { name: /Send my quote request/ })).not.toBe(back);
     expect(submit).not.toHaveBeenCalled();
@@ -631,14 +646,14 @@ describe("quote flow", () => {
     click(screen.getByRole("button", { name: "Edit vehicle" }));
     click(radio("Pickup truck"));
     click(screen.getByTestId("return-to-summary"));
-    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your detail");
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Service");
     expect(screen.getByTestId("quote-notices")).toHaveTextContent(
       "Interior Refresh isn't offered for this vehicle, so it was cleared.",
     );
     expect(check(/^Pet hair$/)).toBeChecked(); // the concern is kept
     click(radio(/Exterior Shine/));
     click(screen.getByTestId("return-to-summary"));
-    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your details");
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Contact");
     expect(screen.getByLabelText(/^City/)).toHaveValue("Hiram");
     expect(screen.getByTestId("final-summary")).toHaveTextContent("Exterior Shine");
   });
@@ -670,7 +685,7 @@ describe("quote flow", () => {
     click(radio(/Help me choose/)); // now the concerns are needed to recommend
     click(check(/^Pet hair$/)); // unchecks the only concern
     click(screen.getByTestId("return-to-summary"));
-    expect(screen.getByTestId("step-heading")).toHaveTextContent("Your detail");
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Service");
     expect(screen.getByTestId("quote-error-summary")).toBeInTheDocument();
   });
 
@@ -844,20 +859,15 @@ describe("quote flow", () => {
     }
 
     it.each([
-      ["vehicle", 1, "Your vehicle", () => document.querySelector("input[name=vehicle]")],
-      ["makeModel", 1, "Your vehicle", () => document.getElementById("make-model")],
-      ["concerns", 2, "Your detail", () => document.querySelector("input[name=concerns]")],
-      ["serviceId", 2, "Your detail", () => document.querySelector("input[name=service]")],
-      ["conditionChoice", 2, "Your detail", () => document.querySelector("input[name=condition]")],
-      [
-        "recurring",
-        2,
-        "Your detail",
-        () => document.querySelector("input[name=additionalVehicle]"),
-      ],
-      ["zip", 3, "Your details", () => document.getElementById("zip")],
-      ["notes", 3, "Your details", () => document.getElementById("notes")],
-      ["time", 3, "Your details", () => document.querySelector("input[name=time]")],
+      ["vehicle", 1, "Vehicle", () => document.querySelector("input[name=vehicle]")],
+      ["makeModel", 1, "Vehicle", () => document.getElementById("make-model")],
+      ["concerns", 2, "Service", () => document.querySelector("input[name=concerns]")],
+      ["serviceId", 2, "Service", () => document.querySelector("input[name=service]")],
+      ["conditionChoice", 2, "Service", () => document.querySelector("input[name=condition]")],
+      ["recurring", 2, "Service", () => document.querySelector("input[name=additionalVehicle]")],
+      ["zip", 3, "Contact", () => document.getElementById("zip")],
+      ["notes", 3, "Contact", () => document.getElementById("notes")],
+      ["time", 3, "Contact", () => document.querySelector("input[name=time]")],
     ] as const)(
       "%s: goes to step %i, renders the input, focuses it, keeps every other answer",
       async (name, _step, heading, input) => {
@@ -892,7 +902,7 @@ describe("quote flow", () => {
 
     it("an unmapped field still gives a specific message at the last step, focused", async () => {
       await toRefusal("somethingNew");
-      expect(screen.getByTestId("step-heading")).toHaveTextContent("Your details");
+      expect(screen.getByTestId("step-heading")).toHaveTextContent("Contact");
       const s = screen.getByTestId("quote-error-summary");
       expect(s).toHaveTextContent(/Your request: We couldn't check part of this request/);
       await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("request-error")));
@@ -900,7 +910,7 @@ describe("quote flow", () => {
 
     it("earliest step wins; the later-step refusal survives going forward; fixing and retrying sends once, same id", async () => {
       const f = await toRefusal("zip", "vehicle", "notes");
-      expect(screen.getByTestId("step-heading")).toHaveTextContent("Your vehicle");
+      expect(screen.getByTestId("step-heading")).toHaveTextContent("Vehicle");
       const links = within(screen.getByTestId("quote-error-summary")).getAllByRole("link");
       expect(links.map((l) => l.textContent)).toEqual([
         expect.stringMatching(/^Vehicle type:/),
@@ -1022,7 +1032,7 @@ describe("quote flow", () => {
       click(screen.getByTestId("keep-earlier"));
       const ok = await screen.findByTestId("quote-success");
       expect(ok).toHaveTextContent("Q-EARLIER2");
-      expect(ok).toHaveTextContent("Thanks! Your request has been received.");
+      expect(ok).toHaveTextContent(/Thanks, .+! Your quote request has been received\./);
       expect(f.calls).toHaveLength(3);
       expect(f.calls[2]).toEqual(f.calls[0]); // the same request, byte for byte: the server's replay, not a new record
       expect(f.calls[2]!.firstName).toBe("Sam");
@@ -1106,10 +1116,10 @@ describe("quote flow", () => {
     fireEvent.submit(document.getElementById("quote-form")!);
     const ok = await screen.findByTestId("quote-success");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-      /^Thanks! Your request has been received\.$/,
+      /^Thanks, .+! Your quote request has been received\.$/,
     );
     expect(ok).toHaveTextContent(
-      "Bob will contact you by your preferred method to confirm the details, final price and an appointment time.",
+      "He contacts you to confirm the details, the final price and a time that suits you.",
     );
     expect(ok).toHaveTextContent("This is a quote request, not a confirmed booking.");
     expect(ok).toHaveTextContent("Q-ABCD2345");
@@ -1122,7 +1132,7 @@ describe("quote flow", () => {
     expect(screen.queryByTestId("photo-message")).toBeNull(); // collapsed by default
     click(screen.getByRole("button", { name: "Show message" }));
     expect(screen.getByTestId("photo-message")).toHaveTextContent(
-      "Hi Bob, here are some photos of my vehicle for quote request Q-ABCD2345.",
+      /Here are some photos of my .* for quote request Q-ABCD2345\./,
     );
     expect(screen.getByRole("button", { name: "Text Bob photos" })).toBeInTheDocument();
   });

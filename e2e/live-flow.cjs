@@ -453,7 +453,7 @@ async function openReferral(page) {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByTestId("step-heading")
-      .filter({ hasText: /^Your detail$/ })
+      .filter({ hasText: /^Service$/ })
       .waitFor();
     await page.locator("input[name=concerns]").first().check({ force: true });
     await page.locator("input[name=condition]").first().check({ force: true });
@@ -461,7 +461,7 @@ async function openReferral(page) {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByTestId("step-heading")
-      .filter({ hasText: /^Your details$/ })
+      .filter({ hasText: /^Contact$/ })
       .waitFor();
     await page.fill("#city", "Dallas");
     await page.fill("#zip", "30132");
@@ -686,7 +686,7 @@ async function openReferral(page) {
       await ep.getByRole("button", { name: "Continue" }).click();
       await ep
         .getByTestId("step-heading")
-        .filter({ hasText: /^Your detail$/ })
+        .filter({ hasText: /^Service$/ })
         .waitFor();
       await ep.locator("input[name=concerns]").first().check({ force: true });
       await ep.locator("input[name=condition]").first().check({ force: true });
@@ -694,7 +694,7 @@ async function openReferral(page) {
       await ep.getByRole("button", { name: "Continue" }).click();
       await ep
         .getByTestId("step-heading")
-        .filter({ hasText: /^Your details$/ })
+        .filter({ hasText: /^Contact$/ })
         .waitFor();
       await ep.fill("#city", "Dallas");
       await ep.fill("#zip", "30132");

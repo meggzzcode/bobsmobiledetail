@@ -376,6 +376,11 @@ function Home() {
       <section className="bg-warm section-y" aria-labelledby="area-h">
         <div className="wrap grid gap-8 lg:grid-cols-2 lg:gap-16">
           <Reveal className="rounded-sm border-l-4 border-teal-deep bg-paper p-6 sm:p-8 lg:self-start">
+            {meetSample && !meetImage && (
+              <div className="mb-6 grid aspect-[4/3] place-items-center rounded-sm border border-dashed border-input bg-stone text-sm font-semibold text-muted-ink">
+                Photo of Bob goes here
+              </div>
+            )}
             {meetImage && (
               <Photo
                 src={meetImage}
@@ -394,11 +399,6 @@ function Home() {
             >
               <p>{meetShown ? meet.body : meetSample ? SAMPLE_MEET.body : business.aboutIntro}</p>
             </SectionHead>
-            {meetSample && (
-              <p className="mt-3 text-sm text-muted-ink">
-                Sample wording for Bob to replace with his own words.
-              </p>
-            )}
             <Link
               to="/about"
               className="group mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-teal-deep underline decoration-teal-deep/40 underline-offset-4 hover:decoration-teal-deep"

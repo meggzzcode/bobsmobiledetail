@@ -6,6 +6,7 @@
  *        [--video=<dir>]
  */
 const { chromium, devices } = require("playwright");
+const { autoOpenMore } = require("./more-details.cjs");
 
 const argv = process.argv.slice(2);
 const base = argv.find((a) => !a.startsWith("--")) ?? "http://localhost:5401";
@@ -44,6 +45,7 @@ async function open(browser, url, { device, viewport } = {}) {
       maxRedirects: 0,
     });
   const page = await ctx.newPage();
+  await autoOpenMore(page);
   const ip = `10.8.${Math.floor(ipn / 250)}.${ipn++ % 250}`;
   const posts = [];
   await page.route("**/api/inquiries", (rt) => {
@@ -71,7 +73,7 @@ async function toStep3(page) {
   await check(page, /Dirty interior/).check({ force: true });
   await radio(page, /Interior Refresh/).check({ force: true });
   await page.getByRole("button", { name: /Continue/ }).click();
-  await page.getByTestId("step-heading").filter({ hasText: "Your details" }).waitFor();
+  await page.getByTestId("step-heading").filter({ hasText: "Contact" }).waitFor();
 }
 async function fill3(page) {
   await page.getByLabel(/^City/).fill("Hiram");
@@ -98,7 +100,7 @@ const ready = (p) =>
     );
     await radio(page, "SUV / Crossover").check({ force: true });
     await page.getByRole("button", { name: /Continue/ }).click();
-    await page.getByTestId("step-heading").filter({ hasText: "Your detail" }).waitFor();
+    await page.getByTestId("step-heading").filter({ hasText: "Service" }).waitFor();
     const pos = await page.evaluate(() => {
       const f = document.querySelector('[data-testid="quote-flow"]').getBoundingClientRect();
       const h = document.querySelector('[data-testid="step-heading"]').getBoundingClientRect();
@@ -115,7 +117,7 @@ const ready = (p) =>
     );
     ok(pos.flowTop >= 0 && pos.flowTop < 200, "step 2: the form starts at the top of the viewport");
     await page.getByRole("button", { name: /Back/ }).click();
-    await page.getByTestId("step-heading").filter({ hasText: "Your vehicle" }).waitFor();
+    await page.getByTestId("step-heading").filter({ hasText: "Vehicle" }).waitFor();
     const back = await page.evaluate(() => {
       const f = document.querySelector('[data-testid="quote-flow"]').getBoundingClientRect();
       return {

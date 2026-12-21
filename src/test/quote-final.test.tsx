@@ -270,9 +270,8 @@ describe("labels and acknowledgment wording", () => {
 
   it("the photo prompt makes no claim about Bob's text messages and asks for the reference", async () => {
     const ok = await reachSuccess();
-    expect(ok).toHaveTextContent(
-      "Want to help Bob assess your vehicle? You can text him a few photos with your request reference.",
-    );
+    expect(ok).toHaveTextContent("Photos help Bob quote accurately.");
+    expect(ok).toHaveTextContent("filled in with your name and reference");
     expect(ok.textContent).not.toMatch(
       /has not received|hasn't received|have not received|received your photos|received any photos/i,
     );

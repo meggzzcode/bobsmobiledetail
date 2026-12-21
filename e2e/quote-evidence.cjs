@@ -6,6 +6,7 @@
  *   (E2E_OWNER_KEY is the live server's owner key.)
  */
 const { chromium } = require("playwright");
+const { autoOpenMore } = require("./more-details.cjs");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -52,6 +53,7 @@ async function newPage(browser, url, vp, { video, live } = {}) {
     });
   }
   const page = await ctx.newPage();
+  await autoOpenMore(page);
   if (live) {
     const ip = `10.6.${Math.floor(ipn / 250)}.${ipn++ % 250}`;
     await page.route("**/api/inquiries", (rt) =>
@@ -105,7 +107,7 @@ async function customerFlow(page, w, { shots, pace }) {
   await pause();
   await snap("02-vehicle");
   await cont(page);
-  await onStep(page, "Your detail");
+  await onStep(page, "Service");
   await pick(check(page, /Exterior dirt/));
   await pick(check(page, /^Pet hair$/));
   await pause();
@@ -127,18 +129,18 @@ async function customerFlow(page, w, { shots, pace }) {
   await snap("07b-extras-estimate", '[data-testid="estimate-panel"]');
   // A price change while looking: a different vehicle type re-prices the same choices.
   await page
-    .getByRole("button", { name: /Your vehicle/ })
+    .getByRole("button", { name: /Vehicle/ })
     .first()
     .click();
-  await onStep(page, "Your vehicle");
+  await onStep(page, "Vehicle");
   await pick(radio(page, "Pickup truck"));
   await pause(700);
   await cont(page);
-  await onStep(page, "Your detail");
+  await onStep(page, "Service");
   await page.getByTestId("estimate-panel").scrollIntoViewIfNeeded();
   await pause(1200);
   await cont(page);
-  await onStep(page, "Your details");
+  await onStep(page, "Contact");
   await page.getByLabel(/^City/).fill("Hiram");
   const zip = page.getByLabel(/^ZIP code/);
   await zip.fill("30");
@@ -171,11 +173,11 @@ async function errorRecovery(page, w, { shots, pace }) {
   await page.goto("/request-quote/");
   await pick(radio(page, "SUV / Crossover"));
   await cont(page);
-  await onStep(page, "Your detail");
+  await onStep(page, "Service");
   await pick(check(page, /Dirty interior/));
   await pick(radio(page, /Interior Refresh/));
   await cont(page);
-  await onStep(page, "Your details");
+  await onStep(page, "Contact");
   await page.getByLabel(/^City/).fill("Hiram");
   await page.getByLabel(/^ZIP code/).fill("30141");
   await page.getByLabel(/^First name/).fill("Sam");

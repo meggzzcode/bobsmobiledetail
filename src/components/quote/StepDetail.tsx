@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
-import { Info } from "lucide-react";
-import { services as contentServices } from "@/content";
+import { useState, type ReactNode } from "react";
+import { ChevronDown, Info } from "lucide-react";
+import { quoteContent, services as contentServices } from "@/content";
 import { CONCERN_CHOICES, CONDITIONS } from "@/features/quote/options";
 import {
   concernChoicesFor,
@@ -66,6 +66,16 @@ export function StepDetail({
   const chosen = known || helping;
   const concernChips = concernChoicesFor(CONCERN_CHOICES, view.extras, form.concerns);
   const legend = "text-[1.0625rem] font-semibold text-ink";
+  // Once a service is chosen everything below the estimate that only helps Bob prepare folds away, so the
+  // required choice and the price stay in view. Nothing is lost: answers are kept and summarised here.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreCount =
+    form.concerns.length +
+    (form.condition ? 1 : 0) +
+    (form.additionalVehicle ? 1 : 0) +
+    (form.recurring ? 1 : 0);
+  const moreHasError = !!(errors.concerns || errors.condition || errors.interests);
+  const moreShown = moreOpen || moreHasError;
 
   const concerns = (
     <fieldset
@@ -169,6 +179,75 @@ export function StepDetail({
         )}
       </div>
     </fieldset>
+  );
+
+  const interests = (
+    <fieldset
+      data-field="interests"
+      aria-describedby={errors.interests ? "interests-err" : undefined}
+      className="rounded-md bg-stone/60 p-3"
+    >
+      <legend className="px-1 text-sm font-semibold text-slate">
+        Also mention to Bob <span className="font-normal text-muted-ink">(optional)</span>
+      </legend>
+      <FieldError id="interests-err" msg={errors.interests} />
+      <div className="flex flex-wrap gap-2">
+        <Chip
+          type="checkbox"
+          name="additionalVehicle"
+          value="additional"
+          checked={form.additionalVehicle}
+          onChange={() => set({ additionalVehicle: !form.additionalVehicle })}
+        >
+          Another vehicle needs cleaning
+        </Chip>
+        <Chip
+          type="checkbox"
+          name="recurring"
+          value="recurring"
+          checked={form.recurring}
+          onChange={() => set({ recurring: !form.recurring })}
+        >
+          Regular maintenance visits
+        </Chip>
+      </div>
+      <p className="mt-1.5 text-xs text-muted-ink">
+        No appointment or charge: these don't change your estimate.
+      </p>
+    </fieldset>
+  );
+
+  const more = (
+    <section aria-label="Optional details for Bob" data-testid="more-details">
+      <button
+        type="button"
+        aria-expanded={moreShown}
+        aria-controls="more-details-body"
+        onClick={() => setMoreOpen(!moreShown)}
+        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-md border border-line-light bg-white px-4 py-2 text-left font-semibold text-ink hover:border-teal-deep"
+      >
+        <span>
+          Add details for Bob <span className="font-normal text-muted-ink">(optional)</span>
+          {moreCount > 0 && !moreShown && (
+            <span className="ml-2 text-sm font-semibold text-teal-deep">{moreCount} added</span>
+          )}
+        </span>
+        <ChevronDown
+          className={`size-5 shrink-0 transition-transform duration-[var(--motion-fast)] motion-reduce:transition-none ${moreShown ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+      {moreShown && (
+        <div id="more-details-body" className="mt-4 space-y-7">
+          <p className="text-sm text-muted-ink">
+            These help Bob prepare. None of them change your estimate.
+          </p>
+          {concerns}
+          {condition}
+          {interests}
+        </div>
+      )}
+    </section>
   );
 
   return (
@@ -275,10 +354,14 @@ export function StepDetail({
 
       {/* 3. The estimate sits directly under the service choice (phones; desktop has a side column) */}
       {chosen ? estimateSlot : null}
+      {chosen && quoteContent.photoHint.trim() && (
+        <p className="text-sm text-muted-ink" data-testid="photo-hint">
+          {quoteContent.photoHint}
+        </p>
+      )}
 
-      {/* 4. Concerns and condition for a chosen service (optional notes), or before choosing */}
-      {!helping && concerns}
-      {condition}
+      {/* 4. Not chosen yet: what needs attention (required) sits before the choice is made */}
+      {!helping && !known && concerns}
 
       {/* A chosen service that is focused on one area while the customer mentioned the other: explain, never switch */}
       {gap && (
@@ -367,40 +450,15 @@ export function StepDetail({
         </fieldset>
       )}
 
-      {/* 6. Interests: optional, secondary, unchecked; they never change the estimate or buy anything */}
-      <fieldset
-        data-field="interests"
-        aria-describedby={errors.interests ? "interests-err" : undefined}
-        className="rounded-md bg-stone/60 p-3"
-      >
-        <legend className="px-1 text-sm font-semibold text-slate">
-          Also mention to Bob <span className="font-normal text-muted-ink">(optional)</span>
-        </legend>
-        <FieldError id="interests-err" msg={errors.interests} />
-        <div className="flex flex-wrap gap-2">
-          <Chip
-            type="checkbox"
-            name="additionalVehicle"
-            value="additional"
-            checked={form.additionalVehicle}
-            onChange={() => set({ additionalVehicle: !form.additionalVehicle })}
-          >
-            Another vehicle needs cleaning
-          </Chip>
-          <Chip
-            type="checkbox"
-            name="recurring"
-            value="recurring"
-            checked={form.recurring}
-            onChange={() => set({ recurring: !form.recurring })}
-          >
-            Regular maintenance visits
-          </Chip>
-        </div>
-        <p className="mt-1.5 text-xs text-muted-ink">
-          No appointment or charge: these don't change your estimate.
-        </p>
-      </fieldset>
+      {/* 6. Optional notes for Bob: folded away once a service is chosen (see `more`). */}
+      {known ? (
+        more
+      ) : (
+        <>
+          {condition}
+          {interests}
+        </>
+      )}
     </div>
   );
 }

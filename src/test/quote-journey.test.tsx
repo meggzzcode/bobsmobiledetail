@@ -14,7 +14,17 @@ vi.mock("@tanstack/react-router", async (orig) => ({
 
 const config = getPublicPricing().config;
 const radio = (name: string | RegExp) => screen.getByRole("radio", { name });
-const check = (name: string | RegExp) => screen.getByRole("checkbox", { name });
+// The optional notes for Bob fold away once a service is chosen; open them when a test needs a chip inside.
+const openMore = () => {
+  const b = screen.queryByRole("button", { name: /Add details for Bob/ });
+  if (b && b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
+};
+const check = (name: string | RegExp) => {
+  const el = screen.queryByRole("checkbox", { name });
+  if (el) return el;
+  openMore();
+  return screen.getByRole("checkbox", { name });
+};
 const click = (el: HTMLElement) => fireEvent.click(el);
 const cont = () => click(screen.getByRole("button", { name: /Continue/ }));
 const heading = () => screen.getByTestId("step-heading");
@@ -41,11 +51,11 @@ describe("quote journey: known service (C-03, C-05)", () => {
     render(<QuoteFlow initialService="interior-refresh" />);
     click(radio("SUV / Crossover"));
     cont();
-    expect(heading()).toHaveTextContent("Your detail");
+    expect(heading()).toHaveTextContent("Service");
     expect(radio(/Interior Refresh/)).toBeChecked();
     expect(screen.getByTestId("price-interior-refresh")).toHaveTextContent("$145");
     cont();
-    expect(heading()).toHaveTextContent("Your details");
+    expect(heading()).toHaveTextContent("Contact");
     expect(screen.queryByTestId("quote-error-summary")).toBeNull();
   });
 
@@ -60,21 +70,24 @@ describe("quote journey: known service (C-03, C-05)", () => {
 });
 
 describe("quote journey: step 2 order (C-04)", () => {
-  it("services, then the estimate, then concerns, condition, extras, secondary interests", () => {
+  it("services, then the estimate, then extras, then the folded optional notes (concerns, condition, interests)", () => {
     render(<QuoteFlow initialService="interior-refresh" />);
     click(radio("SUV / Crossover"));
     cont();
     const services = document.querySelector('[data-field="service"]')!;
     const estimate = screen.getByTestId("estimate-panel");
+    // Everything that only helps Bob prepare is folded away until opened.
+    expect(document.querySelector('[data-field="concerns"]')).toBeNull();
+    openMore();
     const concerns = document.querySelector('[data-field="concerns"]')!;
     const condition = document.querySelector('[data-field="condition"]')!;
     const extras = screen.getByTestId("extras");
     const interests = document.querySelector('[data-field="interests"]')!;
     expect(before(services, estimate)).toBe(true);
-    expect(before(estimate, concerns)).toBe(true);
+    expect(before(estimate, extras)).toBe(true);
+    expect(before(extras, concerns)).toBe(true);
     expect(before(concerns, condition)).toBe(true);
-    expect(before(condition, extras)).toBe(true);
-    expect(before(extras, interests)).toBe(true);
+    expect(before(condition, interests)).toBe(true);
     expect(screen.getByTestId("estimate-compact")).toHaveTextContent("Estimated subtotal");
   });
 
@@ -130,18 +143,18 @@ describe("quote journey: browser Back moves between steps (C-07)", () => {
     click(check(/Dirty interior/));
     cont();
     typeInto("City", "Hiram");
-    expect(heading()).toHaveTextContent("Your details");
+    expect(heading()).toHaveTextContent("Contact");
     act(() => window.history.back());
-    await waitFor(() => expect(heading().textContent).toBe("Your detail"));
+    await waitFor(() => expect(heading().textContent).toBe("Service"));
     expect(check(/Dirty interior/)).toBeChecked();
     expect(radio(/Interior Refresh/)).toBeChecked();
     act(() => window.history.back());
-    await waitFor(() => expect(heading()).toHaveTextContent("Your vehicle"));
+    await waitFor(() => expect(heading()).toHaveTextContent("Vehicle"));
     expect(radio("SUV / Crossover")).toBeChecked();
     act(() => window.history.forward());
-    await waitFor(() => expect(heading().textContent).toBe("Your detail"));
+    await waitFor(() => expect(heading().textContent).toBe("Service"));
     act(() => window.history.forward());
-    await waitFor(() => expect(heading()).toHaveTextContent("Your details"));
+    await waitFor(() => expect(heading()).toHaveTextContent("Contact"));
     expect(screen.getByLabelText(/^City/)).toHaveValue("Hiram");
   });
 
@@ -149,9 +162,9 @@ describe("quote journey: browser Back moves between steps (C-07)", () => {
     render(<QuoteFlow initialService="interior-refresh" />);
     click(radio("SUV / Crossover"));
     cont();
-    expect(heading()).toHaveTextContent("Your detail");
+    expect(heading()).toHaveTextContent("Service");
     click(screen.getByRole("button", { name: /Back/ }));
-    expect(heading()).toHaveTextContent("Your vehicle");
+    expect(heading()).toHaveTextContent("Vehicle");
     await waitFor(() => expect(window.history.state?.bmdQuoteStep ?? 1).toBe(1));
   });
 
@@ -160,15 +173,15 @@ describe("quote journey: browser Back moves between steps (C-07)", () => {
     click(radio("SUV / Crossover"));
     cont();
     cont();
-    expect(heading()).toHaveTextContent("Your details");
+    expect(heading()).toHaveTextContent("Contact");
     // "Edit" on the service line of the summary is a forward jump to step 2 (a new history entry).
     click(screen.getAllByRole("button", { name: /Edit/ })[1]!);
-    await waitFor(() => expect(heading()).toHaveTextContent("Your detail"));
+    await waitFor(() => expect(heading()).toHaveTextContent("Service"));
     click(screen.getByRole("button", { name: /^Back$/ }));
-    await waitFor(() => expect(heading()).toHaveTextContent("Your vehicle"));
+    await waitFor(() => expect(heading()).toHaveTextContent("Vehicle"));
     // and it stays there once the browser has finished moving through its entries
     await new Promise((r) => setTimeout(r, 50));
-    expect(heading()).toHaveTextContent("Your vehicle");
+    expect(heading()).toHaveTextContent("Vehicle");
   });
 });
 
@@ -214,14 +227,14 @@ describe("quote journey: acknowledgment (demo)", () => {
     click(radio("Text"));
     fireEvent.submit(document.getElementById("quote-form")!);
     const ok = await screen.findByTestId("quote-success");
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
-      "Thanks! Your request has been received.",
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toMatch(
+      /^Thanks, .+! Your quote request has been received\.$/,
     );
-    expect(ok).toHaveTextContent("This is a demonstration, so nothing was actually sent.");
+    expect(ok).toHaveTextContent("Demonstration · nothing was sent");
     expect(ok).toHaveTextContent(
-      "Bob will contact you by your preferred method to confirm the details, final price and an appointment time.",
+      "He contacts you to confirm the details, the final price and a time that suits you.",
     );
-    expect(ok).toHaveTextContent("You can text him a few photos with your request reference.");
+    expect(ok).toHaveTextContent("Photos help Bob quote accurately.");
     expect(ok.textContent).not.toMatch(/within \d|hours|minutes|has received your photos/i);
   });
 });

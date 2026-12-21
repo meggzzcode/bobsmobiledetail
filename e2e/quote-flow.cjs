@@ -6,6 +6,7 @@
  *
  * Needs `playwright` (not part of the unit-test run). Customer data in this script is fictional. */
 const { chromium } = require("playwright");
+const { autoOpenMore } = require("./more-details.cjs");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -86,7 +87,7 @@ async function fullFlow(page, vp) {
   await pause(page, 700);
   await shot(page, `01-entry-${w}`, "page");
   await axeCheck(page, `entry ${w}`);
-  ok((await heading(page).textContent()) === "Your vehicle", `step 1 heading (${w})`);
+  ok((await heading(page).textContent()) === "Vehicle", `step 1 heading (${w})`);
   ok(
     await page.getByRole("heading", { name: "Get your personalized quote." }).isVisible(),
     "page heading copy",
@@ -130,7 +131,7 @@ async function fullFlow(page, vp) {
     await page.getByRole("heading", { name: "Get your personalized quote." }).isVisible(),
     "compact page heading remains",
   );
-  ok((await heading(page).textContent()) === "Your detail", "focus lands on the step 2 heading");
+  ok((await heading(page).textContent()) === "Service", "focus lands on the step 2 heading");
   ok(
     (await page
       .getByTestId("progress")
@@ -220,7 +221,7 @@ async function fullFlow(page, vp) {
   await radio(page, "SUV / Crossover").check({ force: true });
   await cont(page);
   await cont(page);
-  ok((await heading(page).textContent()) === "Your details", "step 3 reached");
+  ok((await heading(page).textContent()) === "Contact", "step 3 reached");
 
   // step 3
   await page.getByLabel(/^City/).fill("Hiram");
@@ -358,6 +359,7 @@ async function fullFlow(page, vp) {
       ok(r.status() === 303, "staging sign-in succeeds");
     }
     const page = await ctx.newPage();
+    await autoOpenMore(page);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     if (LIVE)
@@ -383,6 +385,7 @@ async function fullFlow(page, vp) {
       maxRedirects: 0,
     });
   const p = await ctx.newPage();
+  await autoOpenMore(p);
   await p.goto("/request-quote/?service=exterior-shine&ref=ABCDEFGHJK");
   await radio(p, "Car / Sedan / Coupe").check({ force: true });
   await cont(p);

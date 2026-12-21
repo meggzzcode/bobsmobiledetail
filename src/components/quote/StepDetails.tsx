@@ -78,7 +78,7 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
         <h3 id="where-h" className="font-display text-xl font-bold text-ink">
           Where is the vehicle?
         </h3>
-        <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+        <div className="grid grid-cols-1 gap-3 min-[23rem]:grid-cols-[minmax(0,1fr)_7rem] sm:grid-cols-[minmax(0,1fr)_9rem]">
           <Field id="city" label="City" tag="Required" error={errors.city}>
             {(p) => (
               <input
