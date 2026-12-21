@@ -41,6 +41,13 @@ const SCRUB_BEATS: Beat[] = [
   },
 ];
 
+/** Sample wording so Bob can see the idea; he replaces it with his own words (Business > Meet Bob in the CMS).
+ *  Shown only in a private preview, always labelled, and never when his own text is filled in. */
+const SAMPLE_MEET = {
+  heading: "Hi, I'm Bob.",
+  body: "I bring the wash and the detail to you: your driveway, your workplace or your apartment community. Tell me what bugs you about the vehicle, whether that's dog hair, spills or a dull finish, and I'll tell you plainly what I can do and what it will cost.",
+};
+
 const HERO_SIZES = "(min-width: 1024px) 55vw, 100vw";
 
 export const Route = createFileRoute("/")({
@@ -85,9 +92,12 @@ function Home() {
   const [h1a, h1b] = splitTagline(business.tagline);
   const meet = business.meetBob;
   const meetShown = meet.show && meet.body.trim();
+  const meetSample = PRIVATE_PREVIEW && !meetShown;
   const meetImage = meetShown && meet.image && isApprovedImage(meet.image) ? meet.image : "";
   const trust = home.trust.items;
-  const pair = comparisons.find(canShowComparison);
+  const showScrub = PRIVATE_PREVIEW && SCRUB_BEATS.every((b) => isApprovedImage(b.image));
+  // One big visual moment per page: the scroll story when it is shown, otherwise the verified before/after.
+  const pair = showScrub ? undefined : comparisons.find(canShowComparison);
   const r = business.rating;
   return (
     <>
@@ -175,16 +185,14 @@ function Home() {
               <strong className="font-semibold">
                 {r.value} / 5 on {r.source}
               </strong>
-              <span className="mt-0.5 block text-muted-ink">
-                {r.count} reviews
-              </span>
+              <span className="mt-0.5 block text-muted-ink">{r.count} reviews</span>
             </p>
           )}
         </div>
       </section>
 
       {/* C2. From foam to finish: a short scroll-driven story, private preview only (see SCRUB_BEATS). */}
-      {PRIVATE_PREVIEW && (
+      {showScrub && (
         <section className="on-dark bg-ink section-y text-white" aria-labelledby="scrub-h">
           <div className="wrap-wide">
             <Reveal className="mb-8 flex flex-col items-start gap-3 sm:mb-10">
@@ -318,33 +326,38 @@ function Home() {
 
       {/* F. How it works */}
       <section className="bg-stone section-y" aria-labelledby="how-h">
-        <div className="wrap">
-          <Reveal>
+        <div className="wrap grid gap-8 lg:grid-cols-[4fr_8fr] lg:gap-16">
+          <Reveal className="lg:self-start">
             <SectionHead
               id="how-h"
               eyebrow={home.howItWorks.eyebrow}
               title={home.howItWorks.heading}
             />
+            <p className="mt-6 hidden max-w-xs text-base text-muted-ink lg:block">
+              {home.howItWorks.notice}
+            </p>
           </Reveal>
-          <Reveal as="ol" className="mt-7 grid gap-6 sm:mt-12 md:grid-cols-3 md:gap-10">
-            {home.howItWorks.steps.map((s, i) => (
-              <li
-                key={s.title}
-                className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 border-t border-ink/30 pt-4 md:block md:pt-5"
-              >
-                <span className="font-display text-[1.6rem] leading-none font-bold text-teal-deep md:text-[2rem]">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <div>
-                  <h3 className="h-sub text-ink md:mt-4">{s.title}</h3>
-                  <p className="mt-1.5 text-base text-muted-ink">{s.body}</p>
-                </div>
-              </li>
-            ))}
-          </Reveal>
-          <p className="mt-8 max-w-2xl text-base text-muted-ink sm:mt-12">
-            {home.howItWorks.notice}
-          </p>
+          <div>
+            <Reveal as="ol" className="grid gap-6 md:gap-8">
+              {home.howItWorks.steps.map((s, i) => (
+                <li
+                  key={s.title}
+                  className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4 border-t border-ink/30 pt-4 md:grid-cols-[4.5rem_minmax(0,1fr)] md:pt-6"
+                >
+                  <span className="font-display text-[1.6rem] leading-none font-bold text-teal-deep md:text-[2.6rem]">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <h3 className="h-sub text-ink">{s.title}</h3>
+                    <p className="mt-1.5 text-base text-muted-ink">{s.body}</p>
+                  </div>
+                </li>
+              ))}
+            </Reveal>
+            <p className="mt-8 max-w-2xl text-base text-muted-ink lg:hidden">
+              {home.howItWorks.notice}
+            </p>
+          </div>
         </div>
       </section>
 
@@ -367,10 +380,17 @@ function Home() {
             <SectionHead
               id="area-h"
               eyebrow={home.meet.eyebrow}
-              title={meetShown ? meet.heading : home.meet.heading}
+              title={
+                meetShown ? meet.heading : meetSample ? SAMPLE_MEET.heading : home.meet.heading
+              }
             >
-              <p>{meetShown ? meet.body : business.aboutIntro}</p>
+              <p>{meetShown ? meet.body : meetSample ? SAMPLE_MEET.body : business.aboutIntro}</p>
             </SectionHead>
+            {meetSample && (
+              <p className="mt-3 text-sm text-muted-ink">
+                Sample wording for Bob to replace with his own words.
+              </p>
+            )}
             <Link
               to="/about"
               className="group mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-teal-deep underline decoration-teal-deep/40 underline-offset-4 hover:decoration-teal-deep"

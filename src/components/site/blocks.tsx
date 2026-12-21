@@ -53,6 +53,12 @@ export function FinalCTA({
               </ContactAction>
             </p>
           </div>
+          {business.rating.show && business.rating.value && (
+            <p className="mt-5 text-sm text-white/90">
+              {business.rating.value} / 5 on {business.rating.source}, {business.rating.count}{" "}
+              reviews
+            </p>
+          )}
         </Reveal>
       </div>
     </section>
@@ -192,9 +198,7 @@ export function Reviews() {
               <p className="mt-1 text-sm text-ink">
                 {r.source} rating from {r.count} reviews
               </p>
-              <p className="mt-1 text-sm text-muted-ink">
-                {r.note}
-              </p>
+              <p className="mt-1 text-sm text-muted-ink">{r.note}</p>
               <a
                 href={reviews.sourceUrl}
                 target="_blank"

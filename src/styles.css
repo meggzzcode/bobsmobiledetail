@@ -434,7 +434,7 @@
     .scrub {
       --stage-h: min(68svh, 34rem);
       --stage-top: max(5rem, calc((100svh - var(--stage-h)) / 2));
-      --step: 50svh;
+      --step: 40svh;
       /* scroll offset (from the track entering the viewport) at which the stage starts to stick */
       --a: calc(100svh - var(--stage-top));
     }
@@ -461,9 +461,11 @@
       z-index: calc(var(--i) + 1);
     }
     .scrub-beat:not(:first-of-type) {
-      animation: scrub-in linear both;
+      /* A wipe, not a crossfade: the new photo is revealed over the old one, so there is never a muddy
+         double-exposure frame. (clip-path is the one documented paint-property exception.) */
+      animation: scrub-wipe linear both;
       animation-timeline: --scrub;
-      animation-range: cover calc(var(--a) + (var(--i) - 0.6) * var(--step)) cover
+      animation-range: cover calc(var(--a) + (var(--i) - 0.5) * var(--step)) cover
         calc(var(--a) + (var(--i) - 0.1) * var(--step));
     }
     .scrub-frame {
@@ -539,6 +541,14 @@
   }
   to {
     opacity: 0;
+  }
+}
+@keyframes scrub-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }
 @keyframes scrub-push {
