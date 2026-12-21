@@ -38,6 +38,13 @@
       "time": "Closed"
     }
   ],
+  "story": {
+    "show": false,
+    "heading": "",
+    "passion": "",
+    "whatWeDo": "",
+    "mission": ""
+  },
   "meetBob": {
     "show": false,
     "heading": "Meet Bob",

@@ -45,7 +45,7 @@ const SCRUB_BEATS: Beat[] = [
  *  Shown only in a private preview, always labelled, and never when his own text is filled in. */
 const SAMPLE_MEET = {
   heading: "Hi, I'm Bob.",
-  body: "I bring the wash and the detail to you: your driveway, your workplace or your apartment community. Tell me what bugs you about the vehicle, whether that's dog hair, spills or a dull finish, and I'll tell you plainly what I can do and what it will cost.",
+  body: "I love cleaning cars, and I bring that care to you: your driveway, your workplace or your apartment community. Tell me what bugs you about the vehicle, whether that's dog hair, spills or a dull finish, and I'll tell you plainly what I can do and what it will cost.",
 };
 
 const HERO_SIZES = "(min-width: 1024px) 55vw, 100vw";
@@ -376,11 +376,6 @@ function Home() {
       <section className="bg-warm section-y" aria-labelledby="area-h">
         <div className="wrap grid gap-8 lg:grid-cols-2 lg:gap-16">
           <Reveal className="rounded-sm border-l-4 border-teal-deep bg-paper p-6 sm:p-8 lg:self-start">
-            {meetSample && !meetImage && (
-              <div className="mb-6 grid aspect-[4/3] place-items-center rounded-sm border border-dashed border-input bg-stone text-sm font-semibold text-muted-ink">
-                Photo of Bob goes here
-              </div>
-            )}
             {meetImage && (
               <Photo
                 src={meetImage}

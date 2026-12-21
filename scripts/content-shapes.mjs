@@ -37,6 +37,7 @@ export const SHAPES = {
     rating: { show: false, value: "", count: 0, observed: "", source: "", note: "" },
     aboutIntro: "",
     meetBob: { show: false, heading: "", body: "" },
+    story: { show: false, heading: "", passion: "", whatWeDo: "", mission: "" },
     areaLabel: "",
     areaLabelShort: "",
     serviceAreaPhrase: "",

@@ -53,3 +53,10 @@ simple: one place per fact, labels written in Bob's words, no hidden settings, n
 
 Before any launch review, every row in section 1 must be "Confirmed" and every row in section 2 must be replaced
 or consciously removed. Record the date and what Bob said.
+
+## About page story (draft wording, Bob to rewrite)
+
+- The About page has an "Our story" section (Business > About page story in the CMS): why Bob loves the work, what the business is, and the mission.
+- Until Bob fills it in and switches it on, the draft wording in `src/routes/about.tsx` (`SAMPLE_STORY`) shows only in the private preview, labelled as a draft. It is never shown on the live site.
+- The draft states no history (no years, no origin story, no claims); Bob confirms or replaces every line.
+- Decision: no face or portrait of Bob is shown or generated. The "Meet Bob" photo slot only appears if Bob uploads a real photo.

@@ -9,6 +9,7 @@ import { SectionHead } from "@/components/site/Section";
 import { FinalCTA, RatingBadge } from "@/components/site/blocks";
 import { Reveal } from "@/components/site/motion";
 import { pageHead } from "@/components/site/seo";
+import { PRIVATE_PREVIEW } from "@/config/demo";
 
 export const Route = createFileRoute("/about")({
   head: () =>
@@ -19,6 +20,19 @@ export const Route = createFileRoute("/about")({
     ),
   component: AboutPage,
 });
+
+/** Draft wording so Bob can see the idea and rewrite it in his own words (Business > About page story in the CMS).
+ *  Shown only in a private preview, never on the live site, and never when his own text is filled in.
+ *  It states no facts about Bob's history; every line is something he can confirm or change. */
+const SAMPLE_STORY = {
+  heading: "Why I do this.",
+  passion:
+    "I love cleaning cars. I like the moment a vehicle goes from tired and messy to something its owner is glad to climb into again.",
+  whatWeDo:
+    "Bob's Mobile Detail Service brings that care to you. I come to your driveway, workplace or apartment community, so you don't have to give up an afternoon at a shop.",
+  mission:
+    "My aim is simple: careful work, plain talk about what I can do and what it will cost, and a vehicle you're proud of.",
+};
 
 /** Practical points, from the owner's existing configured wording (no new policies). */
 const GOOD_TO_KNOW = [
@@ -31,6 +45,9 @@ const GOOD_TO_KNOW = [
 function AboutPage() {
   const ownerPhoto = business.meetBob.image;
   const meet = business.meetBob;
+  const own = business.story;
+  const ownShown = own.show && (own.passion.trim() || own.whatWeDo.trim() || own.mission.trim());
+  const story = ownShown ? own : PRIVATE_PREVIEW ? SAMPLE_STORY : null;
   return (
     <>
       <section className="bg-paper pt-8 pb-10 sm:pt-14 sm:pb-12 lg:pt-20 lg:pb-16">
@@ -79,6 +96,34 @@ function AboutPage() {
           )}
         </div>
       </section>
+
+      {story && (
+        <section className="bg-warm section-y" aria-labelledby="story-h" data-testid="about-story">
+          <div className="wrap grid gap-6 lg:grid-cols-[5fr_7fr] lg:gap-16">
+            <Reveal>
+              <SectionHead
+                id="story-h"
+                eyebrow="Our story"
+                title={(ownShown && own.heading) || SAMPLE_STORY.heading}
+              />
+              {!ownShown && (
+                <p className="mt-3 text-sm font-semibold text-muted-ink">
+                  Draft wording for Bob to rewrite. Not shown on the live site.
+                </p>
+              )}
+            </Reveal>
+            <Reveal delay={80}>
+              <div className="max-w-xl space-y-5 text-lg text-ink">
+                {story.passion && <p>{story.passion}</p>}
+                {story.whatWeDo && <p>{story.whatWeDo}</p>}
+                {story.mission && (
+                  <p className="border-l-4 border-teal-deep pl-4 font-semibold">{story.mission}</p>
+                )}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
 
       <section className="bg-stone section-y" aria-labelledby="areas-h">
         <div className="wrap grid gap-6 lg:grid-cols-[5fr_7fr] lg:gap-16">

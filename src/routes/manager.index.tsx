@@ -131,8 +131,11 @@ function ManagerHome() {
           <h2 id="attn-h" className="h-sub text-ink">
             Needs your attention
             {attentionCount > 0 && (
-              <span className="ml-2 inline-flex min-w-6 items-center justify-center rounded-full bg-teal-deep px-2 text-sm font-semibold text-white">
-                <span className="sr-only">: </span>
+              <span
+                role="img"
+                aria-label={`${attentionCount} ${attentionCount === 1 ? "item" : "items"}`}
+                className="ml-2 inline-flex min-w-6 items-center justify-center rounded-full bg-teal-deep px-2 text-sm font-semibold text-white"
+              >
                 {attentionCount}
               </span>
             )}
@@ -263,7 +266,7 @@ function ManagerHome() {
 
         {/* C2. quick actions directly under the attention list, so a phone call can start a booking
             without scrolling past today's work */}
-        <section aria-label="Quick actions" data-testid="home-quick" className="max-lg:order-3">
+        <section aria-label="Quick actions" data-testid="home-quick" className="max-lg:order-2">
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -285,7 +288,7 @@ function ManagerHome() {
         <section
           aria-labelledby="today-h"
           data-testid="home-today"
-          className="space-y-3 max-lg:order-2"
+          className="space-y-3 max-lg:order-3"
         >
           <div className="flex items-end justify-between gap-3">
             <h2 id="today-h" className="h-sub text-ink">

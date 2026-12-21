@@ -629,6 +629,21 @@ content:
         fields:
           - { name: days, label: "Days", type: string }
           - { name: time, label: "Hours", type: string }
+      - name: story
+        label: "About page story: passion, what we do, mission (optional)"
+        type: object
+        fields:
+          - { name: show, label: "Show this section", type: boolean }
+          - { name: heading, label: "Heading", type: string, required: false }
+          - {
+              name: passion,
+              label: "Why Bob loves this work",
+              type: text,
+              required: false,
+              description: "In Bob's own words. Only say things that are true.",
+            }
+          - { name: whatWeDo, label: "What the business is", type: text, required: false }
+          - { name: mission, label: "The mission", type: text, required: false }
       - name: meetBob
         label: "Meet Bob section (optional)"
         type: object
