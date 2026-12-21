@@ -23,7 +23,8 @@ import { STEP_STATE_KEY } from "@/features/quote/flow";
 
 export const getRouter = () => {
   // One client per request: a module-level QueryClient leaks cached data between SSR requests.
-  const queryClient = new QueryClient();
+  // Owner changes fail at once when offline (the screen then says "not saved") instead of waiting silently in memory.
+  const queryClient = new QueryClient({ defaultOptions: { mutations: { networkMode: "always" } } });
 
   const router = createRouter({
     routeTree,

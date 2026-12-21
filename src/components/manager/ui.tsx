@@ -129,7 +129,7 @@ export function FollowUpTag({ i }: { i: Pick<Inquiry, "followUpDate" | "status">
 
 export function inquiryTitle(i: Inquiry) {
   const t = i.kind === "quote" ? i.name || i.org : i.org || i.name;
-  return t || "Unnamed record";
+  return t || "No name yet";
 }
 export function inquirySubtitle(i: Inquiry) {
   if (i.kind === "quote")

@@ -43,7 +43,7 @@ export const Route = createFileRoute("/manager/")({
 });
 
 const row =
-  "flex min-h-14 items-center gap-3 rounded-md border border-line-light bg-white px-3.5 py-1.5 transition-colors duration-(--motion-fast) hover:border-ink/40";
+  "flex min-h-14 items-center gap-3 rounded-md border border-l-4 border-line-light border-l-teal-deep bg-white px-3.5 py-1.5 transition-colors duration-(--motion-fast) hover:border-ink/40";
 
 /** "Jordan (sample), Taylor (sample) and 2 more": who is behind a count, so the number is not abstract. */
 function whoLine(list: Inquiry[], total: number): string {
@@ -109,7 +109,7 @@ function ManagerHome() {
   const firstOverdue = dueList.inquiries[0]?.followUpDate;
 
   return (
-    <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10 lg:gap-y-6 lg:space-y-0">
+    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10 lg:gap-y-6">
       {/* B. greeting and the date in Georgia. Hidden (not replaced) until the browser knows the hour, so a
           neutral "Hello" never flashes before the real greeting. */}
       <header data-testid="home-greeting" className="lg:col-span-2">
@@ -121,15 +121,39 @@ function ManagerHome() {
         </p>
       </header>
 
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-4 max-lg:contents">
         {/* C. only what needs the owner, each row opening the list or record it counts */}
-        <section aria-labelledby="attn-h" data-testid="home-attention" className="space-y-2">
+        <section
+          aria-labelledby="attn-h"
+          data-testid="home-attention"
+          className="space-y-2 max-lg:order-1"
+        >
           <h2 id="attn-h" className="h-sub text-ink">
             Needs your attention
+            {attentionCount > 0 && (
+              <span className="ml-2 inline-flex min-w-6 items-center justify-center rounded-full bg-teal-deep px-2 text-sm font-semibold text-white">
+                <span className="sr-only">: </span>
+                {attentionCount}
+              </span>
+            )}
           </h2>
           <LoadGate list={newList.state !== "ready" ? newList : dueList}>
             {attentionCount === 0 ? (
-              visitsReady && inquiriesReady ? (
+              visitsQ.isError ? (
+                <div
+                  role="alert"
+                  className="space-y-2 rounded-md border-2 border-destructive bg-white p-4"
+                >
+                  <p className="font-semibold text-ink">We couldn't check community visits.</p>
+                  <button
+                    type="button"
+                    onClick={() => void visitsQ.refetch()}
+                    className={btn({ variant: "primary", size: "sm" })}
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : visitsReady && inquiriesReady ? (
                 <p
                   data-testid="attention-clear"
                   className="flex items-center gap-2 text-slate"
@@ -172,7 +196,7 @@ function ManagerHome() {
                       className={row}
                     >
                       <CalendarClock
-                        className="size-5 shrink-0 text-pink-deep"
+                        className={`size-5 shrink-0 ${firstOverdue && firstOverdue < today ? "text-destructive" : "text-teal-deep"}`}
                         aria-hidden="true"
                       />
                       <span className="min-w-0 flex-1 leading-tight">
@@ -239,7 +263,7 @@ function ManagerHome() {
 
         {/* C2. quick actions directly under the attention list, so a phone call can start a booking
             without scrolling past today's work */}
-        <section aria-label="Quick actions" data-testid="home-quick">
+        <section aria-label="Quick actions" data-testid="home-quick" className="max-lg:order-3">
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -258,7 +282,11 @@ function ManagerHome() {
         </section>
 
         {/* D. today's work: the next job in full, the rest one line each */}
-        <section aria-labelledby="today-h" data-testid="home-today" className="space-y-3">
+        <section
+          aria-labelledby="today-h"
+          data-testid="home-today"
+          className="space-y-3 max-lg:order-2"
+        >
           <div className="flex items-end justify-between gap-3">
             <h2 id="today-h" className="h-sub text-ink">
               Today's work
@@ -303,16 +331,16 @@ function ManagerHome() {
         </section>
       </div>
 
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-4 max-lg:contents">
         {/* E. find a customer */}
-        <section aria-label="Search" className="space-y-3">
+        <section aria-label="Search" className="space-y-3 max-lg:order-4">
           <div data-testid="home-search">
             <FindCustomer />
           </div>
         </section>
 
         {/* F. one compact Grow entry (follow-ups and community decisions are above, not repeated here) */}
-        <section data-testid="home-growth" aria-label="Grow My Business">
+        <section data-testid="home-growth" aria-label="Grow My Business" className="max-lg:order-5">
           <Link
             to="/manager/growth"
             className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-deep underline underline-offset-4"

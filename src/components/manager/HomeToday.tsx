@@ -150,7 +150,7 @@ export function HomeToday({
     <div className="space-y-3" data-testid="home-today-list">
       {agenda.length === 0 && (
         <p data-testid="today-empty" className="text-slate">
-          No appointments scheduled today.
+          Nothing booked today. Use Add appointment below if a customer calls.
         </p>
       )}
       {awaiting.length > 0 && (

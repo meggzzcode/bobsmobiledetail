@@ -143,7 +143,7 @@ function InquiriesPage() {
                   type="button"
                   aria-label="Clear search"
                   onClick={() => setText("")}
-                  className="absolute right-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-slate"
+                  className="absolute right-0.5 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-slate"
                 >
                   <X className="size-5" aria-hidden="true" />
                 </button>
@@ -265,13 +265,28 @@ function InquiriesPage() {
             )}
           </>
         ) : (
-          <p className="rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate">
-            {searching
-              ? "No inquiries match that search. Try part of a name, a phone number, an email or a reference starting with Q- or P-."
-              : kind !== "all" || origin !== "all"
-                ? "Nothing here yet for these filters."
-                : EMPTY[filter]}
-          </p>
+          <div className="space-y-4 rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate">
+            <p>
+              {searching
+                ? "No inquiries match that search. Try part of a name, a phone number, an email or a reference starting with Q- or P-."
+                : kind !== "all" || origin !== "all"
+                  ? "Nothing here yet for these filters."
+                  : EMPTY[filter]}
+            </p>
+            {searching ? (
+              <button
+                type="button"
+                onClick={() => setText("")}
+                className={btn({ variant: "outlineLight", size: "sm" })}
+              >
+                Clear search
+              </button>
+            ) : filter === "all" && kind === "all" && origin === "all" ? (
+              <Link to="/manager/inquiries/new" className={btn({ variant: "primary", size: "sm" })}>
+                <Plus className="size-4" aria-hidden="true" /> Add a customer
+              </Link>
+            ) : null}
+          </div>
         )}
       </LoadGate>
       <div className="border-t border-line-light pt-4">

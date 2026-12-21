@@ -368,7 +368,7 @@ export function QuoteSections({
           </span>
         </div>
         <h1 className="break-words font-display text-[1.9rem] font-bold leading-none text-ink">
-          {i.name || i.org || "Unnamed record"}
+          {i.name || i.org || "No name yet"}
         </h1>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
           <StatusBadge status={status} />

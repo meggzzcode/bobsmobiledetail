@@ -420,6 +420,12 @@ async function owner(
           "needs_appointment",
           "There is no appointment on the schedule for this customer yet. Arrange one first.",
         );
+      if (r === "needs_quote")
+        return fail(
+          409,
+          "needs_quote",
+          "Record the price you gave this customer first. Quote provided needs a recorded price.",
+        );
       return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
     }
     if (method === "DELETE") {

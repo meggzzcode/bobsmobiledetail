@@ -152,7 +152,7 @@ describe("Home", () => {
     for (const a of (await getOwnerScheduling().getSchedule(TODAY, TODAY)).appointments)
       await getOwnerScheduling().cancelAppointment(a.id);
     renderManager("/manager");
-    expect(await screen.findByText("No appointments scheduled today.")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing booked today. Use Add appointment below if a customer calls.")).toBeInTheDocument();
     expect(screen.getByTestId("today-empty")).toBeInTheDocument();
     // Add appointment is a quick action, not a second button inside the empty state.
     expect(

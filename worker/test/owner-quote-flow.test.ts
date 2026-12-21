@@ -673,8 +673,13 @@ describe("status changes and deletion never contradict appointments", () => {
     expect(((await refused.json()) as any).error.code).toBe("needs_appointment");
     expect((await inquiry(id)).status).toBe("new");
     // no pipeline is forced: any other status is a plain move
-    for (const st of ["quoted", "contacted", "new", "closed", "contacted"])
+    for (const st of ["contacted", "new", "closed", "contacted"])
       expect((await patch(st)).status, st).toBe(200);
+    // Quote provided needs a recorded price: refused with its own code until one exists
+    const noPrice = await patch("quoted");
+    expect(noPrice.status).toBe(409);
+    expect(((await noPrice.json()) as any).error.code).toBe("needs_quote");
+    expect((await inquiry(id)).status).toBe("contacted");
     // the same status again is not a transition
     expect((await patch("contacted")).status).toBe(200);
     // an appointment makes it true

@@ -183,8 +183,28 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (res.type === "opaqueredirect" || res.status === 401 || res.status === 403)
     throw new AuthError("session");
   if (res.status === 404) throw new NotFoundError("missing");
-  if (!res.ok) throw new Error(`status ${res.status}`);
+  if (!res.ok) {
+    // The Worker explains refusals in plain words ({error:{message}}); keep that so the owner sees the real reason.
+    let message = "";
+    try {
+      message = String(
+        ((await res.json()) as { error?: { message?: unknown } })?.error?.message ?? "",
+      );
+    } catch {
+      /* not JSON */
+    }
+    throw new ApiError(res.status, message);
+  }
   return (await res.json()) as T;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly reason: string,
+  ) {
+    super(`status ${status}`);
+  }
 }
 
 const KEY = ["owner", "inquiries"] as const;
@@ -401,6 +421,10 @@ export function useInquiryActions() {
   return {
     saving: patch.isPending || del.isPending,
     failed: patch.isError || del.isError,
+    /** The Worker's own plain-words reason for a refused change, when it gave one. */
+    failedReason:
+      [patch.error, del.error].find((e): e is ApiError => e instanceof ApiError && e.status === 409)
+        ?.reason ?? "",
     setStatus: (id: string, status: InquiryStatus) =>
       DEMO_MODE ? demoSetStatus(id, status) : patch.mutate({ id, status }),
     setNote: (id: string, note: string) =>

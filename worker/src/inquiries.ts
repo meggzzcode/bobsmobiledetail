@@ -597,7 +597,7 @@ export async function patchInquiry(
   id: string,
   raw: unknown,
   now: Date = new Date(),
-): Promise<OwnerInquiryDto | null | "invalid" | "blocked" | "needs_appointment"> {
+): Promise<OwnerInquiryDto | null | "invalid" | "blocked" | "needs_appointment" | "needs_quote"> {
   const p = ownerPatchSchema.safeParse(raw);
   if (!p.success) return "invalid";
   const d = p.data;
@@ -628,6 +628,14 @@ export async function patchInquiry(
   if (!isPartner && d.status !== undefined && d.status !== cur.status) {
     if (d.status === "agreed") {
       if (!(await hasConfirmedAppointment(env, id))) return "needs_appointment";
+    } else if (d.status === "quoted" && cur.status !== "agreed") {
+      // "Quote provided" never sits beside "No quote yet": the price the customer was given must be recorded.
+      const q = await env.DB.prepare(
+        "SELECT 1 AS ok FROM quotes WHERE inquiry_id = ? AND status = 'communicated' LIMIT 1",
+      )
+        .bind(id)
+        .first();
+      if (!q) return "needs_quote";
     } else if (
       ((d.status === "completed" || d.status === "closed") &&
         (await hasOpenAppointments(env, id))) ||

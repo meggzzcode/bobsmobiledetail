@@ -302,6 +302,10 @@ export function InquiryDetail({ id }: { id: string }) {
   const i = src.inquiry;
   const actions = useInquiryActions();
   const [draft, setDraft] = useState<string | null>(null);
+  // The typed note stays on screen until the saved copy matches it, so a failed save never swaps it for old text.
+  useEffect(() => {
+    if (draft !== null && draft === i?.note) setDraft(null);
+  }, [draft, i?.note]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [completionOpen, setCompletionOpen] = useState(false);
   const navigate = useNavigate();
@@ -403,8 +407,9 @@ export function InquiryDetail({ id }: { id: string }) {
               if (DEMO_MODE) actions.setNote(i.id, e.target.value);
             }}
             onBlur={() => {
-              if (!DEMO_MODE && draft !== null && draft !== i.note) actions.setNote(i.id, draft);
-              setDraft(null);
+              if (DEMO_MODE) setDraft(null);
+              else if (draft !== null && draft !== i.note) actions.setNote(i.id, draft);
+              else setDraft(null);
             }}
             rows={4}
             maxLength={1000}
@@ -474,9 +479,9 @@ export function InquiryDetail({ id }: { id: string }) {
             <p className="min-h-5 text-sm text-muted-ink">{actions.saving ? "Saving…" : ""}</p>
             {actions.failed && (
               <p role="alert" className="font-semibold text-destructive">
-                That change was not saved. If the customer has an appointment, finish or cancel it
-                first. If there is none, arrange one before choosing Appointment agreed. Otherwise
-                check your connection and try again.
+                That change was not saved.{" "}
+                {actions.failedReason ||
+                  "If the customer has an appointment, finish or cancel it first. If there is none, arrange one before choosing Appointment agreed. Otherwise check your connection and try again."}
               </p>
             )}
           </>

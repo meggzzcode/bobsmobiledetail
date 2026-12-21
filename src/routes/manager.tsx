@@ -91,8 +91,8 @@ function ManagerLayout() {
           role="status"
           className="bg-ink-2 px-4 py-2 text-center text-sm font-medium text-white"
         >
-          You're offline. Customer inquiries need an internet connection and are not stored on this
-          phone.
+          You're offline. Changes can't be saved until you're back online, and customer details are
+          not stored on this phone.
         </div>
       )}
       <header className="on-dark sticky top-0 z-30 border-b border-line-dark bg-ink text-white">
@@ -142,7 +142,10 @@ function ManagerLayout() {
       </header>
 
       {toast && (
-        <div role="status" className="mx-auto max-w-3xl px-4 pt-4 lg:max-w-6xl lg:px-8">
+        <div
+          role="status"
+          className="sticky top-14 z-20 mx-auto max-w-3xl px-4 pt-4 lg:max-w-6xl lg:px-8"
+        >
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 rounded-lg border-l-4 border-teal bg-ink p-4 text-white shadow-lg">
             <Bell className="mt-0.5 size-5 text-teal" aria-hidden="true" />
             <div className="min-w-0">
@@ -160,7 +163,7 @@ function ManagerLayout() {
             <button
               type="button"
               onClick={dismissToast}
-              className="grid size-10 place-items-center rounded-md text-mist hover:text-white"
+              className="grid size-11 place-items-center rounded-md text-mist hover:text-white"
               aria-label="Dismiss notification"
             >
               <X className="size-4" aria-hidden="true" />
