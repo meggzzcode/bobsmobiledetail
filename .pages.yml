@@ -652,7 +652,7 @@ content:
           - { name: show, label: "Show rating", type: boolean }
           - { name: value, label: "Rating", type: string }
           - { name: count, label: "Number of reviews", type: number }
-          - { name: observed, label: "Date checked", type: string }
+          - { name: observed, label: "Date checked (for your records, not shown on the site)", type: string }
           - { name: source, label: "Source", type: string }
           - { name: note, label: "Note", type: string }
 

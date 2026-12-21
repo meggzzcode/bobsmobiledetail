@@ -193,7 +193,7 @@ export function Reviews() {
                 {r.source} rating from {r.count} reviews
               </p>
               <p className="mt-1 text-sm text-muted-ink">
-                Observed {r.observed}. {r.note}
+                {r.note}
               </p>
               <a
                 href={reviews.sourceUrl}

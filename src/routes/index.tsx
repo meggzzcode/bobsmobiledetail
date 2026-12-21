@@ -176,7 +176,7 @@ function Home() {
                 {r.value} / 5 on {r.source}
               </strong>
               <span className="mt-0.5 block text-muted-ink">
-                {r.count} historical reviews, observed {r.observed}
+                {r.count} reviews
               </span>
             </p>
           )}
