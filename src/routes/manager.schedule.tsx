@@ -58,7 +58,7 @@ function SchedulePage() {
           flow={flow}
         />
       ) : (
-        <div className="h-40 animate-pulse rounded-md bg-line-light/60 motion-reduce:animate-none" />
+        <div className="h-40 skeleton rounded-md" />
       )}
       {flow.node}
     </div>
@@ -232,10 +232,7 @@ function Body({
           </button>
         </div>
       ) : !q.data ? (
-        <div
-          role="status"
-          className="h-32 animate-pulse rounded-md bg-line-light/60 motion-reduce:animate-none"
-        >
+        <div role="status" className="h-32 skeleton rounded-md">
           <span className="sr-only">Loading your schedule…</span>
         </div>
       ) : view === "day" ? (

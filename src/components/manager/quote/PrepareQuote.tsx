@@ -628,13 +628,22 @@ function Editor({
         </button>
       )}
       {saved?.status === "communicated" && (
-        <p className="flex items-center gap-2 text-sm text-teal-deep">
+        <p
+          role="status"
+          ref={bringIntoView}
+          className="flex items-center gap-2 text-sm font-semibold text-teal-deep"
+        >
           <Check className="size-4" aria-hidden="true" /> Recorded: you told the customer this
           price.
         </p>
       )}
     </div>
   );
+}
+
+/** Stable ref callback: brings a freshly shown confirmation into view once, not on every re-render. */
+function bringIntoView(el: HTMLElement | null) {
+  el?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
 }
 
 function Money({

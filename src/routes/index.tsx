@@ -346,7 +346,10 @@ function Home() {
             </p>
           </Reveal>
           <div>
-            <Reveal as="ol" className="grid gap-6 md:gap-8">
+            <Reveal
+              as="ol"
+              className="visit-line grid gap-6 border-l-2 border-teal-deep/35 pl-4 md:gap-8 md:pl-8"
+            >
               {home.howItWorks.steps.map((s, i) => (
                 <li
                   key={s.title}
@@ -406,7 +409,9 @@ function Home() {
             <ul className="mt-3 divide-y divide-line-light border-y border-line-light">
               {business.serviceAreas.map((a) => (
                 <li key={a.name} className="py-4 sm:py-5">
-                  <p className="h-sub font-display text-ink">{a.name}</p>
+                  <p className="font-display text-3xl leading-none font-bold tracking-wide text-ink uppercase sm:text-4xl">
+                    {a.name}
+                  </p>
                   {a.note && <p className="mt-1 text-sm text-muted-ink">{a.note}</p>}
                 </li>
               ))}

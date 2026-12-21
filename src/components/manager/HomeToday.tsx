@@ -8,6 +8,47 @@ import { splitToday } from "@/features/manager/home";
 import { AppointmentCard, BlockRow, StatusPill, VisitCard } from "./schedule/cards";
 import { visitCounts, type AgendaItem } from "./schedule/agenda";
 
+/** A thin read-only picture of today's jobs on a clock rail. The list below says the same in words, so this is
+ *  hidden from screen readers. Shown only for two or more jobs, and it never suggests free time. */
+function DayStrip({ agenda, nowMs }: { agenda: AgendaItem[]; nowMs: number }) {
+  const spans = agenda
+    .map((it) => {
+      const a = it.kind === "visit" ? it.visit : it.appt;
+      return {
+        key: it.key,
+        s: Date.parse(a.startAt),
+        e: Date.parse(it.kind === "visit" ? it.visit.endAt : it.appt.endAt),
+        kind: it.kind,
+      };
+    })
+    .filter((x) => Number.isFinite(x.s) && Number.isFinite(x.e) && x.e > x.s);
+  if (spans.length < 2) return null;
+  const H = 3600_000;
+  const from = Math.floor(Math.min(...spans.map((x) => x.s)) / H) * H;
+  const to = Math.ceil(Math.max(...spans.map((x) => x.e)) / H) * H;
+  const pct = (t: number) => `${(((t - from) / (to - from)) * 100).toFixed(2)}%`;
+  const width = (a: number, b: number) => `${(((b - a) / (to - from)) * 100).toFixed(2)}%`;
+  const now = nowMs >= from && nowMs <= to ? pct(nowMs) : null;
+  return (
+    <div aria-hidden="true" data-testid="day-strip" className="px-0.5">
+      <div className="relative h-3 rounded-full bg-line-light/70">
+        {spans.map((x) => (
+          <span
+            key={x.key}
+            className={`absolute inset-y-0 rounded-full ${x.kind === "visit" ? "bg-pink-deep" : x.kind === "block" ? "bg-slate" : "bg-teal-deep"}`}
+            style={{ left: pct(x.s), width: width(x.s, x.e) }}
+          />
+        ))}
+        {now && <span className="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: now }} />}
+      </div>
+      <div className="mt-1 flex justify-between text-xs text-muted-ink">
+        <span>{formatTime(new Date(from).toISOString())}</span>
+        <span>{formatTime(new Date(to).toISOString())}</span>
+      </div>
+    </div>
+  );
+}
+
 const LATER_SHOWN = 3;
 
 const NextMark = () => (
@@ -148,6 +189,7 @@ export function HomeToday({
 
   return (
     <div className="space-y-3" data-testid="home-today-list">
+      <DayStrip agenda={agenda} nowMs={nowMs} />
       {agenda.length === 0 && (
         <p data-testid="today-empty" className="text-slate">
           Nothing booked today. Use Add appointment below if a customer calls.

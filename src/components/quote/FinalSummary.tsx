@@ -98,7 +98,9 @@ export function FinalSummary({
         data-testid="summary-estimate"
         className="rounded-md border-2 border-teal-deep bg-white p-3.5 sm:p-4"
       >
-        <p className="font-semibold text-ink">Website estimate</p>
+        <p className="font-semibold text-ink">
+          {display.rows.some((r) => r.total) ? "Website estimate" : "Bob will quote this"}
+        </p>
         <EstimateLines display={display} />
       </div>
       <dl className="divide-y divide-line-light rounded-md border border-line-light bg-white px-3.5 text-[0.95rem]">

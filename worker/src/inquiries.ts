@@ -417,6 +417,9 @@ function searchWhere(
   for (const g of searchGroups(q ?? "")) {
     const ors = LIKE_FIELDS.map((f) => `${f} LIKE ? ESCAPE '\\'`);
     binds.push(...LIKE_FIELDS.map(() => `%${escapeLike(g.text)}%`));
+    // a reference typed without its hyphen ("q1042") still finds Q-1042
+    ors.push("REPLACE(id, '-', '') LIKE ? ESCAPE '\\'");
+    binds.push(`%${escapeLike(g.text.replace(/-/g, ""))}%`);
     if (g.phone) {
       ors.push("phone_norm LIKE ? ESCAPE '\\'");
       binds.push(`%${escapeLike(g.phone)}%`);

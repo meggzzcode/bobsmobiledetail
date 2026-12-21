@@ -107,7 +107,7 @@ export function RetentionCard() {
         inquiries are never deleted automatically.
       </p>
       {r.state === "loading" && (
-        <div role="status" className="h-24 animate-pulse rounded-md bg-line-light/60">
+        <div role="status" className="h-24 skeleton rounded-md">
           <span className="sr-only">Loading your setting…</span>
         </div>
       )}
@@ -231,7 +231,7 @@ export function HealthCard() {
         up” only means a setting is switched on, not that it is correct.
       </p>
       {h.state === "loading" && (
-        <div role="status" className="h-32 animate-pulse rounded-md bg-line-light/60">
+        <div role="status" className="h-32 skeleton rounded-md">
           <span className="sr-only">Checking your system…</span>
         </div>
       )}
@@ -243,9 +243,11 @@ export function HealthCard() {
           <p
             role="status"
             data-testid="health-summary"
-            className={`font-display text-xl font-bold ${h.report.ok ? "text-teal-deep" : "text-destructive"}`}
+            className={`font-display text-xl font-bold ${h.report.ok && !rows.some((r) => r.tone === "warn") ? "text-teal-deep" : "text-destructive"}`}
           >
-            {h.report.ok ? "Everything needed is working." : "Something needs attention."}
+            {h.report.ok && !rows.some((r) => r.tone === "warn")
+              ? "Everything needed is working."
+              : "Something needs attention."}
           </p>
           <ul className="divide-y divide-line-light rounded-md border border-line-light">
             {rows.map((r) => {

@@ -317,10 +317,7 @@ function ManagerHome() {
               </button>
             </div>
           ) : !todayQ.data ? (
-            <div
-              role="status"
-              className="h-28 animate-pulse rounded-md bg-line-light/60 motion-reduce:animate-none"
-            >
+            <div role="status" className="h-28 skeleton rounded-md">
               <span className="sr-only">Loading today's work…</span>
             </div>
           ) : (

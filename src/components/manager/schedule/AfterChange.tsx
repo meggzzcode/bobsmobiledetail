@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarPlus, Check, MessageSquare, Phone } from "lucide-react";
+import { CalendarPlus, MessageSquare, Phone } from "lucide-react";
 import { calendarIcs, formatLocalDateLong, formatTimeRange } from "@/features/scheduling";
 import type { Appointment } from "@/shared/scheduling-types";
 import { ContactAction } from "@/components/site/contact";
@@ -80,7 +80,19 @@ export function AfterChange({
             : "flex items-center gap-2 font-display text-2xl font-bold text-ink"
         }
       >
-        <Check className="size-6 text-teal-deep" aria-hidden="true" /> {headline}
+        <svg
+          viewBox="0 0 24 24"
+          className="draw-check size-6 text-teal-deep"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>{" "}
+        {headline}
       </p>
       <p className="text-ink">
         {appt.customerName}

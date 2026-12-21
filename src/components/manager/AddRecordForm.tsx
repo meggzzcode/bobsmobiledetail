@@ -154,8 +154,9 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
         r.data.kind === "quote" && f.partnerId ? { ...r.data, partnerId: f.partnerId } : r.data;
       const rec = await add(value);
       submissionId.current = crypto.randomUUID();
-      if (DEMO_MODE) void navigate({ to: "/manager/inquiries/$id", params: { id: rec.id } });
-      else void navigate({ to: "/manager/inquiry", search: { id: rec.id } });
+      if (DEMO_MODE)
+        void navigate({ to: "/manager/inquiries/$id", params: { id: rec.id }, replace: true });
+      else void navigate({ to: "/manager/inquiry", search: { id: rec.id }, replace: true });
     } catch {
       setFailed("That was not saved. Check the details and your connection, then try again.");
     }

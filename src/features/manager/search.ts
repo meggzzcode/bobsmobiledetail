@@ -36,6 +36,7 @@ function matchesGroup(i: Inquiry, g: SearchGroup): boolean {
     i.name.toLowerCase().includes(g.text) ||
     normalizeEmail(i.email).includes(g.text) ||
     i.id.toLowerCase().includes(g.text) ||
+    i.id.toLowerCase().replace(/-/g, "").includes(g.text.replace(/-/g, "")) ||
     orgOf(i).includes(g.text) ||
     (g.phone !== null && normalizePhone(i.phone).includes(g.phone))
   );

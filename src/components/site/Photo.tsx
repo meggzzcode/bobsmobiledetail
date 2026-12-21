@@ -86,7 +86,7 @@ export function Photo({
             <img
               {...common}
               alt={alt}
-              className={`absolute inset-0 size-full ${layout.framed ? "object-contain" : "object-cover"} ${imgClassName}`}
+              className={`photo-grade absolute inset-0 size-full ${layout.framed ? "object-contain" : "object-cover"} ${imgClassName}`}
             />
           ) : (
             placeholder
@@ -113,14 +113,14 @@ export function Photo({
           <img
             {...common}
             alt={alt}
-            className={`absolute inset-0 size-full object-contain ${imgClassName}`}
+            className={`photo-grade absolute inset-0 size-full object-contain ${imgClassName}`}
           />
         </div>
       ) : shown ? (
         <img
           {...common}
           alt={alt}
-          className={`absolute inset-0 size-full object-cover ${imgClassName}`}
+          className={`photo-grade absolute inset-0 size-full object-cover ${imgClassName}`}
         />
       ) : (
         placeholder

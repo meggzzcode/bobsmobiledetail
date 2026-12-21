@@ -278,10 +278,7 @@ export function LoadGate({
       <div role="status" aria-live="polite" className="space-y-3" data-testid="loading">
         <span className="sr-only">Loading your inquiries…</span>
         {[0, 1, 2].map((n) => (
-          <div
-            key={n}
-            className="h-24 animate-pulse rounded-md bg-line-light/60 motion-reduce:animate-none"
-          />
+          <div key={n} className="h-24 skeleton rounded-md" />
         ))}
       </div>
     );
