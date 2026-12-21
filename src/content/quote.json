@@ -13,5 +13,5 @@
   "demoBody": "This is a website demonstration. Your request has not been sent.",
   "successHeading": "Thanks, {firstName}! Your quote request has been received.",
   "successBody": "Bob will contact you using the information provided to discuss pricing and availability. Your appointment is not confirmed until you hear directly from Bob.",
-  "failureMessage": "We couldn't send your request. Nothing was received — please try again, or call or text Bob directly."
+  "failureMessage": "We couldn't send your request. Nothing was received. Please try again, or call or text Bob directly."
 }
