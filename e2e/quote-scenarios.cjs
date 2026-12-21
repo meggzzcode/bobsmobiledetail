@@ -188,10 +188,10 @@ async function scenarioA(page) {
   ok(/Interior Refresh/.test(sum) && /SUV/.test(sum), "A: summary names vehicle and service");
   ok(/to be confirmed/i.test(sum), "A: summary says travel is still to be confirmed");
   await submit(r);
-  // The acknowledgment no longer greets by first name (Q): it says the request was received and gives the reference.
+  // The acknowledgment greets by first name and says the request was received, with the reference.
   const successText = await page.getByTestId("quote-success").textContent();
   ok(
-    /Thanks! Your request has been received\./.test(successText) &&
+    /Thanks.{0,40}Your quote request has been received\./.test(successText) &&
       (await page.getByTestId("success-reference").isVisible()) &&
       /\S/.test(await page.getByTestId("success-reference").textContent()),
     "A: success",
