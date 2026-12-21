@@ -85,7 +85,7 @@ export function StepVehicle({
         label="Make and model"
         tag="Optional"
         error={errors.makeModel}
-        hint="For example, Ford F-150. Helps Bob prepare; you can skip it. It never changes the vehicle type or price above."
+        hint="For example, Ford F-150. Helps Bob prepare; you can skip it. It does not change the price you will see next."
       >
         {(p) => (
           <input

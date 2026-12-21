@@ -56,7 +56,7 @@ export function FinalCTA({
           {business.rating.show && business.rating.value && (
             <p className="mt-5 text-sm text-white/90">
               {business.rating.value} / 5 on {business.rating.source}, {business.rating.count}{" "}
-              reviews
+              reviews. {business.rating.note}
             </p>
           )}
         </Reveal>
@@ -166,7 +166,7 @@ export function ServicePanel({ s }: { s: Service }) {
           <Link
             to="/services"
             hash={s.id}
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline decoration-line-light decoration-2 underline-offset-4 hover:decoration-teal-deep"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-muted-ink underline decoration-line-light decoration-1 underline-offset-4 hover:text-ink hover:decoration-teal-deep"
           >
             Details<span className="sr-only"> for {s.name}</span>
           </Link>

@@ -136,6 +136,14 @@ function Home() {
                 {home.hero.secondaryCta}
               </Link>
             </div>
+            {r.show && r.value && (
+              <p className="mt-3 text-sm text-ink lg:hidden">
+                <strong className="font-semibold">
+                  {r.value} / 5 on {r.source}, {r.count} reviews.
+                </strong>{" "}
+                <span className="text-muted-ink">{r.note}</span>
+              </p>
+            )}
             <p className="mt-2 flex flex-wrap items-center gap-x-1 text-base text-muted-ink">
               Prefer to call or text Bob?
               <ContactAction

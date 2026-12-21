@@ -438,6 +438,12 @@
       /* scroll offset (from the track entering the viewport) at which the stage starts to stick */
       --a: calc(100svh - var(--stage-top));
     }
+    @media (max-width: 639px) {
+      .scrub {
+        --step: 28svh;
+        --stage-h: min(58svh, 30rem);
+      }
+    }
     .scrub-track {
       view-timeline: --scrub block;
       /* ignore the page's scroll-padding (the sticky action bar) so the ranges below match the real scroll offsets */
@@ -499,16 +505,16 @@
     .scrub-beat:first-of-type .scrub-cap {
       animation-name: scrub-out;
       animation-fill-mode: forwards;
-      animation-range: cover calc(var(--a) + (var(--i) + 0.4) * var(--step)) cover
-        calc(var(--a) + (var(--i) + 0.6) * var(--step));
+      animation-range: cover calc(var(--a) + (var(--i) + 0.25) * var(--step)) cover
+        calc(var(--a) + (var(--i) + 0.45) * var(--step));
     }
     .scrub-beat:not(:first-of-type):not(:last-of-type) .scrub-cap {
       animation-name: scrub-in, scrub-out;
       animation-range:
         cover calc(var(--a) + (var(--i) - 0.3) * var(--step)) cover
           calc(var(--a) + (var(--i) - 0.1) * var(--step)),
-        cover calc(var(--a) + (var(--i) + 0.4) * var(--step)) cover
-          calc(var(--a) + (var(--i) + 0.6) * var(--step));
+        cover calc(var(--a) + (var(--i) + 0.25) * var(--step)) cover
+          calc(var(--a) + (var(--i) + 0.45) * var(--step));
     }
     .scrub-beat:last-of-type:not(:first-of-type) .scrub-cap {
       animation-name: scrub-in;
