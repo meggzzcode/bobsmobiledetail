@@ -27,69 +27,76 @@ export function QuickPrice() {
   const e = view?.estimate;
   const cents = e ? (e.totalCents ?? e.serviceCents) : null;
   return (
-    <section
-      aria-labelledby="quickprice-h"
-      className="mt-6 max-w-md rounded-lg border border-line-light bg-white p-4"
+    <details
+      className="group mt-5 max-w-md rounded-lg border border-line-light bg-white"
       data-testid="quick-price"
     >
-      <h2 id="quickprice-h" className="font-display text-xl font-bold text-ink">
+      <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-display text-xl font-bold text-ink">
         See a price in 10 seconds
-      </h2>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm font-semibold text-ink">
-          Vehicle
-          <select
-            className={`${selectCls} mt-1 font-normal`}
-            value={vehicle}
-            onChange={(ev) => setVehicle(ev.target.value)}
-          >
-            <option value="">Choose</option>
-            {VEHICLES.filter((v) => v.id !== "other").map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-semibold text-ink">
-          Service
-          <select
-            className={`${selectCls} mt-1 font-normal`}
-            value={serviceId}
-            onChange={(ev) => setServiceId(ev.target.value)}
-          >
-            <option value="">Choose</option>
-            {services.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <p className="mt-3 min-h-6 text-ink" role="status" data-testid="quick-price-result">
-        {cents !== null && cents !== undefined ? (
-          <>
-            <strong className="font-display text-2xl">{formatCents(cents)}</strong>{" "}
-            <span className="text-sm text-muted-ink">
-              estimate. Bob confirms your final price, and travel may be extra.
-            </span>
-          </>
-        ) : (
-          <span className="text-sm text-muted-ink">
-            Pick your vehicle and a service. No contact details needed.
-          </span>
-        )}
-      </p>
-      {cents !== null && cents !== undefined && (
-        <Link
-          to="/request-quote"
-          search={serviceId ? { service: serviceId } : {}}
-          className={btn({ variant: "outlineLight", size: "sm", className: "mt-2" })}
+        <span
+          aria-hidden="true"
+          className="text-teal-deep transition-transform group-open:rotate-45"
         >
-          Request this quote <Arrow />
-        </Link>
-      )}
-    </section>
+          +
+        </span>
+      </summary>
+      <div className="px-4 pb-4">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-semibold text-ink">
+            Vehicle
+            <select
+              className={`${selectCls} mt-1 font-normal`}
+              value={vehicle}
+              onChange={(ev) => setVehicle(ev.target.value)}
+            >
+              <option value="">Choose</option>
+              {VEHICLES.filter((v) => v.id !== "other").map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold text-ink">
+            Service
+            <select
+              className={`${selectCls} mt-1 font-normal`}
+              value={serviceId}
+              onChange={(ev) => setServiceId(ev.target.value)}
+            >
+              <option value="">Choose</option>
+              {services.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="mt-3 min-h-6 text-ink" role="status" data-testid="quick-price-result">
+          {cents !== null && cents !== undefined ? (
+            <>
+              <strong className="font-display text-2xl">{formatCents(cents)}</strong>{" "}
+              <span className="text-sm text-muted-ink">
+                estimate. Bob confirms your final price, and travel may be extra.
+              </span>
+            </>
+          ) : (
+            <span className="text-sm text-muted-ink">
+              Pick your vehicle and a service. No contact details needed.
+            </span>
+          )}
+        </p>
+        {cents !== null && cents !== undefined && (
+          <Link
+            to="/request-quote"
+            search={serviceId ? { service: serviceId } : {}}
+            className={btn({ variant: "outlineLight", size: "sm", className: "mt-2" })}
+          >
+            Request this quote <Arrow />
+          </Link>
+        )}
+      </div>
+    </details>
   );
 }
