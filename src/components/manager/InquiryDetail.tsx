@@ -573,8 +573,30 @@ export function InquiryDetail({ id }: { id: string }) {
   );
   const action =
     "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg bg-ink text-sm font-semibold text-white hover:bg-surface";
+  const openRecord = i.status !== "completed" && i.status !== "closed";
   return (
     <div className="space-y-6">
+      {followUpOverdue && openRecord && (
+        <section
+          aria-label="Follow-up due"
+          data-testid="followup-banner"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line-light border-l-4 border-l-teal-deep bg-white p-3"
+        >
+          <p className="font-semibold text-ink">
+            Follow-up was due {prettyDate(i.followUpDate ?? "")}.
+            <span className="block text-sm font-normal text-slate">
+              A reminder for you. Nothing is sent to {i.name || "the customer"}.
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={() => void actions.update(i.id, { followUpDate: "" }).catch(() => undefined)}
+            className="inline-flex min-h-11 items-center rounded-md border border-input px-3 text-sm font-semibold text-ink"
+          >
+            I followed up
+          </button>
+        </section>
+      )}
       {i.kind !== "quote" && backLink}
       {i.kind === "quote" ? (
         <QuoteSections

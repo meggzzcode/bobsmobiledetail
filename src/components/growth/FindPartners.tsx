@@ -53,7 +53,7 @@ function ProspectCard({
       <p className="text-sm text-slate">
         {v.category} · {v.location}
       </p>
-      <p className="line-clamp-3 text-[0.95rem] text-slate">
+      <p className="text-[0.95rem] text-slate">
         <span className="font-semibold text-ink">Why it may be relevant: </span>
         {v.why}
       </p>

@@ -477,3 +477,14 @@ describe("Promote: landmark names are unique", () => {
     expect(src).not.toContain("aria-label={it.label}");
   });
 });
+
+describe("an overdue follow-up", () => {
+  it("shows at the top of the record; 'I followed up' clears it and sends nothing", async () => {
+    renderDetail("q-1046");
+    const banner = await screen.findByTestId("followup-banner");
+    expect(banner).toHaveTextContent(/Nothing is sent/);
+    fireEvent.click(within(banner).getByRole("button", { name: "I followed up" }));
+    await waitFor(() => expect(screen.queryByTestId("followup-banner")).toBeNull());
+    expect(inquirySource.get("q-1046")!.followUpDate).toBeFalsy();
+  });
+});
