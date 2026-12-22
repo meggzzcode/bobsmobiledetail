@@ -560,6 +560,38 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         links: [{ label: "Open System health", to: "more-health" }],
         keywords: "status check problem",
       },
+      {
+        id: "no-requests",
+        q: "Customers say they sent a request, but I don't see it",
+        steps: [
+          "Open More, then “System health”, and tap “Check again”.",
+          "If anything says it needs attention, follow what it says.",
+          "Search Inquiries for the reference the customer was shown (it starts with Q-).",
+        ],
+        body: [
+          "If the reference is not there, nothing was received. Call or text the customer back and add them with “Add”.",
+        ],
+        note: "If System health says online requests are off or the system is not working, ask your website helper. Until it is fixed, customers can still call or text you.",
+        links: [{ label: "Open System health", to: "more-health" }],
+        keywords: "missing lost not received form broken",
+      },
+      {
+        id: "cant-sign-in",
+        q: "I can't open the Manager or I'm signed out",
+        body: [
+          "Sign in again with the same email you used before, and make sure the phone has a connection. Customer details are never saved on the phone, so they show again after you sign in.",
+        ],
+        note: "If it still refuses you, ask your website helper to check that your email is the one allowed to sign in.",
+        keywords: "login locked out access signed out",
+      },
+      {
+        id: "who-to-ask",
+        q: "Who do I ask when something stays broken?",
+        body: [
+          "Your website helper. Keep your domain and accounts in your own name, with auto-renew on, so nothing lapses. Customers can always call or text you directly from the website.",
+        ],
+        keywords: "support help contact developer",
+      },
     ],
   },
 ];
