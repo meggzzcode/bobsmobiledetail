@@ -153,6 +153,13 @@ describe("returning", () => {
       run([done(100)], { settings: settings({ enabled: { returning: false } as never }) }),
     ).toEqual([]);
   });
+  it("a next-wash reminder the owner set surfaces once its date is reached, even before the usual days", () => {
+    const due = run([done(30, { followUpDate: day(-1) })]);
+    expect(due).toHaveLength(1);
+    expect(due[0]!.reason.label).toMatch(/Reminder you set/);
+    expect(run([done(30, { followUpDate: day(5) })])).toEqual([]); // not reached yet
+    expect(run([done(30)])).toEqual([]); // no reminder, not yet "returning"
+  });
   it("settings change the threshold", () => {
     expect(run([done(50)], { settings: settings({ returningDays: 30 }) })).toHaveLength(1);
     expect(run([done(100)], { settings: settings({ returningDays: 120 }) })).toEqual([]);

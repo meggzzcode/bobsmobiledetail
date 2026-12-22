@@ -265,6 +265,23 @@ export function evaluateOpportunities(input: EngineInput): EngineResult {
             followUp: true,
             appt: true,
           });
+        // A "next wash" reminder the owner set himself (follow-up date on or after the job, now reached) is shown
+        // even before the usual number of days, because he asked for it. Finished records never reach Home's
+        // follow-up list, so this is where such a reminder surfaces.
+        else if (
+          on.returning &&
+          isIsoDate(last.followUpDate) &&
+          last.followUpDate <= today &&
+          last.followUpDate >= last.completedOn!
+        )
+          offer(
+            "returning",
+            last,
+            since,
+            `Reminder you set for ${last.followUpDate}`,
+            "Ask about the next wash",
+            { appt: true },
+          );
         if (
           on.maintenance &&
           n >= settings.maintenanceDays &&
