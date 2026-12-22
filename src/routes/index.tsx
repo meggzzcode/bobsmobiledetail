@@ -14,6 +14,8 @@ import { Arrow } from "@/components/site/Arrow";
 import { BeforeAfter, canShowComparison } from "@/components/site/BeforeAfter";
 import { ScrubStory, type Beat } from "@/components/site/ScrubStory";
 import { ContactAction } from "@/components/site/contact";
+import { QUOTE_TEXT } from "@/features/quote/message";
+import { QuickPrice } from "@/components/site/quick-price";
 import { HeroSettle, Reveal } from "@/components/site/motion";
 import { Photo, imageSrcSet } from "@/components/site/Photo";
 import { SectionHead } from "@/components/site/Section";
@@ -136,6 +138,7 @@ function Home() {
                 {home.hero.secondaryCta}
               </Link>
             </div>
+            <QuickPrice />
             {r.show && r.value && (
               <p className="mt-3 text-sm text-ink lg:hidden">
                 <strong className="font-semibold">
@@ -155,9 +158,11 @@ function Home() {
               <span aria-hidden="true">·</span>
               <ContactAction
                 kind="text"
+                body={QUOTE_TEXT}
+                ariaLabel="Text Bob a photo of your vehicle"
                 className="inline-flex min-h-11 items-center px-1.5 font-semibold text-ink underline decoration-teal-deep/50 underline-offset-4 hover:decoration-teal-deep"
               >
-                Text
+                Text a photo
               </ContactAction>
             </p>
           </div>

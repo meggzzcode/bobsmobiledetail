@@ -1,6 +1,6 @@
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { LoadGate } from "@/components/manager/ui";
 import {
   growthLink,
@@ -74,6 +74,7 @@ function Overview({
   const visits = vq.data ?? [];
   const sum = partnershipSummary(partnerships, visits);
   const hydrated = useHydrated();
+  const [showTools, setShowTools] = useState(false);
   const opps = useOpportunitySummary();
   // The count is only known in the browser (it depends on today's date); no permanent zero.
   const oppCount = hydrated && opps.state === "ready" ? opps.total : 0;
@@ -82,6 +83,9 @@ function Overview({
     return p ? p.org || p.name : "Community";
   };
   const needs = attention(visits, nameOf);
+  // Until there is a partnership (or he asks), keep it to the one section most owners use: customers who already
+  // know him. Partner tools are one tap away, never removed.
+  const tools = showTools || !loaded || partnerships.length > 0;
   const mine = !loaded
     ? "Loading…"
     : partnerships.length === 0
@@ -122,22 +126,36 @@ function Overview({
               : "Customers and businesses that already know you"
           }
         />
-        <Entry section="partnerships" title="My partnerships" line={mine} />
-        <Entry
-          section="find"
-          title="Find new partners"
-          line={
-            prospectCount === null
-              ? "Researched places and where to look"
-              : `${plural(prospectCount, "researched place")} to review, plus where to look`
-          }
-        />
-        <Entry
-          section="promote"
-          title="Promote your business"
-          line="Links, QR codes, flyers and review requests"
-        />
+        {tools && (
+          <>
+            <Entry section="partnerships" title="My partnerships" line={mine} />
+            <Entry
+              section="find"
+              title="Find new partners"
+              line={
+                prospectCount === null
+                  ? "Researched places and where to look"
+                  : `${plural(prospectCount, "researched place")} to review, plus where to look`
+              }
+            />
+            <Entry
+              section="promote"
+              title="Promote your business"
+              line="Links, QR codes, flyers and review requests"
+            />
+          </>
+        )}
       </ul>
+      {!tools && (
+        <button
+          type="button"
+          onClick={() => setShowTools(true)}
+          data-testid="growth-show-tools"
+          className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+        >
+          Partner tools: find places, flyers and QR codes
+        </button>
+      )}
     </div>
   );
 }

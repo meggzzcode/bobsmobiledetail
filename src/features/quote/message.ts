@@ -245,3 +245,6 @@ export function buildPartnerEmail(p: PartnerState, to: string): QuoteEmail {
     body: lines.join("\n"),
   };
 }
+
+/** The text a visitor sends from "Text a photo": plain, no personal details, they attach the photo themselves. */
+export const QUOTE_TEXT = "Hi Bob, I would like a quote. Here is a photo of my vehicle.";

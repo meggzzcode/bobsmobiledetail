@@ -9,6 +9,7 @@ import { Logo } from "./Logo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
 import { ContactAction } from "./contact";
+import { QUOTE_TEXT } from "@/features/quote/message";
 
 const NAV = [
   { to: "/services", label: "Services" },
@@ -220,6 +221,8 @@ export function MobileBar() {
         </ContactAction>
         <ContactAction
           kind="text"
+          body={QUOTE_TEXT}
+          ariaLabel="Text Bob a photo of your vehicle"
           className="flex min-h-12 min-w-[4.25rem] flex-col items-center justify-center gap-0.5 rounded-md border border-ink/25 text-xs font-semibold text-ink"
         >
           <MessageSquare className="size-[1.15rem] text-teal-deep" aria-hidden="true" /> Text
