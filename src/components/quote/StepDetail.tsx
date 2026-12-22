@@ -242,7 +242,8 @@ export function StepDetail({
       {moreShown && (
         <div id="more-details-body" className="mt-4 space-y-7">
           <p className="text-sm text-muted-ink">
-            These help Bob prepare. None of them change your estimate.
+            These help Bob prepare. None of them change your estimate. To send photos, you can text
+            them after you send this request.
           </p>
           {concerns}
           {condition}
