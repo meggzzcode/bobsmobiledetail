@@ -105,7 +105,10 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
         {bobLine && (
           <figure className="mt-4 border-l-4 border-teal-deep pl-4">
             <blockquote className="font-display text-xl font-bold text-ink">“{bobLine}”</blockquote>
-            <figcaption className="mt-1 text-sm text-muted-ink">Bob</figcaption>
+            <figcaption className="mt-1 text-sm text-muted-ink">
+              Bob
+              {!quoteContent.bobNote.trim() && " (sample line: draft wording for Bob to rewrite)"}
+            </figcaption>
           </figure>
         )}
 

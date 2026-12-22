@@ -195,19 +195,6 @@ export const SHAPES = {
       cta: "",
     },
     partnershipTeaser: { eyebrow: "", heading: "", body: "", cta: "" },
-    customerStory: {
-      lead: {
-        image: "",
-        imageAlt: "",
-        eyebrow: "",
-        heading: "",
-        body: "",
-        note: "",
-        cta: "",
-        concern: "",
-      },
-      secondary: { image: "", imageAlt: "", heading: "", body: "", cta: "", concern: "" },
-    },
   },
 };
 

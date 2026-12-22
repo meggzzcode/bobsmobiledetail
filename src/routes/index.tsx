@@ -396,6 +396,11 @@ function Home() {
               }
             >
               <p>{meetShown ? meet.body : meetSample ? SAMPLE_MEET.body : business.aboutIntro}</p>
+              {!meetShown && meetSample && (
+                <p className="mt-2 text-sm text-muted-ink" data-testid="meet-sample-label">
+                  Draft wording for Bob to rewrite. Not shown on the live site.
+                </p>
+              )}
             </SectionHead>
             <Link
               to="/about"

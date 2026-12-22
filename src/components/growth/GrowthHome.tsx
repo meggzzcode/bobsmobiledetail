@@ -32,12 +32,10 @@ const BACK =
   "inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4";
 
 function Entry({
-  n,
   section,
   title,
   line,
 }: {
-  n: number;
   section: GrowthSection | "opportunities";
   title: string;
   line: string;
@@ -49,12 +47,6 @@ function Entry({
         className="grid min-h-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-line-light bg-white p-4 hover:border-ink"
         data-testid={`growth-${section}`}
       >
-        <span
-          aria-hidden="true"
-          className="grid size-9 place-items-center rounded-full bg-ink font-display text-lg font-bold text-white"
-        >
-          {n}
-        </span>
         <span className="min-w-0">
           <span className="block font-display text-[1.4rem] font-bold leading-tight text-ink">
             {title}
@@ -122,7 +114,6 @@ function Overview({
       )}
       <ul className="space-y-3">
         <Entry
-          n={1}
           section="opportunities"
           title="Customer opportunities"
           line={
@@ -131,9 +122,8 @@ function Overview({
               : "Customers and businesses that already know you"
           }
         />
-        <Entry n={2} section="partnerships" title="My partnerships" line={mine} />
+        <Entry section="partnerships" title="My partnerships" line={mine} />
         <Entry
-          n={3}
           section="find"
           title="Find new partners"
           line={
@@ -143,7 +133,6 @@ function Overview({
           }
         />
         <Entry
-          n={4}
           section="promote"
           title="Promote your business"
           line="Links, QR codes, flyers and review requests"
@@ -154,7 +143,7 @@ function Overview({
 }
 
 /**
- * Grow My Business: a short overview and three views of ONE static page, chosen with ?section=.
+ * Grow My Business: a short overview and four views of ONE static page, chosen with ?section=.
  * 1 My partnerships, 2 Find new partners, 3 Promote your business.
  */
 export function GrowthHome({ search = {} }: { search?: GrowthSearch }) {
@@ -249,8 +238,8 @@ export function GrowthHome({ search = {} }: { search?: GrowthSearch }) {
         </h1>
         {!section && (
           <p className="pt-1 text-slate">
-            Work with partners and turn that into customers. You decide and send everything
-            yourself.
+            Start with customers who may want to hear from you, then work with partners. You decide
+            and send everything yourself.
           </p>
         )}
         {section === "find" && (

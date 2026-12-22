@@ -9,17 +9,18 @@ it is not editable yet).
 
 ## 1. Facts Bob must confirm
 
-| Item                                 | Where                               | Current value                                    | Status                                          | How Bob changes it                |
-| ------------------------------------ | ----------------------------------- | ------------------------------------------------ | ----------------------------------------------- | --------------------------------- |
-| Service list and descriptions        | Home, Services, quote step 2        | Exterior Shine, Interior Refresh, Thorough Clean | Needs Bob                                       | CMS: Services                     |
-| Prices (and that they are final)     | Services, quote step 2              | Sample prices shown in the demo only             | Needs Bob                                       | CMS: Services (`pricesConfirmed`) |
-| Service area: every town he serves   | Home, About, quote form (ZIP check) | Paulding and Cobb counties, a few named towns    | Needs Bob (full town and ZIP list)              | CMS: Business > Service areas     |
-| "Locally owned" / "Independent"      | Home trust strip                    | Owner claim                                      | Needs Bob                                       | CMS: Home > Trust                 |
-| Rating: value and count              | Home, final call-to-action band     | 4.8 / 5, 19 reviews (no date shown, by choice)   | Needs Bob to confirm and update when it changes | CMS: Business > Google rating     |
-| Review quotes word for word          | Home reviews                        | Three excerpts tagged historical                 | Needs Bob (match Google exactly)                | CMS: Reviews                      |
-| Permission to show customer vehicles | Home workmanship photos, Our Work   | His own uploads                                  | Needs Bob                                       | CMS: Photos                       |
-| Licensed / insured wording           | Not shown                           | none                                             | Do not add until Bob confirms                   | n/a                               |
-| Contact details                      | Header, footer, quote text-Bob link | Business phone and email                         | Needs Bob                                       | CMS: Business                     |
+| Item                                 | Where                               | Current value                                                    | Status                                          | How Bob changes it                |
+| ------------------------------------ | ----------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------- | --------------------------------- |
+| Service list and descriptions        | Home, Services, quote step 2        | Exterior Shine, Interior Refresh, Thorough Clean                 | Needs Bob                                       | CMS: Services                     |
+| Services page capability list        | Services page                       | "Two-step foam wash", "Hand wax", "Leather cleaning" and similar | Needs Bob (confirm each is true, or hide it)    | CMS: Services                     |
+| Prices (and that they are final)     | Services, quote step 2              | Sample prices shown in the demo only                             | Needs Bob                                       | CMS: Services (`pricesConfirmed`) |
+| Service area: every town he serves   | Home, About, quote form (ZIP check) | Paulding and Cobb counties, a few named towns                    | Needs Bob (full town and ZIP list)              | CMS: Business > Service areas     |
+| "Locally owned" / "Independent"      | Home trust strip                    | Owner claim                                                      | Needs Bob                                       | CMS: Home > Trust                 |
+| Rating: value and count              | Home, final call-to-action band     | 4.8 / 5, 19 reviews (no date shown, by choice)                   | Needs Bob to confirm and update when it changes | CMS: Business > Google rating     |
+| Review quotes word for word          | Home reviews                        | Three excerpts tagged historical                                 | Needs Bob (match Google exactly)                | CMS: Reviews                      |
+| Permission to show customer vehicles | Home workmanship photos, Our Work   | His own uploads                                                  | Needs Bob                                       | CMS: Photos                       |
+| Licensed / insured wording           | Not shown                           | none                                                             | Do not add until Bob confirms                   | n/a                               |
+| Contact details                      | Header, footer, quote text-Bob link | Business phone and email                                         | Needs Bob                                       | CMS: Business                     |
 
 ## 2. Placeholders waiting for Bob's real material
 
