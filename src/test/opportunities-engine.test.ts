@@ -156,7 +156,7 @@ describe("returning", () => {
   it("a next-wash reminder the owner set surfaces once its date is reached, even before the usual days", () => {
     const due = run([done(30, { followUpDate: day(-1) })]);
     expect(due).toHaveLength(1);
-    expect(due[0]!.reason.label).toMatch(/Reminder you set/);
+    expect(due[0]!.primary.label).toMatch(/Reminder you set/);
     expect(run([done(30, { followUpDate: day(5) })])).toEqual([]); // not reached yet
     expect(run([done(30)])).toEqual([]); // no reminder, not yet "returning"
   });
