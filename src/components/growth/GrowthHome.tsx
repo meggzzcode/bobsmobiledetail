@@ -85,7 +85,7 @@ function Overview({
   const needs = attention(visits, nameOf);
   // Until there is a partnership (or he asks), keep it to the one section most owners use: customers who already
   // know him. Partner tools are one tap away, never removed.
-  const tools = showTools || !loaded || partnerships.length > 0;
+  const tools = showTools || (loaded && partnerships.length > 0);
   const mine = !loaded
     ? "Loading…"
     : partnerships.length === 0
@@ -146,7 +146,7 @@ function Overview({
           </>
         )}
       </ul>
-      {!tools && (
+      {!tools && loaded && (
         <button
           type="button"
           onClick={() => setShowTools(true)}

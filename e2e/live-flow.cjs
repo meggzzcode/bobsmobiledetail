@@ -1071,6 +1071,13 @@ async function openReferral(page) {
     await gp.getByTestId("growth-link").click();
     await gp.waitForURL(/\/manager\/growth\/?$/);
     await gp.getByRole("heading", { level: 1, name: "Grow My Business" }).waitFor();
+    // With no partnership yet the hub shows only customers; partner tools are one tap away.
+    await gp
+      .locator('[data-testid="growth-show-tools"], [data-testid="growth-find"]')
+      .first()
+      .waitFor();
+    if (await gp.getByTestId("growth-show-tools").count())
+      await gp.getByTestId("growth-show-tools").click();
     const gentries = await gp.locator("main li a").allInnerTexts();
     ok(
       ["My partnerships", "Find new partners", "Promote your business"].every((h) =>

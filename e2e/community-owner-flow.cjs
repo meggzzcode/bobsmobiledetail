@@ -95,6 +95,12 @@ const record = (who, step, text) => {
 
   // ---------------------------------------------------------------- 1. partnership
   await m.goto("/manager/growth/");
+  await m
+    .locator('[data-testid="growth-show-tools"], [data-testid="growth-find"]')
+    .first()
+    .waitFor();
+  if (await m.getByTestId("growth-show-tools").count())
+    await m.getByTestId("growth-show-tools").click();
   await m.getByTestId("growth-find").click();
   await m.getByRole("button", { name: "Add partner", exact: true }).click();
   await m.getByLabel("Organization name").fill("Fictional Oaks Apartments");
