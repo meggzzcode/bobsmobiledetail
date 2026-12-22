@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { DEMO_MODE } from "@/config/demo";
 import {
   CalendarClock,
   CalendarPlus,
@@ -11,7 +12,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { useInquirySearch, usePartnerOptions } from "@/features/manager/source";
+import { useHealth, useInquirySearch, usePartnerOptions } from "@/features/manager/source";
 import { managerHead } from "@/components/manager/head";
 import { LoadGate, formatDay, inquiryTitle } from "@/components/manager/ui";
 import { FindCustomer } from "@/components/manager/FindCustomer";
@@ -104,6 +105,9 @@ function ManagerHome() {
   const newN = newList.total;
   const dueN = dueList.total;
   const inquiriesReady = newList.state === "ready" && dueList.state === "ready";
+  // Live only: a failed health check (database, schema, bot check) is told plainly on Home. Never in the demo.
+  const health = useHealth();
+  const problem = !DEMO_MODE && health.state === "ready" && !!health.report && !health.report.ok;
   const attentionCount = (newN > 0 ? 1 : 0) + (dueN > 0 ? 1 : 0) + decide.length + contact.length;
   const visitsReady = visitsQ.isSuccess || visitsQ.isError;
   const firstOverdue = dueList.inquiries[0]?.followUpDate;
@@ -121,6 +125,21 @@ function ManagerHome() {
         </p>
       </header>
 
+      {problem && (
+        <p
+          role="status"
+          data-testid="home-health-warning"
+          className="rounded-lg border border-line-light border-l-4 border-l-destructive bg-white p-3 text-ink"
+        >
+          <span className="font-semibold">Something may be wrong with how requests reach you.</span>{" "}
+          <Link
+            to="/manager/more"
+            className="font-semibold text-teal-deep underline underline-offset-4"
+          >
+            Check System health
+          </Link>
+        </p>
+      )}
       <div className="min-w-0 space-y-4 max-lg:contents">
         {/* C. only what needs the owner, each row opening the list or record it counts */}
         <section
