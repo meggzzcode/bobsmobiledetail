@@ -4,7 +4,7 @@ import { btn } from "@/components/site/btn";
 import { CopyButton } from "@/features/toolkit/ui/CopyButton";
 import { PREVIEW_LINK_NOTE, qrAllowed, type PromoOrigin } from "@/features/toolkit/promo/links";
 import { flyerSvg, svgDataUrl, svgToPng, type FlyerModel } from "@/features/toolkit/promo/flyer";
-import { qrMatrix } from "@/features/toolkit/promo/qr";
+import { QrCode } from "@/components/site/qr-code";
 import { Notice, ShareButton, card, field, labelCls } from "./kit";
 
 const PRINT_CSS = `@media print {
@@ -13,31 +13,6 @@ const PRINT_CSS = `@media print {
   body.printing-flyer [data-print-target] { position: fixed; left: 0; top: 0; width: 100%; max-width: none; }
   @page { margin: 0.3in; }
 }`;
-
-/** The link as a scannable code. Never shown for a link that is not final. */
-export function QrCode({ url, label }: { url: string; label: string }) {
-  const m = useMemo(() => qrMatrix(url), [url]);
-  const quiet = 4;
-  const n = m.length + quiet * 2;
-  let d = "";
-  m.forEach((row, r) =>
-    row.forEach((on, c) => {
-      if (on) d += `M${c + quiet},${r + quiet}h1v1h-1z`;
-    }),
-  );
-  return (
-    <svg
-      role="img"
-      aria-label={label}
-      viewBox={`0 0 ${n} ${n}`}
-      className="size-44 rounded-md border border-line-light bg-white"
-      shapeRendering="crispEdges"
-    >
-      <rect width={n} height={n} fill="#fff" />
-      <path d={d} fill="#000" />
-    </svg>
-  );
-}
 
 export function FlyerCard({
   model,

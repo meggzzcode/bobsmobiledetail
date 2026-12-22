@@ -1135,6 +1135,10 @@ describe("quote flow", () => {
       /Here are some photos of my .* for quote request Q-ABCD2345\./,
     );
     expect(screen.getByRole("button", { name: "Text Bob photos" })).toBeInTheDocument();
+    // desktop-only scannable version of the same filled-in text (hidden below the lg breakpoint by CSS)
+    const qr = screen.getByTestId("text-qr");
+    expect(qr.querySelector("svg[role='img']")).not.toBeNull();
+    expect(qr).toHaveTextContent(/Scan this with your phone/);
   });
 
   it("text-Bob link uses the business phone and the reference", () => {

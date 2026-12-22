@@ -6,6 +6,10 @@ import { quoteContent } from "@/content";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
+import { qrMatrix } from "@/features/toolkit/promo/qr";
+import { QrCode } from "@/components/site/qr-code";
+import { hrefFor } from "@/components/site/contact";
+import { DEMO_MODE } from "@/config/demo";
 import { CONTACT_LABELS, photoMessage, type EstimateDisplay } from "@/features/quote/flow";
 import type { ContactPreference } from "@/shared/inquiry";
 import { EstimateLines } from "./Estimate";
@@ -48,6 +52,17 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
       }
     }
     const [showMsg, setShowMsg] = useState(false);
+    // The same filled-in text as the button, as a code a phone can scan (shown on large screens only).
+    // Built from state on this page; nothing is stored or put in a URL. Too long a message simply shows no code.
+    const textUri = (() => {
+      try {
+        const u = hrefFor("text", message);
+        qrMatrix(u);
+        return u;
+      } catch {
+        return null;
+      }
+    })();
     return (
       <div className="mx-auto max-w-2xl" data-testid="quote-success">
         <div className="flex flex-wrap items-center gap-3">
@@ -156,6 +171,23 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
               <Copy className="size-4" aria-hidden="true" /> Copy message
             </button>
           </div>
+          {textUri && (
+            <div
+              className="mt-3 hidden items-center gap-4 rounded-md border border-line-light bg-white p-3 lg:flex"
+              data-testid="text-qr"
+            >
+              <QrCode
+                url={textUri}
+                label="QR code: scan with your phone to open a text to Bob with this message filled in"
+                className="size-32"
+              />
+              <p className="text-sm text-slate">
+                On a computer? Scan this with your phone's camera to open a text to Bob with the
+                message already filled in. Add your photos there and send.
+                {DEMO_MODE && " (Demo: this code uses the sample phone number.)"}
+              </p>
+            </div>
+          )}
           <button
             type="button"
             aria-expanded={showMsg}
