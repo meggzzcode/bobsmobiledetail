@@ -152,7 +152,11 @@ describe("Home", () => {
     for (const a of (await getOwnerScheduling().getSchedule(TODAY, TODAY)).appointments)
       await getOwnerScheduling().cancelAppointment(a.id);
     renderManager("/manager");
-    expect(await screen.findByText("Nothing booked today. Use Add appointment below if a customer calls.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Nothing booked today. Use Add appointment below if a customer calls.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("today-empty")).toBeInTheDocument();
     // Add appointment is a quick action, not a second button inside the empty state.
     expect(
@@ -325,6 +329,10 @@ describe("completing a job", () => {
     const rec = inquirySource.get(done.inquiryId!)!;
     expect(rec.status).toBe("completed");
     expect(rec.completion?.amountCents).toBeNull();
+    // a next-wash reminder is offered; choosing one only sets Bob's own follow-up date (nothing is sent)
+    fireEvent.click(await screen.findByRole("button", { name: "8 weeks" }));
+    expect(await screen.findByTestId("rebook-set")).toHaveTextContent(/Nothing is sent/);
+    expect(inquirySource.get(done.inquiryId!)!.followUpDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     // Jamie's job is done: it moves to "Earlier today" as a one-line row marked Completed, with no Complete job.
     const earlier = within(await screen.findByRole("region", { name: "Earlier today" }));

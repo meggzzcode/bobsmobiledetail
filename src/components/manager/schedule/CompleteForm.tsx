@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Check } from "lucide-react";
 import {
+  addDaysLocal,
   describeSchedulingError,
   formatLocalDateLong,
   formatTimeRange,
@@ -11,9 +12,77 @@ import type { Appointment } from "@/shared/scheduling-types";
 import { btn } from "@/components/site/btn";
 import { areaField, field, labelCls } from "./Sheet";
 import { money } from "@/features/manager/quote-display";
+import { useInquiryActions } from "@/features/manager/source";
 import { dollarsToCents } from "./time";
 
 /** Short "job done" sheet. Amount left empty means unknown: never $0, never the listed price. */
+/**
+ * After a job: pick when to ask this customer about the next wash. It only sets the follow-up date Bob already
+ * has (shown on Home when due). Nothing is sent to the customer, and there is no reward, balance or account.
+ */
+function RebookReminder({ inquiryId, name }: { inquiryId: string; name: string }) {
+  const actions = useInquiryActions();
+  const [state, setState] = useState<
+    { kind: "idle" } | { kind: "set"; date: string } | { kind: "skip" } | { kind: "error" }
+  >({ kind: "idle" });
+  const [busy, setBusy] = useState(false);
+  const pick = async (weeks: number) => {
+    if (busy) return;
+    setBusy(true);
+    const date = addDaysLocal(todayLocal(), weeks * 7);
+    try {
+      await actions.update(inquiryId, { followUpDate: date });
+      setState({ kind: "set", date });
+    } catch {
+      setState({ kind: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (state.kind === "skip") return null;
+  if (state.kind === "set")
+    return (
+      <p role="status" className="text-sm font-semibold text-teal-deep" data-testid="rebook-set">
+        Reminder set for {formatLocalDateLong(state.date)}. It shows on Home when it's due. Nothing
+        is sent to {name}.
+      </p>
+    );
+  return (
+    <section
+      aria-label="Next wash reminder"
+      className="space-y-2 rounded-md border border-line-light bg-white p-3"
+      data-testid="rebook"
+    >
+      <p className="font-semibold text-ink">Remind me to ask {name} about the next wash?</p>
+      {state.kind === "error" && (
+        <p role="alert" className="text-sm font-semibold text-destructive">
+          The reminder was not saved. Try again, or set it later on their record.
+        </p>
+      )}
+      <div className="grid grid-cols-3 gap-2">
+        {[4, 8, 12].map((w) => (
+          <button
+            key={w}
+            type="button"
+            disabled={busy}
+            onClick={() => void pick(w)}
+            className={btn({ variant: "outlineLight", size: "sm" })}
+          >
+            {w} weeks
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => setState({ kind: "skip" })}
+        className="min-h-11 text-sm font-semibold text-slate underline underline-offset-4"
+      >
+        No reminder
+      </button>
+    </section>
+  );
+}
+
 export function CompleteForm({
   appt,
   onClose,
@@ -53,6 +122,9 @@ export function CompleteForm({
         <p className="font-semibold text-ink" data-testid="complete-recorded">
           {recorded !== null ? `Recorded ${money(recorded)}.` : "No amount recorded."}
         </p>
+        {appt.inquiryId && (
+          <RebookReminder inquiryId={appt.inquiryId} name={appt.customerName || "the customer"} />
+        )}
         <button
           type="button"
           onClick={onClose}
