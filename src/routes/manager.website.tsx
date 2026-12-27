@@ -30,39 +30,55 @@ export const Route = createFileRoute("/manager/website")({
 
 /**
  * The areas of the website editor, in the order the owner thinks about them; each title is the exact name of the
- * entry in the editor's list (`label` in .pages.yml, enforced by a test). The editor's own page addresses are not
- * documented, so there are no per-area links: one button opens the editor and the owner picks the entry by name.
+ * entry in the editor's list (`label` in .pages.yml, enforced by a test). `links` open that entry directly at
+ * <editor>/file/<entry name> (the address pattern in the Pages CMS source; names are checked against .pages.yml).
+ * They show only when the editor is connected; the main button still opens the whole list.
  */
-const AREAS: { icon: LucideIcon; title: string; body: string }[] = [
+const AREAS: {
+  icon: LucideIcon;
+  title: string;
+  body: string;
+  links: { label: string; entry: string }[];
+}[] = [
   {
     icon: Image,
     title: "Photos & Logo",
     body: "The logo, the homepage photo, your work gallery and before-and-after pictures.",
+    links: [
+      { label: "Change homepage photo or logo", entry: "photos-logo" },
+      { label: "Add work photos", entry: "gallery" },
+      { label: "Before & after", entry: "comparisons" },
+    ],
   },
   {
     icon: Tag,
     title: "Services & Prices",
     body: "Service names, descriptions and a price for each vehicle type. You can hide a service for now.",
+    links: [{ label: "Change prices", entry: "services" }],
   },
   {
     icon: Sparkles,
     title: "Optional Extras",
     body: "Add-ons a customer can pick, and which services each one goes with.",
+    links: [{ label: "Change extras", entry: "extras" }],
   },
   {
     icon: RouteIcon,
     title: "Travel Charges",
     body: "How travel is handled: confirmed with each customer, included, or a fee.",
+    links: [{ label: "Change travel charges", entry: "travel" }],
   },
   {
     icon: Store,
     title: "Business Information",
     body: "Phone, email, hours, service areas and social links.",
+    links: [{ label: "Change phone or hours", entry: "business-info" }],
   },
   {
     icon: Megaphone,
     title: "Special Offers",
     body: "Turn the announcement at the top of your website on or off.",
+    links: [{ label: "Change the offer", entry: "offers" }],
   },
 ];
 
@@ -153,8 +169,9 @@ function WebsitePage() {
         action={DEMO_MODE ? <DemoPill>Preview</DemoPill> : undefined}
       >
         <p className="mb-3 text-sm text-slate">
-          This list is for information. To change any of it, tap “Open my website editor” above and
-          choose the entry with the same name.
+          {live
+            ? "Tap a button to open that page in your website editor."
+            : "This list is for information. To change any of it, tap “Open my website editor” above and choose the entry with the same name."}
         </p>
         <ul className="grid gap-2 sm:grid-cols-2" data-testid="website-areas">
           {AREAS.map((a) => (
@@ -165,6 +182,22 @@ function WebsitePage() {
               <a.icon className="mt-1 size-6 text-teal-deep" aria-hidden="true" />
               <h3 className="text-base leading-tight font-semibold text-ink">{a.title}</h3>
               <p className="col-start-2 mt-0.5 text-sm text-slate">{a.body}</p>
+              {live && (
+                <div className="col-start-2 mt-2 flex flex-wrap gap-2">
+                  {a.links.map((l) => (
+                    <a
+                      key={l.entry}
+                      href={`${CMS_URL.replace(/\/$/, "")}/file/${l.entry}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center rounded-md border border-input px-3 text-sm font-semibold text-ink"
+                    >
+                      {l.label}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  ))}
+                </div>
+              )}
               {a.title === "Photos & Logo" && (
                 <div className="col-start-2 mt-2 space-y-2">
                   <GalleryCapacity />
