@@ -394,7 +394,8 @@ export interface SearchResult {
 /** Records with a follow-up date that are not finished (completed/closed records never nag). */
 const DATED_SQL = `follow_up_date IS NOT NULL AND status NOT IN (${FINISHED_STATUSES.map((x) => `'${x}'`).join(",")})`;
 
-const DUE_SQL = `${DATED_SQL} AND follow_up_date <= ?`;
+/** Due = dated, date reached, and not paused by an agreed appointment (remindersPaused in shared filters). */
+const DUE_SQL = `${DATED_SQL} AND follow_up_date <= ? AND NOT (kind = 'quote' AND status = 'agreed')`;
 
 const LIKE_FIELDS = ["name", "email_norm", "id", "org_norm"];
 
@@ -499,9 +500,7 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
   const res = await env.DB.prepare(
     `SELECT ${COLS} FROM inquiries ${clauses ? `WHERE ${clauses}` : ""}
      ORDER BY ${dated ? "follow_up_date ASC, " : ""}${
-       needsReply
-         ? `(CASE WHEN status = 'new' OR (${DATED_SQL} AND follow_up_date <= ?) THEN 0 ELSE 1 END) ASC, `
-         : ""
+       needsReply ? `(CASE WHEN status = 'new' OR (${DUE_SQL}) THEN 0 ELSE 1 END) ASC, ` : ""
      }created_at DESC, id DESC LIMIT ? OFFSET ?`,
   )
     .bind(

@@ -3,7 +3,7 @@
  * demo submissions; production replaces `inquirySource` with protected, server-backed data.
  */
 export type InquiryStatus = "new" | "contacted" | "quoted" | "agreed" | "completed" | "closed";
-import { FILTER_STATUSES } from "@/shared/inquiry-filters";
+import { FILTER_STATUSES, remindersPaused } from "@/shared/inquiry-filters";
 import type { PricingSnapshot } from "@/shared/pricing";
 import type { LogEntry, PartnerStageId, ServiceDay } from "@/shared/outbound";
 
@@ -76,10 +76,10 @@ export interface Completion {
 
 /**
  * Full filter test: "dated" = still open and has a follow-up date; "due" = dated and the date is `today`
- * or earlier (`today` is YYYY-MM-DD in Georgia; callers without a date never match "due").
+ * or earlier and not paused by an agreed appointment (`today` is YYYY-MM-DD in Georgia; callers without a date never match "due").
  */
 export function matchesInquiryFilter(
-  i: { status: InquiryStatus; followUpDate?: string },
+  i: { status: InquiryStatus; kind?: string; followUpDate?: string },
   f: InquiryFilter,
   today = "",
 ): boolean {
@@ -89,7 +89,8 @@ export function matchesInquiryFilter(
       !!today &&
       i.followUpDate <= today &&
       i.status !== "completed" &&
-      i.status !== "closed"
+      i.status !== "closed" &&
+      !remindersPaused(i)
     );
   if (f === "dated") return !!i.followUpDate && i.status !== "completed" && i.status !== "closed";
   return matchesFilter(i.status, f);

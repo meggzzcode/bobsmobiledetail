@@ -33,16 +33,25 @@ export const isInquiryFilterId = (v: unknown): v is InquiryFilterId =>
 export const statusesFor = (f: string | null | undefined): readonly string[] | undefined =>
   f && Object.prototype.hasOwnProperty.call(FILTER_STATUSES, f) ? FILTER_STATUSES[f] : undefined;
 
+/**
+ * A customer (quote record) with an agreed appointment is not nagged: the follow-up date is kept but is not
+ * "due" while the status stays agreed. It comes back if the record leaves that status (e.g. the appointment
+ * is canceled). Partnership records keep their reminders.
+ */
+export const remindersPaused = (i: { status: string; kind?: string }): boolean =>
+  i.kind === "quote" && i.status === "agreed";
+
 /** Reference implementation of every filter on a plain record (tests compare the SQL and the demo with it). */
 export function inquiryMatches(
-  i: { status: string; followUpDate?: string | null },
+  i: { status: string; kind?: string; followUpDate?: string | null },
   f: InquiryFilterId,
   today = "",
 ): boolean {
   const open = !(FINISHED_STATUSES as readonly string[]).includes(i.status);
   if (f === "all") return true;
   if (f === "dated") return !!i.followUpDate && open;
-  if (f === "due") return !!i.followUpDate && !!today && i.followUpDate <= today && open;
+  if (f === "due")
+    return !!i.followUpDate && !!today && i.followUpDate <= today && open && !remindersPaused(i);
   return statusesFor(f)?.includes(i.status) ?? false;
 }
 

@@ -594,7 +594,7 @@ describe("inquiry lists: one definition, server-side, never 'everything'", () =>
     expect(all["counts"]).toMatchObject({
       new: 2,
       "follow-up": 2,
-      due: 2, // the overdue contacted one and the agreed one due today; a finished record never counts
+      due: 1, // the overdue contacted one; an agreed appointment pauses the reminder, a finished record never counts
       arranged: 1,
       completed: 1,
       closed: 1,
@@ -606,7 +606,7 @@ describe("inquiry lists: one definition, server-side, never 'everything'", () =>
     expect(nr.sort()).toEqual(["contacted", "quoted"]);
     // legacy filter-only call (no limit/q): "due" is a real list, not everything
     const due = await ownerGet(`/api/owner/inquiries?filter=due&today=${TODAY}`);
-    expect(due["inquiries"].length).toBe(2);
+    expect(due["inquiries"].length).toBe(1);
     // unsupported filters are refused outright
     for (const bad of ["bogus", "NEW", "new%20OR%201=1", "__proto__", "constructor"]) {
       const res = await bridge(`/api/owner/inquiries?filter=${bad}&limit=100`);

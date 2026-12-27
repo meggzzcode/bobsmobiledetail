@@ -104,7 +104,7 @@ async function addQuote(over: Record<string, unknown> = {}, when?: string) {
 describe("inquiry filters: one definition for the list, the counts and Home", () => {
   const STATUSES = ["new", "contacted", "quoted", "agreed", "completed", "closed"] as const;
   const FOLLOW = ["2026-12-01", "2026-12-20", ""] as const; // due, dated-not-due, none
-  const seeded: { id: string; status: string; followUpDate: string }[] = [];
+  const seeded: { id: string; kind: string; status: string; followUpDate: string }[] = [];
 
   beforeEach(async () => {
     seeded.length = 0;
@@ -115,7 +115,7 @@ describe("inquiry filters: one definition for the list, the counts and Home", ()
         raw().exec(
           `update inquiries set status='${status}', follow_up_date=${fu ? `'${fu}'` : "NULL"} where id='${id}'`,
         );
-        seeded.push({ id, status, followUpDate: fu });
+        seeded.push({ id, kind: "quote", status, followUpDate: fu });
       }
   });
 
@@ -208,11 +208,12 @@ describe("inquiry filters: one definition for the list, the counts and Home", ()
   it("the Manager's own (demo/offline) filter logic means the same as the Worker's", () => {
     for (const status of STATUSES)
       for (const followUpDate of ["", "2026-12-01", "2026-12-07", "2026-12-20"])
-        for (const f of INQUIRY_FILTER_IDS)
-          expect(
-            matchesInquiryFilter({ status, followUpDate }, f as any, TODAY),
-            `${status}/${followUpDate || "-"}/${f}`,
-          ).toBe(inquiryMatches({ status, followUpDate }, f, TODAY));
+        for (const kind of ["quote", "partnership"])
+          for (const f of INQUIRY_FILTER_IDS)
+            expect(
+              matchesInquiryFilter({ status, kind, followUpDate }, f as any, TODAY),
+              `${kind}/${status}/${followUpDate || "-"}/${f}`,
+            ).toBe(inquiryMatches({ status, kind, followUpDate }, f, TODAY));
     expect(isInquiryFilterId("due")).toBe(true);
     expect(isInquiryFilterId("constructor")).toBe(false);
   });

@@ -68,6 +68,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         ],
         body: [
           "On that day it appears on Home under “Follow-ups due”. It is only a reminder for you. Nothing is sent to anyone.",
+          "While a customer’s status is “Appointment agreed”, their reminder is hidden. The date is kept.",
         ],
         links: [{ label: "Open Home", to: "home" }],
         keywords: "reminder due later call back",

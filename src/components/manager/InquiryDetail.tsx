@@ -47,6 +47,7 @@ import {
 } from "@/components/manager/schedule/CustomerAppointments";
 import { prefillFromInquiry } from "@/components/manager/schedule/agenda";
 import { useAppointmentFlow } from "@/components/manager/schedule/flow";
+import { remindersPaused } from "@/shared/inquiry-filters";
 
 function rows(i: Inquiry): [string, string][] {
   const base: [string, string][] =
@@ -373,7 +374,8 @@ export function InquiryDetail({ id }: { id: string }) {
     });
   }
   const hasNote = !!i.note.trim() || noteOpen || draft !== null;
-  const followUpOverdue = !!i.followUpDate && i.followUpDate <= todayInGeorgia();
+  const followUpOverdue =
+    !!i.followUpDate && i.followUpDate <= todayInGeorgia() && !remindersPaused(i);
   // Follow-up, referral and private notes are one quiet disclosure (open when there is something in it).
   const adminHint = [
     i.followUpDate ? `Follow-up ${prettyDate(i.followUpDate)}` : "",

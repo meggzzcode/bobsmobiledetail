@@ -488,3 +488,25 @@ describe("an overdue follow-up", () => {
     expect(inquirySource.get("q-1046")!.followUpDate).toBeFalsy();
   });
 });
+
+describe("a follow-up date on a customer with an agreed appointment", () => {
+  it("is kept but not shown as due, and is due again if the status changes back", async () => {
+    const due = () =>
+      searchLocal(inquirySource.list(), {
+        q: "",
+        filter: "due",
+        kind: "all",
+        today: TODAY,
+      }).inquiries.map((i) => i.id);
+    expect(due()).toContain("q-1046");
+    setStatus("q-1046", "agreed");
+    expect(inquirySource.get("q-1046")!.status).toBe("agreed");
+    expect(due()).not.toContain("q-1046");
+    renderDetail("q-1046");
+    expect(await screen.findByTestId("followup-paused")).toHaveTextContent(/No reminder/);
+    expect(screen.queryByTestId("followup-banner")).toBeNull();
+    expect(inquirySource.get("q-1046")!.followUpDate).toBeTruthy();
+    setStatus("q-1046", "contacted");
+    expect(due()).toContain("q-1046");
+  });
+});

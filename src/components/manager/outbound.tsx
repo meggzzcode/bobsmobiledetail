@@ -24,6 +24,7 @@ import {
 import { todayInGeorgia } from "@/shared/inquiry";
 import { btn } from "@/components/site/btn";
 import { FollowUpTag, InquiryLink, formatDay, formatWhen } from "@/components/manager/ui";
+import { remindersPaused } from "@/shared/inquiry-filters";
 
 const field =
   "block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base text-ink focus:border-teal-deep";
@@ -85,6 +86,16 @@ const Err = ({ children }: { children: string }) =>
     </p>
   ) : null;
 
+/** Keeps a reached follow-up date visible when its reminder is hidden by an agreed appointment. */
+function PausedNote({ i }: { i: Inquiry }) {
+  if (!i.followUpDate || i.followUpDate > todayInGeorgia() || !remindersPaused(i)) return null;
+  return (
+    <p className="text-sm text-muted-ink" data-testid="followup-paused">
+      Follow-up date {formatDay(i.followUpDate)}. No reminder while an appointment is agreed.
+    </p>
+  );
+}
+
 /** Follow-up date for any record (a reminder for the owner; nothing is sent automatically). */
 export function FollowUpEditor({ i, compact = false }: { i: Inquiry; compact?: boolean }) {
   const actions = useInquiryActions();
@@ -103,6 +114,7 @@ export function FollowUpEditor({ i, compact = false }: { i: Inquiry; compact?: b
         {i.followUpDate ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <FollowUpTag i={i} />
+            <PausedNote i={i} />
             <button type="button" className={small} onClick={() => setEditing(true)}>
               Change
             </button>
@@ -156,6 +168,7 @@ export function FollowUpEditor({ i, compact = false }: { i: Inquiry; compact?: b
         )}
       </div>
       <FollowUpTag i={i} />
+      <PausedNote i={i} />
       {i.followUpDate && (i.status === "completed" || i.status === "closed") && (
         <p className="text-sm text-muted-ink">
           This record is finished, so it no longer shows in your follow-ups.
