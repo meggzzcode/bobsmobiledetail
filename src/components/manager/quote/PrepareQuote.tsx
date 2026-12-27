@@ -13,6 +13,7 @@ import {
   travelInEstimate,
   travelStatusText,
   estimateAmountText,
+  isSubtotal,
 } from "@/features/manager/quote-display";
 import type { QuoteInquiry } from "@/features/manager/types";
 import { QuoteApiError } from "@/features/quote/owner-quote";
@@ -301,7 +302,9 @@ function Editor({
           <Lock className="mt-0.5 size-4 shrink-0 text-muted-ink" aria-hidden="true" />
           <span>
             <span className="font-semibold">Website estimate (what the customer saw): </span>
-            {web && web.pricesShown ? estimateAmountText(web) : "none shown"}
+            {web && web.pricesShown
+              ? `${estimateAmountText(web)}${isSubtotal(web) ? " subtotal" : ""}`
+              : "none shown"}
             {travelNote && <span data-testid="website-travel"> · {travelNote}</span>}
             <span className="block text-muted-ink">
               This never changes. Your price below is separate.
@@ -558,9 +561,9 @@ function Editor({
             className="rounded-md border-l-4 border-pink-deep bg-white p-3 text-sm text-ink"
           >
             {unresolved.length
-              ? `Or open the breakdown and fill in: ${unresolved.map((u) => UNKNOWN_LABEL(u, f)).join(", ")}. `
+              ? `Type your total above, or open the breakdown and fill in: ${unresolved.map((u) => UNKNOWN_LABEL(u, f)).join(", ")}. `
               : ""}
-            You can save for later without a price. An unknown amount is never counted as $0.
+            You can also save for later without a price. An unknown amount is never counted as $0.
           </p>
         )}
 

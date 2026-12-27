@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InquiryDetail } from "@/components/manager/InquiryDetail";
 import { InquiryRow } from "@/components/manager/ui";
 import { AppointmentCard } from "@/components/manager/schedule/cards";
-import { estimateSentence } from "@/features/manager/quote-display";
+import { estimateSentence, money } from "@/features/manager/quote-display";
 import { statusRule } from "@/features/manager/status-rule";
 import { SAMPLE_INQUIRIES } from "@/features/manager/sample-inquiries";
 import { resetManager } from "@/features/manager/store";
@@ -62,15 +62,17 @@ describe("estimate wording is one rule everywhere (UX-OWN-05)", () => {
       await screen.findByTestId("qd-actions");
       if (sentence) expect(screen.getByTestId("qd-row-estimate")).toHaveTextContent(sentence);
       if (i.pricing?.totalCents === null)
-        expect(screen.getByTestId("snapshot-total")).toHaveTextContent("To be confirmed");
+        expect(screen.getByTestId("snapshot-total")).toHaveTextContent(
+          i.pricing.subtotalCents > 0 ? money(i.pricing.subtotalCents) : "To be confirmed",
+        );
       d.unmount();
     }
   });
 
-  it("an incomplete estimate never shows its starting figure as the estimate", async () => {
+  it("an incomplete estimate is always labelled a subtotal, never an estimate total", async () => {
     const taylor = SAMPLE_INQUIRIES.find((i) => i.id === "q-1041")!;
     expect(estimateSentence(taylor.kind === "quote" ? taylor.pricing : null)).toBe(
-      "Estimate to be confirmed",
+      "Estimated subtotal $95.00",
     );
   });
 });

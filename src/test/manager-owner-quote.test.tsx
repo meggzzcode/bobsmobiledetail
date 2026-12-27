@@ -424,10 +424,9 @@ describe("inquiry detail is organised around the next action for its status", ()
     expect(inquirySource.get("q-1042")!.status).toBe("contacted");
   });
 
-  it("delete lives under Manage this record and explains what goes with it", async () => {
+  it("delete is one small link, and explains what goes with it", async () => {
     await detail("q-1042");
-    const manage = screen.getByTestId("manage-record");
-    expect(manage).not.toHaveAttribute("open");
+    expect(screen.queryByText("Manage this record")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Delete this inquiry/ }));
     expect(screen.getByText(/every appointment on this record/)).toBeInTheDocument();
     expect(screen.getByText(/Kept: any partner that referred them/)).toBeInTheDocument();

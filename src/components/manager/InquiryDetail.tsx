@@ -493,76 +493,71 @@ export function InquiryDetail({ id }: { id: string }) {
   );
   const manage = (
     <div className="space-y-5">
-      <details className="rounded-lg border border-line-light bg-white" data-testid="manage-record">
-        <summary className="flex min-h-12 cursor-pointer items-center px-4 py-2 font-semibold text-slate">
-          Manage this record
-        </summary>
-        <div className="space-y-3 border-t border-line-light p-4">
-          {confirmDelete ? (
-            <div className="rounded-lg border-2 border-destructive bg-white p-4">
-              <p className="font-semibold text-ink">Permanently delete this inquiry?</p>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate">
-                {i.kind === "quote" ? (
-                  <>
-                    <li>
-                      Deleted with it: {who}'s details, notes, quote and every appointment on this
-                      record, including finished jobs in the customer's history.
-                    </li>
-                    <li>Kept: any partner that referred them, and other customers.</li>
-                  </>
-                ) : (
-                  <>
-                    <li>Deleted with it: this partnership's details, notes, link and visits.</li>
-                    <li>Kept: customers it referred (only their referral link is removed).</li>
-                  </>
-                )}
-                <li>
-                  {DEMO_MODE
-                    ? "In this demo it comes back when the page is reloaded."
-                    : "This cannot be undone."}
-                </li>
-              </ul>
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  className="min-h-12 rounded-md bg-destructive px-5 font-semibold text-white"
-                  onClick={async () => {
-                    try {
-                      await actions.remove(i.id);
-                      if (DEMO_MODE) void navigate({ to: "/manager/inquiries" });
-                      else window.location.assign("/manager/inquiries/");
-                    } catch {
-                      setConfirmDelete(false);
-                    }
-                  }}
-                >
-                  Yes, delete it
-                </button>
-                <button
-                  type="button"
-                  className="min-h-12 rounded-md border border-input px-5 font-semibold text-ink"
-                  onClick={() => setConfirmDelete(false)}
-                >
-                  Keep it
-                </button>
-              </div>
+      <div data-testid="manage-record">
+        {confirmDelete ? (
+          <div className="rounded-lg border-2 border-destructive bg-white p-4">
+            <p className="font-semibold text-ink">Permanently delete this inquiry?</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate">
+              {i.kind === "quote" ? (
+                <>
+                  <li>
+                    Deleted with it: {who}'s details, notes, quote and every appointment on this
+                    record, including finished jobs in the customer's history.
+                  </li>
+                  <li>Kept: any partner that referred them, and other customers.</li>
+                </>
+              ) : (
+                <>
+                  <li>Deleted with it: this partnership's details, notes, link and visits.</li>
+                  <li>Kept: customers it referred (only their referral link is removed).</li>
+                </>
+              )}
+              <li>
+                {DEMO_MODE
+                  ? "In this demo it comes back when the page is reloaded."
+                  : "This cannot be undone."}
+              </li>
+            </ul>
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                className="min-h-12 rounded-md bg-destructive px-5 font-semibold text-white"
+                onClick={async () => {
+                  try {
+                    await actions.remove(i.id);
+                    if (DEMO_MODE) void navigate({ to: "/manager/inquiries" });
+                    else window.location.assign("/manager/inquiries/");
+                  } catch {
+                    setConfirmDelete(false);
+                  }
+                }}
+              >
+                Yes, delete it
+              </button>
+              <button
+                type="button"
+                className="min-h-12 rounded-md border border-input px-5 font-semibold text-ink"
+                onClick={() => setConfirmDelete(false)}
+              >
+                Keep it
+              </button>
             </div>
-          ) : upcoming.length > 0 ? (
-            <p className="text-sm text-slate" data-testid="delete-blocked">
-              This customer has an upcoming appointment. Complete or cancel it before deleting the
-              record, so it does not disappear from your schedule.
-            </p>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="inline-flex min-h-12 items-center gap-2 rounded-md border border-input px-4 font-semibold text-slate"
-            >
-              <Trash2 className="size-4" aria-hidden="true" /> Delete this inquiry
-            </button>
-          )}
-        </div>
-      </details>
+          </div>
+        ) : upcoming.length > 0 ? (
+          <p className="text-sm text-slate" data-testid="delete-blocked">
+            This customer has an upcoming appointment. Complete or cancel it before deleting the
+            record, so it does not disappear from your schedule.
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate underline underline-offset-4"
+          >
+            <Trash2 className="size-4" aria-hidden="true" /> Delete this inquiry
+          </button>
+        )}
+      </div>
     </div>
   );
   const backLink = (

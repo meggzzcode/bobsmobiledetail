@@ -309,7 +309,6 @@ async function openReferral(page) {
   );
   await page.goto("/manager/inquiries/");
   await page.getByText("Riley").first().click();
-  await page.getByTestId("manage-record").locator("summary").click();
   await page.getByRole("button", { name: /Delete this inquiry/ }).click();
   await page.getByRole("button", { name: /Yes, delete it/ }).click();
   await page.waitForURL(/\/manager\/inquiries\/?$/);
@@ -644,7 +643,6 @@ async function openReferral(page) {
   );
   await page.goto("/manager/inquiries/");
   await page.getByText("Maple Court Apartments").first().click();
-  await page.getByTestId("manage-record").locator("summary").click();
   await page.getByRole("button", { name: /Delete this inquiry/ }).click();
   await page.getByRole("button", { name: /Yes, delete it/ }).click();
   await page.waitForURL(/\/manager\/inquiries\/?$/);

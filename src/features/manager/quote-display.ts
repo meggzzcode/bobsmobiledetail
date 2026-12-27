@@ -37,6 +37,7 @@ export interface BreakdownLine {
 export function snapshotLines(s: PricingSnapshot): {
   lines: BreakdownLine[];
   total: string;
+  totalLabel: string;
   totalUnknown: boolean;
   note: string;
 } {
@@ -45,6 +46,7 @@ export function snapshotLines(s: PricingSnapshot): {
     return {
       lines: [],
       total: TO_CONFIRM,
+      totalLabel: "Estimate",
       totalUnknown: true,
       note: "Prices were not shown to the customer, so they saw no estimate.",
     };
@@ -76,7 +78,8 @@ export function snapshotLines(s: PricingSnapshot): {
   });
   return {
     lines,
-    total: s.totalCents === null ? TO_CONFIRM : money(s.totalCents),
+    total: estimateText(s),
+    totalLabel: isSubtotal(s) ? "Estimated subtotal" : "Estimate",
     totalUnknown: s.totalCents === null,
     note: s.sample ? "Sample prices for demonstration only." : "",
   };
@@ -84,13 +87,20 @@ export function snapshotLines(s: PricingSnapshot): {
 
 /**
  * The ONE estimate rule for the owner's screens (list row, record summary, Full request): a known total is
- * shown as that amount; anything else is "To be confirmed". A starting figure ("From $95") is never shown as
+ * shown as that amount. With something still unpriced, it is the subtotal the customer saw (always labelled
+ * "subtotal"), and "To be confirmed" only when nothing was priced. A starting figure ("From $95") is never shown as
  * if it were the estimate: the Full request lists the amounts the customer saw, line by line.
  * Returns "" when the customer saw no prices.
  */
 export function estimateText(s: PricingSnapshot | null | undefined): string {
   if (!s || !s.pricesShown) return "";
-  return s.totalCents === null ? TO_CONFIRM : money(s.totalCents);
+  if (s.totalCents !== null) return money(s.totalCents);
+  return isSubtotal(s) ? money(s.subtotalCents) : TO_CONFIRM;
+}
+
+/** True when the customer saw a subtotal of the priced items, with something else still to be confirmed. */
+export function isSubtotal(s: PricingSnapshot | null | undefined): boolean {
+  return !!s && s.pricesShown && s.totalCents === null && s.subtotalCents > 0;
 }
 
 /** True when the website total already contains a priced travel fee (so the fee is said once, inside the estimate). */
@@ -100,17 +110,18 @@ export function travelInEstimate(s: PricingSnapshot | null | undefined): boolean
   return t.status !== "to-confirm" && t.status !== "included" && t.cents !== null && t.cents > 0;
 }
 
-/** "$265.00 (includes $25.00 travel)", "$245.00", "To be confirmed", or "" when the customer saw no prices. */
+/** "$265.00 (includes $25.00 travel)", "$245.00", "$185.00", "To be confirmed", or "" when the customer saw no prices. */
 export function estimateAmountText(s: PricingSnapshot | null | undefined): string {
   const v = estimateText(s);
   if (!v) return "";
   return travelInEstimate(s) ? `${v} (includes ${money(s!.travel.cents)} travel)` : v;
 }
 
-/** "Estimate $265.00 (includes $25.00 travel)" / "Estimate to be confirmed" (identical in the list and on the record), or "". */
+/** "Estimate $265.00 (includes $25.00 travel)" / "Estimated subtotal $185.00" / "Estimate to be confirmed" (identical in the list and on the record), or "". */
 export function estimateSentence(s: PricingSnapshot | null | undefined): string {
   const v = estimateAmountText(s);
   if (!v) return "";
+  if (isSubtotal(s)) return `Estimated subtotal ${v}`;
   return `Estimate ${v === TO_CONFIRM ? v.toLowerCase() : v}`;
 }
 

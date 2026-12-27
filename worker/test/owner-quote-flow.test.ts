@@ -245,7 +245,9 @@ describe("owner detail data for the sample inquiry shapes (live DTO -> Manager m
     if (mile.kind !== "quote") throw new Error("kind");
     const l = snapshotLines(mile.pricing!);
     expect(l.lines.at(-1)).toMatchObject({ amount: "To be confirmed", unknown: true });
-    expect(l.total).toBe("To be confirmed");
+    // travel unknown: Bob sees the subtotal the customer saw, labelled as one
+    expect(l.total).toBe("$145.00");
+    expect(l.totalLabel).toBe("Estimated subtotal");
     expect(l.totalUnknown).toBe(true);
 
     const help = await inquiry(
@@ -767,5 +769,25 @@ describe("status changes and deletion never contradict appointments", () => {
     expect(cnt(other)).toBe(1);
     expect((await ownerGet(`/api/owner/inquiries/${pid}`))["inquiry"]).toBeTruthy();
     expect((await ownerGet(`/api/owner/inquiries/${other}`))["inquiry"]).toBeTruthy();
+  });
+});
+
+describe("a quote with a chosen service and no optional notes", () => {
+  const send = async (over: Record<string, unknown>) =>
+    (
+      await bridge("/api/inquiries", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ turnstileToken: "tok", inquiry: body(over) }),
+      })
+    ).status;
+
+  it("is accepted, with concerns left out or empty", async () => {
+    expect(await send({ concerns: undefined, serviceId: "interior-refresh" })).toBe(201);
+    expect(await send({ concerns: [], serviceId: "interior-refresh" })).toBe(201);
+  });
+
+  it("still needs a concern when Bob is asked to choose", async () => {
+    expect(await send({ concerns: [], serviceId: "help-me-choose" })).toBe(400);
   });
 });

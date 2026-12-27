@@ -9,7 +9,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useState } from "react";
 import { DEMO_MODE } from "@/config/demo";
 import { API_BASE } from "@/config/runtime";
-import { CONCERNS, VEHICLES } from "@/features/quote/options";
+import { CONCERNS, CONDITIONS, VEHICLES } from "@/features/quote/options";
 import { formatPreferredDate, type TimeWindow } from "@/features/quote/message";
 import { quoteContent } from "@/content";
 import {
@@ -131,12 +131,10 @@ export function dtoToInquiry(d: OwnerInquiryDto): Inquiry {
   };
 }
 
-const CONDITION_LABELS: Record<string, string> = {
-  light: "Light dirt",
-  everyday: "Everyday dirt",
-  extra: "Extra dirty",
-  unsure: "Not sure",
-};
+/** Bob reads the same words the customer picked. */
+const CONDITION_LABELS: Record<string, string> = Object.fromEntries(
+  CONDITIONS.map((c) => [c.id, c.label]),
+);
 const list = (v: unknown) =>
   typeof v === "string" && v ? v.split(",").filter((s) => s.trim()) : [];
 

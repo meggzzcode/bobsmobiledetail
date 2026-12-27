@@ -528,7 +528,7 @@ export function QuoteSections({
                       </li>
                     ))}
                     <li className="flex justify-between gap-3 pt-2 text-lg font-bold text-ink">
-                      <span>Estimate</span>
+                      <span>{price.totalLabel}</span>
                       <span
                         data-testid="snapshot-total"
                         data-unknown={price.totalUnknown ? "true" : undefined}
