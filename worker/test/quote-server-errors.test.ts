@@ -174,7 +174,13 @@ const CASES: Case[] = [
     fields: ["concerns"],
     mutate: (i) => (i.concerns = ["bogus"]),
   },
-  { name: "concerns emptied", step: 2, fields: ["concerns"], mutate: (i) => (i.concerns = []) },
+  // With a chosen service concerns are optional; only "help me choose" still needs one.
+  {
+    name: "concerns emptied",
+    step: 2,
+    fields: ["concerns"],
+    mutate: (i) => ((i.concerns = []), (i.serviceId = "help-me-choose"), (i.extras = [])),
+  },
   {
     name: "not-sure combined",
     step: 2,

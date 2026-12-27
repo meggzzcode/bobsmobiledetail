@@ -107,7 +107,6 @@ export const quoteSchema = z
     concern: z.enum(CONCERN_IDS).optional(),
     concerns: z
       .array(z.enum(CONCERN_IDS))
-      .min(1)
       .max(CONCERN_IDS.length)
       .refine((a) => new Set(a).size === a.length, "Duplicate concerns")
       .refine((a) => !a.includes("unsure") || a.length === 1, "Not sure cannot be combined")
@@ -144,7 +143,8 @@ export const quoteSchema = z
     partnerRef: z.string().regex(PARTNER_CODE_RE, "Invalid code").optional(),
   })
   .strict()
-  .refine((v) => v.concern !== undefined || v.concerns !== undefined, {
+  // Concerns are required only while no service is chosen: with one, they are optional notes for Bob.
+  .refine((v) => v.concern !== undefined || !!v.concerns?.length || hasChosenService(v.serviceId), {
     path: ["concerns"],
     message: "Choose what needs attention",
   })
@@ -156,6 +156,8 @@ export const quoteSchema = z
     path: ["location"],
     message: "Enter your city and ZIP code",
   });
+
+const hasChosenService = (id: string | undefined) => !!id && id !== "help-me-choose";
 
 /** The customer's concerns as one list (new `concerns`, else the old single `concern`). */
 export const concernList = (v: Pick<QuoteInquiryInput, "concern" | "concerns">): string[] =>

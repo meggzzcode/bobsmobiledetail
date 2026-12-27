@@ -628,7 +628,7 @@ export function toPricedInput(
     phone: f.phone.trim(),
     email,
     vehicle: f.vehicle as QuoteInquiryInput["vehicle"],
-    concerns: f.concerns,
+    ...(f.concerns.length ? { concerns: f.concerns } : {}),
     ...(f.condition ? { conditionChoice: f.condition } : {}),
     location: "",
     city: f.city.trim(),
