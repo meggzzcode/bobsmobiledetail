@@ -54,7 +54,10 @@ const AREAS: {
     icon: Tag,
     title: "Services & Prices",
     body: "Service names, descriptions and a price for each vehicle type. You can hide a service for now.",
-    links: [{ label: "Change prices", entry: "services" }],
+    links: [
+      { label: "Change prices", entry: "services" },
+      { label: "Maintenance plans", entry: "maintenance-plans" },
+    ],
   },
   {
     icon: Sparkles,

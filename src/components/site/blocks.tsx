@@ -156,13 +156,19 @@ export function ServicePanel({ s }: { s: Service }) {
         )}
         <PriceLine s={s} className="mt-2 text-sm font-semibold text-ink md:mt-3" />
         <div className="mt-auto flex flex-col items-start pt-1 md:pt-3">
-          <Link
-            to="/request-quote"
-            search={{ service: s.id }}
-            className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-deep underline decoration-teal-deep/40 decoration-1 underline-offset-4 hover:decoration-teal-deep"
-          >
-            Get a quote for {s.name} <Arrow />
-          </Link>
+          {s.unavailable ? (
+            <p className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-ink">
+              Temporarily not available
+            </p>
+          ) : (
+            <Link
+              to="/request-quote"
+              search={{ service: s.id }}
+              className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-deep underline decoration-teal-deep/40 decoration-1 underline-offset-4 hover:decoration-teal-deep"
+            >
+              Get a quote for {s.name} <Arrow />
+            </Link>
+          )}
           <Link
             to="/services"
             hash={s.id}

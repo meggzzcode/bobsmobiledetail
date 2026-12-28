@@ -1,8 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { business, capabilities, priceNote, services } from "@/content";
+import { getPublicPricing } from "@/features/quote/pricing-client";
+import { advertisedExtras } from "@/shared/pricing";
 import { FinalCTA } from "@/components/site/blocks";
 import { AddOns, ServiceMenuEntry } from "@/components/site/service-menu";
 import { TravelNote } from "@/components/site/travel-note";
+import { MaintenancePlans } from "@/components/site/plans";
 import { Reveal } from "@/components/site/motion";
 import { pageHead } from "@/components/site/seo";
 
@@ -42,12 +45,14 @@ function ServicesPage() {
                   {s.name}
                 </a>
               ))}
-              <a
-                href="#add-ons"
-                className="inline-flex min-h-11 items-center px-2 font-semibold text-ink underline decoration-line-light decoration-2 underline-offset-[6px] hover:decoration-teal-deep"
-              >
-                Add-ons
-              </a>
+              {advertisedExtras(getPublicPricing().config).length > 0 && (
+                <a
+                  href="#add-ons"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-ink underline decoration-line-light decoration-2 underline-offset-[6px] hover:decoration-teal-deep"
+                >
+                  Add-ons
+                </a>
+              )}
             </nav>
           )}
         </div>
@@ -72,6 +77,8 @@ function ServicesPage() {
       </section>
 
       <AddOns />
+
+      <MaintenancePlans />
 
       <section className="bg-stone section-y" aria-labelledby="cap-h">
         <div className="wrap grid gap-6 lg:grid-cols-[5fr_7fr] lg:gap-16">

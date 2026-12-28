@@ -9,7 +9,7 @@ import {
   todayInGeorgia,
   type InquiryInput,
 } from "../../src/shared/inquiry";
-import { planById, PLANS, type MemberDto, type PlanStatusDto } from "../../src/shared/plans";
+import { planById, type MemberDto, type PlanStatusDto } from "../../src/shared/plans";
 import { fail, json, readJson } from "./http";
 import { storeInquiry } from "./inquiries";
 import type { Env } from "./types";
@@ -75,7 +75,7 @@ const newToken = () =>
 
 const memberUpdate = z
   .object({
-    planId: z.enum(PLANS.map((p) => p.id) as [string, ...string[]]).optional(),
+    planId: z.string().max(40).optional(),
     paused: z.boolean().optional(),
     newLink: z.boolean().optional(),
   })
@@ -112,6 +112,10 @@ export async function ownerMembers(
   if (req.method !== "PUT") return null;
   const p = memberUpdate.safeParse(await readJson(req, 1024));
   if (!p.success) return fail(400, "invalid", "The update was not valid.");
+  // Only an offered plan can be newly given; a member already on one keeps it (pause, new link, end).
+  const wanted = p.data.planId;
+  if (wanted && wanted !== current?.plan_id && !planById(wanted)?.offered)
+    return fail(400, "invalid", "That plan is not offered right now.");
   if (!current) {
     if (!p.data.planId) return fail(400, "invalid", "Choose a plan.");
     await env.DB.prepare(

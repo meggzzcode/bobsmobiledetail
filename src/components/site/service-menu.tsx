@@ -6,6 +6,7 @@ import { VEHICLES } from "@/features/quote/options";
 import { getPublicPricing } from "@/features/quote/pricing-client";
 import {
   PRICE_CATEGORIES,
+  advertisedExtras,
   extraPriceFor,
   formatCents,
   priceFor,
@@ -96,13 +97,19 @@ export function ServiceMenuEntry({ s }: { s: Service }) {
         <PriceLine s={s} className="mt-3 font-display text-2xl font-bold text-ink" />
         <SizePrices id={s.id} />
         <div className="mt-3 flex flex-wrap items-center gap-x-6">
-          <Link
-            to="/request-quote"
-            search={quoteSearch(s)}
-            className="group inline-flex min-h-12 items-center gap-2 border-b-2 border-teal-deep font-semibold text-teal-deep hover:text-ink"
-          >
-            Get a quote for {s.name} <Arrow />
-          </Link>
+          {s.unavailable ? (
+            <p className="inline-flex min-h-12 items-center font-semibold text-muted-ink">
+              Temporarily not available
+            </p>
+          ) : (
+            <Link
+              to="/request-quote"
+              search={quoteSearch(s)}
+              className="group inline-flex min-h-12 items-center gap-2 border-b-2 border-teal-deep font-semibold text-teal-deep hover:text-ink"
+            >
+              Get a quote for {s.name} <Arrow />
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -142,7 +149,7 @@ function addOnPrice(config: PricingConfig, e: PricingExtra): string {
 /** The add-ons Bob currently offers, from the same pricing settings the quote form uses. */
 export function AddOns() {
   const { config } = getPublicPricing();
-  const extras = config.extras.filter((e) => e.active);
+  const extras = advertisedExtras(config);
   if (extras.length === 0) return null;
   return (
     <section

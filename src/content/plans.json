@@ -1,0 +1,19 @@
+{
+  "offered": true,
+  "plans": [
+    {
+      "id": "monthly",
+      "name": "Monthly",
+      "visitsPerMonth": 1,
+      "offered": true,
+      "prices": { "car": "120", "suv": "140", "truck": "150", "large-suv": "160" }
+    },
+    {
+      "id": "twice-monthly",
+      "name": "Twice a month",
+      "visitsPerMonth": 2,
+      "offered": true,
+      "prices": { "car": "100", "suv": "115", "truck": "125", "large-suv": "135" }
+    }
+  ]
+}

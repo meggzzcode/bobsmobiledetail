@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { DEMO_MODE } from "@/config/demo";
 import { getMember, saveMember } from "@/features/members";
 import { formatLocalDateLong } from "@/features/scheduling";
-import { PLANS, type MemberDto } from "@/shared/plans";
+import { OFFERED_PLANS, type MemberDto } from "@/shared/plans";
 import { smsHref } from "@/shared/phone";
 
 /** The text Bob sends after confirming: time, visits left and the customer's own plan link. */
@@ -42,6 +42,8 @@ export function MemberCard({
     getMember(id).then(setMember, (e: Error) => setFailed(e.message));
   }, [id, stamp]);
   if (DEMO_MODE) return null;
+  // Plans switched off: nothing to offer. Someone already on a plan still shows, and can be ended.
+  if (!OFFERED_PLANS.length && !member && !failed) return null;
   const save = (update: Parameters<typeof saveMember>[1]) => {
     setFailed("");
     saveMember(id, update).then(setMember, (e: Error) => setFailed(e.message));
@@ -61,7 +63,7 @@ export function MemberCard({
           {failed}
         </p>
       )}
-      {member === null && (
+      {member === null && OFFERED_PLANS.length > 0 && (
         <label className="block text-sm font-semibold text-ink">
           Add to a membership plan
           <select
@@ -70,7 +72,7 @@ export function MemberCard({
             className="mt-1.5 block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base font-normal"
           >
             <option value="">Choose a plan…</option>
-            {PLANS.map((p) => (
+            {OFFERED_PLANS.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}
               </option>

@@ -136,12 +136,24 @@ function ReturningPage() {
   }, [jumps]);
 
   // "Last time": Bob's record behind a member's private link, else what this phone sent before.
-  const lastName = member?.last?.service;
-  const lastService = services.find((s) =>
-    lastName ? s.name.toLowerCase() === lastName.toLowerCase() : s.id === saved?.serviceId,
-  );
+  const recorded = member?.last?.service;
+  // A service Bob has since hidden or paused is not offered again from "last time".
+  const switchedOff =
+    !!recorded &&
+    pricingConfig.services.some(
+      (s) => s.name.toLowerCase() === recorded.toLowerCase() && !(s.visible && s.available),
+    );
+  const lastName = switchedOff ? undefined : recorded;
+  const lastService = switchedOff
+    ? undefined
+    : services.find((s) =>
+        lastName ? s.name.toLowerCase() === lastName.toLowerCase() : s.id === saved?.serviceId,
+      );
   const lastTitle = lastName ?? lastService?.name;
-  const lastIds = member ? (member.last?.extraIds ?? []) : (saved?.extras ?? []);
+  // Add-ons since switched off or removed are dropped: one switch takes them away here too.
+  const lastIds = (member ? (member.last?.extraIds ?? []) : (saved?.extras ?? [])).filter((id) =>
+    pricingConfig.extras.some((x) => x.id === id && x.active),
+  );
   const lastAddOns = lastService
     ? applicableExtras(pricingConfig, lastService).filter((x) => lastIds.includes(x.id))
     : [];
@@ -151,12 +163,12 @@ function ReturningPage() {
   const service = services.find((s) => s.id === serviceId);
   const offered = service ? applicableExtras(pricingConfig, service) : [];
   const chosen = offered.filter((e) => extras.includes(e.id));
-  // Work from last time that is not a current tick box: Bob's own extra line, and add-ons (or a whole
-  // service) no longer on the list. It goes to Bob in words, and he prices it.
+  // Work from last time that is not a current tick box: Bob's own extra line, and add-ons that do not go with
+  // that service. It goes to Bob in words, and he prices it.
   const unlisted = [
     ...lastIds
       .filter((id) => !lastAddOns.some((x) => x.id === id))
-      .map((id) => pricingConfig.extras.find((x) => x.id === id)?.name ?? id.replace(/-/g, " ")),
+      .map((id) => pricingConfig.extras.find((x) => x.id === id)!.name),
     ...(member?.last?.also ? [member.last.also] : []),
   ];
   const carried = repeating ? unlisted.filter((text) => !dropped.includes(text)) : [];

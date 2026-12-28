@@ -96,6 +96,16 @@ export const SHAPES = {
       includedIn: [],
     }),
   },
+  plans: {
+    offered: false,
+    plans: list({
+      id: "",
+      name: "",
+      visitsPerMonth: 0,
+      offered: false,
+      prices: { car: "", suv: "", truck: "", "large-suv": "" },
+    }),
+  },
   travel: {
     // "" / "confirm" = travel confirmed individually (the safe default: never assumed free or charged).
     policy: "",

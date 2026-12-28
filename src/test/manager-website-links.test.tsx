@@ -48,7 +48,7 @@ describe("Manager > My website with the editor connected", () => {
       .map((a) => a.getAttribute("href") ?? "")
       .filter((h) => h.includes("/file/"))
       .map((h) => h.split("/file/")[1]);
-    expect(entries).toHaveLength(8);
+    expect(entries).toHaveLength(9);
     for (const e of entries) expect(files, e).toContain(e);
   });
 });

@@ -465,6 +465,74 @@ content:
               description: "Type the service name as written in Services & Prices. An extra is never offered or charged with a service listed here.",
             }
 
+  # ───────────── Maintenance plans ─────────────
+  - name: maintenance-plans
+    label: "Maintenance plans"
+    type: file
+    path: src/content/plans.json
+    format: json
+    fields:
+      - name: offered
+        label: "Offer maintenance plans"
+        type: boolean
+        description: "Turn off to remove maintenance plans from the whole website and stop adding new members. People already on a plan stay in your Manager until you end it."
+      - name: plans
+        label: "Plans"
+        type: object
+        list:
+          max: 2
+        description: "To stop offering a plan, switch it off instead of deleting it, so members keep its name."
+        fields:
+          - { name: id, label: "Permanent ID", type: string, hidden: true }
+          - { name: name, label: "Plan name", type: string }
+          - { name: offered, label: "Offer this plan", type: boolean }
+          - { name: visitsPerMonth, label: "Visits each month", type: number, hidden: true }
+          - name: prices
+            label: "Price per visit by vehicle"
+            type: object
+            description: "Shown on the website only when 'I have confirmed these prices' is on in Services & Prices."
+            fields:
+              - {
+                  name: car,
+                  label: "Car / Sedan price per visit",
+                  type: string,
+                  pattern:
+                    {
+                      regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                      message: "Dollars only, e.g. 120 or 120.50",
+                    },
+                }
+              - {
+                  name: suv,
+                  label: "SUV / Crossover price per visit",
+                  type: string,
+                  pattern:
+                    {
+                      regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                      message: "Dollars only, e.g. 120 or 120.50",
+                    },
+                }
+              - {
+                  name: truck,
+                  label: "Truck / Van price per visit",
+                  type: string,
+                  pattern:
+                    {
+                      regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                      message: "Dollars only, e.g. 120 or 120.50",
+                    },
+                }
+              - {
+                  name: large-suv,
+                  label: "Large SUV / 3-row price per visit",
+                  type: string,
+                  pattern:
+                    {
+                      regex: '^\$?\d{1,6}(\.\d{1,2})?$',
+                      message: "Dollars only, e.g. 120 or 120.50",
+                    },
+                }
+
   # ───────────── Travel policy ─────────────
   - name: travel
     label: "Travel Charges"

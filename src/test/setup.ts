@@ -37,3 +37,9 @@ vi.mock("@/content/services.json", async () => {
   return { default: { ...real, services: real.services.map((s) => ({ ...s, prices: {} })) } };
 });
 vi.mock("@/content/extras.json", () => ({ default: { extras: [] } }));
+// Likewise Bob's plan switches: tests run with plans on; plan-switches.test.tsx turns them off.
+vi.mock("@/content/plans.json", async () => {
+  const real = (await vi.importActual<{ default: { plans: object[] } }>("@/content/plans.json"))
+    .default;
+  return { default: { offered: true, plans: real.plans.map((p) => ({ ...p, offered: true })) } };
+});

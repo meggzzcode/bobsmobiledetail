@@ -352,6 +352,19 @@ export function applicableExtras(
 }
 
 /**
+ * Extras worth advertising: switched on, and (when tied to services) at least one of those services can still be
+ * requested. Hiding or pausing every such service takes the add-on off the site too.
+ */
+export function advertisedExtras(
+  config: Pick<PricingConfig, "extras" | "services">,
+): PricingExtra[] {
+  const open = config.services.filter((s) => s.visible && s.available);
+  return config.extras.filter(
+    (e) => e.active && (!e.appliesTo.length || open.some((s) => extraProblem(e, s.id) === null)),
+  );
+}
+
+/**
  * Drops every selected extra that is no longer valid (unknown/inactive, not for this service, already
  * included in it, or listed twice). Returns the cleaned selection AND what was removed so the UI can say so.
  */

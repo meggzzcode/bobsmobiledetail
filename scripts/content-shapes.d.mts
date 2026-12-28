@@ -13,6 +13,7 @@ export type ContentFiles = {
   home: typeof import("../src/content/home.json");
   extras: typeof import("../src/content/extras.json");
   travel: typeof import("../src/content/travel.json");
+  plans: typeof import("../src/content/plans.json");
 };
 export const SHAPES: ContentFiles;
 export function list<T>(item: T): T[];

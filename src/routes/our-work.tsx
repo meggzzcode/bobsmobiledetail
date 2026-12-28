@@ -258,7 +258,7 @@ function WorkPage() {
                   >
                     <ChevronRight aria-hidden="true" />
                   </button>
-                  {svc && (
+                  {svc && !svc.unavailable && (
                     <Link
                       to="/request-quote"
                       search={{ service: svc.id }}

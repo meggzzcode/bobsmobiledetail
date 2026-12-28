@@ -1,10 +1,24 @@
-/** Membership plans. SAMPLE plans for the preview only: replace with Bob's real ones before any release. */
-export const PLANS = [
-  { id: "monthly", label: "Monthly (sample plan)", visitsPerMonth: 1 },
-  { id: "twice-monthly", label: "Twice a month (sample plan)", visitsPerMonth: 2 },
-] as const;
+/**
+ * Maintenance plans, edited by the owner (src/content/plans.json, Pages CMS "Maintenance plans"). Used by the
+ * site, the Manager and the Worker. PLANS holds every plan so an existing member always shows its name;
+ * OFFERED_PLANS is what can be advertised or newly added (empty when the main switch is off).
+ */
+import plansRaw from "../content/plans.json";
+import { fillFile } from "../../scripts/content-shapes.mjs";
 
-export type PlanId = (typeof PLANS)[number]["id"];
+const file = fillFile("plans", plansRaw);
+
+export const PLANS = file.plans
+  .filter((p) => p.id)
+  .map((p) => ({
+    id: p.id,
+    label: p.name.trim() || "Maintenance plan",
+    visitsPerMonth: p.visitsPerMonth,
+    /** Per visit, by vehicle size: text dollars as the owner typed them. */
+    prices: p.prices,
+    offered: file.offered && p.offered && !!p.name.trim(),
+  }));
+export const OFFERED_PLANS = PLANS.filter((p) => p.offered);
 export const planById = (id: string) => PLANS.find((p) => p.id === id);
 
 export interface NextVisitDto {
