@@ -20,7 +20,10 @@ export const STAGING = {
   build: {
     VITE_APP_ENV: "staging",
     VITE_SITE_URL: "https://bobs-detail-staging.green-tree-62df.workers.dev",
-    VITE_TURNSTILE_SITE_KEY: "0x4AAAAAAGdUFts4d9Wm6gOv",
+    // Cloudflare's public always-pass TEST key (owner approved, staging only, 2026-12-28): the real check rejects
+    // the in-app browser used for review. Staging is behind access keys. To restore the real check, put back
+    // "0x4AAAAAAGdUFts4d9Wm6gOv" and set the TURNSTILE_SECRET Worker secret from the Cloudflare dashboard.
+    VITE_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
     VITE_CMS_URL:
       "https://app.pagescms.org/github/meggzzcode/bobsmobiledetail/claude%2Fbobs-detail-website-engineering-ag2ue4",
   },
