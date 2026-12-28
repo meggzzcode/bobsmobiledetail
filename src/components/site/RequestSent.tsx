@@ -34,7 +34,7 @@ export function RequestSent({ data }: { data: SentRequest }) {
 
   return (
     <div role="status" data-testid="request-sent">
-      <div className="step-in overflow-hidden rounded-xl border border-line-light bg-white shadow-lg">
+      <div className="step-in overflow-hidden rounded-xl border border-line-light bg-white shadow-lift">
         <div className="bg-ink px-5 py-6 text-center text-white">
           <span className="pop-in mx-auto grid size-16 place-items-center rounded-full bg-teal text-ink">
             <svg

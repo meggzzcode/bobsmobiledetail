@@ -264,13 +264,14 @@ function ReturningPage() {
 
   return (
     <>
-      <section className="border-b border-line-light bg-paper">
-        <div className="wrap max-w-xl py-5 sm:py-10">
-          <p className="eyebrow text-teal-deep">Returning customer</p>
-          <h1 className="h-display mt-2 text-[2.1rem] text-ink sm:text-[2.6rem]">
+      <section className="on-dark border-b-4 border-teal bg-ink text-white">
+        <div className="wrap max-w-xl py-7 sm:py-12">
+          <p className="eyebrow text-teal">Returning customer</p>
+          <h1 className="h-display mt-2 text-[2.4rem] sm:text-[3.25rem]">
             {who ? `Welcome back, ${who}.` : "Welcome back."}
           </h1>
-          <p className="mt-2 text-slate">
+          <p className="mt-3 text-lg text-white">Good to have you again.</p>
+          <p className="mt-1 text-mist">
             Pick what you need. Bob texts you to lock in the time, and you’re not booked until he
             does.
           </p>
@@ -311,7 +312,7 @@ function ReturningPage() {
                 </select>
               </label>
               {lastTitle && (
-                <div className="step-in overflow-hidden rounded-xl bg-ink p-4 text-white shadow-lg">
+                <div className="step-in overflow-hidden rounded-xl border-t-4 border-teal bg-ink p-5 text-white shadow-lift">
                   <p className="text-sm text-mist">
                     Last time
                     {member?.last ? ` · ${formatLocalDateLong(member.last.date)}` : ""}

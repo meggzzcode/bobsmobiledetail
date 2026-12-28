@@ -13,7 +13,7 @@ import {
   type PricingConfig,
   type PricingExtra,
 } from "@/shared/pricing";
-import { Arrow } from "./Arrow";
+import { btn } from "./btn";
 import { Photo } from "./Photo";
 import { PriceLine, quoteSearch } from "./service-catalogue";
 
@@ -28,18 +28,14 @@ function SizePrices({ id }: { id: string }) {
   if (!rows.some((r) => r.p.state === "priced")) return null;
   return (
     <dl
-      className="mt-3 grid max-w-xl grid-cols-2 gap-px overflow-hidden rounded-md border border-line-light bg-line-light lg:grid-cols-4"
+      className="mt-3 divide-y divide-line-light border-y border-line-light"
       aria-label="Price by vehicle size"
     >
       {rows.map(({ c, p }) => (
-        <div key={c} className="flex flex-col justify-between gap-1 bg-white px-3 py-2">
-          <dt className="text-sm leading-snug text-muted-ink">{vehicleName(c)}</dt>
-          <dd className="font-display text-2xl leading-none font-bold text-ink">
-            {p.state === "priced" ? (
-              formatCents(p.cents)
-            ) : (
-              <span className="text-base">Bob quotes</span>
-            )}
+        <div key={c} className="flex items-baseline justify-between gap-3 py-1.5">
+          <dt className="text-sm text-muted-ink">{vehicleName(c)}</dt>
+          <dd className="shrink-0 font-semibold text-ink">
+            {p.state === "priced" ? formatCents(p.cents) : "Bob quotes"}
           </dd>
         </div>
       ))}
@@ -49,7 +45,7 @@ function SizePrices({ id }: { id: string }) {
 
 function Bullets({ items, className = "" }: { items: string[]; className?: string }) {
   return (
-    <ul className={`grid gap-1.5 sm:grid-cols-2 ${className}`}>
+    <ul className={`grid gap-1.5 ${className}`}>
       {items.map((inc) => (
         <li key={inc} className="flex gap-2 text-slate">
           <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-teal-deep" aria-hidden="true" />
@@ -61,73 +57,67 @@ function Bullets({ items, className = "" }: { items: string[]; className?: strin
 }
 
 /**
- * One entry of the price menu: photo, focus, name, outcome, the first three inclusions, price (by vehicle size
- * where prices are published) and the quote action preselected to this service. The longer description and the
- * rest of the inclusions sit behind "Details". The photo is capped near its own pixel width so it stays sharp.
+ * One card of the price menu: equal photo crop, name, one line, price by vehicle size (where published) and one
+ * quote button preselected to this service. Who it suits, the description and inclusions sit behind "Details".
  */
 export function ServiceMenuEntry({ s }: { s: Service }) {
   const [open, setOpen] = useState(false);
   const detailId = useId();
   const all = s.inclusions.filter((i) => i.trim());
-  const shown = all.slice(0, 3);
-  const rest = all.slice(3);
   const note = s.priceMode !== "quote" ? priceNote : "";
   return (
     <article
       id={s.id}
-      className="grid scroll-mt-20 grid-cols-[8.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 py-7 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-x-8 sm:py-10 md:scroll-mt-28 lg:grid-cols-[18.75rem_minmax(0,1fr)] lg:gap-x-14"
+      className="flex min-w-0 scroll-mt-20 flex-col overflow-hidden rounded-xl border border-line-light bg-white shadow-soft md:scroll-mt-28"
     >
       <Photo
         src={s.image}
         alt={s.imageAlt}
         ratio=""
-        sizes="(min-width: 1024px) 300px, (min-width: 640px) 240px, 136px"
-        className="paint-sweep photo-lift aspect-[4/5] w-full self-start rounded-md sm:row-span-2"
+        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+        className="aspect-[3/2] w-full sm:aspect-[4/3]"
       />
-      <div className="min-w-0 self-center sm:self-start">
-        <p className="eyebrow text-teal-deep">{s.focus}</p>
-        <h2 className="h-sub mt-1 text-ink sm:text-[2.25rem]">{s.name}</h2>
-        <p className="mt-1.5 text-base leading-snug text-ink sm:text-lg">{s.tagline}</p>
-      </div>
-      <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
-        <p className="text-base text-muted-ink">
-          <span className="font-semibold text-ink">Best for:</span> {s.bestFor}
-        </p>
-        {shown.length > 0 && <Bullets items={shown} className="mt-3" />}
+      <div className="flex min-w-0 flex-col p-5">
+        <h2 className="h-sub text-ink">{s.name}</h2>
+        <p className="mt-2 min-h-[2.75em] text-base leading-snug text-muted-ink">{s.tagline}</p>
         <PriceLine s={s} className="mt-3 font-display text-2xl font-bold text-ink" />
         <SizePrices id={s.id} />
-        <div className="mt-3 flex flex-wrap items-center gap-x-6">
-          {s.unavailable ? (
-            <p className="inline-flex min-h-12 items-center font-semibold text-muted-ink">
-              Temporarily not available
-            </p>
-          ) : (
-            <Link
-              to="/request-quote"
-              search={quoteSearch(s)}
-              className="group inline-flex min-h-12 items-center gap-2 border-b-2 border-teal-deep font-semibold text-teal-deep hover:text-ink"
-            >
-              Get a quote for {s.name} <Arrow />
-            </Link>
-          )}
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls={detailId}
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline decoration-line-light decoration-2 underline-offset-4 hover:decoration-teal-deep"
+        {s.unavailable ? (
+          <p className="mt-4 flex min-h-12 items-center font-semibold text-muted-ink">
+            Temporarily not available
+          </p>
+        ) : (
+          <Link
+            to="/request-quote"
+            search={quoteSearch(s)}
+            className={btn({
+              variant: "primary",
+              className: "mt-4 w-full px-3 py-2 text-center whitespace-normal",
+            })}
           >
-            {open ? "Hide details" : "Details"}
-            <ChevronDown
-              className={`size-4 transition-transform duration-(--motion-fast) motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-        <div id={detailId} hidden={!open} className="max-w-xl pb-1">
-          <p className="mt-2 text-slate">{s.description}</p>
-          {rest.length > 0 && <Bullets items={rest} className="mt-3" />}
-          {note && <p className="mt-3 text-sm text-muted-ink">{note}</p>}
+            Get a quote for {s.name}
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls={detailId}
+          className="mt-1 inline-flex min-h-11 items-center gap-1.5 self-center text-sm font-semibold text-ink"
+        >
+          {open ? "Hide details" : "Details"}
+          <ChevronDown
+            className={`size-4 transition-transform duration-(--motion-fast) motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+        <div id={detailId} hidden={!open} className="border-t border-line-light pt-3 text-sm">
+          <p className="text-slate">{s.description}</p>
+          <p className="mt-2 text-muted-ink">
+            <span className="font-semibold text-ink">Best for:</span> {s.bestFor}
+          </p>
+          {all.length > 0 && <Bullets items={all} className="mt-3" />}
+          {note && <p className="mt-3 text-muted-ink">{note}</p>}
         </div>
       </div>
     </article>

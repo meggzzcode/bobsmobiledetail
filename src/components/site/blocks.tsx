@@ -122,15 +122,13 @@ export function RatingBadge({ tone = "dark" }: { tone?: "dark" | "light" }) {
 }
 
 export function ServicePanel({ s }: { s: Service }) {
-  // Catalogue entry, no card box: photo, focus, name, plain outcome, best fit, price, and one quote action
-  // that carries the chosen service into the quote form. On phones the entry is a compact photo-left row.
-  const inclusions = s.inclusions.filter((i) => i.trim()).slice(0, 3);
+  // One calm card: equal photo crop, name, one line, price, and one quote button that carries the service.
   return (
-    <article className="group/tile grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 md:flex md:flex-col">
+    <article className="group/tile flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-line-light bg-white shadow-soft">
       <Link
         to="/services"
         hash={s.id}
-        className="photo-lift paint-sweep block overflow-hidden rounded-sm max-md:self-start"
+        className="photo-lift block overflow-hidden"
         tabIndex={-1}
         aria-hidden="true"
       >
@@ -138,44 +136,35 @@ export function ServicePanel({ s }: { s: Service }) {
           src={s.image}
           alt=""
           ratio=""
-          sizes="(min-width: 768px) 33vw, 88px"
-          className="aspect-square md:aspect-[4/5]"
+          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+          className="aspect-[3/2] sm:aspect-[4/3]"
         />
       </Link>
-      <div className="flex min-w-0 grow flex-col md:pt-5">
-        <p className="eyebrow text-teal-deep">{s.focus}</p>
-        <h3 className="h-sub mt-1 text-ink md:mt-2">{s.name}</h3>
-        <p className="mt-1.5 text-base leading-snug text-ink md:mt-2">{s.tagline}</p>
-        <p className="mt-1.5 text-sm text-muted-ink">
-          <span className="font-semibold text-ink">Best for:</span> {s.bestFor}
-        </p>
-        {inclusions.length > 0 && (
-          <p className="mt-1.5 text-sm text-muted-ink">
-            <span className="font-semibold text-ink">Includes:</span> {inclusions.join(", ")}
-          </p>
-        )}
-        <PriceLine s={s} className="mt-2 text-sm font-semibold text-ink md:mt-3" />
-        <div className="mt-auto flex flex-col items-start pt-1 md:pt-3">
+      <div className="flex min-w-0 grow flex-col p-5">
+        <h3 className="h-sub text-ink">
+          <Link to="/services" hash={s.id} className="rounded-sm hover:text-teal-deep">
+            {s.name}
+          </Link>
+        </h3>
+        <p className="mt-2 text-base leading-snug text-muted-ink">{s.tagline}</p>
+        <div className="mt-auto pt-4">
+          <PriceLine s={s} className="font-semibold text-ink" />
           {s.unavailable ? (
-            <p className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-ink">
+            <p className="mt-3 flex min-h-12 items-center font-semibold text-muted-ink">
               Temporarily not available
             </p>
           ) : (
             <Link
               to="/request-quote"
               search={{ service: s.id }}
-              className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-deep underline decoration-teal-deep/40 decoration-1 underline-offset-4 hover:decoration-teal-deep"
+              className={btn({
+                variant: "primary",
+                className: "mt-3 w-full px-3 py-2 text-center whitespace-normal",
+              })}
             >
-              Get a quote for {s.name} <Arrow />
+              Get a quote for {s.name}
             </Link>
           )}
-          <Link
-            to="/services"
-            hash={s.id}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-muted-ink underline decoration-line-light decoration-1 underline-offset-4 hover:text-ink hover:decoration-teal-deep"
-          >
-            Details<span className="sr-only"> for {s.name}</span>
-          </Link>
         </div>
       </div>
     </article>
@@ -184,62 +173,51 @@ export function ServicePanel({ s }: { s: Service }) {
 
 export function Reviews() {
   const r = business.rating;
-  const [lead, ...rest] = reviews.items;
-  if (!lead) return null;
-  // Editorial pull-quote: one featured line, then at most two quieter ones. No carousel.
+  const items = reviews.items.slice(0, 3);
+  if (!items.length) return null;
+  // Rating beside the heading, then up to three equal quote cards. No carousel.
   return (
     <section className="bg-paper section-y" aria-labelledby="reviews-h">
-      <div className="wrap grid gap-8 sm:gap-10 lg:grid-cols-[4fr_8fr] lg:gap-16">
-        <Reveal>
-          <p className="eyebrow mb-3 text-teal-deep">Customer feedback</p>
-          <h2 id="reviews-h" className="h-section text-ink">
-            {reviews.heading}
-          </h2>
+      <div className="wrap">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="eyebrow mb-3 text-teal-deep">Customer feedback</p>
+            <h2 id="reviews-h" className="h-section text-ink">
+              {reviews.heading}
+            </h2>
+          </div>
           {r.show && r.value && (
-            <div className="mt-5 sm:mt-7">
-              <p className="font-display text-[2.5rem] leading-none font-bold text-ink">
-                {r.value}
-                <span className="text-2xl text-muted-ink"> / 5</span>
-              </p>
-              <p className="mt-1 text-sm text-ink">
+            <div className="text-sm text-ink">
+              <p>
+                <strong className="font-display text-3xl font-bold">{r.value} / 5</strong>{" "}
                 {r.source} rating from {r.count} reviews
               </p>
-              <p className="mt-1 text-sm text-muted-ink">{r.note}</p>
+              {r.note && <p className="mt-1 text-muted-ink">{r.note}</p>}
               <a
                 href={reviews.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
+                className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
               >
                 View on Google (opens in a new tab)
               </a>
             </div>
           )}
-        </Reveal>
-        <Reveal delay={80}>
-          <figure className="rounded-sm border-l-4 border-teal-deep bg-warm py-5 pr-5 pl-5 sm:py-7 sm:pr-8 sm:pl-7">
-            <blockquote className="font-display text-[clamp(1.6rem,1.1rem+2vw,2.6rem)] leading-[1.1] font-bold text-ink">
-              “{lead.quote}”
-            </blockquote>
-            <figcaption className="mt-3 text-sm text-muted-ink">
-              <span className="eyebrow mr-2 text-teal-deep">{lead.theme}</span> {lead.attribution}
-            </figcaption>
-          </figure>
-          {rest.length > 0 && (
-            <ul className="mt-8 grid gap-6 border-t border-line-light pt-6 sm:grid-cols-2 sm:gap-10 sm:pt-8">
-              {rest.slice(0, 2).map((q) => (
-                <li key={q.quote}>
-                  <blockquote className="font-display text-[1.3rem] leading-[1.15] font-bold text-ink sm:text-[1.5rem]">
-                    “{q.quote}”
-                  </blockquote>
-                  <p className="mt-2 text-sm text-muted-ink">
-                    <span className="eyebrow mr-2 text-teal-deep">{q.theme}</span> {q.attribution}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Reveal>
+        </div>
+        <ul className="mt-6 grid gap-4 sm:mt-8 md:grid-cols-3 lg:gap-6">
+          {items.map((q) => (
+            <li key={q.quote}>
+              <figure className="flex h-full flex-col justify-between gap-4 rounded-xl border border-line-light bg-white p-6 shadow-soft">
+                <blockquote className="font-display text-2xl leading-[1.15] font-bold text-ink">
+                  “{q.quote}”
+                </blockquote>
+                <figcaption className="text-sm text-muted-ink">
+                  <span className="eyebrow mr-2 text-teal-deep">{q.theme}</span> {q.attribution}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

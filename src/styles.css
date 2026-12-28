@@ -129,6 +129,11 @@
   --line-dark: #2f3e43;
   --line-light: #d8ddd9;
 
+  /* Depth: soft, ink-tinted, layered. One set for the whole public site. */
+  --shadow-btn: 0 1px 2px rgb(15 23 25 / 0.16), 0 4px 12px -6px rgb(15 23 25 / 0.3);
+  --shadow-soft: 0 1px 2px rgb(15 23 25 / 0.05), 0 10px 28px -14px rgb(15 23 25 / 0.2);
+  --shadow-lift: 0 2px 4px rgb(15 23 25 / 0.06), 0 24px 48px -20px rgb(15 23 25 / 0.34);
+
   /* Motion tokens (see docs/DESIGN-SYSTEM.md). Reduced-motion rules below zero these out. */
   --motion-fast: 180ms;
   --motion-base: 500ms;
@@ -291,30 +296,31 @@
   padding-inline: var(--gutter);
 }
 
-/* Section rhythm: mobile 40, tablet 56-64, desktop 64-96. */
+/* Section rhythm: mobile 48, tablet 64-80, desktop 80-112. */
 @utility section-y {
-  padding-block: 2.5rem;
+  padding-block: 3rem;
   @media (min-width: 640px) {
-    padding-block: clamp(3.25rem, 2.2rem + 2.2vw, 4.5rem);
+    padding-block: clamp(4rem, 2.4rem + 2.6vw, 5rem);
   }
   @media (min-width: 1024px) {
-    padding-block: clamp(4rem, 2.4rem + 4vw, 6rem);
+    padding-block: clamp(5rem, 3rem + 4vw, 7rem);
   }
 }
 
 /* ---------------------------------------------------------------------------------------------
- * Type scale (fluid). hero 38-76 / section 28-48 / sub 20-30 / body 16-18.
+ * Type scale (fluid). hero 38-84 / section 30-52 / sub 20-30 / body 16-18.
  * ------------------------------------------------------------------------------------------- */
 @utility h-display {
-  font-size: clamp(2.4rem, 1.3rem + 3.6vw, 4.75rem);
-  font-weight: 700;
-  line-height: 0.98;
+  font-size: clamp(2.4rem, 1.2rem + 4vw, 5.25rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.008em;
 }
 
 @utility h-section {
-  font-size: clamp(1.75rem, 1.1rem + 2.2vw, 3rem);
+  font-size: clamp(1.875rem, 1.15rem + 2.5vw, 3.25rem);
   font-weight: 700;
-  line-height: 1.02;
+  line-height: 1;
 }
 
 @utility h-sub {
@@ -389,181 +395,6 @@
 .hero-settle {
   animation: hero-settle var(--motion-slow) var(--ease-out) both;
   transform-origin: 50% 40%;
-}
-
-/* Scrubbed story ("From foam to finish"). Default and fallback: a plain row of captioned photos. Enhanced only
-   where scroll-driven animation exists AND motion is allowed: a sticky stage whose beats crossfade, with a slow
-   push-in, as the track scrolls past. CSS only; content is always in the document; nothing is hidden or inert. */
-.scrub-stage {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: 1fr;
-}
-@media (min-width: 640px) {
-  .scrub-stage {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.scrub-beat {
-  margin: 0;
-}
-.scrub-frame {
-  overflow: hidden;
-  border-radius: 0.125rem;
-  aspect-ratio: 4 / 3;
-}
-.scrub-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.scrub-cap {
-  margin-top: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--color-mist, #c9d2d4);
-}
-.scrub-sample {
-  grid-column: 1 / -1;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-mist, #c9d2d4);
-}
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .scrub {
-      --stage-h: min(68svh, 34rem);
-      --stage-top: max(5rem, calc((100svh - var(--stage-h)) / 2));
-      --step: 40svh;
-      /* scroll offset (from the track entering the viewport) at which the stage starts to stick */
-      --a: calc(100svh - var(--stage-top));
-    }
-    @media (max-width: 639px) {
-      .scrub {
-        --step: 28svh;
-        --stage-h: min(58svh, 30rem);
-      }
-    }
-    .scrub-track {
-      view-timeline: --scrub block;
-      /* ignore the page's scroll-padding (the sticky action bar) so the ranges below match the real scroll offsets */
-      view-timeline-inset: 0px 0px;
-      height: calc(var(--stage-h) + (var(--n) - 1) * var(--step));
-    }
-    .scrub-stage {
-      display: block;
-      position: sticky;
-      top: var(--stage-top);
-      height: var(--stage-h);
-      max-width: 52rem;
-      margin-inline: auto;
-      overflow: hidden;
-      border-radius: 0.25rem;
-      background: #172125;
-    }
-    .scrub-beat {
-      position: absolute;
-      inset: 0;
-      z-index: calc(var(--i) + 1);
-    }
-    .scrub-beat:not(:first-of-type) {
-      /* A wipe, not a crossfade: the new photo is revealed over the old one, so there is never a muddy
-         double-exposure frame. (clip-path is the one documented paint-property exception.) */
-      animation: scrub-wipe linear both;
-      animation-timeline: --scrub;
-      animation-range: cover calc(var(--a) + (var(--i) - 0.5) * var(--step)) cover
-        calc(var(--a) + (var(--i) - 0.1) * var(--step));
-    }
-    .scrub-frame {
-      height: 100%;
-      aspect-ratio: auto;
-      border-radius: 0;
-    }
-    .scrub-img {
-      animation: scrub-push linear both;
-      animation-timeline: --scrub;
-      animation-range: cover var(--a) cover calc(var(--a) + (var(--n) - 1) * var(--step));
-    }
-    .scrub-cap {
-      position: absolute;
-      inset: auto 0 0 0;
-      margin: 0;
-      padding: 2.5rem 1.25rem 2.6rem;
-      color: #fff;
-      font-family: var(--font-display, inherit);
-      font-size: 1.5rem;
-      font-weight: 700;
-      line-height: 1.1;
-      background: linear-gradient(to top, rgb(23 33 37 / 0.82), transparent);
-    }
-    /* Captions change in turn (old one out first, new one in last) so two never overlap mid-crossfade. */
-    .scrub-beat .scrub-cap {
-      animation-timeline: --scrub, --scrub;
-      animation-fill-mode: both, forwards;
-      animation-timing-function: linear, linear;
-    }
-    .scrub-beat:first-of-type .scrub-cap {
-      animation-name: scrub-out;
-      animation-fill-mode: forwards;
-      animation-range: cover calc(var(--a) + (var(--i) + 0.25) * var(--step)) cover
-        calc(var(--a) + (var(--i) + 0.45) * var(--step));
-    }
-    .scrub-beat:not(:first-of-type):not(:last-of-type) .scrub-cap {
-      animation-name: scrub-in, scrub-out;
-      animation-range:
-        cover calc(var(--a) + (var(--i) - 0.3) * var(--step)) cover
-          calc(var(--a) + (var(--i) - 0.1) * var(--step)),
-        cover calc(var(--a) + (var(--i) + 0.25) * var(--step)) cover
-          calc(var(--a) + (var(--i) + 0.45) * var(--step));
-    }
-    .scrub-beat:last-of-type:not(:first-of-type) .scrub-cap {
-      animation-name: scrub-in;
-      animation-range: cover calc(var(--a) + (var(--i) - 0.3) * var(--step)) cover
-        calc(var(--a) + (var(--i) - 0.1) * var(--step));
-    }
-    .scrub-sample {
-      position: absolute;
-      z-index: 10;
-      bottom: 0.6rem;
-      left: 1.25rem;
-      right: 1.25rem;
-      padding: 0;
-      background: none;
-      color: rgb(255 255 255 / 0.85);
-    }
-  }
-}
-@keyframes scrub-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes scrub-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes scrub-wipe {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes scrub-push {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.05);
-  }
 }
 
 /* Quiet photo hover on desktop pointers only (no hover-dependent information). */
@@ -743,6 +574,28 @@
 .section-y.bg-warm,
 .section-y.bg-stone {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.09  0 0 0 0 0.13  0 0 0 0 0.15  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.035'/></svg>");
+}
+
+/* Depth utilities (tokens above). */
+@utility shadow-soft {
+  box-shadow: var(--shadow-soft);
+}
+@utility shadow-lift {
+  box-shadow: var(--shadow-lift);
+}
+
+/* A hairline inside every photograph, so light skies and pale paint keep a clean edge. */
+.photo-grade {
+  outline: 1px solid rgb(15 23 25 / 0.08);
+  outline-offset: -1px;
+}
+
+/* Depth on the dark and brand bands: a soft light from one corner. Static. */
+.section-y.bg-ink {
+  background-image: radial-gradient(120% 80% at 0% 0%, var(--surface), transparent 65%);
+}
+.section-y.bg-teal-deep {
+  background-image: linear-gradient(150deg, transparent 35%, rgb(15 23 25 / 0.38));
 }
 
 /* Manager loading: a soft light sweeps the placeholder (transform only); static grey when motion is reduced. */

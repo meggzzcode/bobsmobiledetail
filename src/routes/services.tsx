@@ -59,12 +59,12 @@ function ServicesPage() {
       </section>
 
       <section className="bg-paper pb-8 sm:pb-12" aria-label="Services">
-        <div className="wrap divide-y divide-line-light border-t border-line-light">
+        <div className="wrap grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
           {services.map((s) => (
             <ServiceMenuEntry key={s.id} s={s} />
           ))}
         </div>
-        <div className="wrap mt-4 space-y-1">
+        <div className="wrap mt-6 space-y-1">
           {priceNote && <p className="text-sm text-muted-ink">{priceNote}</p>}
           <TravelNote />
           <Link

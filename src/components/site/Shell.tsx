@@ -83,7 +83,7 @@ export function Header() {
     closeMenu(false);
   }, [pathname, closeMenu]);
   return (
-    <header className="sticky top-0 z-40 border-b border-line-light bg-paper">
+    <header className="sticky top-0 z-40 border-b border-line-light bg-paper shadow-soft">
       <div className="wrap flex min-h-[4.25rem] flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1 lg:min-h-[5rem]">
         <Link to="/" className="min-w-0 shrink rounded-sm">
           <Logo />
@@ -106,7 +106,12 @@ export function Header() {
         <div className="flex shrink-0 items-center gap-3">
           <Link
             to="/returning-customer"
-            className="inline-flex min-h-11 max-w-[5.5rem] max-[359px]:hidden items-center rounded-sm text-right text-[0.8rem] leading-tight font-semibold text-teal-deep underline underline-offset-4 2xl:max-w-none 2xl:text-sm"
+            className={btn({
+              variant: "outlineLight",
+              size: "sm",
+              className:
+                "max-w-[7.5rem] border-teal-deep bg-teal-deep/5 px-3 text-center text-[0.8rem] leading-tight whitespace-normal text-teal-deep max-[359px]:hidden 2xl:max-w-none 2xl:text-sm",
+            })}
           >
             Returning customer?
           </Link>
@@ -156,11 +161,15 @@ export function Header() {
               </nav>
               <ul className="flex flex-wrap gap-x-6 pt-2">
                 {MORE_NAV.map((n) => (
-                  <li key={n.to}>
+                  <li key={n.to} className={n.to === "/returning-customer" ? "w-full pt-2" : ""}>
                     <Link
                       to={n.to}
                       onClick={() => closeMenu(false)}
-                      className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4 data-[status=active]:text-teal"
+                      className={
+                        n.to === "/returning-customer"
+                          ? btn({ variant: "outlineDark", className: "w-full border-teal" })
+                          : "inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4 data-[status=active]:text-teal"
+                      }
                     >
                       {n.label}
                     </Link>
@@ -234,7 +243,7 @@ export function MobileBar() {
       aria-label="Contact Bob"
       data-mobilebar
       hidden={typing || heroCtaVisible}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line-light bg-paper lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line-light bg-paper shadow-lift lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="grid grid-cols-[auto_auto_1fr] gap-2 px-3 py-2">
@@ -322,7 +331,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
     "inline-flex min-h-11 items-center transition-colors duration-(--motion-fast) hover:text-white";
   return (
     <footer className="on-dark bg-ink-2 text-mist">
-      <div className="wrap grid gap-6 py-8 md:grid-cols-[1.2fr_1fr_1fr] md:gap-12 md:py-12">
+      <div className="wrap grid gap-6 py-8 md:grid-cols-[1.2fr_1fr_1fr] md:gap-12 md:py-16">
         <div>
           <Logo size="lg" tone="dark" />
           <p className="mt-3 max-w-sm text-[0.95rem]">{business.serviceAreaText}</p>
