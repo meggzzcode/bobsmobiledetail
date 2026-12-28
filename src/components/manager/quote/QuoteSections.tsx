@@ -48,6 +48,24 @@ function PreferredTag() {
   );
 }
 
+/** How fresh a request is, in words; older than a day reads as the date. */
+function receivedAgo(iso: string): string {
+  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!Number.isFinite(mins) || mins < 0 || mins >= 24 * 60) return formatWhen(iso);
+  if (mins < 1) return "just now";
+  return mins < 60 ? `${mins} min ago` : `${Math.floor(mins / 60)} hr ago`;
+}
+
+/** One titled group of the summary. */
+function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <div data-testid={`qd-row-${id}`} className="min-w-0">
+      <dt className="text-sm text-muted-ink">{title}</dt>
+      <dd className="min-w-0 break-words leading-snug text-ink">{children}</dd>
+    </div>
+  );
+}
+
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   const shown = rows.filter(([, v]) => v !== "" && v !== null && v !== undefined && v !== false);
   if (!shown.length) return null;
@@ -114,7 +132,6 @@ export function QuoteSections({
   ].filter(Boolean);
   const hasPreference = !!(i.preferredDate || i.preferredTime);
   const [confirmReopen, setConfirmReopen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const status = i.status;
   const finished = status === "completed" || status === "closed";
   // A quote state is only ever stated from the saved quote, never from the status label alone.
@@ -263,97 +280,39 @@ export function QuoteSections({
   const service = i.service || (snap && !snap.serviceId ? "Help me choose" : "");
   const timingShown = !finished && status !== "agreed" ? timing : "";
 
-  // Long values are cut to one line (two for their notes) until the owner asks for everything.
-  const LONG = 34;
-  const canExpand = extras.length > LONG || concerns.length > LONG || noteText.length > LONG;
-  const clamp = (n: 1 | 2) => (expanded ? "" : n === 1 ? "line-clamp-1" : "line-clamp-2");
-
-  // The compact top summary: what Bob needs to answer this customer, one line each, nothing empty.
-  const summary: [string, string, ReactNode][] = [
-    [
-      "vehicle",
-      "Vehicle",
-      (i.makeModel || i.vehicle || where) && (
-        <>
-          {[i.makeModel, i.vehicle].filter(Boolean).join(" · ")}
-          {where && (
-            <span className="block text-sm text-slate" data-testid="qd-row-where">
-              {where}
-            </span>
-          )}
-        </>
-      ),
-    ],
-    [
-      "service",
-      "Service",
-      (service || estimate) && (
-        <>
-          {service}
-          {(estimate || travel) && (
-            <span className="block text-sm text-slate" data-testid="qd-row-estimate">
-              <strong className={price?.totalUnknown ? "text-pink-deep" : "text-ink"}>
-                {estimate}
-              </strong>
-              {estimate && travel && " · "}
-              {travel}
-            </span>
-          )}
-        </>
-      ),
-    ],
-    ["extras", "Extras", extras && <span className={clamp(1)}>{extras}</span>],
-    ["concerns", "Concerns", concerns && <span className={clamp(1)}>{concerns}</span>],
-    // Timing is what Bob needs when replying: it wraps over as many lines as it needs, never clipped.
-    ["timing", "Timing", timingShown && <span data-testid="qd-timing">{timingShown}</span>],
-    [
-      "notes",
-      "Their notes",
-      noteText && (
-        <span data-testid="qd-notes-text" className={`${clamp(2)} whitespace-pre-line`}>
-          {noteText}
-        </span>
-      ),
-    ],
-    [
-      "contact",
-      "Contact",
-      (i.phone || hasEmail(i)) && (
-        <span data-testid="contact-pref" className="block text-sm">
-          {pref ? (
-            <strong className="text-ink">Prefers {CONTACT_LABEL[pref].toLowerCase()}. </strong>
-          ) : (
-            <span className="text-slate">No preferred method given. </span>
-          )}
-          <span className="block text-slate">
-            {i.phone && (
-              <span data-testid="contact-phone" className="whitespace-nowrap">
-                {i.phone}
-              </span>
-            )}
-            {hasEmail(i) && (
-              <span data-testid="contact-email" className="block [overflow-wrap:anywhere]">
-                {i.email}
-              </span>
-            )}
-            {!hasEmail(i) && " · No email address given"}
-          </span>
-        </span>
-      ),
-    ],
-  ];
-  const shown = summary.filter(
-    ([, , v]) => v !== "" && v !== null && v !== undefined && v !== false,
+  // The price block: the service and each extra with what the customer saw, then the estimate.
+  const serviceLine = price?.lines.find((l) => l.key === "service");
+  const extraLines = price?.lines.filter((l) => l.key.startsWith("extra:")) ?? [];
+  const [, estimateLabel = estimate, amount = "", estimateRest = ""] =
+    estimate.match(/^(.*?)(\$[\d,]+(?:\.\d+)?)(.*)$/) ?? [];
+  const chips = concerns ? (i.concerns?.length ? i.concerns : [concerns]) : [];
+  const mapUrl = where
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`
+    : "";
+  const vehicle = [i.makeModel, i.vehicle].filter(Boolean).join(" · ");
+  const hasContact = !!(i.phone || hasEmail(i));
+  const hasSummary = !!(
+    vehicle ||
+    service ||
+    estimate ||
+    extras ||
+    chips.length ||
+    conditionBits.length ||
+    noteText ||
+    also.length ||
+    timingShown ||
+    where ||
+    hasContact
   );
+  const contactCount = [i.phone, i.phone, hasEmail(i)].filter(Boolean).length;
+  const contactGrid = pref ? (contactCount === 3 ? "grid-cols-4" : "grid-cols-3") : "";
+  const wide = (preferred: boolean) => (preferred && contactCount > 1 ? "col-span-2" : "");
   // The full request: the parts the summary leaves out, kept one tap away.
   const fullRows: [string, ReactNode][] = [
-    ["Vehicle condition", conditionBits.join(" — ")],
     ["Appointment preference", hasPreference && (finished || status === "agreed") ? timing : ""],
-    ["Their notes", noteText.length > 160 ? noteText : ""],
     ["Source", i.addedBy === "manual" ? "Added by you" : "Website request"],
     ["Received", formatWhen(i.receivedAt)],
     ["Lead source", leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "")],
-    ["Also interested in", also.join(", ")],
   ];
   const hasFull = fullRows.some(([, v]) => !!v) || !!price;
 
@@ -370,6 +329,9 @@ export function QuoteSections({
         <h1 className="break-words font-display text-[1.9rem] font-bold leading-none text-ink">
           {i.name || i.org || "No name yet"}
         </h1>
+        {i.addedBy !== "manual" && (
+          <p className="text-sm text-muted-ink">Received {receivedAgo(i.receivedAt)}</p>
+        )}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
           <StatusBadge status={status} />
           {quoted && !finished && (
@@ -412,36 +374,144 @@ export function QuoteSections({
         )}
       </header>
 
-      {/* B. the whole working picture in one compact card */}
-      {shown.length > 0 && (
+      {/* B. everything the customer told us, grouped, nothing cut off and nothing empty */}
+      {hasSummary && (
         <section
           aria-label="Request summary"
           data-testid="qd-summary"
-          className="rounded-lg border border-line-light bg-white px-3.5 py-1.5"
+          className="space-y-4 rounded-lg border border-line-light bg-white p-3.5"
         >
-          <dl className="divide-y divide-line-light">
-            {shown.map(([key, label, v]) => (
-              <div
-                key={key}
-                data-testid={`qd-row-${key}`}
-                className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 py-1.5"
-              >
-                <dt className="pt-0.5 text-sm text-muted-ink">{label}</dt>
-                <dd className="min-w-0 break-words leading-snug text-ink">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          {canExpand && (
-            <button
-              type="button"
-              aria-expanded={expanded}
-              data-testid="qd-expand"
-              onClick={() => setExpanded((v) => !v)}
-              className="-mb-0.5 inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
-            >
-              {expanded ? "Show less" : "Show the full text"}
-            </button>
+          {vehicle && (
+            <p data-testid="qd-row-vehicle" className="break-words text-lg font-semibold text-ink">
+              {vehicle}
+            </p>
           )}
+
+          {(service || estimate || extras) && (
+            <div
+              data-testid="qd-row-service"
+              className="space-y-1 rounded-lg bg-stone p-3 text-ink"
+            >
+              {service && (
+                <p className="flex justify-between gap-3 text-lg font-semibold">
+                  <span className="min-w-0 break-words">{service}</span>
+                  {serviceLine && !serviceLine.unknown && (
+                    <span className="shrink-0">{serviceLine.amount}</span>
+                  )}
+                </p>
+              )}
+              {extras && (
+                <ul data-testid="qd-row-extras">
+                  {extraLines.length > 0 ? (
+                    extraLines.map((l) => (
+                      <li key={l.key} className="flex justify-between gap-3">
+                        <span className="min-w-0 break-words">+ {l.label}</span>
+                        <span className="shrink-0">{l.amount}</span>
+                      </li>
+                    ))
+                  ) : (
+                    <li className="break-words">+ {extras}</li>
+                  )}
+                </ul>
+              )}
+              {(estimate || travel) && (
+                <div data-testid="qd-row-estimate" className="border-t border-line-light pt-2">
+                  {estimate && (
+                    <p
+                      className={`flex flex-wrap items-baseline justify-between gap-x-3 font-semibold ${price?.totalUnknown ? "text-pink-deep" : ""}`}
+                    >
+                      <span>{estimateLabel}</span>
+                      {amount && (
+                        <span className="text-2xl font-bold">
+                          {amount}
+                          <span className="text-sm font-normal">{estimateRest}</span>
+                        </span>
+                      )}
+                    </p>
+                  )}
+                  {travel && <p className="text-sm text-slate">{travel}</p>}
+                </div>
+              )}
+            </div>
+          )}
+
+          <dl className="space-y-3">
+            {(chips.length > 0 || conditionBits.length > 0) && (
+              <Group id="concerns" title="What needs doing">
+                <span className="flex flex-wrap gap-1.5 pt-0.5">
+                  {chips.map((c) => (
+                    <span key={c} className="rounded-md bg-stone px-2.5 py-1 text-sm">
+                      {c}
+                    </span>
+                  ))}
+                  {conditionBits.length > 0 && (
+                    <span
+                      data-testid="qd-condition"
+                      className="rounded-md border border-pink-deep px-2.5 py-1 text-sm font-semibold text-pink-deep"
+                    >
+                      {conditionBits.join(" — ")}
+                    </span>
+                  )}
+                </span>
+              </Group>
+            )}
+            {noteText && (
+              <Group id="notes" title="Their note">
+                <span data-testid="qd-notes-text" className="whitespace-pre-line">
+                  {noteText}
+                </span>
+              </Group>
+            )}
+            {also.length > 0 && (
+              <Group id="also" title="Also interested in">
+                {also.join(", ")}
+              </Group>
+            )}
+            {timingShown && (
+              <Group id="timing" title="When">
+                <span data-testid="qd-timing" className="font-semibold">
+                  {timingShown}
+                </span>
+              </Group>
+            )}
+            {where && (
+              <Group id="where" title="Where">
+                <a
+                  href={mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+                >
+                  {where}
+                  <span className="sr-only"> (opens Maps)</span>
+                </a>
+              </Group>
+            )}
+            {hasContact && (
+              <Group id="contact" title="Contact">
+                <span data-testid="contact-pref" className="block">
+                  {pref ? (
+                    <strong>Prefers {CONTACT_LABEL[pref].toLowerCase()}. </strong>
+                  ) : (
+                    <span className="text-slate">No preferred method given. </span>
+                  )}
+                  <span className="block text-slate">
+                    {i.phone && (
+                      <span data-testid="contact-phone" className="whitespace-nowrap">
+                        {i.phone}
+                      </span>
+                    )}
+                    {hasEmail(i) && (
+                      <span data-testid="contact-email" className="block [overflow-wrap:anywhere]">
+                        {i.email}
+                      </span>
+                    )}
+                    {!hasEmail(i) && " · No email address given"}
+                  </span>
+                </span>
+              </Group>
+            )}
+          </dl>
         </section>
       )}
 
@@ -453,12 +523,14 @@ export function QuoteSections({
       >
         {(i.phone || hasEmail(i)) && (
           <section aria-label="Contact the customer" data-testid="qd-contact">
-            <div className={`grid gap-2 ${i.phone && hasEmail(i) ? "grid-cols-3" : "grid-cols-2"}`}>
+            <div
+              className={`grid gap-2 ${contactGrid || (i.phone && hasEmail(i) ? "grid-cols-3" : "grid-cols-2")}`}
+            >
               {i.phone && (
                 <ContactAction
                   kind="text"
                   target={{ name: who, value: i.phone }}
-                  className={contactCls(pref === "text")}
+                  className={`${contactCls(pref === "text")} ${wide(pref === "text")}`}
                 >
                   <MessageSquare className="size-4 text-teal-deep" aria-hidden="true" />
                   Text
@@ -469,7 +541,7 @@ export function QuoteSections({
                 <ContactAction
                   kind="call"
                   target={{ name: who, value: i.phone }}
-                  className={contactCls(pref === "call")}
+                  className={`${contactCls(pref === "call")} ${wide(pref === "call")}`}
                 >
                   <Phone className="size-4 text-teal-deep" aria-hidden="true" />
                   Call
@@ -480,7 +552,7 @@ export function QuoteSections({
                 <ContactAction
                   kind="email"
                   target={{ name: who, value: i.email }}
-                  className={contactCls(pref === "email")}
+                  className={`${contactCls(pref === "email")} ${wide(pref === "email")}`}
                 >
                   <Mail className="size-4 text-teal-deep" aria-hidden="true" />
                   Email

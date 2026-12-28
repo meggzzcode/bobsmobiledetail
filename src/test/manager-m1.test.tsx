@@ -96,9 +96,11 @@ describe("inquiry detail first screen", () => {
       screen.getByTestId("qd-summary").compareDocumentPosition(bar) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    // long text is cut until asked for
-    fireEvent.click(screen.getByTestId("qd-expand"));
-    expect(screen.getByTestId("qd-expand")).toHaveAttribute("aria-expanded", "true");
+    // nothing the customer wrote is cut off or hidden behind a tap
+    expect(
+      screen.getByTestId("qd-summary").querySelectorAll("[class*='line-clamp'],.truncate"),
+    ).toHaveLength(0);
+    expect(screen.queryByTestId("qd-expand")).toBeNull();
     // supporting sections come after the bar; none are open when empty
     expect(screen.getByTestId("qd-more")).not.toHaveAttribute("open");
     await waitFor(() => expect(screen.getByTestId("admin-details")).not.toHaveAttribute("open"));

@@ -122,7 +122,7 @@ describe("inquiry detail layout", () => {
     expect(screen.queryByRole("button", { name: "Email" })).toBeNull();
     expect(screen.getByRole("button", { name: /^Text/ })).toBeInTheDocument();
     expect(screen.getByTestId("qd-row-contact")).toHaveTextContent("No email address given");
-    expect(screen.getByTestId("qd-more")).toHaveTextContent("Regular maintenance");
+    expect(screen.getByTestId("qd-row-also")).toHaveTextContent("Regular maintenance");
     expect(screen.queryByText("Another vehicle")).toBeNull();
     cleanup();
     renderAt("/manager/inquiries/detail", "q-1048"); // help me choose, nothing optional
