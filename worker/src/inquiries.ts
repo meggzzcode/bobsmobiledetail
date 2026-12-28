@@ -902,6 +902,7 @@ export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
     // Opportunity decisions and the promotional restriction go with the record (no orphans).
     env.DB.prepare("DELETE FROM opportunity_state WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("DELETE FROM opportunity_restriction WHERE inquiry_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM memberships WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?").bind(id),
     env.DB.prepare("DELETE FROM notification_log WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("DELETE FROM inquiries WHERE id = ?").bind(id),

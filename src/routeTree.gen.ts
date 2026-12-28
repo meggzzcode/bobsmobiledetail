@@ -12,10 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ManagerRouteImport } from './routes/manager'
+import { Route as MyPlanRouteImport } from './routes/my-plan'
 import { Route as OurWorkRouteImport } from './routes/our-work'
 import { Route as PartnershipsRouteImport } from './routes/partnerships'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RequestQuoteRouteImport } from './routes/request-quote'
+import { Route as ReturningCustomerRouteImport } from './routes/returning-customer'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as CommunitySplatRouteImport } from './routes/community.$'
 import { Route as ManagerIndexRouteImport } from './routes/manager.index'
@@ -48,6 +50,11 @@ const ManagerRoute = ManagerRouteImport.update({
   path: '/manager',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MyPlanRoute = MyPlanRouteImport.update({
+  id: '/my-plan',
+  path: '/my-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OurWorkRoute = OurWorkRouteImport.update({
   id: '/our-work',
   path: '/our-work',
@@ -66,6 +73,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const RequestQuoteRoute = RequestQuoteRouteImport.update({
   id: '/request-quote',
   path: '/request-quote',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReturningCustomerRoute = ReturningCustomerRouteImport.update({
+  id: '/returning-customer',
+  path: '/returning-customer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesRoute = ServicesRouteImport.update({
@@ -153,10 +165,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/manager': typeof ManagerRouteWithChildren
+  '/my-plan': typeof MyPlanRoute
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
   '/request-quote': typeof RequestQuoteRoute
+  '/returning-customer': typeof ReturningCustomerRoute
   '/services': typeof ServicesRoute
   '/community/$': typeof CommunitySplatRoute
   '/manager/growth': typeof ManagerGrowthRoute
@@ -177,10 +191,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/my-plan': typeof MyPlanRoute
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
   '/request-quote': typeof RequestQuoteRoute
+  '/returning-customer': typeof ReturningCustomerRoute
   '/services': typeof ServicesRoute
   '/community/$': typeof CommunitySplatRoute
   '/manager/growth': typeof ManagerGrowthRoute
@@ -203,10 +219,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/manager': typeof ManagerRouteWithChildren
+  '/my-plan': typeof MyPlanRoute
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
   '/request-quote': typeof RequestQuoteRoute
+  '/returning-customer': typeof ReturningCustomerRoute
   '/services': typeof ServicesRoute
   '/community/$': typeof CommunitySplatRoute
   '/manager/growth': typeof ManagerGrowthRoute
@@ -230,10 +248,12 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/manager'
+    | '/my-plan'
     | '/our-work'
     | '/partnerships'
     | '/privacy'
     | '/request-quote'
+    | '/returning-customer'
     | '/services'
     | '/community/$'
     | '/manager/growth'
@@ -254,10 +274,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/my-plan'
     | '/our-work'
     | '/partnerships'
     | '/privacy'
     | '/request-quote'
+    | '/returning-customer'
     | '/services'
     | '/community/$'
     | '/manager/growth'
@@ -279,10 +301,12 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/manager'
+    | '/my-plan'
     | '/our-work'
     | '/partnerships'
     | '/privacy'
     | '/request-quote'
+    | '/returning-customer'
     | '/services'
     | '/community/$'
     | '/manager/growth'
@@ -305,10 +329,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   ManagerRoute: typeof ManagerRouteWithChildren
+  MyPlanRoute: typeof MyPlanRoute
   OurWorkRoute: typeof OurWorkRoute
   PartnershipsRoute: typeof PartnershipsRoute
   PrivacyRoute: typeof PrivacyRoute
   RequestQuoteRoute: typeof RequestQuoteRoute
+  ReturningCustomerRoute: typeof ReturningCustomerRoute
   ServicesRoute: typeof ServicesRoute
   CommunitySplatRoute: typeof CommunitySplatRoute
 }
@@ -334,6 +360,13 @@ declare module '@tanstack/react-router' {
       path: '/manager'
       fullPath: '/manager'
       preLoaderRoute: typeof ManagerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-plan': {
+      id: '/my-plan'
+      path: '/my-plan'
+      fullPath: '/my-plan'
+      preLoaderRoute: typeof MyPlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/our-work': {
@@ -362,6 +395,13 @@ declare module '@tanstack/react-router' {
       path: '/request-quote'
       fullPath: '/request-quote'
       preLoaderRoute: typeof RequestQuoteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/returning-customer': {
+      id: '/returning-customer'
+      path: '/returning-customer'
+      fullPath: '/returning-customer'
+      preLoaderRoute: typeof ReturningCustomerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/services': {
@@ -520,10 +560,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   ManagerRoute: ManagerRouteWithChildren,
+  MyPlanRoute: MyPlanRoute,
   OurWorkRoute: OurWorkRoute,
   PartnershipsRoute: PartnershipsRoute,
   PrivacyRoute: PrivacyRoute,
   RequestQuoteRoute: RequestQuoteRoute,
+  ReturningCustomerRoute: ReturningCustomerRoute,
   ServicesRoute: ServicesRoute,
   CommunitySplatRoute: CommunitySplatRoute,
 }

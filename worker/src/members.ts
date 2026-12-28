@@ -1,0 +1,188 @@
+/** Memberships: the owner's plan list, the customer's private plan page, and the returning-customer request. */
+import { z } from "zod";
+import {
+  GEORGIA_TZ,
+  isValidPhone,
+  line,
+  para,
+  TIME_WINDOW_IDS,
+  todayInGeorgia,
+  type InquiryInput,
+} from "../../src/shared/inquiry";
+import { planById, PLANS, type MemberDto, type PlanStatusDto } from "../../src/shared/plans";
+import { fail, json, readJson } from "./http";
+import { storeInquiry } from "./inquiries";
+import type { Env } from "./types";
+
+interface MemberRow {
+  inquiry_id: string;
+  plan_id: string;
+  token: string;
+  paused: number;
+}
+
+/** The person behind a record: every record with the same phone number (the record itself if it has none). */
+const SAME_PERSON = `SELECT id FROM inquiries WHERE id = ?1
+  OR (phone_norm <> '' AND phone_norm = (SELECT phone_norm FROM inquiries WHERE id = ?1))`;
+
+async function memberRow(env: Env, inquiryId: string): Promise<MemberRow | null> {
+  return env.DB.prepare(`SELECT * FROM memberships WHERE inquiry_id IN (${SAME_PERSON}) LIMIT 1`)
+    .bind(inquiryId)
+    .first<MemberRow>();
+}
+
+async function status(env: Env, m: MemberRow, now: Date): Promise<PlanStatusDto> {
+  const plan = planById(m.plan_id);
+  const today = todayInGeorgia(now);
+  const used = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM appointments
+     WHERE status = 'completed' AND substr(local_date, 1, 7) = ?2 AND inquiry_id IN (${SAME_PERSON})`,
+  )
+    .bind(m.inquiry_id, today.slice(0, 7))
+    .first<{ n: number }>();
+  const next = await env.DB.prepare(
+    `SELECT local_date, start_at FROM appointments
+     WHERE status = 'confirmed' AND local_date >= ?2 AND inquiry_id IN (${SAME_PERSON})
+     ORDER BY start_at LIMIT 1`,
+  )
+    .bind(m.inquiry_id, today)
+    .first<{ local_date: string; start_at: string }>();
+  const perMonth = plan?.visitsPerMonth ?? 0;
+  return {
+    plan: plan?.label ?? "Plan",
+    visitsPerMonth: perMonth,
+    visitsLeft: Math.max(0, perMonth - Number(used?.n ?? 0)),
+    next: next
+      ? {
+          date: next.local_date,
+          time: new Intl.DateTimeFormat("en-US", {
+            timeZone: GEORGIA_TZ,
+            hour: "numeric",
+            minute: "2-digit",
+          }).format(new Date(next.start_at)),
+        }
+      : null,
+    paused: m.paused === 1,
+  };
+}
+
+const newToken = () =>
+  btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+
+const memberUpdate = z
+  .object({
+    planId: z.enum(PLANS.map((p) => p.id) as [string, ...string[]]).optional(),
+    paused: z.boolean().optional(),
+    newLink: z.boolean().optional(),
+  })
+  .strict();
+
+/** /api/owner/members/:id (owner authentication and request checks already passed). */
+export async function ownerMembers(
+  req: Request,
+  env: Env,
+  path: string,
+  now: Date,
+): Promise<Response | null> {
+  const hit = /^\/api\/owner\/members\/((?:Q|QM)-[0-9A-Z]{8})$/.exec(path);
+  if (!hit) return null;
+  const id = hit[1]!;
+  const known = await env.DB.prepare("SELECT 1 AS x FROM inquiries WHERE id = ?").bind(id).first();
+  if (!known) return fail(404, "not_found", "Not found.");
+  const reply = async () => {
+    const m = await memberRow(env, id);
+    const member: MemberDto | null = m
+      ? { ...(await status(env, m, now)), planId: m.plan_id, token: m.token }
+      : null;
+    return json({ ok: true, member });
+  };
+  if (req.method === "GET") return reply();
+  const current = await memberRow(env, id);
+  if (req.method === "DELETE") {
+    if (current)
+      await env.DB.prepare("DELETE FROM memberships WHERE inquiry_id = ?")
+        .bind(current.inquiry_id)
+        .run();
+    return reply();
+  }
+  if (req.method !== "PUT") return null;
+  const p = memberUpdate.safeParse(await readJson(req, 1024));
+  if (!p.success) return fail(400, "invalid", "The update was not valid.");
+  if (!current) {
+    if (!p.data.planId) return fail(400, "invalid", "Choose a plan.");
+    await env.DB.prepare(
+      "INSERT INTO memberships (inquiry_id, plan_id, token, paused, created_at) VALUES (?, ?, ?, 0, ?)",
+    )
+      .bind(id, p.data.planId, newToken(), now.toISOString())
+      .run();
+  } else {
+    await env.DB.prepare(
+      "UPDATE memberships SET plan_id = ?, paused = ?, token = ? WHERE inquiry_id = ?",
+    )
+      .bind(
+        p.data.planId ?? current.plan_id,
+        p.data.paused === undefined ? current.paused : p.data.paused ? 1 : 0,
+        p.data.newLink ? newToken() : current.token,
+        current.inquiry_id,
+      )
+      .run();
+  }
+  return reply();
+}
+
+/** GET /api/public/plan?k=… The link is the only key; the answer holds no contact details or address. */
+export async function publicPlan(env: Env, token: string, now: Date): Promise<Response> {
+  const none = () => fail(404, "not_found", "This link is not active.");
+  if (!/^[A-Za-z0-9_-]{24}$/.test(token)) return none();
+  const m = await env.DB.prepare("SELECT * FROM memberships WHERE token = ?")
+    .bind(token)
+    .first<MemberRow>();
+  if (!m) return none();
+  const who = await env.DB.prepare("SELECT name FROM inquiries WHERE id = ?")
+    .bind(m.inquiry_id)
+    .first<{ name: string }>();
+  return json({
+    ok: true,
+    plan: { ...(await status(env, m, now)), firstName: (who?.name ?? "").split(" ")[0] ?? "" },
+  });
+}
+
+export const returningSchema = z
+  .object({
+    turnstileToken: z.string().max(4096).default(""),
+    submissionId: z.uuid(),
+    name: line(60).min(1),
+    phone: z.string().trim().max(30).refine(isValidPhone),
+    want: z.enum(["The usual", "A member visit", "Something else"]),
+    date: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+    window: z.enum(["", ...TIME_WINDOW_IDS]),
+    note: para(500).default(""),
+  })
+  .strict();
+
+/**
+ * Stores a returning customer's request as an ordinary request. Nothing is looked up for the sender and the
+ * answer is the same whether or not the number is already known.
+ */
+export function storeReturning(env: Env, v: z.infer<typeof returningSchema>) {
+  return storeInquiry(env, {
+    kind: "quote",
+    submissionId: v.submissionId,
+    firstName: v.name,
+    phone: v.phone,
+    email: "",
+    contactPreference: "text",
+    location: "",
+    makeModel: "",
+    service: v.want,
+    condition: "",
+    date: v.date,
+    time: v.window,
+    flexibleDates: false,
+    recurring: false,
+    notes: v.note ? `Returning customer. ${v.note}` : "Returning customer.",
+    vehicle: "" as never,
+  } as InquiryInput);
+}

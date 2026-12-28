@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { MemberCard } from "./MemberCard";
 import { PromotionalContactControl } from "@/components/opportunities/PromotionalContactControl";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
@@ -446,6 +447,16 @@ export function InquiryDetail({ id }: { id: string }) {
           <PartnerPanel i={i} />
           {notesBlock}
         </>
+      )}
+      {i.kind === "quote" && (
+        <MemberCard
+          id={i.id}
+          name={i.name}
+          phone={i.phone}
+          stamp={[...sched.upcoming, ...sched.finished]
+            .map((a) => a.id + a.status + a.startAt)
+            .join()}
+        />
       )}
       {i.kind === "quote" && <History i={i} all={src.all} />}
       {i.kind === "quote" && (

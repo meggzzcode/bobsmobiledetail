@@ -31,6 +31,7 @@ import { canonicalPricing } from "./pricing";
 import { checkQuotePricing } from "./quote-pricing";
 import { ownerOpportunities } from "./opportunities";
 import { ownerQuotes } from "./quotes";
+import { ownerMembers, publicPlan, returningSchema, storeReturning } from "./members";
 import { publicPricingConfig } from "../../src/shared/pricing";
 import { notifyOwnerDevices, notifyOwnerEmail } from "./push";
 import { allowSubmission, RATE_RETRY_AFTER_SEC } from "./ratelimit";
@@ -75,6 +76,14 @@ export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<R
         sample: config.sample,
         config: publicPricingConfig(config),
       });
+    }
+    if (path === "/api/returning" && req.method === "POST") return await returning(req, env, deps);
+    if (path === "/api/public/plan" && req.method === "GET") {
+      const blocked = await schemaGuard(env);
+      return (
+        blocked ??
+        (await publicPlan(env, url.searchParams.get("k") ?? "", deps.now?.() ?? new Date()))
+      );
     }
     if (path.startsWith("/api/public/")) {
       const r = await publicScheduling(req, env, deps, path);
@@ -142,6 +151,39 @@ async function submit(req: Request, env: Env, deps: Deps): Promise<Response> {
     logClass("temporarily_unavailable", "error");
     return unavailable("database_unavailable");
   }
+}
+
+/** A returning customer asks for a visit. Same protections as the quote form; the reply never varies. */
+async function returning(req: Request, env: Env, deps: Deps): Promise<Response> {
+  if (env.SUBMISSIONS_ENABLED !== "true")
+    return reject(503, "submissions_disabled", "Online requests are not enabled yet.");
+  if (!originAllowed(req, env.ALLOWED_ORIGIN)) return fail(403, "origin", "Request not allowed.");
+  if (
+    (env.REQUIRE_ACCESS_FOR_PUBLIC === "true" || env.AUTH_MODE === "session") &&
+    !(await authenticateViewer(req, env, deps.fetcher))
+  )
+    return fail(401, "unauthorized", "Sign-in required.");
+  const ip = req.headers.get("cf-connecting-ip");
+  if (!(await allowSubmission(env, ip)))
+    return reject(429, "rate_limited", "Too many requests. Please try again later.", {
+      "Retry-After": String(RATE_RETRY_AFTER_SEC),
+    });
+  const blocked = await schemaGuard(env);
+  if (blocked) return blocked;
+  const p = returningSchema.safeParse(await readJson(req, 4 * 1024));
+  if (!p.success) return reject(400, "invalid_input", "Please check your name and phone number.");
+  if ((await verifyTurnstileClass(p.data.turnstileToken, env, ip, deps.fetcher)) !== "ok")
+    return reject(403, "verification_failed", "Spam check failed. Please try again.");
+  const stored = await storeReturning(env, p.data);
+  if (!stored.duplicate) {
+    const work = Promise.allSettled([
+      notifyOwnerDevices(env, stored.id, deps.fetcher),
+      notifyOwnerEmail(env, stored.id),
+    ]);
+    if (deps.waitUntil) deps.waitUntil(work);
+    else await work;
+  }
+  return json({ ok: true }, 201);
 }
 
 async function submitInner(req: Request, env: Env, deps: Deps): Promise<Response> {
@@ -457,6 +499,8 @@ async function owner(
       return json({ ok: true });
     }
   }
+  const member = await ownerMembers(req, env, path, deps.now?.() ?? new Date());
+  if (member) return member;
   const q = await ownerQuotes(req, env, deps, path);
   if (q) return q;
   const sched = await ownerScheduling(req, env, deps, path, url);

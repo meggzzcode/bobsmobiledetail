@@ -4,6 +4,7 @@ import { calendarIcs, formatLocalDateLong, formatTimeRange } from "@/features/sc
 import type { Appointment } from "@/shared/scheduling-types";
 import { ContactAction } from "@/components/site/contact";
 import { btn } from "@/components/site/btn";
+import { MemberConfirmText } from "@/components/manager/MemberCard";
 
 const quiet =
   "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-md bg-ink px-4 font-semibold text-white hover:bg-surface";
@@ -104,6 +105,15 @@ export function AfterChange({
       <p className="text-sm text-slate">
         Nothing was sent. Call or text {name} if you want to let them know.
       </p>
+      {appt.inquiryId && appt.phone && appt.status === "confirmed" && (
+        <MemberConfirmText
+          inquiryId={appt.inquiryId}
+          name={appt.customerName}
+          phone={appt.phone}
+          date={appt.localDate}
+          time={formatTimeRange(appt.startAt, appt.endAt)}
+        />
+      )}
       {appt.phone && (
         <div className="flex gap-2">
           <ContactAction
