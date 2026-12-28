@@ -573,7 +573,7 @@ export function QuoteSections({
 
       {children}
 
-      {/* D. one place for notes, history, the full request and deleting */}
+      {/* D. one place for notes, history and the full request */}
       <details
         data-testid="admin-details"
         open={more.open}
@@ -643,10 +643,11 @@ export function QuoteSections({
               </div>
             </details>
           )}
-
-          {footer}
         </div>
       </details>
+
+      {/* E. deleting stays in plain sight; it still asks before anything is removed */}
+      {footer}
     </div>
   );
 }
