@@ -26,8 +26,12 @@ export interface MemberDto extends PlanStatusDto {
 export interface LastVisitDto {
   service: string;
   date: string;
-  /** What Bob charged, in cents, when he recorded it. */
-  amountCents: number | null;
+  /** Price category of that visit's vehicle, "" when unknown. */
+  vehicle: string;
+  /** Add-on ids from Bob's quote for that visit, else from the request. No prices: today's apply. */
+  extraIds: string[];
+  /** Extra work Bob wrote on the quote, "" when none. */
+  also: string;
 }
 export interface PublicPlanDto extends PlanStatusDto {
   firstName: string;

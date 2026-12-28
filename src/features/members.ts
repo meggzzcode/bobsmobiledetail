@@ -35,7 +35,7 @@ export const saveMember = async (
 export const getPublicPlan = async (token: string) =>
   (await call<{ plan: PublicPlanDto }>(`/api/public/plan?k=${encodeURIComponent(token)}`)).plan;
 
-export const sendReturning = (body: Record<string, string>) =>
+export const sendReturning = (body: Record<string, string | string[]>) =>
   call<object>("/api/returning", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

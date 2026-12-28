@@ -144,22 +144,46 @@ export async function publicPlan(env: Env, token: string, now: Date): Promise<Re
     .bind(m.inquiry_id)
     .first<{ name: string }>();
   const last = await env.DB.prepare(
-    `SELECT service, local_date, amount_cents FROM appointments
+    `SELECT service, local_date, inquiry_id FROM appointments
      WHERE status = 'completed' AND service <> '' AND inquiry_id IN (${SAME_PERSON})
      ORDER BY start_at DESC LIMIT 1`,
   )
     .bind(m.inquiry_id)
-    .first<{ service: string; local_date: string; amount_cents: number | null }>();
+    .first<{ service: string; local_date: string; inquiry_id: string }>();
   return json({
     ok: true,
     plan: {
       ...(await status(env, m, now)),
       firstName: (who?.name ?? "").split(" ")[0] ?? "",
       last: last
-        ? { service: last.service, date: last.local_date, amountCents: last.amount_cents }
+        ? { service: last.service, date: last.local_date, ...(await addOns(env, last.inquiry_id)) }
         : null,
     },
   });
+}
+
+/** What was added to that visit. Bob's quote, when there is one, beats what was first requested. */
+async function addOns(env: Env, inquiryId: string) {
+  const row = await env.DB.prepare(
+    `SELECT i.details, q.extras_json, q.additional_label
+     FROM inquiries i LEFT JOIN quotes q ON q.inquiry_id = i.id WHERE i.id = ?`,
+  )
+    .bind(inquiryId)
+    .first<{ details: string; extras_json: string | null; additional_label: string | null }>();
+  const parse = <T>(text: string | null | undefined, fallback: T): T => {
+    try {
+      return text ? (JSON.parse(text) as T) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const details = parse<{ extras?: string; vehicle?: string }>(row?.details, {});
+  const quoted = parse<{ id: string }[] | null>(row?.extras_json, null);
+  return {
+    vehicle: details.vehicle ?? "",
+    extraIds: quoted ? quoted.map((x) => x.id) : (details.extras ?? "").split(",").filter(Boolean),
+    also: row?.additional_label ?? "",
+  };
 }
 
 /** Name and phone behind a private link, so a member does not retype them. Never sent to the browser. */
@@ -180,6 +204,14 @@ export const returningSchema = z
     name: line(60).default(""),
     phone: z.string().trim().max(30).default(""),
     want: line(80).min(1),
+    serviceId: z
+      .string()
+      .regex(/^[a-z0-9-]{0,60}$/)
+      .default(""),
+    extraIds: z
+      .array(z.string().regex(/^[a-z0-9-]{1,60}$/))
+      .max(10)
+      .default([]),
     vehicle: z.enum(["", "car", "suv", "truck", "large-suv"]).default(""),
     date: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
     window: z.enum(["", ...TIME_WINDOW_IDS]),
@@ -205,6 +237,8 @@ export async function storeReturning(env: Env, input: z.infer<typeof returningSc
     location: "",
     makeModel: "",
     service: v.want,
+    ...(v.serviceId ? { serviceId: v.serviceId } : {}),
+    ...(v.extraIds.length ? { extras: v.extraIds } : {}),
     condition: "",
     date: v.date,
     time: v.window,
