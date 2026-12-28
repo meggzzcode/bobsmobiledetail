@@ -791,3 +791,14 @@ describe("a quote with a chosen service and no optional notes", () => {
     expect(await send({ concerns: [], serviceId: "help-me-choose" })).toBe(400);
   });
 });
+
+describe("optional street address", () => {
+  it("reaches Bob and the appointment address when the customer adds it", async () => {
+    const q = await inquiry(
+      await submit({ street: "12 Sample Lane", city: "Dallas", zip: "30132", location: "" }),
+    );
+    if (q.kind !== "quote") throw new Error("kind");
+    expect(q.street).toBe("12 Sample Lane");
+    expect(q.location).toBe("12 Sample Lane, Dallas 30132");
+  });
+});

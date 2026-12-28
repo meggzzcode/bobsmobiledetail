@@ -163,6 +163,7 @@ export interface QuoteInquiry extends InquiryBase {
   /** Label of the customer's condition choice. */
   conditionLabel?: string;
   extraIds?: string[];
+  street?: string;
   city?: string;
   zip?: string;
   contactPreference?: "text" | "call" | "email";

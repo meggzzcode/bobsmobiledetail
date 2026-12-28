@@ -114,6 +114,8 @@ export const quoteSchema = z
     conditionChoice: z.enum(CONDITION_CHOICES).optional(),
     location: line(80).default(""),
     city: line(60).optional(),
+    /** Optional street address, so Bob does not have to ask for it and type it later. */
+    street: line(100).optional(),
     zip: zipField.optional(),
     makeModel: line(80).default(""),
     service: line(80).default(""),

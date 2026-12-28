@@ -110,6 +110,7 @@ const PATCH_FIELD: Partial<Record<keyof QuoteForm, FieldId>> = {
   recurring: "interests",
   time: "time",
   notes: "notes",
+  street: "street",
   city: "city",
   zip: "zip",
   date: "date",

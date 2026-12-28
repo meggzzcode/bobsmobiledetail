@@ -32,9 +32,9 @@ function PrivacyPage() {
             <p className="mt-3">
               The quote form asks for your first name, phone number, how you would like to be
               contacted (and your email address only if you choose email), vehicle details, city and
-              ZIP code, the service and optional extras you choose and, optionally, a preferred
-              appointment date and time. When you send a request, we keep a copy of the estimate you
-              were shown with it.
+              ZIP code (and your street address only if you choose to add it), the service and
+              optional extras you choose and, optionally, a preferred appointment date and time.
+              When you send a request, we keep a copy of the estimate you were shown with it.
             </p>
             {DEMO_MODE ? (
               <p className="mt-3">

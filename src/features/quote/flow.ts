@@ -65,6 +65,7 @@ export interface QuoteForm {
   upgradeResolved: boolean;
   additionalVehicle: boolean;
   recurring: boolean;
+  street: string;
   city: string;
   zip: string;
   date: string;
@@ -86,6 +87,7 @@ export const EMPTY_FORM: QuoteForm = {
   upgradeResolved: false,
   additionalVehicle: false,
   recurring: false,
+  street: "",
   city: "",
   zip: "",
   date: "",
@@ -412,6 +414,7 @@ export type FieldId =
   | "service"
   | "extras"
   | "interests"
+  | "street"
   | "city"
   | "zip"
   | "date"
@@ -430,6 +433,7 @@ export const STEP_FIELDS: Record<StepId, FieldId[]> = {
   1: ["vehicle", "makeModel"],
   2: ["concerns", "condition", "service", "extras", "interests"],
   3: [
+    "street",
     "city",
     "zip",
     "date",
@@ -454,6 +458,7 @@ export const FIELD_LABELS: Record<FieldId, string> = {
   service: "Service",
   extras: "Optional extras",
   interests: "Other interests",
+  street: "Street address",
   city: "City",
   zip: "ZIP code",
   date: "Preferred date",
@@ -538,6 +543,7 @@ const SERVER_FIELD: Record<string, FieldId> = {
   additionalVehicle: "interests",
   recurring: "interests",
   flexibleDates: "time",
+  street: "street",
   city: "city",
   zip: "zip",
   location: "city",
@@ -559,6 +565,7 @@ export const SERVER_FIELD_MESSAGES: Record<FieldId, string> = {
   service: "That service can't be requested for this vehicle. Please choose another.",
   extras: "One of your extras can't be added to this service. Please review your extras.",
   interests: "Please check the two options under “Anything else you're interested in?”.",
+  street: "Please check your street address (100 characters at most, no line breaks).",
   city: "Please check your city (60 characters at most, no line breaks).",
   zip: "Enter a 5-digit ZIP code, like 30141.",
   date: "Choose today or a later date within the next year, or clear the date.",
@@ -631,6 +638,7 @@ export function toPricedInput(
     ...(f.concerns.length ? { concerns: f.concerns } : {}),
     ...(f.condition ? { conditionChoice: f.condition } : {}),
     location: "",
+    ...(f.street.trim() ? { street: f.street.trim() } : {}),
     city: f.city.trim(),
     zip: f.zip.trim(),
     makeModel: f.makeModel.trim(),

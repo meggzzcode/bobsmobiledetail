@@ -151,6 +151,7 @@ function quoteExtras(x: OwnerInquiryDto["details"], d: OwnerInquiryDto) {
       ? { conditionLabel: CONDITION_LABELS[str(x["conditionChoice"])]! }
       : {}),
     ...(list(x["extras"]).length ? { extraIds: list(x["extras"]) } : {}),
+    ...(str(x["street"]) ? { street: str(x["street"]) } : {}),
     ...(str(x["city"]) ? { city: str(x["city"]) } : {}),
     ...(str(x["zip"]) ? { zip: str(x["zip"]) } : {}),
     ...(prefTyped ? { contactPreference: prefTyped } : {}),

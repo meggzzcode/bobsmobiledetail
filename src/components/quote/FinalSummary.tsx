@@ -66,7 +66,9 @@ export function FinalSummary({
       : null,
     {
       label: "Location",
-      value: [form.city.trim(), form.zip.trim()].filter(Boolean).join(" "),
+      value: [form.street.trim(), `${form.city.trim()} ${form.zip.trim()}`.trim()]
+        .filter(Boolean)
+        .join(", "),
       step: 3,
       field: "city",
     },

@@ -78,6 +78,21 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
         <h3 id="where-h" className="font-display text-xl font-bold text-ink">
           Where is the vehicle?
         </h3>
+        <Field id="street" label="Street address" tag="Optional" error={errors.street}>
+          {(p) => (
+            <input
+              {...p}
+              data-field="street"
+              type="text"
+              value={form.street}
+              onChange={(e) => set({ street: e.target.value })}
+              autoComplete="address-line1"
+              autoCapitalize="words"
+              enterKeyHint="next"
+              maxLength={100}
+            />
+          )}
+        </Field>
         <div className="grid grid-cols-1 gap-3 min-[23rem]:grid-cols-[minmax(0,1fr)_7rem] sm:grid-cols-[minmax(0,1fr)_9rem]">
           <Field id="city" label="City" tag="Required" error={errors.city}>
             {(p) => (
@@ -113,7 +128,7 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
           </Field>
         </div>
         <p className="text-sm text-muted-ink">
-          City and ZIP only, no street address.{" "}
+          Add the street if you like, or share it with Bob later.{" "}
           <span data-testid="travel-note" className="text-slate">
             {travelText}
           </span>

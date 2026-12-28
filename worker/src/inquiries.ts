@@ -103,6 +103,7 @@ function split(v: InquiryInput, derived?: QuoteDerived) {
       service: serviceText,
       ...(v.serviceId ? { serviceId: v.serviceId } : {}),
       ...(v.extras?.length ? { extras: v.extras.join(",") } : {}),
+      ...(v.street ? { street: v.street } : {}),
       ...(v.city ? { city: v.city } : {}),
       ...(v.zip ? { zip: v.zip } : {}),
       ...(v.contactPreference ? { contactPreference: v.contactPreference } : {}),
@@ -120,7 +121,9 @@ function split(v: InquiryInput, derived?: QuoteDerived) {
       name: v.firstName,
       phone: v.phone,
       email: v.email,
-      location: v.location || `${v.city ?? ""} ${v.zip ?? ""}`.trim(),
+      location:
+        v.location ||
+        [v.street, `${v.city ?? ""} ${v.zip ?? ""}`.trim()].filter(Boolean).join(", "),
       details,
       org: "",
       partnerRef: v.partnerRef ?? "",

@@ -267,7 +267,8 @@ export function QuoteSections({
   const timing = [i.preferredDate, i.preferredTime, i.flexibleDates ? "flexible on dates" : ""]
     .filter(Boolean)
     .join(", ");
-  const where = [i.city ?? (!i.zip ? i.location : ""), i.zip].filter(Boolean).join(" ");
+  const town = [i.city ?? (!i.zip ? i.location : ""), i.zip].filter(Boolean).join(" ");
+  const where = [i.street, town].filter(Boolean).join(", ");
   const estimate = estimateSentence(snap);
   // A priced travel fee is already said inside the estimate ("includes $25.00 travel"); only the other states add a phrase.
   const travel = travelInEstimate(snap) ? "" : travelStatusText(snap);
