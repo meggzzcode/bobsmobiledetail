@@ -26,7 +26,7 @@ import {
   type TravelPolicy,
   type TravelZone,
 } from "./pricing";
-import { PREVIEW_STARTING, SAMPLE_EXTRAS, SAMPLE_PRICES, SAMPLE_UPGRADES } from "./pricing-sample";
+import { SAMPLE_EXTRAS, SAMPLE_PRICES, SAMPLE_UPGRADES } from "./pricing-sample";
 import { slugify, withServiceIds } from "./service-ids";
 
 export interface PricingIssue {
@@ -116,15 +116,8 @@ export function normalizeServices(
         prices = Object.fromEntries(
           PRICE_CATEGORIES.map((c) => [c, { status: "priced", cents: m[c] } as CategoryPrice]),
         ) as ServicePrices;
-        if (!upgradeTo) upgradeTo = SAMPLE_UPGRADES[s.id] ?? "";
       }
-      if (sample && !Object.keys(prices).length && PREVIEW_STARTING[s.id])
-        prices = Object.fromEntries(
-          Object.entries(PREVIEW_STARTING[s.id]!).map(([k, cents]) => [
-            k,
-            { status: "priced", cents } as CategoryPrice,
-          ]),
-        ) as ServicePrices;
+      if (sample && !upgradeTo) upgradeTo = SAMPLE_UPGRADES[s.id] ?? "";
       return {
         id: s.id,
         name: s.name,

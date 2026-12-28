@@ -243,7 +243,7 @@ function Home() {
             </Link>
           </Reveal>
           <div
-            className={`mt-8 grid items-stretch gap-x-6 gap-y-6 divide-y divide-line-light sm:mt-12 md:gap-y-12 md:divide-y-0 lg:gap-x-10 ${services.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}
+            className={`mt-8 grid items-stretch gap-x-6 gap-y-6 divide-y divide-line-light sm:mt-12 md:gap-y-12 md:divide-y-0 lg:gap-x-10 ${services.length === 4 ? "md:grid-cols-2 lg:grid-cols-4" : services.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}
           >
             {services.map((s, i) => (
               <Reveal key={s.id} delay={i * 80} className="h-full max-md:pt-6 max-md:first:pt-0">

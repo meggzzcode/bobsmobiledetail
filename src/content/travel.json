@@ -1,9 +1,9 @@
 {
-  "policy": "confirm",
+  "policy": "mileage",
   "flatAmount": "",
   "zones": [],
-  "perMileAmount": "",
-  "includedMiles": 0,
+  "perMileAmount": "2",
+  "includedMiles": 25,
   "basis": "one-way",
   "note": ""
 }

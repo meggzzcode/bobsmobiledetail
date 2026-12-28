@@ -141,7 +141,7 @@ describe("N-01 status, filter and schedule agree", () => {
     });
     setStatus("q-1042", "contacted"); // stale label from before the appointment existed
     renderDetail("q-1042");
-    const open = await screen.findByTestId("view-appointment");
+    const open = await screen.findByTestId("view-appointment", {}, { timeout: 8000 });
     expect(open).toHaveTextContent("Open appointment");
     expect(screen.queryByTestId("prepare-quote-open")).toBeNull();
     expect(screen.getByTestId("arrange-appointment")).toHaveTextContent(

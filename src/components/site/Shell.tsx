@@ -203,7 +203,8 @@ export function MobileBar() {
   const heroCtaVisible = useHeroCtaVisible(path === "/");
   // Pages with a form of their own (quote, partnership inquiry, community request) never get the bar,
   // so it can not sit over an input, a validation message or a submit button.
-  if (/^\/(request-quote|returning-customer|my-plan|partnerships|community)(\/|$)/.test(path)) return null;
+  if (/^\/(request-quote|returning-customer|my-plan|partnerships|community)(\/|$)/.test(path))
+    return null;
   return (
     <aside
       aria-label="Contact Bob"

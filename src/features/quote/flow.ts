@@ -393,7 +393,8 @@ export function travelNote(config: PricingConfig, estimate: Estimate, zipOk: boo
   if (estimate.travel.status === "fee")
     return `Travel charge: ${formatCents(estimate.travel.cents ?? 0)}.`;
   if (t.kind === "mileage") {
-    const inc = t.includedMiles > 0 ? `${t.includedMiles} miles included, then ` : "";
+    const inc =
+      t.includedMiles > 0 ? `${t.includedMiles} miles from Hiram, GA included, then ` : "";
     return `Travel charge to be confirmed by Bob. It is based on distance (${inc}${formatCents(t.perMileCents)} per mile, ${t.basis === "round-trip" ? "round trip" : "one way"}).`;
   }
   if (t.kind === "zip") {

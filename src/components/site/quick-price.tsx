@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
+import { TravelNote } from "@/components/site/travel-note";
 import { VEHICLES } from "@/features/quote/options";
 import { getPublicPricing, quoteView, selectableServices } from "@/features/quote/pricing-client";
 import { formatCents } from "@/shared/pricing";
@@ -78,7 +79,7 @@ export function QuickPrice() {
             <>
               <strong className="font-display text-2xl">{formatCents(cents)}</strong>{" "}
               <span className="text-sm text-muted-ink">
-                estimate. Bob confirms your final price, and travel may be extra.
+                estimate. Bob confirms your final price.
               </span>
             </>
           ) : (
@@ -87,6 +88,7 @@ export function QuickPrice() {
             </span>
           )}
         </p>
+        {cents !== null && cents !== undefined && <TravelNote config={config} className="mt-1" />}
         {cents !== null && cents !== undefined && (
           <Link
             to="/request-quote"

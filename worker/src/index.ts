@@ -176,7 +176,7 @@ async function returning(req: Request, env: Env, deps: Deps): Promise<Response> 
     return reject(403, "verification_failed", "Spam check failed. Please try again.");
   if (checkPreferredDate(p.data.date, deps.now?.() ?? new Date()))
     return reject(400, "invalid_input", "Choose a day from today onwards.");
-  const stored = await storeReturning(env, p.data);
+  const stored = await storeReturning(env, p.data, (deps.now?.() ?? new Date()).toISOString());
   if (!stored) return reject(400, "invalid_input", "Please check your name and phone number.");
   if (!stored.duplicate) {
     const work = Promise.allSettled([

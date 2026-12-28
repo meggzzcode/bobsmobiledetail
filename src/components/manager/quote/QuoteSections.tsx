@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { extraName } from "@/content";
 import {
   CalendarCheck,
   CalendarPlus,
@@ -279,7 +280,7 @@ export function QuoteSections({
     snap && snap.extras.length > 0
       ? snap.extras.map((e) => e.name).join(", ")
       : i.extraIds?.length
-        ? i.extraIds.join(", ")
+        ? i.extraIds.map(extraName).join(", ")
         : "";
   const service = i.service || (snap && !snap.serviceId ? "Help me choose" : "");
   const timingShown = !finished && status !== "agreed" ? timing : "";

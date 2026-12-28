@@ -583,3 +583,7 @@ export const GALLERY_CATEGORIES = [
   { id: "exteriors", label: "Exteriors" },
   { id: "trucks-suvs", label: "Trucks & SUVs" },
 ] as const;
+
+/** The add-on's name for an id stored on a request (the id itself if it is no longer listed). */
+export const extraName = (id: string): string =>
+  pricingConfig.extras.find((e) => e.id === id)?.name ?? id.replace(/-/g, " ");

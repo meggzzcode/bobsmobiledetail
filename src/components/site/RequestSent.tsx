@@ -4,7 +4,7 @@ import { btn } from "@/components/site/btn";
 import { ContactAction } from "@/components/site/contact";
 import { pricingConfig } from "@/content";
 import { formatLocalDateLong } from "@/features/scheduling";
-import { formatCents } from "@/shared/pricing";
+import { formatCents, travelRuleText } from "@/shared/pricing";
 
 export interface SentRequest {
   firstName: string;
@@ -71,11 +71,13 @@ export function RequestSent({ data }: { data: SentRequest }) {
             ))}
           </dl>
           <p className="mt-3 flex justify-between gap-4 border-t border-dashed border-input pt-3 text-lg font-bold text-ink">
-            <span>Estimate{pricingConfig.sample ? " (sample)" : ""}</span>
+            <span>Estimate{pricingConfig.sample ? " (preview price)" : ""}</span>
             <span>{data.totalCents === null ? "Bob confirms" : formatCents(data.totalCents)}</span>
           </p>
         </div>
       </div>
+
+      <p className="mt-2 text-sm text-muted-ink">{travelRuleText(pricingConfig)}</p>
 
       <ol className="mt-6 space-y-4">
         {STEPS.map(([title, text], i) => (

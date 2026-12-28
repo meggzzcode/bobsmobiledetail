@@ -980,3 +980,16 @@ export function publicPricingConfig(config: PricingConfig): PricingConfig {
     travel,
   };
 }
+
+/**
+ * The one sentence every customer page uses for Bob's distance charge ("" when travel is not charged by mile).
+ * The amount appears only where prices do.
+ */
+export function travelRuleText(config: PricingConfig): string {
+  const t = config.travel;
+  if (t.kind !== "mileage") return "";
+  if (!config.showPrices || t.includedMiles <= 0)
+    return "Farther out from Hiram, GA? There may be a travel charge. Bob confirms it.";
+  const way = t.basis === "round-trip" ? "round trip" : "one way";
+  return `Travel is free for ${t.includedMiles} miles around Hiram, GA. Farther than that is ${formatCents(t.perMileCents)} per extra mile, ${way}. Bob confirms it.`;
+}

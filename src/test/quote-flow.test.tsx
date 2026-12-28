@@ -21,7 +21,7 @@ import { getPublicPricing, quoteView, selectableServices } from "@/features/quot
 import type { InquirySubmitter, SubmitOutcome } from "@/features/inquiry/submit";
 import { inquirySchema, type QuoteInquiryInput } from "@/shared/inquiry";
 import { computeEstimate, type PricingConfig, type TravelPolicy } from "@/shared/pricing";
-import { PREVIEW_STARTING, SAMPLE_PRICES, SAMPLE_TRAVEL } from "@/shared/pricing-sample";
+import { SAMPLE_PRICES, SAMPLE_TRAVEL } from "@/shared/pricing-sample";
 
 vi.mock("@tanstack/react-router", async (orig) => ({
   ...(await orig<typeof import("@tanstack/react-router")>()),
@@ -105,7 +105,7 @@ describe("pricing display (pure)", () => {
         const t = servicePriceText(base.config, s, v.id);
         if (v.id === "other") expect(t).toBe("Personalized quote");
         else {
-          const cents = (SAMPLE_PRICES[s.id] ?? PREVIEW_STARTING[s.id]!)[v.id as "car"];
+          const cents = SAMPLE_PRICES[s.id]?.[v.id as "car"];
           // A size Bob has not priced yet shows no amount at all.
           if (cents === undefined) expect(t).not.toContain("$");
           else expect(t).toBe(`$${cents / 100}`);

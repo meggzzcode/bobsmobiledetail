@@ -23,19 +23,19 @@
         "samePrice": "",
         "car": {
           "status": "",
-          "amount": ""
+          "amount": "80"
         },
         "suv": {
           "status": "",
-          "amount": ""
+          "amount": "95"
         },
         "truck": {
           "status": "",
-          "amount": ""
+          "amount": "110"
         },
         "large-suv": {
           "status": "",
-          "amount": ""
+          "amount": "120"
         }
       }
     },
@@ -60,19 +60,19 @@
         "samePrice": "",
         "car": {
           "status": "",
-          "amount": ""
+          "amount": "115"
         },
         "suv": {
           "status": "",
-          "amount": ""
+          "amount": "130"
         },
         "truck": {
           "status": "",
-          "amount": ""
+          "amount": "140"
         },
         "large-suv": {
           "status": "",
-          "amount": ""
+          "amount": "160"
         }
       }
     },
@@ -97,19 +97,19 @@
         "samePrice": "",
         "car": {
           "status": "",
-          "amount": ""
+          "amount": "240"
         },
         "suv": {
           "status": "",
-          "amount": ""
+          "amount": "265"
         },
         "truck": {
           "status": "",
-          "amount": ""
+          "amount": "285"
         },
         "large-suv": {
           "status": "",
-          "amount": ""
+          "amount": "300"
         }
       }
     },
@@ -121,7 +121,7 @@
       "description": "An inside and outside detail for your vehicle. About 2.5 hours.",
       "bestFor": "A full refresh in one visit.",
       "focus": "Interior and exterior",
-      "image": "/uploads/work/tacoma-wheel.webp",
+      "image": "/uploads/work/black-suv.webp",
       "imageAlt": "Black Tacoma front wheel and fender after an exterior wash",
       "inclusions": [
         "Foam wash and towel dry",
@@ -146,19 +146,19 @@
         "samePrice": "",
         "car": {
           "status": "",
-          "amount": ""
+          "amount": "140"
         },
         "suv": {
           "status": "",
-          "amount": ""
+          "amount": "160"
         },
         "truck": {
           "status": "",
-          "amount": ""
+          "amount": "180"
         },
         "large-suv": {
           "status": "",
-          "amount": ""
+          "amount": "180"
         }
       }
     }

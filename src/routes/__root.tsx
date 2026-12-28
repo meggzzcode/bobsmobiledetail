@@ -146,7 +146,10 @@ function RootComponent() {
   // The owner Business Manager has its own app frame, without the public header, footer or contact bar.
   const isManager = useRouterState({ select: (s) => s.location.pathname.startsWith("/manager") });
   const isQuote = useRouterState({
-    select: (s) => /^\/(request-quote|returning-customer|my-plan|partnerships|community)(\/|$)/.test(s.location.pathname),
+    select: (s) =>
+      /^\/(request-quote|returning-customer|my-plan|partnerships|community)(\/|$)/.test(
+        s.location.pathname,
+      ),
   });
 
   // The private quote route gets a compact, task-focused footer instead of the full marketing footer.

@@ -1,4 +1,5 @@
 import type { Schedule } from "@/features/scheduling";
+import { extraName } from "@/content";
 import { TZ } from "@/shared/scheduling";
 import { formatLocalDateShort } from "@/features/scheduling";
 import type { Appointment, VisitWithAppointments } from "@/shared/scheduling-types";
@@ -131,7 +132,7 @@ export function prefillFromInquiry(i: Inquiry, today: string): AddPrefill {
       : undefined;
   const notes = [
     i.extraIds?.length || i.pricing?.extras.length
-      ? `Extras: ${(i.pricing?.extras.map((e) => e.name) ?? i.extraIds ?? []).join(", ")}.`
+      ? `Extras: ${(i.pricing?.extras.map((e) => e.name) ?? i.extraIds?.map(extraName) ?? []).join(", ")}.`
       : "",
     i.notes.trim() ? `Customer notes: ${i.notes.trim()}` : "",
   ]

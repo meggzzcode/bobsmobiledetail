@@ -121,7 +121,7 @@ const ANSWERS = {
   concerns: ["exterior"],
   condition: "everyday",
   service: "thorough-clean",
-  extras: ["sample-pet-hair"],
+  extras: ["pet-hair-removal"],
   additionalVehicle: true,
   recurring: true,
   city: "Hiram",

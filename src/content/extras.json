@@ -1,3 +1,109 @@
 {
-  "extras": []
+  "extras": [
+    {
+      "id": "pet-hair-removal",
+      "name": "Pet hair removal",
+      "description": "Heavy hair may cost more; Bob confirms.",
+      "active": true,
+      "amount": "40",
+      "vehicleAmounts": {
+        "car": "40",
+        "suv": "50",
+        "truck": "40",
+        "large-suv": "60"
+      },
+      "appliesTo": ["interior-refresh", "express-detail", "thorough-clean"],
+      "includedIn": []
+    },
+    {
+      "id": "headlight-restoration",
+      "name": "Headlight restoration (pair)",
+      "description": "Clears cloudy headlights.",
+      "active": true,
+      "amount": "80",
+      "vehicleAmounts": {
+        "car": "80",
+        "suv": "80",
+        "truck": "80",
+        "large-suv": "80"
+      },
+      "appliesTo": ["exterior-shine", "interior-refresh", "express-detail", "thorough-clean"],
+      "includedIn": []
+    },
+    {
+      "id": "engine-bay",
+      "name": "Engine bay cleaning",
+      "description": "Under the hood.",
+      "active": true,
+      "amount": "70",
+      "vehicleAmounts": {
+        "car": "70",
+        "suv": "70",
+        "truck": "80",
+        "large-suv": "80"
+      },
+      "appliesTo": ["exterior-shine", "interior-refresh", "express-detail", "thorough-clean"],
+      "includedIn": []
+    },
+    {
+      "id": "seat-carpet-shampoo",
+      "name": "Carpet and seat shampoo",
+      "description": "Deep clean for fabric and carpet.",
+      "active": true,
+      "amount": "60",
+      "vehicleAmounts": {
+        "car": "60",
+        "suv": "75",
+        "truck": "60",
+        "large-suv": "90"
+      },
+      "appliesTo": ["interior-refresh", "express-detail", "thorough-clean"],
+      "includedIn": []
+    },
+    {
+      "id": "odor-treatment",
+      "name": "Odor treatment",
+      "description": "For smoke, food or pet smells.",
+      "active": false,
+      "amount": "60",
+      "vehicleAmounts": {
+        "car": "60",
+        "suv": "70",
+        "truck": "60",
+        "large-suv": "80"
+      },
+      "appliesTo": ["interior-refresh", "express-detail", "thorough-clean"],
+      "includedIn": []
+    },
+    {
+      "id": "clay-bar",
+      "name": "Clay bar",
+      "description": "Removes stuck-on grit so paint feels smooth.",
+      "active": false,
+      "amount": "60",
+      "vehicleAmounts": {
+        "car": "60",
+        "suv": "75",
+        "truck": "75",
+        "large-suv": "90"
+      },
+      "appliesTo": ["exterior-shine", "express-detail", "thorough-clean"],
+      "includedIn": []
+    },
+    {
+      "id": "ceramic-spray",
+      "name": "Ceramic spray sealant",
+      "description": "Spray-on paint protection.",
+      "active": false,
+      "amount": "50",
+      "vehicleAmounts": {
+        "car": "50",
+        "suv": "60",
+        "truck": "60",
+        "large-suv": "70"
+      },
+      "appliesTo": ["exterior-shine", "express-detail", "thorough-clean"],
+      "includedIn": []
+    }
+  ]
 }

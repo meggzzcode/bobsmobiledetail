@@ -12,7 +12,7 @@ import {
   normalizeTravel,
   type PricingIssue,
 } from "@/shared/pricing-content";
-import { PREVIEW_STARTING, SAMPLE_PRICES } from "@/shared/pricing-sample";
+import { SAMPLE_PRICES } from "@/shared/pricing-sample";
 
 const services = fillFile("services", servicesRaw);
 const extras = fillFile("extras", extrasRaw);
@@ -27,7 +27,13 @@ describe("shipped content (production-safe)", () => {
     expect(issues).toEqual([]);
     for (const s of config.services) expect(s.prices).toEqual({});
     expect(config.extras).toEqual([]);
-    expect(config.travel).toEqual({ kind: "confirm" });
+    // Bob's travel rule. The amount is hidden wherever prices are (see publicPricingConfig).
+    expect(config.travel).toEqual({
+      kind: "mileage",
+      perMileCents: 200,
+      includedMiles: 25,
+      basis: "one-way",
+    });
     expect(config.sample).toBe(false);
   });
   it("services keep their stable ids and are requestable without a price (explicit customQuote)", () => {
@@ -45,8 +51,9 @@ describe("shipped content (production-safe)", () => {
     expect(sample.sample).toBe(true);
     const legacy = Object.fromEntries(services.services.map((s) => [s.id, dollars(s.price)]));
     for (const s of sample.services) {
-      const row = SAMPLE_PRICES[s.id] ?? PREVIEW_STARTING[s.id]!;
-      expect(Math.min(...Object.values(row))).toBe(legacy[s.id]);
+      const row = SAMPLE_PRICES[s.id];
+      // Express Detail has no sample row: Bob's own figures are the only ones it ever had.
+      if (row) expect(Math.min(...Object.values(row))).toBe(legacy[s.id]);
     }
     expect(JSON.stringify(build().config)).not.toMatch(/sample-|\(sample\)/i);
     expect(pricingVersionOf(sample)).not.toBe(pricingVersionOf(build().config));

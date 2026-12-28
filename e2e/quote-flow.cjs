@@ -170,7 +170,7 @@ async function fullFlow(page, vp) {
   await radio(page, /Exterior Shine/).check({ force: true });
   await pause(page);
   ok(
-    (await page.getByTestId("price-exterior-shine").textContent()).includes("$85"),
+    (await page.getByTestId("price-exterior-shine").textContent()).includes("$95"),
     "SUV price shown for Exterior Shine",
   );
   await shot(page, `06-vehicle-prices-${w}`);
@@ -204,7 +204,7 @@ async function fullFlow(page, vp) {
   await cont(page);
   ok(await radio(page, /Interior Refresh/).isChecked(), "service kept after changing the vehicle");
   ok(
-    (await page.getByTestId("price-interior-refresh").textContent()).includes("$150"),
+    (await page.getByTestId("price-interior-refresh").textContent()).includes("$140"),
     "pickup price shown",
   );
   await pause(page, 700);

@@ -4,6 +4,7 @@ import { Camera, Copy } from "lucide-react";
 import { PRIVATE_PREVIEW, STAGING } from "@/config/demo";
 import { quoteContent } from "@/content";
 import { btn } from "@/components/site/btn";
+import { TravelNote } from "@/components/site/travel-note";
 import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
 import { qrMatrix } from "@/features/toolkit/promo/qr";
@@ -28,6 +29,13 @@ export interface SuccessData {
   display: EstimateDisplay;
   inquiryId?: string | null;
 }
+
+/** How Bob gets in touch, matching the contact choice the customer made. */
+const NOT_BOOKED: Record<ContactPreference, string> = {
+  text: "texts",
+  call: "calls",
+  email: "emails",
+};
 
 export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew: () => void }>(
   function Success({ data, onNew }, headingRef) {
@@ -63,95 +71,78 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
         return null;
       }
     })();
+    const notBooked = `Not booked until Bob ${NOT_BOOKED[data.contact]} you.`;
     return (
       <div className="mx-auto max-w-2xl" data-testid="quote-success">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-full border-2 border-teal-deep text-teal-deep">
-            <svg
-              viewBox="0 0 24 24"
-              className="draw-check size-6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+        {/* The ticket: what was sent, and that nothing is booked yet. */}
+        <div className="step-in overflow-hidden rounded-xl border border-line-light bg-white shadow-lg">
+          <div className="on-dark bg-ink px-5 py-6 text-center text-white">
+            <span className="pop-in mx-auto grid size-16 place-items-center rounded-full bg-teal text-ink">
+              <svg
+                viewBox="0 0 24 24"
+                className="draw-check size-9"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            {(data.demo || STAGING) && (
+              <p className="mt-3">
+                <span className="inline-block rounded-full border border-dashed border-white/50 px-3 py-1 text-sm font-semibold text-mist">
+                  {data.demo
+                    ? "Demonstration · nothing was sent"
+                    : "Staging test · use fictional details only"}
+                </span>
+              </p>
+            )}
+            <h2 ref={headingRef} tabIndex={-1} className="h-display mt-3 text-3xl outline-none">
+              {heading}
+            </h2>
+            <p className="mt-3 text-xl font-bold text-teal">{notBooked}</p>
+          </div>
+
+          <div className="p-5">
+            <p className="text-ink">
+              {data.demo
+                ? "Bob will contact you using the information provided."
+                : quoteContent.successBody}
+            </p>
+            <p
+              className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 border-y border-dashed border-input py-3"
+              data-testid="success-reference"
             >
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          </span>
-          {data.demo ? (
-            <span className="rounded-full border border-dashed border-input px-3 py-1 text-sm font-semibold text-slate">
-              Demonstration · nothing was sent
-            </span>
-          ) : STAGING ? (
-            <span className="rounded-full border border-dashed border-input px-3 py-1 text-sm font-semibold text-slate">
-              Staging test · use fictional details only
-            </span>
-          ) : null}
+              <span className="text-sm text-muted-ink">Your reference</span>
+              <span className="font-display text-2xl font-bold tracking-wide text-ink">
+                {data.reference}
+              </span>
+            </p>
+
+            <section aria-label="Your request" className="mt-4" data-testid="success-summary">
+              <p className="text-xl font-bold text-ink">{data.service}</p>
+              <p className="text-slate">{data.vehicle}</p>
+              {data.extras.length > 0 && (
+                <p className="text-sm text-slate">Extras: {data.extras.join(", ")}</p>
+              )}
+              <p className="text-sm text-slate">
+                {data.location} · travel {data.travelStatus.toLowerCase()} · contact by{" "}
+                {CONTACT_LABELS[data.contact].toLowerCase()}
+              </p>
+              <div className="mt-3 border-t border-dashed border-input pt-2">
+                <EstimateLines display={data.display} />
+              </div>
+              <TravelNote className="mt-2" />
+            </section>
+          </div>
         </div>
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className={`h-section text-ink outline-none ${data.demo ? "mt-4 mb-0" : "mt-4"}`}
-        >
-          {heading}
-        </h2>
-        <p className="mt-2 text-lg text-ink">
-          {data.demo
-            ? "Bob will contact you using the information provided."
-            : quoteContent.successBody}
-        </p>
-        {bobLine && (
-          <figure className="mt-4 border-l-4 border-teal-deep pl-4">
-            <blockquote className="font-display text-xl font-bold text-ink">“{bobLine}”</blockquote>
-            <figcaption className="mt-1 text-sm text-muted-ink">
-              Bob
-              {!quoteContent.bobNote.trim() && " (sample line: draft wording for Bob to rewrite)"}
-            </figcaption>
-          </figure>
-        )}
-
-        <p
-          className="mt-4 rounded-md border border-line-light bg-white px-4 py-3"
-          data-testid="success-reference"
-        >
-          <span className="block text-sm text-muted-ink">Your reference</span>
-          <span className="block font-display text-2xl font-bold tracking-wide text-ink">
-            {data.reference}
-          </span>
-        </p>
-
-        <section aria-labelledby="next-h" className="mt-6">
-          <h3 id="next-h" className="font-display text-xl font-bold text-ink">
-            What happens next
-          </h3>
-          <ol className="mt-2 space-y-2">
-            {quoteContent.nextSteps
-              .filter((n) => n.text.trim())
-              .map((n, i) => (
-                <li
-                  key={n.text}
-                  className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2 text-ink"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="grid size-7 place-items-center rounded-full bg-ink text-sm font-semibold text-white"
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="pt-0.5">{n.text}</span>
-                </li>
-              ))}
-          </ol>
-          <p className="mt-3 text-sm text-muted-ink">
-            This is a quote request, not a confirmed booking.
-          </p>
-        </section>
 
         <section
           aria-labelledby="photos-h"
-          className="mt-6 rounded-md border border-line-light bg-stone p-3.5"
+          className="mt-6 rounded-xl border-2 border-teal-deep bg-white p-4 sm:p-5"
         >
           <h3 id="photos-h" className="flex items-center gap-2 font-semibold text-ink">
             <Camera className="size-5 text-teal-deep" aria-hidden="true" /> Send Bob photos
@@ -165,12 +156,16 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
             <ContactAction
               kind="text"
               body={message}
-              className={btn({ variant: "primary" })}
+              className={btn({ variant: "primary", size: "lg" })}
               ariaLabel="Text Bob photos"
             >
               Text Bob photos
             </ContactAction>
-            <button type="button" onClick={copy} className={btn({ variant: "outlineLight" })}>
+            <button
+              type="button"
+              onClick={copy}
+              className={btn({ variant: "outlineLight", size: "lg" })}
+            >
               <Copy className="size-4" aria-hidden="true" /> Copy message
             </button>
           </div>
@@ -218,29 +213,42 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
           </p>
         </section>
 
-        <section
-          aria-label="Your request"
-          className="mt-6 rounded-md border border-line-light bg-white p-4"
-          data-testid="success-summary"
-        >
-          <p className="font-semibold text-ink">
-            {data.service}
-            <span className="font-normal text-slate"> · {data.vehicle}</span>
+        <section aria-labelledby="next-h" className="mt-8">
+          <h3 id="next-h" className="font-display text-xl font-bold text-ink">
+            What happens next
+          </h3>
+          <ol className="mt-3 space-y-3">
+            {quoteContent.nextSteps
+              .filter((n) => n.text.trim())
+              .map((n, i) => (
+                <li key={n.text} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 text-ink">
+                  <span
+                    aria-hidden="true"
+                    className={`grid size-8 place-items-center rounded-full text-sm font-bold ${i === 0 ? "bg-teal-deep text-white" : "border-2 border-input text-muted-ink"}`}
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="pt-1">{n.text}</span>
+                </li>
+              ))}
+          </ol>
+          <p className="mt-3 text-sm font-semibold text-ink">
+            This is a quote request, not a confirmed booking.
           </p>
-          {data.extras.length > 0 && (
-            <p className="text-sm text-slate">Extras: {data.extras.join(", ")}</p>
-          )}
-          <p className="text-sm text-slate">
-            {data.location} · travel {data.travelStatus.toLowerCase()} · contact by{" "}
-            {CONTACT_LABELS[data.contact].toLowerCase()}
-          </p>
-          <div className="mt-2 border-t border-line-light pt-2">
-            <EstimateLines display={data.display} />
-          </div>
         </section>
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <Link to="/" className={btn({ variant: "primary", size: "lg" })}>
+        {bobLine && (
+          <figure className="mt-6 border-l-4 border-teal-deep pl-4">
+            <blockquote className="font-display text-xl font-bold text-ink">“{bobLine}”</blockquote>
+            <figcaption className="mt-1 text-sm text-muted-ink">
+              Bob
+              {!quoteContent.bobNote.trim() && " (sample line: draft wording for Bob to rewrite)"}
+            </figcaption>
+          </figure>
+        )}
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <Link to="/" className={btn({ variant: "outlineLight", size: "lg" })}>
             Return home <Arrow />
           </Link>
           <button

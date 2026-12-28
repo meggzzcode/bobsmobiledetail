@@ -11,6 +11,7 @@ import {
   type StepId,
 } from "@/features/quote/flow";
 import { quoteContent } from "@/content";
+import { TravelNote } from "@/components/site/travel-note";
 import { HELP_ME_CHOOSE } from "@/shared/pricing";
 import { EstimateLines } from "./Estimate";
 
@@ -132,6 +133,7 @@ export function FinalSummary({
             </div>
           ))}
       </dl>
+      <TravelNote />
     </section>
   );
 }

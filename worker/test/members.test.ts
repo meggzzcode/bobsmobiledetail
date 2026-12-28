@@ -105,6 +105,20 @@ describe("returning customer requests", () => {
     });
   });
 
+  it("saves the estimate the customer saw and where to go, so Bob can price the visit", async () => {
+    env.ENVIRONMENT = "staging";
+    expect((await request({ location: "12 Sample Way, 30141" })).status).toBe(201);
+    const row = raw().prepare("SELECT location, pricing_snapshot FROM inquiries").get();
+    expect(row.location).toBe("12 Sample Way, 30141");
+    expect(JSON.parse(row.pricing_snapshot)).toMatchObject({
+      serviceId: "interior-refresh",
+      vehicle: "suv",
+      pricesShown: true,
+      // The test sample figures: SUV Interior Refresh plus pet hair.
+      subtotalCents: 18500,
+    });
+  });
+
   it("refuses a missing name or phone, a failed spam check, and submissions switched off", async () => {
     expect((await request({ name: "" })).status).toBe(400);
     expect((await request({ phone: "12" })).status).toBe(400);

@@ -13,6 +13,8 @@ import { planById, PLANS, type MemberDto, type PlanStatusDto } from "../../src/s
 import { fail, json, readJson } from "./http";
 import { storeInquiry } from "./inquiries";
 import type { Env } from "./types";
+import { buildSnapshot, computeEstimate } from "../../src/shared/pricing";
+import { canonicalPricing } from "./pricing";
 
 interface MemberRow {
   inquiry_id: string;
@@ -216,6 +218,8 @@ export const returningSchema = z
     date: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
     window: z.enum(["", ...TIME_WINDOW_IDS]),
     note: para(500).default(""),
+    /** Where Bob should come: an address or just a ZIP. */
+    location: line(120).default(""),
   })
   .strict();
 
@@ -223,18 +227,38 @@ export const returningSchema = z
  * Stores a returning customer's request as an ordinary request. Nothing is looked up for the sender and the
  * answer is the same whether or not the number is already known.
  */
-export async function storeReturning(env: Env, input: z.infer<typeof returningSchema>) {
+export async function storeReturning(
+  env: Env,
+  input: z.infer<typeof returningSchema>,
+  at: string = new Date().toISOString(),
+) {
   const known = input.planToken ? await memberContact(env, input.planToken) : null;
   const v = known ? { ...input, name: known.name, phone: known.phone } : input;
   if (!v.name || !isValidPhone(v.phone)) return null;
-  return storeInquiry(env, {
+  // Priced here, never from the browser. An unlisted service has no id and so no estimate.
+  const { config } = canonicalPricing(env);
+  const known_ = config.services.some((s) => s.id === v.serviceId);
+  const selection = {
+    vehicle: v.vehicle,
+    serviceId: v.serviceId,
+    extraIds: v.extraIds,
+    zip: v.location.match(/\b\d{5}\b/)?.[0],
+  };
+  const derived =
+    known_ && v.vehicle
+      ? {
+          serviceName: v.want,
+          snapshot: buildSnapshot(config, selection, computeEstimate(config, selection), at),
+        }
+      : undefined;
+  const request = {
     kind: "quote",
     submissionId: v.submissionId,
     firstName: v.name,
     phone: v.phone,
     email: "",
     contactPreference: "text",
-    location: "",
+    location: v.location,
     makeModel: "",
     service: v.want,
     ...(v.serviceId ? { serviceId: v.serviceId } : {}),
@@ -246,5 +270,6 @@ export async function storeReturning(env: Env, input: z.infer<typeof returningSc
     recurring: false,
     notes: v.note ? `Returning customer. ${v.note}` : "Returning customer.",
     vehicle: v.vehicle as never,
-  } as InquiryInput);
+  } as InquiryInput;
+  return storeInquiry(env, request, derived);
 }

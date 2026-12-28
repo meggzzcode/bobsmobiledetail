@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { business, capabilities, priceNote, services } from "@/content";
 import { FinalCTA } from "@/components/site/blocks";
-import { ServiceEntry } from "@/components/site/service-catalogue";
+import { AddOns, ServiceMenuEntry } from "@/components/site/service-menu";
+import { TravelNote } from "@/components/site/travel-note";
 import { Reveal } from "@/components/site/motion";
 import { pageHead } from "@/components/site/seo";
 
@@ -41,6 +42,12 @@ function ServicesPage() {
                   {s.name}
                 </a>
               ))}
+              <a
+                href="#add-ons"
+                className="inline-flex min-h-11 items-center px-2 font-semibold text-ink underline decoration-line-light decoration-2 underline-offset-[6px] hover:decoration-teal-deep"
+              >
+                Add-ons
+              </a>
             </nav>
           )}
         </div>
@@ -49,11 +56,16 @@ function ServicesPage() {
       <section className="bg-paper pb-8 sm:pb-12" aria-label="Services">
         <div className="wrap divide-y divide-line-light border-t border-line-light">
           {services.map((s) => (
-            <ServiceEntry key={s.id} s={s} />
+            <ServiceMenuEntry key={s.id} s={s} />
           ))}
         </div>
-        {priceNote && <p className="wrap mt-4 text-sm text-muted-ink">{priceNote}</p>}
+        <div className="wrap mt-4 space-y-1">
+          {priceNote && <p className="text-sm text-muted-ink">{priceNote}</p>}
+          <TravelNote />
+        </div>
       </section>
+
+      <AddOns />
 
       <section className="bg-stone section-y" aria-labelledby="cap-h">
         <div className="wrap grid gap-6 lg:grid-cols-[5fr_7fr] lg:gap-16">

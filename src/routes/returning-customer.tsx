@@ -14,6 +14,7 @@ import {
   extraPriceFor,
   formatCents,
   priceFor,
+  travelRuleText,
   type PricingExtra,
   type PricingService,
 } from "@/shared/pricing";
@@ -223,6 +224,7 @@ function ReturningPage() {
         vehicle,
         date: get("date"),
         window: get("window"),
+        location: get("location"),
         note: [added.length && `Extras: ${added.join(", ")}.`, get("note")]
           .filter(Boolean)
           .join(" "),
@@ -272,7 +274,10 @@ function ReturningPage() {
           <h1 className="h-display mt-2 text-[2.1rem] text-ink sm:text-[2.6rem]">
             {who ? `Welcome back, ${who}.` : "Welcome back."}
           </h1>
-          <p className="mt-2 text-slate">Bob texts you to confirm. Nothing is booked until then.</p>
+          <p className="mt-2 text-slate">
+            Pick what you need. Bob texts you to lock in the time, and you’re not booked until he
+            does.
+          </p>
         </div>
       </section>
       <section className="bg-paper pb-12 pt-5">
@@ -436,7 +441,7 @@ function ReturningPage() {
                   key={total}
                   className="settle-tint flex flex-wrap justify-between gap-x-3 rounded-lg bg-stone p-3 text-lg font-bold text-ink"
                 >
-                  <span>Estimate{pricingConfig.sample ? " (sample prices)" : ""}</span>
+                  <span>Estimate{pricingConfig.sample ? " (preview prices)" : ""}</span>
                   <span>{formatCents(total)}</span>
                 </p>
               )}
@@ -447,10 +452,6 @@ function ReturningPage() {
                 className="min-w-0 scroll-mt-24 space-y-3 outline-none"
               >
                 <legend className={heading}>When works?</legend>
-                <p className="text-slate">
-                  More than 25 miles from Hiram, GA? There is an extra travel charge. Bob confirms
-                  it.
-                </p>
                 <div className="grid grid-cols-2 gap-3">
                   <label className={label}>
                     Day
@@ -507,6 +508,15 @@ function ReturningPage() {
                   </>
                 )}
                 <label className={label}>
+                  Address or ZIP <span className="font-normal text-muted-ink">(optional)</span>
+                  <input
+                    name="location"
+                    autoComplete="street-address"
+                    maxLength={120}
+                    className={field}
+                  />
+                </label>
+                <label className={label}>
                   Anything new? <span className="font-normal text-muted-ink">(optional)</span>
                   <textarea name="note" maxLength={300} rows={2} className={`${field} py-2`} />
                 </label>
@@ -524,6 +534,7 @@ function ReturningPage() {
               >
                 {state === "sending" ? "Sending…" : "Request visit"}
               </button>
+              <p className="text-center text-sm text-muted-ink">{travelRuleText(pricingConfig)}</p>
               <p className="text-center text-sm text-muted-ink">
                 {saved && !token && (
                   <button type="button" onClick={forget} className="mr-4 underline">

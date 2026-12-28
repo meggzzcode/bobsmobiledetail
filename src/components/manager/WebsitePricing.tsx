@@ -57,9 +57,11 @@ export function StartingPrices() {
                   className={`text-sm font-semibold ${start ? "text-ink" : "text-pink-deep"}`}
                   data-testid="starting-price"
                 >
-                  {start
-                    ? `Starting at ${money(start.cents)} (${CATEGORY_LABEL[start.category]})`
-                    : "Price to be confirmed"}
+                  {start && !pricingConfig.showPrices
+                    ? "Entered, waiting for your approval"
+                    : start
+                      ? `Starting at ${money(start.cents)} (${CATEGORY_LABEL[start.category]})`
+                      : "Price to be confirmed"}
                 </span>
               </p>
               {missing.length > 0 && missing.length < PRICE_CATEGORIES.length && (
@@ -81,9 +83,7 @@ export function StartingPrices() {
         })}
       </ul>
       {pricingConfig.sample && (
-        <p className="mt-2 text-xs text-muted-ink">
-          These are sample prices, not confirmed prices.
-        </p>
+        <p className="mt-2 text-xs text-muted-ink">Preview prices, not confirmed yet.</p>
       )}
     </div>
   );
@@ -93,7 +93,10 @@ export function StartingPrices() {
 export function TravelNow() {
   return (
     <p className="text-sm text-ink" data-testid="travel-summary">
-      Right now: {travelSummary(pricingConfig.travel)}
+      Right now:{" "}
+      {pricingConfig.showPrices || pricingConfig.travel.kind === "included"
+        ? travelSummary(pricingConfig.travel)
+        : "Travel rule entered, waiting for your price approval."}
     </p>
   );
 }

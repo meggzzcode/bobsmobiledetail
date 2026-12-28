@@ -48,7 +48,6 @@ describe("price policy matrix (scripts/app-env.mjs)", () => {
 describe("site pricing per build environment (real module, real content)", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
-    vi.doUnmock("@/content/services.json");
     vi.resetModules();
   });
   const load = async (
@@ -58,10 +57,10 @@ describe("site pricing per build environment (real module, real content)", () =>
   ) => {
     vi.resetModules();
     for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
-    if (confirmed || over)
-      vi.doMock("@/content/services.json", () => ({
-        default: { ...servicesJson, pricesConfirmed: confirmed, ...over },
-      }));
+    // Always one mock per load: servicesJson here is the blank-price copy from setup.ts.
+    vi.doMock("@/content/services.json", () => ({
+      default: { ...servicesJson, ...(confirmed || over ? { pricesConfirmed: confirmed, ...over } : {}) },
+    }));
     return import("@/content");
   };
   const labels = (m: Awaited<ReturnType<typeof load>>) =>

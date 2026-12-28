@@ -150,7 +150,7 @@ async function scenarioA(page) {
   await r.choose(check(page, /Dirty interior/));
   await r.choose(radio(page, /Interior Refresh/));
   const live = await page.getByTestId("estimate-panel").first().textContent();
-  ok(/\$145/.test(live), `A: live estimate shows the SUV Interior Refresh price (${money(live)})`);
+  ok(/\$130/.test(live), `A: live estimate shows the SUV Interior Refresh price (${money(live)})`);
   ok(
     (await page.locator('[data-testid="extras"] input:checked').count()) === 0,
     "A: no extra is preselected",
@@ -159,7 +159,7 @@ async function scenarioA(page) {
   ok(await upA.isVisible(), "A: a compatible (same-focus) upgrade is offered");
   const upText = await upA.textContent();
   ok(
-    /\$200/.test(upText) && /\$55 more than Interior Refresh \(\$145\)/.test(upText),
+    /\$265/.test(upText) && /\$135 more than Interior Refresh \(\$130\)/.test(upText),
     `A: upgrade uses the SUV prices and the honest difference (${money(upText)})`,
   );
   ok(
@@ -226,7 +226,7 @@ async function scenarioB(page) {
   );
   const est = await page.getByTestId("estimate-panel").first().textContent();
   ok(
-    /\$95/.test(est) && !/\$225/.test(est),
+    /\$110/.test(est) && !/\$285/.test(est),
     `B: the estimate is still Exterior Shine for a pickup (${money(est)})`,
   );
   await r.next();
@@ -247,7 +247,7 @@ async function scenarioC(page) {
   await r.choose(check(page, /Stains or spills/));
   await r.choose(radio(page, /Interior Refresh/));
   const est = await page.getByTestId("estimate-panel").first().textContent();
-  ok(/\$125/.test(est), `C: car Interior Refresh price (${money(est)})`);
+  ok(/\$115/.test(est), `C: car Interior Refresh price (${money(est)})`);
   ok(
     (await page.locator('[data-testid="extras"] input:checked').count()) === 0,
     "C: concerns never buy extras",
@@ -284,8 +284,8 @@ async function scenarioD(page) {
   await r.choose(check(page, /Inside and outside/));
   const rec = await page.getByTestId("recommendation").textContent();
   ok(
-    /Bob will recommend the right combination/.test(rec) && !/Thorough Clean/.test(rec),
-    "D: inside and outside is answered with 'Bob will recommend the right combination', not a single interior service",
+    /Express Detail/.test(rec) && !/Thorough Clean|Interior Refresh/.test(rec),
+    "D: inside and outside is answered with the inside-and-out Express Detail, not a single interior service",
   );
   await r.choose(radio(page, /Thorough Clean/));
   await r.next();
@@ -322,7 +322,9 @@ async function scenarioE(page) {
   await stepTo(r, "Contact");
   await finish(r);
   const sum = await summaryText(page);
-  ok(!/\$\d/.test(sum), "E: no dollar amount invented");
+  // Bob's own per-mile rate is a stated rule, not an estimate, so it is left out of this check.
+  const rule = (await page.getByTestId("travel-rule").allTextContents()).join("");
+  ok(!/\$\d/.test(sum.replace(rule, "")), "E: no dollar amount invented");
   await submit(r);
   return r;
 }
@@ -340,7 +342,7 @@ async function scenarioF(page) {
   r.rec("3");
   await stepTo(r, "Contact");
   await finish(r);
-  ok(/\$145/.test(await summaryText(page)), "F: summary starts at the SUV price");
+  ok(/\$130/.test(await summaryText(page)), "F: summary starts at the SUV price");
   // 1. vehicle
   await r.tap(page.getByRole("button", { name: "Edit vehicle" }));
   await stepTo(r, "Vehicle");
@@ -357,7 +359,7 @@ async function scenarioF(page) {
   await stepTo(r, "Contact");
   let sum = await summaryText(page);
   ok(
-    /\$150/.test(sum) && /Pickup truck/.test(sum),
+    /\$140/.test(sum) && /Pickup truck/.test(sum),
     "F: the estimate follows the new vehicle, one tap back",
   );
   ok((await page.getByLabel(/^City/).inputValue()) === "Hiram", "F: other answers are kept");
@@ -369,7 +371,7 @@ async function scenarioF(page) {
   await r.tap(page.getByTestId("return-to-summary"));
   await stepTo(r, "Contact");
   sum = await summaryText(page);
-  ok(/\$95/.test(sum) && /Exterior Shine/.test(sum), "F: the estimate follows the new service");
+  ok(/\$110/.test(sum) && /Exterior Shine/.test(sum), "F: the estimate follows the new service");
   // 3. timing
   await r.tap(page.getByRole("button", { name: "Edit timing" }));
   ok(
