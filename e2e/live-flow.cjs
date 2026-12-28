@@ -1065,9 +1065,7 @@ async function openReferral(page) {
     await gp.route("**/api/owner/toolkit", (route) =>
       route.fulfill({ contentType: "application/json", body: JSON.stringify(pack) }),
     );
-    await gp.goto("/manager/more/");
-    await gp.getByTestId("growth-link").click();
-    await gp.waitForURL(/\/manager\/growth\/?$/);
+    await gp.goto("/manager/growth/");
     await gp.getByRole("heading", { level: 1, name: "Grow My Business" }).waitFor();
     // With no partnership yet the hub shows only customers; partner tools are one tap away.
     await gp

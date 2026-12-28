@@ -1,5 +1,15 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { Bell, CalendarDays, Home, Inbox, Menu, Plus, TrendingUp, X } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  Globe,
+  Home,
+  Inbox,
+  Plus,
+  Settings,
+  TrendingUp,
+  X,
+} from "lucide-react";
 import { dismissToast, markRead, useManager } from "@/features/manager/store";
 import { useInquiries } from "@/features/manager/source";
 import { managerHead } from "@/components/manager/head";
@@ -8,6 +18,7 @@ import { registerManagerSw } from "@/features/manager/pwa";
 import { useEffect, useState } from "react";
 import { business, isApprovedImage } from "@/content";
 import { managerBrand } from "@/config/brand";
+import { SHOW_GROWTH } from "@/config/manager";
 
 export const Route = createFileRoute("/manager")({
   head: () => {
@@ -38,7 +49,7 @@ const TABS = [
   { to: "/manager", label: "Home", icon: Home, exact: true },
   { to: "/manager/schedule", label: "Schedule", icon: CalendarDays, exact: false },
   { to: "/manager/inquiries", label: "Inquiries", icon: Inbox, exact: false },
-  { to: "/manager/more", label: "More", icon: Menu, exact: false },
+  { to: "/manager/website", label: "Website", icon: Globe, exact: false },
 ] as const;
 
 function ManagerLayout() {
@@ -125,19 +136,28 @@ function ManagerLayout() {
               </span>
             )}
           </Link>
-          <Link
-            to="/manager/more"
-            hash="notifications"
-            className="relative grid size-11 place-items-center rounded-full border border-line-dark transition-colors duration-(--motion-fast) hover:border-teal"
-            aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-          >
-            <Bell className="size-5" aria-hidden="true" />
-            {unread > 0 && (
-              <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-teal px-1 text-xs font-bold text-ink">
-                {unread}
-              </span>
-            )}
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/manager/more"
+              aria-label="Settings and help"
+              className="grid size-11 place-items-center rounded-full border border-line-dark transition-colors duration-(--motion-fast) hover:border-teal"
+            >
+              <Settings className="size-5" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/manager/more"
+              hash="notifications"
+              className="relative grid size-11 place-items-center rounded-full border border-line-dark transition-colors duration-(--motion-fast) hover:border-teal"
+              aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+            >
+              <Bell className="size-5" aria-hidden="true" />
+              {unread > 0 && (
+                <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-teal px-1 text-xs font-bold text-ink">
+                  {unread}
+                </span>
+              )}
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -220,14 +240,17 @@ function ManagerLayout() {
                 partner
               </Link>
             </li>
-            <li>
-              <Link
-                to="/manager/growth"
-                className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold text-slate transition-colors duration-(--motion-fast) hover:bg-stone"
-              >
-                <TrendingUp className="size-4 text-teal-deep" aria-hidden="true" /> Grow My Business
-              </Link>
-            </li>
+            {SHOW_GROWTH && (
+              <li>
+                <Link
+                  to="/manager/growth"
+                  className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold text-slate transition-colors duration-(--motion-fast) hover:bg-stone"
+                >
+                  <TrendingUp className="size-4 text-teal-deep" aria-hidden="true" /> Grow My
+                  Business
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
         <main

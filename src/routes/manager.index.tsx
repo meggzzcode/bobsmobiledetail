@@ -33,6 +33,7 @@ import {
 } from "@/features/scheduling";
 import { splitToday } from "@/features/manager/home";
 import { managerBrand } from "@/config/brand";
+import { SHOW_GROWTH } from "@/config/manager";
 import { btn } from "@/components/site/btn";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { utcToLocal } from "@/shared/scheduling";
@@ -360,15 +361,21 @@ function ManagerHome() {
         </section>
 
         {/* F. one compact Grow entry (follow-ups and community decisions are above, not repeated here) */}
-        <section data-testid="home-growth" aria-label="Grow My Business" className="max-lg:order-5">
-          <Link
-            to="/manager/growth"
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-deep underline underline-offset-4"
+        {SHOW_GROWTH && (
+          <section
+            data-testid="home-growth"
+            aria-label="Grow My Business"
+            className="max-lg:order-5"
           >
-            <TrendingUp className="size-4" aria-hidden="true" /> Grow My Business
-            {oppCount > 0 && ` · ${oppText}`}
-          </Link>
-        </section>
+            <Link
+              to="/manager/growth"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-deep underline underline-offset-4"
+            >
+              <TrendingUp className="size-4" aria-hidden="true" /> Grow My Business
+              {oppCount > 0 && ` · ${oppText}`}
+            </Link>
+          </section>
+        )}
       </div>
 
       {flow.node}

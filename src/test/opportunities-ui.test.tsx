@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { demoCards } from "@/features/opportunities/demo";
 import { HELP_CATEGORIES } from "@/features/manager/help-content";
 import { freezeClock, unfreezeClock } from "./growth-helpers";
@@ -20,6 +20,9 @@ async function openDetail(name: string) {
   fireEvent.click(within(c).getByRole("link", { name: /View customer/ }));
   return screen.findByTestId("opportunity-detail");
 }
+
+// Grow is hidden from the owner for now; these check the kept feature still works when shown.
+vi.mock("@/config/manager", () => ({ SHOW_GROWTH: true }));
 
 describe("Customer opportunities page", () => {
   it("shows the heading, description, only meaningful chips and the sample customers", async () => {

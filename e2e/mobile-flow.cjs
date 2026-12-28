@@ -601,23 +601,20 @@ const inView = (page, sel) =>
     const m = await newPage(browser);
     const tab = (name) =>
       m.getByRole("navigation", { name: "Business Manager" }).getByRole("link", { name });
-    // More: the list of occasional destinations (Grow My Business, Website, ...), no 5th tab
+    // Settings (the gear): help and the panels. Website is in the bottom bar; Grow is hidden.
     await m.goto("/manager/more/");
     await m.getByTestId("more-list").waitFor();
     ok(
       (await m.locator("#notifications").count()) === 1 &&
-        (await m.getByTestId("growth-link").isVisible()) &&
-        (await m
-          .getByTestId("more-list")
-          .getByRole("link", { name: /^Website/ })
-          .count()) === 1,
-      "more: Notifications block, Grow My Business and Website are all on More",
+        (await m.getByTestId("growth-link").count()) === 0 &&
+        (await tab("Website").count()) === 1,
+      "settings: Notifications block is there, Grow is hidden, Website is in the bottom bar",
     );
     ok((await m.getByText("Coming later").count()) === 0, "more: no 'Coming later' placeholder");
     ok(
       (await m.getByRole("navigation", { name: "Business Manager" }).getByRole("link").count()) ===
         4,
-      "still four manager tabs (Growth is not a fifth tab)",
+      "still four manager tabs",
     );
     // Retention card
     await m.locator("#retention > summary").click();
@@ -668,8 +665,7 @@ const inView = (page, sel) =>
     ok(await noOverflow(m), "more with settings: no horizontal overflow");
 
     // Growth (three sections) -> add a potential partner (name only) -> its workspace page (?id=)
-    await m.getByTestId("growth-link").click();
-    await m.waitForURL(/\/manager\/growth\/?$/);
+    await m.goto("/manager/growth/");
     await m.getByRole("heading", { level: 1, name: "Grow My Business" }).waitFor();
     const entries = await m.locator("main li a").allInnerTexts();
     ok(
@@ -700,13 +696,10 @@ const inView = (page, sel) =>
     await m.getByRole("heading", { level: 1, name: "Sample Oaks Apartments" }).waitFor();
     ok(true, "partner workspace: direct open and refresh work (single static page, id in ?id=)");
     await m.goto("/manager/more/");
-    await tab("More").click();
-    await m.getByTestId("growth-link").waitFor();
-    // Home also links to Growth
     await tab("Home").click();
     ok(
-      (await m.getByRole("link", { name: "Grow My Business" }).count()) >= 1,
-      "home: Grow My Business shortcut",
+      (await m.getByRole("link", { name: "Grow My Business" }).count()) === 0,
+      "home: no Grow My Business shortcut",
     );
     await m.context().close();
   }

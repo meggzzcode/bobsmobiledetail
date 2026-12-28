@@ -13,7 +13,7 @@ import { ExportButton } from "@/components/manager/ExportButton";
 import { MoreList } from "@/components/manager/MoreList";
 
 export const Route = createFileRoute("/manager/more")({
-  head: () => managerHead("More"),
+  head: () => managerHead("Settings"),
   component: MorePage,
 });
 
@@ -182,7 +182,7 @@ function MorePage() {
   const settings = useManager((s) => s.settings);
   return (
     <div className="space-y-6 lg:max-w-3xl">
-      <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">More</h1>
+      <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">Settings</h1>
 
       <MoreList />
 
@@ -278,18 +278,6 @@ function MorePage() {
           )}
         </Fold>
 
-        <Fold id="records" title="Customer records" demo>
-          <RecordsPanel />
-        </Fold>
-
-        <Fold id="retention" title="Retention" summary="How long finished inquiries are kept" demo>
-          <RetentionCard />
-        </Fold>
-
-        <Fold id="health" title="System health" summary="Check that everything is connected" demo>
-          <HealthCard />
-        </Fold>
-
         <Fold id="phone" title="Phone and sign-in">
           {DEMO_MODE ? (
             <>
@@ -320,6 +308,19 @@ function MorePage() {
               </button>
             </>
           )}
+        </Fold>
+
+        <h2 className="pt-4 text-sm font-semibold text-muted-ink">For your website helper</h2>
+        <Fold id="records" title="Customer records" demo>
+          <RecordsPanel />
+        </Fold>
+
+        <Fold id="retention" title="Retention" summary="How long finished inquiries are kept" demo>
+          <RetentionCard />
+        </Fold>
+
+        <Fold id="health" title="System health" summary="Check that everything is connected" demo>
+          <HealthCard />
         </Fold>
       </div>
     </div>

@@ -86,12 +86,12 @@ describe("navigation", () => {
       within(within(nav).getAllByRole("list")[0]!)
         .getAllByRole("link")
         .map((a) => a.textContent?.replace(/,.*$/, "").replace(/\d+/g, "").trim());
-    expect(names(bottomNav())).toEqual(["Home", "Schedule", "Inquiries", "More"]);
+    expect(names(bottomNav())).toEqual(["Home", "Schedule", "Inquiries", "Website"]);
     expect(names(screen.getByRole("navigation", { name: "Manager sections" }))).toEqual([
       "Home",
       "Schedule",
       "Inquiries",
-      "More",
+      "Website",
     ]);
   });
 });
@@ -108,7 +108,6 @@ describe("Home", () => {
       "home-quick", // Add appointment / Add customer sit right under the attention list
       "home-today",
       "home-search",
-      "home-growth",
     ];
     const els = ids.map((id) => screen.getByTestId(id));
     for (let n = 1; n < els.length; n++)
@@ -138,12 +137,11 @@ describe("Home", () => {
     ).toBeVisible();
     expect(later.queryByText("Call")).toBeNull();
     expect(later.queryByRole("button", { name: /Complete job/ })).toBeNull();
-    // The decision on a proposed visit is raised in the attention list; Grow is one compact entry that
-    // does not repeat it.
+    // The decision on a proposed visit is raised in the attention list. Grow is hidden.
     expect(
       within(screen.getByTestId("home-attention")).getByText(/requests waiting/),
     ).toBeVisible();
-    expect(within(screen.getByTestId("home-growth")).queryByText(/need your decision/)).toBeNull();
+    expect(screen.queryByTestId("home-growth")).toBeNull();
     expect(screen.getByRole("button", { name: "Add appointment" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add customer" })).toBeInTheDocument();
   });
@@ -153,9 +151,7 @@ describe("Home", () => {
       await getOwnerScheduling().cancelAppointment(a.id);
     renderManager("/manager");
     expect(
-      await screen.findByText(
-        "Nothing booked today. Use Add appointment below if a customer calls.",
-      ),
+      await screen.findByText("Nothing booked today. Use Add appointment if a customer calls."),
     ).toBeInTheDocument();
     expect(screen.getByTestId("today-empty")).toBeInTheDocument();
     // Add appointment is a quick action, not a second button inside the empty state.
@@ -399,31 +395,22 @@ describe("canceling", () => {
   });
 });
 
-describe("More", () => {
-  it("lists every occasional destination, with Website moved here", async () => {
+describe("Settings and the bottom bar", () => {
+  it("has Website in the bar, a gear for settings, and hides Grow", async () => {
     renderManager("/manager/more");
     const list = await screen.findByTestId("more-list");
     const labels = within(list)
       .getAllByRole("link")
       .map((a) => a.querySelector("span.font-semibold")?.textContent);
-    expect(labels).toEqual([
-      "Help & Support",
-      "Grow My Business",
-      "Website",
-      "Phone and sign-in",
-      "Notifications",
-      "Data export",
-      "Retention",
-      "System health",
-    ]);
-    expect(within(list).getByRole("link", { name: /Grow My Business/ })).toHaveAttribute(
+    expect(labels).toEqual(["Help & Support"]);
+    const bar = within(screen.getByRole("navigation", { name: "Business Manager" }));
+    expect(bar.getAllByRole("link")).toHaveLength(4);
+    expect(bar.getByRole("link", { name: "Website" })).toHaveAttribute("href", "/manager/website");
+    expect(screen.getByRole("link", { name: "Settings and help" })).toHaveAttribute(
       "href",
-      "/manager/growth",
+      "/manager/more",
     );
-    expect(within(list).getByRole("link", { name: /Website/ })).toHaveAttribute(
-      "href",
-      "/manager/website",
-    );
+    expect(screen.queryByRole("link", { name: /Grow My Business/ })).toBeNull();
   });
 });
 

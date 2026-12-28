@@ -192,7 +192,7 @@ export function HomeToday({
       <DayStrip agenda={agenda} nowMs={nowMs} />
       {agenda.length === 0 && (
         <p data-testid="today-empty" className="text-slate">
-          Nothing booked today. Use Add appointment below if a customer calls.
+          Nothing booked today. Use Add appointment if a customer calls.
         </p>
       )}
       {awaiting.length > 0 && (

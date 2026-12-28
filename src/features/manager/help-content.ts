@@ -197,7 +197,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "open-editor",
         q: "How do I open the website editor?",
         steps: [
-          "Open More, then “Website”.",
+          "Tap “Website” at the bottom of the screen.",
           "Tap “Open my website editor”. It opens in a new tab.",
           "Sign in if asked, then choose the entry you want to change.",
         ],
@@ -447,7 +447,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "notifications",
         q: "How do I turn notifications on or off?",
         body: [
-          "Open More, then Notifications. Tap “Turn on notifications” or “Turn off on this phone”. On an iPhone, add the app to your Home Screen first and open it from there.",
+          "Tap the gear at the top, then Notifications. Tap “Turn on notifications” or “Turn off on this phone”. On an iPhone, add the app to your Home Screen first and open it from there.",
           "Notifications only work once they have been set up for your business. If the page says it cannot turn them on, they are not set up yet. Your inquiries are still saved and waiting under New.",
         ],
         links: [{ label: "Notifications", to: "more-notifications" }],
@@ -464,7 +464,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
       {
         id: "sign-out",
         q: "How do I sign out?",
-        body: ["Open More, then “Phone and sign-in”, and tap “Sign out”."],
+        body: ["Tap the gear at the top, then “Phone and sign-in”, and tap “Sign out”."],
         links: [{ label: "Phone and sign-in", to: "more-settings" }],
         keywords: "log out leave shared phone",
       },
@@ -556,7 +556,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "health",
         q: "How do I check that everything is working?",
         body: [
-          "Open More, then “System health” and tap “Check again”. It shows whether your inquiry system is working and says what to do about anything marked as needing attention. It never shows passwords or keys.",
+          "Tap the gear at the top, then “System health” and tap “Check again”. It shows whether your inquiry system is working and says what to do about anything marked as needing attention. It never shows passwords or keys.",
         ],
         links: [{ label: "Open System health", to: "more-health" }],
         keywords: "status check problem",
@@ -565,7 +565,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "no-requests",
         q: "Customers say they sent a request, but I don't see it",
         steps: [
-          "Open More, then “System health”, and tap “Check again”.",
+          "Tap the gear at the top, then “System health”, and tap “Check again”.",
           "If anything says it needs attention, follow what it says.",
           "Search Inquiries for the reference the customer was shown (it starts with Q-).",
         ],

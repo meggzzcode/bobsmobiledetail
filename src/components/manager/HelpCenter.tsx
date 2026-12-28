@@ -262,7 +262,7 @@ export function HelpCenter({ categories }: { categories: HelpCategory[] }) {
           to="/manager/more"
           className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
         >
-          ← Back to More
+          ← Back to Settings
         </Link>
         <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">
           Help &amp; Support
