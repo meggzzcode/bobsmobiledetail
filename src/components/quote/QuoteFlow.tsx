@@ -56,6 +56,7 @@ import {
   type EstimateSeen,
   type PricingConfig,
 } from "@/shared/pricing";
+import { writeRemembered, type Remembered } from "@/lib/remembered";
 import { EstimatePanel } from "./Estimate";
 import { FinalSummary } from "./FinalSummary";
 import { StepDetail } from "./StepDetail";
@@ -259,8 +260,12 @@ export function QuoteFlow({
     /** The exact request sent first (kept in memory only, like the form), so it can be acknowledged by replaying it. */
     input: QuoteInquiryInput;
     data: Omit<SuccessData, "reference" | "demo" | "inquiryId">;
+    /** What to save on this phone once it is accepted (null = not asked to). */
+    kept: Remembered | null;
   } | null>(null);
   const [separate, setSeparate] = useState(false);
+  /** Opt-in: nothing is saved in the browser unless the customer ticks the box. */
+  const [remember, setRemember] = useState(false);
   const [keeping, setKeeping] = useState(false);
   /** True while the customer is changing an earlier answer from the summary: Continue becomes "back to summary". */
   const [fromSummary, setFromSummary] = useState(false);
@@ -516,6 +521,7 @@ export function QuoteFlow({
     sending.current = true;
     setStatus({ kind: "sending" });
     const sentData = snapshot();
+    const kept = remember ? toRemember() : null;
     const input = toPricedInput(form, {
       submissionId: submissionId.current,
       pricingVersion: versionToSend,
@@ -524,7 +530,7 @@ export function QuoteFlow({
       partnerRef: cleanPartnerRef(partnerRef),
     });
     if (firstSent.current?.id !== submissionId.current)
-      firstSent.current = { id: submissionId.current, input, data: sentData };
+      firstSent.current = { id: submissionId.current, input, data: sentData, kept };
     let res;
     try {
       res = await submitter.submit(input, token);
@@ -581,7 +587,7 @@ export function QuoteFlow({
         quoteContent.timeWindows,
       ).id;
     }
-    finish({ ...sentData, reference: ref, demo, inquiryId });
+    finish({ ...sentData, reference: ref, demo, inquiryId }, kept);
     sending.current = false;
   }
 
@@ -605,8 +611,26 @@ export function QuoteFlow({
     };
   }
 
+  /** The answers the returning customer page can use next time. */
+  function toRemember(): Remembered {
+    return {
+      name: form.firstName.trim(),
+      phone: form.phone.trim(),
+      serviceId: form.serviceId === HELP_ME_CHOOSE ? "" : form.serviceId,
+      vehicle: form.vehicle === "other" ? "" : form.vehicle,
+      extras: form.extraIds,
+      location: [form.street, `${form.city.trim()} ${form.zip.trim()}`]
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(", ")
+        .slice(0, 120),
+    };
+  }
+
   /** Shows the acknowledgment and clears the request (personal details are dropped once it is accepted). */
-  function finish(d: SuccessData) {
+  function finish(d: SuccessData, kept: Remembered | null) {
+    // Only here, after a successful send. An unticked box leaves anything saved earlier alone.
+    if (kept) writeRemembered(kept);
     onStepChange?.(3);
     setDone(d);
     submissionId.current = newSubmissionId();
@@ -635,7 +659,7 @@ export function QuoteFlow({
     setKeeping(false);
     sending.current = false;
     if (res.ok && res.mode === "live" && res.reference) {
-      finish({ ...first.data, reference: res.reference, demo: false, inquiryId: null });
+      finish({ ...first.data, reference: res.reference, demo: false, inquiryId: null }, first.kept);
       return;
     }
     setStatus({ kind: "failed", outcome: res.ok ? { ok: false, error: "rejected" } : res });
@@ -880,6 +904,17 @@ export function QuoteFlow({
                       {errors.request}
                     </span>
                   </p>
+                )}
+                {!DEMO_MODE && (
+                  <label className="flex min-h-11 items-center gap-2 text-ink">
+                    <input
+                      type="checkbox"
+                      className="size-5 shrink-0 accent-[var(--teal-deep)]"
+                      checked={remember}
+                      onChange={(e) => setRemember(e.target.checked)}
+                    />
+                    Remember me on this phone
+                  </label>
                 )}
                 <Turnstile onToken={setToken} resetKey={tokenResets} />
                 {failed?.error === "conflict" ? (

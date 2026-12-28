@@ -71,6 +71,7 @@ const inView = (page, sel) =>
       "/about/",
       "/partnerships/",
       "/request-quote/",
+      "/questions/",
       "/privacy/",
       "/manager/",
       "/manager/inquiries/",

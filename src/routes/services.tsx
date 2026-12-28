@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { business, capabilities, priceNote, services } from "@/content";
 import { FinalCTA } from "@/components/site/blocks";
 import { AddOns, ServiceMenuEntry } from "@/components/site/service-menu";
@@ -62,6 +62,12 @@ function ServicesPage() {
         <div className="wrap mt-4 space-y-1">
           {priceNote && <p className="text-sm text-muted-ink">{priceNote}</p>}
           <TravelNote />
+          <Link
+            to="/questions"
+            className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+          >
+            Common questions
+          </Link>
         </div>
       </section>
 

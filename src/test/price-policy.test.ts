@@ -59,7 +59,10 @@ describe("site pricing per build environment (real module, real content)", () =>
     for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
     // Always one mock per load: servicesJson here is the blank-price copy from setup.ts.
     vi.doMock("@/content/services.json", () => ({
-      default: { ...servicesJson, ...(confirmed || over ? { pricesConfirmed: confirmed, ...over } : {}) },
+      default: {
+        ...servicesJson,
+        ...(confirmed || over ? { pricesConfirmed: confirmed, ...over } : {}),
+      },
     }));
     return import("@/content");
   };

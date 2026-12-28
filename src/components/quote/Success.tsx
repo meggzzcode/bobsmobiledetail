@@ -235,6 +235,12 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
           <p className="mt-3 text-sm font-semibold text-ink">
             This is a quote request, not a confirmed booking.
           </p>
+          <Link
+            to="/questions"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
+          >
+            Common questions
+          </Link>
         </section>
 
         {bobLine && (

@@ -8,6 +8,7 @@ import { pricingConfig } from "@/content";
 import { getTurnstileToken } from "@/features/scheduling/turnstile";
 import { formatLocalDateLong } from "@/features/scheduling";
 import { getPublicPlan, sendReturning } from "@/features/members";
+import { readRemembered, writeRemembered, type Remembered } from "@/lib/remembered";
 import type { PublicPlanDto } from "@/shared/plans";
 import {
   applicableExtras,
@@ -35,23 +36,6 @@ const VEHICLES = [
   ["truck", "Truck"],
   ["large-suv", "Large SUV"],
 ] as const;
-
-/** Kept only in the customer's own browser, from what they typed: nothing is looked up by phone. */
-interface Remembered {
-  name: string;
-  phone: string;
-  serviceId: string;
-  vehicle: string;
-  extras: string[];
-}
-const KEY = "bmd-returning";
-const read = (): Remembered | null => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "null") as Remembered | null;
-  } catch {
-    return null;
-  }
-};
 
 const field =
   "mt-1.5 block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base text-ink";
@@ -113,16 +97,19 @@ function ReturningPage() {
   const [vehicle, setVehicle] = useState("car");
   const [serviceId, setServiceId] = useState("");
   const [extras, setExtras] = useState<string[]>([]);
+  const [location, setLocation] = useState("");
   const [remember, setRemember] = useState(true);
   const submissionId = useRef("");
 
   useEffect(() => {
-    const r = read();
+    const r = readRemembered();
     if (r) {
       setSaved(r);
       setName(r.name);
       setPhone(r.phone);
-      setVehicle(r.vehicle || "car");
+      // "" means they were not sure of the type: ask, rather than show a car's price.
+      setVehicle(r.vehicle ?? "car");
+      setLocation(r.location ?? "");
     }
     const k = new URLSearchParams(window.location.hash.slice(1)).get("k") ?? "";
     if (k) {
@@ -229,19 +216,15 @@ function ReturningPage() {
           .filter(Boolean)
           .join(" "),
       });
-      if (!token) {
-        if (remember)
-          localStorage.setItem(
-            KEY,
-            JSON.stringify({ name, phone, serviceId, vehicle, extras } satisfies Remembered),
-          );
-        else localStorage.removeItem(KEY);
-      }
+      if (!token)
+        writeRemembered(
+          remember ? { name, phone, serviceId, vehicle, extras, location: get("location") } : null,
+        );
       setSent({
         firstName: (member?.firstName || name.trim().split(" ")[0]) ?? "",
         service: want,
         addOns: added,
-        vehicle: VEHICLES.find(([id]) => id === vehicle)?.[1] ?? "",
+        vehicle: VEHICLES.find(([id]) => id === vehicle)?.[1] ?? "Not sure",
         date: get("date"),
         window: WINDOWS.find(([id]) => id === get("window"))?.[1] ?? "Any time",
         totalCents: total,
@@ -255,8 +238,9 @@ function ReturningPage() {
   }
 
   function forget() {
-    localStorage.removeItem(KEY);
+    writeRemembered(null);
     setSaved(null);
+    setLocation("");
     setName("");
     setPhone("");
     setServiceId("");
@@ -511,6 +495,8 @@ function ReturningPage() {
                   Address or ZIP <span className="font-normal text-muted-ink">(optional)</span>
                   <input
                     name="location"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
                     autoComplete="street-address"
                     maxLength={120}
                     className={field}

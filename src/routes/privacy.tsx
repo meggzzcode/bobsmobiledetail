@@ -48,8 +48,9 @@ function PrivacyPage() {
                 When you submit the form, your request is sent securely to {business.name} and saved
                 in a private inbox that only the owner can open. It is used only to reply to your
                 request. Finished requests are deleted after about a year. The form does not save
-                your details in your browser, and does not put them in web addresses or tracking. A
-                spam-check (Cloudflare Turnstile) runs when you submit.
+                your details in your browser unless you tick "Remember me on this phone" (see
+                below), and does not put them in web addresses or tracking. A spam-check (Cloudflare
+                Turnstile) runs when you submit.
               </p>
             )}
             <p className="mt-3">
@@ -61,9 +62,12 @@ function PrivacyPage() {
             <p className="mt-3">
               The returning customer page asks for your name, phone number, vehicle type, the
               service and extras you choose and, optionally, a preferred day, time of day and note.
-              It goes to the same private inbox as a quote request. If you leave "Remember me on
-              this phone" ticked, your name, phone number and choices are saved in your own browser
-              so you do not have to type them again. "Not you? Clear" removes them.
+              It goes to the same private inbox as a quote request. "Remember me on this phone" is
+              offered on the returning customer page, where it starts ticked, and on the quote form,
+              where it starts unticked. If it is ticked when your request is sent, your name, phone
+              number, vehicle type, service, extras and any address or ZIP are saved in your own
+              browser so you do not have to type them again. "Not you? Clear" on the returning
+              customer page removes them.
             </p>
             <p className="mt-3">
               If Bob puts you on a plan, he may send you a private link that shows your first name,

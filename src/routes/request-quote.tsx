@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { cleanPartnerRef } from "@/shared/partner-code";
 import { pageHead } from "@/components/site/seo";
 import { QuoteFlow } from "@/components/quote/QuoteFlow";
@@ -46,12 +46,6 @@ function QuotePage() {
               <h1 className="h-display mt-2 max-w-3xl text-ink max-sm:text-[2.1rem] sm:mt-3">
                 Get your personalized quote.
               </h1>
-              <Link
-                to="/returning-customer"
-                className="mt-2 inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
-              >
-                Returning customer?
-              </Link>
               <p className="text-lead mt-3 hidden max-w-xl text-slate sm:block">
                 Tell Bob about your vehicle and what you need. He'll help you find the right detail.
               </p>

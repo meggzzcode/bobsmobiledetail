@@ -109,6 +109,14 @@ export function RequestSent({ data }: { data: SentRequest }) {
           Back to home
         </Link>
       </div>
+      <p className="mt-2 text-center">
+        <Link
+          to="/questions"
+          className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+        >
+          Common questions
+        </Link>
+      </p>
     </div>
   );
 }

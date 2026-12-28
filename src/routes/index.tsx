@@ -15,7 +15,6 @@ import { BeforeAfter, canShowComparison } from "@/components/site/BeforeAfter";
 import { ScrubStory, type Beat } from "@/components/site/ScrubStory";
 import { ContactAction } from "@/components/site/contact";
 import { QUOTE_TEXT } from "@/features/quote/message";
-import { QuickPrice } from "@/components/site/quick-price";
 import { HeroSettle, Reveal } from "@/components/site/motion";
 import { Photo, imageSrcSet } from "@/components/site/Photo";
 import { SectionHead } from "@/components/site/Section";
@@ -138,7 +137,6 @@ function Home() {
                 {home.hero.secondaryCta}
               </Link>
             </div>
-            <QuickPrice />
             {r.show && r.value && (
               <p className="mt-3 text-sm text-ink lg:hidden">
                 <strong className="font-semibold">

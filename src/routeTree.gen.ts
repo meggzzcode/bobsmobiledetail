@@ -16,6 +16,7 @@ import { Route as MyPlanRouteImport } from './routes/my-plan'
 import { Route as OurWorkRouteImport } from './routes/our-work'
 import { Route as PartnershipsRouteImport } from './routes/partnerships'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as QuestionsRouteImport } from './routes/questions'
 import { Route as RequestQuoteRouteImport } from './routes/request-quote'
 import { Route as ReturningCustomerRouteImport } from './routes/returning-customer'
 import { Route as ServicesRouteImport } from './routes/services'
@@ -68,6 +69,11 @@ const PartnershipsRoute = PartnershipsRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuestionsRoute = QuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RequestQuoteRoute = RequestQuoteRouteImport.update({
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
+  '/questions': typeof QuestionsRoute
   '/request-quote': typeof RequestQuoteRoute
   '/returning-customer': typeof ReturningCustomerRoute
   '/services': typeof ServicesRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
+  '/questions': typeof QuestionsRoute
   '/request-quote': typeof RequestQuoteRoute
   '/returning-customer': typeof ReturningCustomerRoute
   '/services': typeof ServicesRoute
@@ -223,6 +231,7 @@ export interface FileRoutesById {
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
+  '/questions': typeof QuestionsRoute
   '/request-quote': typeof RequestQuoteRoute
   '/returning-customer': typeof ReturningCustomerRoute
   '/services': typeof ServicesRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
     | '/our-work'
     | '/partnerships'
     | '/privacy'
+    | '/questions'
     | '/request-quote'
     | '/returning-customer'
     | '/services'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/our-work'
     | '/partnerships'
     | '/privacy'
+    | '/questions'
     | '/request-quote'
     | '/returning-customer'
     | '/services'
@@ -305,6 +316,7 @@ export interface FileRouteTypes {
     | '/our-work'
     | '/partnerships'
     | '/privacy'
+    | '/questions'
     | '/request-quote'
     | '/returning-customer'
     | '/services'
@@ -333,6 +345,7 @@ export interface RootRouteChildren {
   OurWorkRoute: typeof OurWorkRoute
   PartnershipsRoute: typeof PartnershipsRoute
   PrivacyRoute: typeof PrivacyRoute
+  QuestionsRoute: typeof QuestionsRoute
   RequestQuoteRoute: typeof RequestQuoteRoute
   ReturningCustomerRoute: typeof ReturningCustomerRoute
   ServicesRoute: typeof ServicesRoute
@@ -388,6 +401,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/questions': {
+      id: '/questions'
+      path: '/questions'
+      fullPath: '/questions'
+      preLoaderRoute: typeof QuestionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/request-quote': {
@@ -564,6 +584,7 @@ const rootRouteChildren: RootRouteChildren = {
   OurWorkRoute: OurWorkRoute,
   PartnershipsRoute: PartnershipsRoute,
   PrivacyRoute: PrivacyRoute,
+  QuestionsRoute: QuestionsRoute,
   RequestQuoteRoute: RequestQuoteRoute,
   ReturningCustomerRoute: ReturningCustomerRoute,
   ServicesRoute: ServicesRoute,

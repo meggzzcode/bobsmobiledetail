@@ -220,6 +220,7 @@ const required = [
   "/about/",
   "/partnerships/",
   "/request-quote/",
+  "/questions/",
   "/privacy/",
   "/manager/",
   "/manager/inquiries/",

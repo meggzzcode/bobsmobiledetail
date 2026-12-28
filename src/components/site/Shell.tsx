@@ -19,6 +19,11 @@ const NAV = [
 ] as const;
 /** The menu sheet also lists Home (the logo is the desktop home link). */
 const MENU_NAV = [{ to: "/", label: "Home" }, ...NAV] as const;
+/** Smaller links in the menu sheet and the footer. */
+const MORE_NAV = [
+  { to: "/questions", label: "Questions" },
+  { to: "/returning-customer", label: "Returning customer" },
+] as const;
 
 export function DemoNotice() {
   // First render uses the BUILD date so it matches the prerendered HTML; after hydration the visitor's
@@ -99,6 +104,12 @@ export function Header() {
           </ul>
         </nav>
         <div className="flex shrink-0 items-center gap-3">
+          <Link
+            to="/returning-customer"
+            className="inline-flex min-h-11 max-w-[5.5rem] max-[359px]:hidden items-center rounded-sm text-right text-[0.8rem] leading-tight font-semibold text-teal-deep underline underline-offset-4 2xl:max-w-none 2xl:text-sm"
+          >
+            Returning customer?
+          </Link>
           <ContactAction
             kind="call"
             className="hidden min-h-11 items-center gap-2 rounded-sm px-2 py-2 text-sm font-semibold text-ink hover:text-teal-deep xl:inline-flex"
@@ -143,7 +154,20 @@ export function Header() {
                   ))}
                 </ul>
               </nav>
-              <div className="pt-5">
+              <ul className="flex flex-wrap gap-x-6 pt-2">
+                {MORE_NAV.map((n) => (
+                  <li key={n.to}>
+                    <Link
+                      to={n.to}
+                      onClick={() => closeMenu(false)}
+                      className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4 data-[status=active]:text-teal"
+                    >
+                      {n.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <div className="pt-4">
                 <Link
                   to="/request-quote"
                   onClick={() => closeMenu(false)}
@@ -306,13 +330,15 @@ export function Footer({ compact = false }: { compact?: boolean }) {
         </div>
         <nav aria-label="Footer">
           <ul className="grid grid-cols-2 gap-x-4 md:block">
-            {[...NAV, { to: "/request-quote", label: "Get a quote" } as const].map((n) => (
-              <li key={n.to}>
-                <Link to={n.to} className={link}>
-                  {n.label}
-                </Link>
-              </li>
-            ))}
+            {[...NAV, { to: "/request-quote", label: "Get a quote" } as const, ...MORE_NAV].map(
+              (n) => (
+                <li key={n.to}>
+                  <Link to={n.to} className={link}>
+                    {n.label}
+                  </Link>
+                </li>
+              ),
+            )}
           </ul>
         </nav>
         <ul>
