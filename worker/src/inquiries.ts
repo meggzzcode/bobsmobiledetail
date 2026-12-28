@@ -379,6 +379,7 @@ export interface SearchResult {
   counts: {
     all: number;
     new: number;
+    open: number;
     "follow-up": number;
     /** Status agreed (an appointment is arranged). */
     arranged: number;
@@ -443,6 +444,7 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
       counts: {
         all: 0,
         new: 0,
+        open: 0,
         "follow-up": 0,
         arranged: 0,
         completed: 0,
@@ -479,6 +481,7 @@ export async function searchInquiries(env: Env, o: SearchOpts): Promise<SearchRe
   const counts = {
     all: sum(Object.keys(by)),
     new: sum(FILTER_STATUSES["new"]!),
+    open: sum(FILTER_STATUSES["open"]!),
     "follow-up": sum(FILTER_STATUSES["follow-up"]!),
     arranged: sum(FILTER_STATUSES["arranged"]!),
     completed: sum(FILTER_STATUSES["completed"]!),

@@ -752,6 +752,7 @@ const sheet = (page) => page.getByTestId("sheet");
     await p.goto(`/manager/inquiry/?id=${gusId}`);
     await p.getByRole("heading", { level: 1, name: /Gus Fictional/ }).waitFor({ timeout: 15000 });
     ok(true, "E  the customer record still opens with its history");
+    await p.getByTestId("admin-details").locator("> summary").click();
     const promo = p.getByTestId("promo-contact");
     await promo.waitFor();
     ok(

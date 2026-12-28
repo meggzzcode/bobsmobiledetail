@@ -14,6 +14,7 @@ import { AgendaList } from "@/components/manager/schedule/AgendaList";
 import { buildAgenda } from "@/components/manager/schedule/agenda";
 import { useAppointmentFlow } from "@/components/manager/schedule/flow";
 import { btn } from "@/components/site/btn";
+import { BOTTOM_ACTION } from "@/components/manager/ui";
 
 export const Route = createFileRoute("/manager/schedule")({
   head: () => managerHead("Schedule"),
@@ -35,7 +36,7 @@ function SchedulePage() {
   }, []);
   const flow = useAppointmentFlow();
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-lg:pb-16">
       <div className="flex items-center justify-between gap-3">
         <h1 className="h-section text-ink">Schedule</h1>
         <button
@@ -43,7 +44,11 @@ function SchedulePage() {
           onClick={() =>
             flow.openAdd(selected && today && selected >= today ? { date: selected } : undefined)
           }
-          className={btn({ variant: "primary", size: "sm", className: "shrink-0" })}
+          className={btn({
+            variant: "primary",
+            size: "sm",
+            className: `shrink-0 ${BOTTOM_ACTION}`,
+          })}
         >
           <Plus className="size-4" aria-hidden="true" /> Add appointment
         </button>
@@ -103,23 +108,14 @@ function Body({
       {label}
     </button>
   );
-  const dayList = (d: string, withAdd: boolean) => {
+  const dayList = (d: string) => {
     const items = onDay(d);
     return items.length ? (
       <AgendaList items={items} onView={flow.openView} onComplete={flow.openComplete} />
     ) : (
-      <div className="space-y-2 rounded-lg border border-dashed border-line-light bg-white p-4 text-center">
-        <p className="text-slate">No appointments scheduled.</p>
-        {withAdd && (
-          <button
-            type="button"
-            onClick={() => flow.openAdd(d >= today ? { date: d } : undefined)}
-            className={btn({ variant: "outlineLight", size: "sm" })}
-          >
-            <Plus className="size-4" aria-hidden="true" /> Add appointment
-          </button>
-        )}
-      </div>
+      <p className="rounded-lg border border-dashed border-line-light bg-white p-4 text-center text-slate">
+        No appointments scheduled.
+      </p>
     );
   };
 
@@ -199,10 +195,6 @@ function Body({
             );
           })}
         </ol>
-        <p className="text-xs text-muted-ink" data-testid="schedule-legend">
-          Dots show how many appointments or visits a day has. Solid = the day you are viewing;
-          dashed outline = today.
-        </p>
         {selected !== today && (
           <button
             type="button"
@@ -241,7 +233,7 @@ function Body({
             {selected === today ? "Today, " : ""}
             {formatLocalDateLong(selected)}
           </h2>
-          {dayList(selected, true)}
+          {dayList(selected)}
         </section>
       ) : (
         <div className="space-y-6 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:space-y-0 lg:gap-y-6">
@@ -269,7 +261,7 @@ function Body({
                   <span className="ml-2 text-sm font-semibold text-teal-deep">Today</span>
                 )}
               </h2>
-              {dayList(d, false)}
+              {dayList(d)}
             </section>
           ))}
         </div>

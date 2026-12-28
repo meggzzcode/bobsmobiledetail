@@ -20,6 +20,10 @@ import { todayInGeorgia } from "@/shared/inquiry";
 import { remindersPaused } from "@/shared/inquiry-filters";
 import { listPreview } from "@/features/manager/quote-display";
 
+/** A page's main button: on a phone it sits above the bottom bar, within reach of a thumb. */
+export const BOTTOM_ACTION =
+  "max-lg:fixed max-lg:inset-x-4 max-lg:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-lg:z-20 max-lg:min-h-12 max-lg:shadow-lg";
+
 export function formatWhen(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";

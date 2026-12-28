@@ -57,8 +57,9 @@ async function setStatus(page, status) {
 /** Private notes and referral are shown on request ("Add private note", "Add referral" / "Change"). */
 /** Follow-up, referral and notes sit in one disclosure on a customer record; open it if it is closed. */
 async function openAdmin(page) {
+  await page.getByTestId("manage-record").waitFor({ state: "attached" });
   const d = page.getByTestId("admin-details");
-  if ((await d.count()) && !(await d.evaluate((e) => e.open))) await d.locator("summary").click();
+  if ((await d.count()) && !(await d.evaluate((e) => e.open))) await d.locator("> summary").click();
 }
 async function openNote(page) {
   await openAdmin(page);
@@ -309,6 +310,7 @@ async function openReferral(page) {
   );
   await page.goto("/manager/inquiries/");
   await page.getByText("Riley").first().click();
+  await openAdmin(page);
   await page.getByRole("button", { name: /Delete this inquiry/ }).click();
   await page.getByRole("button", { name: /Yes, delete it/ }).click();
   await page.waitForURL(/\/manager\/inquiries\/?$/);
@@ -346,6 +348,7 @@ async function openReferral(page) {
   await page.fill("#add-name", "Walkup Wendy");
   await page.fill("#add-phone", "(678) 555-0199");
   await page.fill("#add-vehicle", "2018 Subaru Outback");
+  await page.getByTestId("add-more").locator("> summary").click();
   await page.selectOption("#add-leadSource", "walk-up");
   await page.fill("#add-followUpDate", todayGA);
   await page.fill("#add-note", "Met at the farmers market");
@@ -353,8 +356,9 @@ async function openReferral(page) {
   await page.waitForURL(/\/manager\/inquiry\/?\?id=QM-[A-Z0-9]{8}/);
   await page.getByRole("heading", { name: "Walkup Wendy" }).waitFor();
   // M1 moved the source out of the header into the "Full request" disclosure (a Source row), so open it.
-  const fullRequest = page.locator("details", { hasText: "Full request and website price" });
-  await fullRequest.locator("summary").click();
+  await openAdmin(page);
+  const fullRequest = page.getByTestId("qd-more");
+  await fullRequest.locator("> summary").click();
   ok(
     (await fullRequest.getByText("Source", { exact: true }).isVisible()) &&
       (await fullRequest.getByText("Added by you", { exact: true }).isVisible()),
@@ -643,6 +647,7 @@ async function openReferral(page) {
   );
   await page.goto("/manager/inquiries/");
   await page.getByText("Maple Court Apartments").first().click();
+  await openAdmin(page);
   await page.getByRole("button", { name: /Delete this inquiry/ }).click();
   await page.getByRole("button", { name: /Yes, delete it/ }).click();
   await page.waitForURL(/\/manager\/inquiries\/?$/);
@@ -1016,7 +1021,7 @@ async function openReferral(page) {
         }),
       });
     });
-    await op.goto("/manager/inquiries/");
+    await op.goto("/manager/inquiries/?filter=completed");
     const nav = op.getByRole("navigation", { name: "Filter inquiries" });
     await nav.getByRole("link", { name: /^Completed/ }).waitFor();
     // The chips render before the list answers (counts start at 0): wait for the real counts.
@@ -1028,17 +1033,15 @@ async function openReferral(page) {
       )
       .catch(() => {});
     ok(
-      /Completed\s*1/.test(await nav.getByRole("link", { name: /^Completed/ }).innerText()) &&
-        /Closed\s*1/.test(await nav.getByRole("link", { name: /^Closed/ }).innerText()),
-      "filters (live): separate Completed and Closed chips with their own counts",
+      /Completed\s*1/.test(await nav.getByRole("link", { name: /^Completed/ }).innerText()),
+      "filters (live): the Completed list shows its own chip and count",
     );
-    await nav.getByRole("link", { name: /^Completed/ }).click();
     await op.getByText("completed Q-DONE0001").waitFor();
     ok(
       urls.includes("completed") && (await op.getByText(/^Closed$/).count()) === 0,
       "filters (live): Completed sends filter=completed and lists only completed",
     );
-    await nav.getByRole("link", { name: /^Closed/ }).click();
+    await op.goto("/manager/inquiries/?filter=closed");
     await op.getByText("closed Q-SHUT0001").waitFor();
     ok(urls.includes("closed"), "filters (live): Closed sends filter=closed");
     await op.goto("/manager/inquiries/?filter=finished");

@@ -181,7 +181,7 @@ function WebsitePage() {
             >
               <a.icon className="mt-1 size-6 text-teal-deep" aria-hidden="true" />
               <h3 className="text-base leading-tight font-semibold text-ink">{a.title}</h3>
-              <p className="col-start-2 mt-0.5 text-sm text-slate">{a.body}</p>
+              {!live && <p className="col-start-2 mt-0.5 text-sm text-slate">{a.body}</p>}
               {live && (
                 <div className="col-start-2 mt-2 flex flex-wrap gap-2">
                   {a.links.map((l) => (

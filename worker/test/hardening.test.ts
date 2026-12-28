@@ -800,6 +800,7 @@ describe("completed vs closed filters", () => {
     expect(j.counts).toEqual({
       all: 4,
       new: 1,
+      open: 2,
       "follow-up": 1,
       arranged: 0,
       completed: 1,

@@ -1,6 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { useInquirySearch } from "@/features/manager/source";
 import {
   FILTERS,
@@ -13,8 +13,8 @@ import {
 } from "@/features/manager/types";
 import { managerHead } from "@/components/manager/head";
 import { InquiryRow, LoadGate } from "@/components/manager/ui";
-import { ExportButton } from "@/components/manager/ExportButton";
 import { btn } from "@/components/site/btn";
+import { BOTTOM_ACTION } from "@/components/manager/ui";
 import { useHydrated } from "@/hooks/use-hydrated";
 
 type Search = { filter?: InquiryFilter; kind?: KindFilter; origin?: OriginFilter };
@@ -23,8 +23,7 @@ export const Route = createFileRoute("/manager/inquiries/")({
   validateSearch: (s: Record<string, unknown>): Search => {
     const out: Search = {};
     const f = s["filter"];
-    // "finished" (completed + closed) and "dated" (every scheduled follow-up) have no chip but stay valid
-    // for shared or older addresses.
+    // Filters without a chip stay valid for Home's links and older addresses.
     if ((FILTERS.some((x) => x.id === f) || HIDDEN_FILTERS.some((x) => x.id === f)) && f !== "all")
       out.filter = f as InquiryFilter;
     const k = s["kind"];
@@ -40,6 +39,7 @@ export const Route = createFileRoute("/manager/inquiries/")({
 const EMPTY: Record<InquiryFilter, string> = {
   all: "No inquiries yet. When a customer or business contacts you through the website, it shows up here. You can also add your own with the Add button.",
   new: "No new inquiries right now. You're all caught up.",
+  open: "Nothing is waiting on you. New and ongoing inquiries show up here.",
   "follow-up": "No open inquiries are at the contacted or quote provided stage right now.",
   due: "No follow-ups are due today. Nothing is overdue.",
   arranged: "No appointments are agreed right now. Use Arrange appointment on any customer.",
@@ -64,7 +64,6 @@ function InquiriesPage() {
   // The prerendered page has no query string: use defaults until hydrated so the first client render
   // matches the static HTML (a shared ?filter= link would otherwise cause a hydration mismatch).
   const hydrated = useHydrated();
-  const navigate = useNavigate();
   const search = Route.useSearch();
   const { filter = "all", kind = "all", origin = "all" } = hydrated ? search : {};
   /** Chip links keep the other filters and change one. */
@@ -78,11 +77,6 @@ function InquiriesPage() {
       ...(v.origin === "all" ? {} : { origin: v.origin }),
     };
   };
-  const extraActive = (kind !== "all" ? 1 : 0) + (origin !== "all" ? 1 : 0);
-  const [panelOpen, setPanelOpen] = useState(false);
-  useEffect(() => {
-    if (extraActive) setPanelOpen(true);
-  }, [extraActive]);
   // The search text lives in component state only: customer names/numbers never go into the URL.
   const [text, setText] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -100,14 +94,18 @@ function InquiriesPage() {
       ? `Showing ${source.inquiries.length} of ${source.total}`
       : "";
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-lg:pb-16">
       <div className="flex items-center justify-between gap-3">
         <h1 className="h-section text-ink">Inquiries</h1>
         <Link
           to="/manager/inquiries/new"
           search={kind === "partnership" ? { kind } : {}}
           data-testid="add-record"
-          className={btn({ variant: "primary", size: "sm", className: "shrink-0" })}
+          className={btn({
+            variant: "primary",
+            size: "sm",
+            className: `shrink-0 ${BOTTOM_ACTION}`,
+          })}
         >
           <Plus className="size-4" aria-hidden="true" /> Add
         </Link>
@@ -149,17 +147,6 @@ function InquiriesPage() {
                 </button>
               )}
             </div>
-            <button
-              type="button"
-              aria-expanded={panelOpen}
-              aria-controls="inq-more-filters"
-              onClick={() => setPanelOpen((o) => !o)}
-              data-testid="more-filters"
-              className={`inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-md border px-3 text-sm font-semibold ${extraActive ? "border-teal-deep bg-teal-deep/10 text-teal-deep" : "border-input bg-white text-ink"}`}
-            >
-              <SlidersHorizontal className="size-4" aria-hidden="true" />
-              Filters{extraActive ? ` (${extraActive})` : ""}
-            </button>
           </div>
         </div>
         <nav aria-label="Filter inquiries" className="-mx-4 overflow-x-auto px-4">
@@ -184,60 +171,19 @@ function InquiriesPage() {
             })}
           </ul>
         </nav>
-        {panelOpen && (
-          <div
-            id="inq-more-filters"
-            role="group"
-            aria-label="More filters"
-            className="grid grid-cols-2 gap-2"
-          >
-            <div className="space-y-1">
-              <label htmlFor="f-kind" className="text-xs font-medium text-slate">
-                Type
-              </label>
-              <select
-                id="f-kind"
-                value={kind}
-                onChange={(e) =>
-                  void navigate({
-                    to: "/manager/inquiries",
-                    search: searchFor({ kind: e.target.value as KindFilter }),
-                  })
-                }
-                className="block min-h-11 w-full rounded-md border border-input bg-white px-2 text-sm text-ink"
-              >
-                {KIND_FILTERS.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="f-origin" className="text-xs font-medium text-slate">
-                Source
-              </label>
-              <select
-                id="f-origin"
-                value={origin}
-                onChange={(e) =>
-                  void navigate({
-                    to: "/manager/inquiries",
-                    search: searchFor({ origin: e.target.value as OriginFilter }),
-                  })
-                }
-                className="block min-h-11 w-full rounded-md border border-input bg-white px-2 text-sm text-ink"
-              >
-                {ORIGIN_FILTERS.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        )}
       </div>
+      {(kind !== "all" || origin !== "all") && (
+        <p className="text-sm text-slate">
+          Showing only some records.{" "}
+          <Link
+            to="/manager/inquiries"
+            search={searchFor({ kind: "all", origin: "all" })}
+            className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+          >
+            Show all
+          </Link>
+        </p>
+      )}
       <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate">
         {source.state === "ready" && !settling ? resultLine : ""}
       </p>
@@ -289,9 +235,6 @@ function InquiriesPage() {
           </div>
         )}
       </LoadGate>
-      <div className="border-t border-line-light pt-4">
-        <ExportButton />
-      </div>
     </div>
   );
 }

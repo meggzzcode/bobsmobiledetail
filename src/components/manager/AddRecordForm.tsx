@@ -9,6 +9,7 @@ import { InquiryLink, inquiryTitle } from "@/components/manager/ui";
 import { todayInGeorgia } from "@/shared/inquiry";
 import { LEAD_SOURCES, PARTNER_STAGES, manualSchema } from "@/shared/outbound";
 import { btn } from "@/components/site/btn";
+import { SHOW_GROWTH } from "@/config/manager";
 
 type Kind = "quote" | "partnership";
 interface Form {
@@ -162,6 +163,11 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
     }
   }
 
+  // A problem in a field under "More details" opens it, so the message can be seen.
+  const moreError = ["org", "email", "leadSource", "leadSourceNote", "followUpDate", "partnerId"]
+    .map((k) => errors[k])
+    .some(Boolean);
+
   return (
     <form noValidate onSubmit={submit} className="space-y-5 lg:max-w-2xl" aria-label="Add a record">
       <Link
@@ -178,35 +184,38 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
         {DEMO_MODE && " In this demo it lasts until the page is reloaded."}
       </p>
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-slate">What are you adding?</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ["quote", "Customer"],
-              ["partnership", "Partnership"],
-            ] as const
-          ).map(([k, text]) => (
-            <label
-              key={k}
-              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-2 text-center font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${kind === k ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-ink"}`}
-            >
-              <input
-                type="radio"
-                name="add-kind"
-                value={k}
-                checked={kind === k}
-                onChange={() => {
-                  setKind(k);
-                  setErrors({});
-                }}
-                className="sr-only"
-              />
-              {text}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {/* Partnerships belong to Grow, which is hidden: the choice shows only when it is on. */}
+      {(SHOW_GROWTH || initialKind === "partnership") && (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-slate">What are you adding?</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["quote", "Customer"],
+                ["partnership", "Partnership"],
+              ] as const
+            ).map(([k, text]) => (
+              <label
+                key={k}
+                className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border-2 px-2 text-center font-semibold has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-teal ${kind === k ? "border-teal-deep bg-teal-deep text-white" : "border-line-light bg-white text-ink"}`}
+              >
+                <input
+                  type="radio"
+                  name="add-kind"
+                  value={k}
+                  checked={kind === k}
+                  onChange={() => {
+                    setKind(k);
+                    setErrors({});
+                  }}
+                  className="sr-only"
+                />
+                {text}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <Row id="add-name" label="Contact name" error={errors["name"]}>
         <input
@@ -221,56 +230,19 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
           aria-describedby={errors["name"] ? "add-name-err" : undefined}
         />
       </Row>
-      <Row
-        id="add-org"
-        label={
-          kind === "partnership"
-            ? "Organization (community or business)"
-            : "Organization (optional)"
-        }
-        error={errors["org"]}
-        hint="A name or an organization is needed. The other can stay blank."
-      >
+      <Row id="add-phone" label="Phone (optional)" error={errors["phone"]}>
         <input
-          id="add-org"
+          id="add-phone"
+          type="tel"
+          inputMode="tel"
           className={field}
-          maxLength={120}
+          maxLength={30}
           autoComplete="off"
-          autoCapitalize="words"
-          value={f.org}
-          onChange={set("org")}
+          value={f.phone}
+          onChange={set("phone")}
         />
+        {normalizePhone(f.phone).length === 10 && <PhoneMatch phone={f.phone} />}
       </Row>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Row id="add-phone" label="Phone (optional)" error={errors["phone"]}>
-          <input
-            id="add-phone"
-            type="tel"
-            inputMode="tel"
-            className={field}
-            maxLength={30}
-            autoComplete="off"
-            value={f.phone}
-            onChange={set("phone")}
-          />
-          {normalizePhone(f.phone).length === 10 && <PhoneMatch phone={f.phone} />}
-        </Row>
-        <Row id="add-email" label="Email (optional)" error={errors["email"]}>
-          <input
-            id="add-email"
-            type="email"
-            inputMode="email"
-            className={field}
-            maxLength={254}
-            autoCapitalize="off"
-            autoComplete="off"
-            spellCheck={false}
-            value={f.email}
-            onChange={set("email")}
-          />
-        </Row>
-      </div>
-
       {kind === "quote" && (
         <Row
           id="add-vehicle"
@@ -289,89 +261,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
         </Row>
       )}
 
-      {kind === "partnership" && (
-        <Row id="add-stage" label="Stage">
-          <select id="add-stage" className={field} value={f.stage} onChange={set("stage")}>
-            {PARTNER_STAGES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </Row>
-      )}
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Row
-          id="add-leadSource"
-          label="Where did this lead come from?"
-          error={errors["leadSource"]}
-        >
-          <select
-            id="add-leadSource"
-            className={field}
-            value={f.leadSource}
-            onChange={set("leadSource")}
-          >
-            <option value="">Not sure / skip</option>
-            {LEAD_SOURCES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </Row>
-        <Row
-          id="add-leadSourceNote"
-          label="More about the source (optional)"
-          error={errors["leadSourceNote"]}
-        >
-          <input
-            id="add-leadSourceNote"
-            className={field}
-            maxLength={80}
-            autoComplete="off"
-            value={f.leadSourceNote}
-            onChange={set("leadSourceNote")}
-          />
-        </Row>
-      </div>
-
-      {kind === "quote" && partners.length > 0 && (
-        <Row id="add-partnerId" label="Referred by partner (optional)" error={errors["partnerId"]}>
-          <select
-            id="add-partnerId"
-            className={field}
-            value={f.partnerId}
-            onChange={set("partnerId")}
-          >
-            <option value="">No partner</option>
-            {partners.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </Row>
-      )}
-
-      <Row
-        id="add-followUpDate"
-        label="Follow up on (optional)"
-        error={errors["followUpDate"]}
-        hint="Shows on your Home screen on that day. Nothing is sent."
-      >
-        <input
-          id="add-followUpDate"
-          type="date"
-          className={field}
-          min={todayInGeorgia()}
-          value={f.followUpDate}
-          onChange={set("followUpDate")}
-        />
-      </Row>
-
-      <Row id="add-note" label="Private notes (optional)" error={errors["note"]}>
+      <Row id="add-note" label="Note (optional)" error={errors["note"]}>
         <textarea
           id="add-note"
           rows={4}
@@ -381,6 +271,137 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
           onChange={set("note")}
         />
       </Row>
+
+      <details
+        data-testid="add-more"
+        open={kind === "partnership" || moreError || undefined}
+        className="rounded-lg border border-line-light bg-white"
+      >
+        <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold text-ink">
+          More details (optional)
+        </summary>
+        <div className="space-y-5 border-t border-line-light p-4">
+          <Row
+            id="add-org"
+            label={
+              kind === "partnership"
+                ? "Organization (community or business)"
+                : "Organization (optional)"
+            }
+            error={errors["org"]}
+            hint="A name or an organization is needed. The other can stay blank."
+          >
+            <input
+              id="add-org"
+              className={field}
+              maxLength={120}
+              autoComplete="off"
+              autoCapitalize="words"
+              value={f.org}
+              onChange={set("org")}
+            />
+          </Row>
+          <Row id="add-email" label="Email (optional)" error={errors["email"]}>
+            <input
+              id="add-email"
+              type="email"
+              inputMode="email"
+              className={field}
+              maxLength={254}
+              autoCapitalize="off"
+              autoComplete="off"
+              spellCheck={false}
+              value={f.email}
+              onChange={set("email")}
+            />
+          </Row>
+          {kind === "partnership" && (
+            <Row id="add-stage" label="Stage">
+              <select id="add-stage" className={field} value={f.stage} onChange={set("stage")}>
+                {PARTNER_STAGES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </Row>
+          )}
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Row
+              id="add-leadSource"
+              label="Where did this lead come from?"
+              error={errors["leadSource"]}
+            >
+              <select
+                id="add-leadSource"
+                className={field}
+                value={f.leadSource}
+                onChange={set("leadSource")}
+              >
+                <option value="">Not sure / skip</option>
+                {LEAD_SOURCES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </Row>
+            <Row
+              id="add-leadSourceNote"
+              label="More about the source (optional)"
+              error={errors["leadSourceNote"]}
+            >
+              <input
+                id="add-leadSourceNote"
+                className={field}
+                maxLength={80}
+                autoComplete="off"
+                value={f.leadSourceNote}
+                onChange={set("leadSourceNote")}
+              />
+            </Row>
+          </div>
+
+          {kind === "quote" && partners.length > 0 && (
+            <Row
+              id="add-partnerId"
+              label="Referred by partner (optional)"
+              error={errors["partnerId"]}
+            >
+              <select
+                id="add-partnerId"
+                className={field}
+                value={f.partnerId}
+                onChange={set("partnerId")}
+              >
+                <option value="">No partner</option>
+                {partners.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </Row>
+          )}
+
+          <Row
+            id="add-followUpDate"
+            label="Follow up on (optional)"
+            error={errors["followUpDate"]}
+            hint="Shows on your Home screen on that day. Nothing is sent."
+          >
+            <input
+              id="add-followUpDate"
+              type="date"
+              className={field}
+              min={todayInGeorgia()}
+              value={f.followUpDate}
+              onChange={set("followUpDate")}
+            />
+          </Row>
+        </div>
+      </details>
 
       {failed && (
         <p role="alert" className="font-semibold text-destructive">

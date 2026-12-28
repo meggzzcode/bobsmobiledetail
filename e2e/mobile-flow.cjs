@@ -355,8 +355,7 @@ const inView = (page, sel) =>
     const all = await p
       .locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
       .count();
-    await p.getByTestId("more-filters").click();
-    await p.locator("#f-kind").selectOption("partnership");
+    await p.goto("/manager/inquiries/?kind=partnership");
     await p.waitForTimeout(200);
     const parts = await p
       .locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
@@ -465,7 +464,7 @@ const inView = (page, sel) =>
         (await m.getAttribute("#add-email", "inputmode")) === "email",
       "add form: phone/email use the right keyboard",
     );
-    await m.locator("label:has(input[name=add-kind][value=partnership])").click();
+    await m.goto("/manager/inquiries/new/?kind=partnership");
     await m.fill("#add-org", "Maple Court Apartments");
     await m.fill("#add-name", "Casey Sample");
     await m.fill("#add-phone", "(404) 555-0123");
@@ -506,6 +505,7 @@ const inView = (page, sel) =>
     await m.getByTestId("add-record").click();
     await m.fill("#add-name", "Walkup Wendy");
     await m.fill("#add-vehicle", "2018 Subaru Outback");
+    await m.getByTestId("add-more").locator("> summary").click();
     await m.selectOption("#add-partnerId", { label: "Maple Court Apartments" });
     await m.getByRole("button", { name: "Save customer" }).click();
     await m.waitForURL(/inquiries\/qm-demo-\d+/);
@@ -526,21 +526,7 @@ const inView = (page, sel) =>
       "demo: partnership shows 1 customer, 1 completed, $150.00 recorded revenue",
     );
     await tab("Inquiries").click();
-    // Type and source filters sit behind the compact Filters control.
-    await m.getByTestId("more-filters").click();
-    await m.locator("#f-origin").selectOption("manual");
-    await m.waitForTimeout(300);
-    const manualRows = await m
-      .locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
-      .count();
-    ok(manualRows === 2, `demo: 'Added by you' filter shows only your two records (${manualRows})`);
-    await m.locator("#f-origin").selectOption("website");
-    await m.waitForTimeout(300);
-    ok(
-      (await m.getByText("Maple Court Apartments").count()) === 0,
-      "demo: Website filter hides owner-added records",
-    );
-    ok(await noOverflow(m), "inquiries list with filters: no horizontal overflow");
+    ok(await noOverflow(m), "inquiries list: no horizontal overflow");
     await m.context().close();
   }
 
@@ -750,28 +736,30 @@ const inView = (page, sel) =>
 
   {
     const m = await newPage(browser);
-    await m.goto("/manager/inquiries/");
+    await m.goto("/manager/inquiries/?filter=completed");
     const chip = (name) =>
       m.getByRole("navigation", { name: "Filter inquiries" }).getByRole("link", { name });
+    const rows = () => m.locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])");
+    await chip(/^Completed/).waitFor();
     ok(
       /Completed\s*2/.test(await chip(/^Completed/).innerText()),
       "filters: Completed chip counts 2",
     );
-    ok(
-      /Closed\s*1/.test(await chip(/^Closed/).innerText()),
-      "filters: Closed chip counts 1 (separate from Completed)",
-    );
-    const rows = () => m.locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])");
-    await chip(/^Completed/).click();
-    await m.waitForURL(/filter=completed/);
     ok((await rows().count()) === 2, "filters: Completed lists 2 records");
     const t1 = (await rows().allInnerTexts()).join("\n");
     ok(
       !/\bClosed\b/.test(t1) && /Completed/.test(t1),
       "filters: Completed rows are badged Completed, never Closed",
     );
-    await chip(/^Closed/).click();
-    await m.waitForURL(/filter=closed/);
+    await m.goto("/manager/inquiries/?filter=closed");
+    await chip(/^Closed/).waitFor();
+    await m
+      .waitForFunction(
+        () =>
+          document.querySelectorAll("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])")
+            .length === 1,
+      )
+      .catch(() => {});
     ok((await rows().count()) === 1, "filters: Closed lists 1 record");
     ok(
       /Closed/.test(await rows().first().innerText()) &&
@@ -781,7 +769,7 @@ const inView = (page, sel) =>
     await m.goto("/manager/inquiries/?filter=finished");
     // The prerendered page shows every record until it hydrates and reads the address (deliberate,
     // to avoid a hydration mismatch). The combined-view chip only exists once the filter is applied.
-    await m.getByRole("link", { name: /Completed and closed/ }).waitFor();
+    await m.getByRole("link", { name: /^Done/ }).waitFor();
     await m
       .waitForFunction(
         () =>
@@ -794,7 +782,7 @@ const inView = (page, sel) =>
       "filters: old/shared ?filter=finished shows completed and closed together",
     );
     ok(
-      await m.getByRole("link", { name: /Completed and closed/ }).isVisible(),
+      await m.getByRole("link", { name: /^Done/ }).isVisible(),
       "filters: the combined view is labelled",
     );
     // detail labels

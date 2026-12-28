@@ -134,6 +134,7 @@ describe("demo search", () => {
     expect(r.counts).toEqual({
       all: 2,
       new: 1,
+      open: 1,
       "follow-up": 0,
       arranged: 0,
       completed: 1,

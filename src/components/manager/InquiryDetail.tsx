@@ -440,33 +440,14 @@ export function InquiryDetail({ id }: { id: string }) {
           save={async (r) => actions.setCompletion(i.id, r.value)}
         />
       )}
-      {i.kind === "quote" && <History i={i} all={src.all} />}
-      {i.kind === "quote" ? (
-        <details
-          open={adminOpen ?? adminDefault}
-          onToggle={(e) => setAdminOpen((e.currentTarget as HTMLDetailsElement).open)}
-          className="rounded-lg border border-line-light bg-white"
-          data-testid="admin-details"
-        >
-          <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold text-ink">
-            <span>Follow-up, referral and notes</span>
-            <span className="min-w-0 break-words text-right text-sm font-normal text-muted-ink">
-              {adminHint || "Nothing added"}
-            </span>
-          </summary>
-          <div className="space-y-5 border-t border-line-light p-4">
-            <FollowUpEditor i={i} compact />
-            <ReferredBy i={i} compact />
-            {notesBlock}
-          </div>
-        </details>
-      ) : (
+      {i.kind !== "quote" && (
         <>
           <FollowUpEditor i={i} compact />
           <PartnerPanel i={i} />
           {notesBlock}
         </>
       )}
+      {i.kind === "quote" && <History i={i} all={src.all} />}
       {i.kind === "quote" && (
         <CustomerAppointments
           inquiryId={i.id}
@@ -474,7 +455,6 @@ export function InquiryDetail({ id }: { id: string }) {
           onComplete={flow.openComplete}
         />
       )}
-      {i.kind === "quote" && <PromotionalContactControl inquiryId={i.id} />}
       <div className="space-y-2" role="status" aria-live="polite">
         {!DEMO_MODE && (
           <>
@@ -491,6 +471,19 @@ export function InquiryDetail({ id }: { id: string }) {
       </div>
     </div>
   );
+  const more = {
+    open: adminOpen ?? adminDefault,
+    onToggle: setAdminOpen,
+    hint: adminHint,
+    content: (
+      <>
+        <FollowUpEditor i={i} compact />
+        {i.kind === "quote" && <ReferredBy i={i} compact />}
+        {notesBlock}
+        <PromotionalContactControl inquiryId={i.id} />
+      </>
+    ),
+  };
   const manage = (
     <div className="space-y-5">
       <div data-testid="manage-record">
@@ -608,6 +601,7 @@ export function InquiryDetail({ id }: { id: string }) {
           onChangeStatus={() => setStatusOpen(true)}
           onReopen={() => actions.setStatus(i.id, "contacted")}
           hasSchedule={sched.any}
+          more={more}
           footer={manage}
         >
           {lower}

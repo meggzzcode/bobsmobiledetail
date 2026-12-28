@@ -25,7 +25,7 @@ import { searchLocal } from "@/features/manager/search";
 import { estimateSentence } from "@/features/manager/quote-display";
 import { SAMPLE_INQUIRIES } from "@/features/manager/sample-inquiries";
 import { inquirySource, resetManager, setStatus } from "@/features/manager/store";
-import { FILTERS, STATUS_LABELS } from "@/features/manager/types";
+import { FILTERS, HIDDEN_FILTERS, STATUS_LABELS } from "@/features/manager/types";
 import { demoOwnerQuotes } from "@/features/quote/owner-quote";
 
 // Tuesday, December 8, 2026, 10:00 AM in Georgia.
@@ -107,7 +107,9 @@ describe("N-01 status, filter and schedule agree", () => {
   });
 
   it("badge and filter use the same words", () => {
-    expect(FILTERS.find((f) => f.id === "arranged")!.label).toBe(STATUS_LABELS.agreed);
+    expect([...FILTERS, ...HIDDEN_FILTERS].find((f) => f.id === "arranged")!.label).toBe(
+      STATUS_LABELS.agreed,
+    );
   });
 
   it("saving an appointment for an existing customer (the one function every entry point uses) moves them to agreed and into the filter", async () => {

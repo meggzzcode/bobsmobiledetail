@@ -63,7 +63,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "follow-up",
         q: "How do I set a follow-up reminder?",
         steps: [
-          "Open the customer and open “Follow-up, referral and notes”.",
+          "Open the customer and open “Notes and more”.",
           "Under “Follow-up”, tap “Add follow-up” and pick a date. It saves right away.",
         ],
         body: [
@@ -77,7 +77,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "past-info",
         q: "How do I find a past customer or what I wrote about them?",
         body: [
-          "On Home, use “Find a customer”. In Inquiries, use “Search customers”. On a customer’s page, “Possible returning customer” shows earlier records that may be the same person, and your private notes are kept under “Follow-up, referral and notes”.",
+          "On Home, use “Find a customer”. In Inquiries, use “Search customers”. On a customer’s page, “Possible returning customer” shows earlier records that may be the same person, and your private notes are kept under “Notes and more”.",
         ],
         links: [{ label: "Open Inquiries", to: "inquiries" }],
         keywords: "search history returning repeat notes",

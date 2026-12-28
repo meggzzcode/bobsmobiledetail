@@ -12,6 +12,8 @@ export type { InquiryFilterId };
 /** Status sets for the status-based filters ("all", "dated" and "due" are not status sets). */
 export const FILTER_STATUSES: Readonly<Record<string, readonly string[]>> = Object.freeze({
   new: ["new"],
+  /** Everything still to deal with: not completed and not closed. */
+  open: ["new", "contacted", "quoted", "agreed"],
   /** Contacted or quoted. Who owes the next reply is not recorded, so it is not called "needs a response". */
   "follow-up": ["contacted", "quoted"],
   /** An appointment is arranged (status agreed). */

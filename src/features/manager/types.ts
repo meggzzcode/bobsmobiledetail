@@ -12,7 +12,16 @@ import type { LogEntry, PartnerStageId, ServiceDay } from "@/shared/outbound";
  * "finished" = both; it is not a chip but stays valid in the page address.
  */
 export type InquiryFilter =
-  "all" | "new" | "follow-up" | "due" | "arranged" | "completed" | "closed" | "finished" | "dated";
+  | "all"
+  | "new"
+  | "open"
+  | "follow-up"
+  | "due"
+  | "arranged"
+  | "completed"
+  | "closed"
+  | "finished"
+  | "dated";
 
 export const STATUS_LABELS: Record<InquiryStatus, string> = {
   new: "New",
@@ -31,20 +40,22 @@ export const STATUS_ORDER: InquiryStatus[] = [
   "closed",
 ];
 
+/** The chips: four, so they fit on a phone without scrolling. */
 export const FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "new", label: "New" },
+  { id: "open", label: "Open" },
+  { id: "finished", label: "Done" },
+];
+
+/** Valid in the page address (Home's follow-ups row, old links); a chip appears only while one is showing. */
+export const HIDDEN_FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "follow-up", label: "Contacted or quoted" },
   { id: "due", label: "Follow-ups due" },
   { id: "arranged", label: "Appointment agreed" },
   { id: "completed", label: "Completed" },
   { id: "closed", label: "Closed" },
-];
-
-/** Valid in the page address (old links, "all scheduled follow-ups") but not a chip. */
-export const HIDDEN_FILTERS: { id: InquiryFilter; label: string }[] = [
   { id: "dated", label: "All scheduled follow-ups" },
-  { id: "finished", label: "Completed and closed" },
 ];
 
 /** Where a record came from. */

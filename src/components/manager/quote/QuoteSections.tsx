@@ -96,6 +96,7 @@ export function QuoteSections({
   onRecordGiven,
   onReopen,
   hasSchedule,
+  more,
   children,
   footer,
 }: {
@@ -115,6 +116,8 @@ export function QuoteSections({
   onReopen: () => void;
   /** Whether ANY confirmed appointment (private or a resident booking) is on the schedule for this customer. */
   hasSchedule: boolean;
+  /** Everything that is not needed to answer the request, kept behind one "Notes and more". */
+  more: { open: boolean; onToggle: (open: boolean) => void; hint: string; content: ReactNode };
   /** Rendered after the full request: history, notes and follow-up, appointments... */
   children?: ReactNode;
   /** Rendered last (record management). */
@@ -568,64 +571,82 @@ export function QuoteSections({
         </section>
       </div>
 
-      {/* D. supporting detail, one tap away: the full request and the price the customer saw */}
-      {hasFull && (
-        <details className="rounded-lg border border-line-light bg-white" data-testid="qd-more">
-          <summary className="flex min-h-12 cursor-pointer items-center px-4 py-2 font-semibold text-ink">
-            Full request and website price
-          </summary>
-          <div className="space-y-3 border-t border-line-light p-4">
-            <Rows rows={fullRows} />
-            {hasPreference && !finished && status !== "agreed" && (
-              <p className="text-sm text-slate" data-testid="qd-preference">
-                This is what the customer would like, not an appointment. Nothing is booked until
-                you and the customer agree.
-              </p>
-            )}
-            {price && (
-              <div data-testid="qd-price" className="space-y-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-ink">
-                  Price the customer saw
-                </h2>
-                {price.lines.length > 0 ? (
-                  <ul className="divide-y divide-line-light">
-                    {price.lines.map((l) => (
-                      <li key={l.key} className="flex justify-between gap-3 py-1.5 text-ink">
-                        <span className="min-w-0 break-words">{l.label}</span>
-                        <span
-                          className={`shrink-0 font-semibold ${l.unknown ? "text-pink-deep" : ""}`}
-                          data-unknown={l.unknown ? "true" : undefined}
-                        >
-                          {l.amount}
-                        </span>
-                      </li>
-                    ))}
-                    <li className="flex justify-between gap-3 pt-2 text-lg font-bold text-ink">
-                      <span>{price.totalLabel}</span>
-                      <span
-                        data-testid="snapshot-total"
-                        data-unknown={price.totalUnknown ? "true" : undefined}
-                      >
-                        {price.total}
-                      </span>
-                    </li>
-                  </ul>
-                ) : (
-                  <p className="text-ink">{price.note}</p>
-                )}
-                <p className="text-xs text-muted-ink">
-                  Exactly what the website showed on {formatWhen(snap!.at)}. It is never
-                  recalculated, so later price or name changes do not alter it.
-                  {price.lines.length && price.note ? ` ${price.note}` : ""}
-                </p>
-              </div>
-            )}
-          </div>
-        </details>
-      )}
-
       {children}
-      {footer}
+
+      {/* D. one place for notes, history, the full request and deleting */}
+      <details
+        data-testid="admin-details"
+        open={more.open}
+        onToggle={(e) => e.target === e.currentTarget && more.onToggle(e.currentTarget.open)}
+        className="rounded-lg border border-line-light bg-white"
+      >
+        <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold text-ink">
+          <span>Notes and more</span>
+          <span className="min-w-0 break-words text-right text-sm font-normal text-muted-ink">
+            {more.hint}
+          </span>
+        </summary>
+        <div className="space-y-5 border-t border-line-light p-3">
+          {more.content}
+          {/* D. supporting detail, one tap away: the full request and the price the customer saw */}
+          {hasFull && (
+            <details className="rounded-lg border border-line-light bg-white" data-testid="qd-more">
+              <summary className="flex min-h-12 cursor-pointer items-center px-4 py-2 font-semibold text-ink">
+                Full request and website price
+              </summary>
+              <div className="space-y-3 border-t border-line-light p-4">
+                <Rows rows={fullRows} />
+                {hasPreference && !finished && status !== "agreed" && (
+                  <p className="text-sm text-slate" data-testid="qd-preference">
+                    This is what the customer would like, not an appointment. Nothing is booked
+                    until you and the customer agree.
+                  </p>
+                )}
+                {price && (
+                  <div data-testid="qd-price" className="space-y-2">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-ink">
+                      Price the customer saw
+                    </h2>
+                    {price.lines.length > 0 ? (
+                      <ul className="divide-y divide-line-light">
+                        {price.lines.map((l) => (
+                          <li key={l.key} className="flex justify-between gap-3 py-1.5 text-ink">
+                            <span className="min-w-0 break-words">{l.label}</span>
+                            <span
+                              className={`shrink-0 font-semibold ${l.unknown ? "text-pink-deep" : ""}`}
+                              data-unknown={l.unknown ? "true" : undefined}
+                            >
+                              {l.amount}
+                            </span>
+                          </li>
+                        ))}
+                        <li className="flex justify-between gap-3 pt-2 text-lg font-bold text-ink">
+                          <span>{price.totalLabel}</span>
+                          <span
+                            data-testid="snapshot-total"
+                            data-unknown={price.totalUnknown ? "true" : undefined}
+                          >
+                            {price.total}
+                          </span>
+                        </li>
+                      </ul>
+                    ) : (
+                      <p className="text-ink">{price.note}</p>
+                    )}
+                    <p className="text-xs text-muted-ink">
+                      Exactly what the website showed on {formatWhen(snap!.at)}. It is never
+                      recalculated, so later price or name changes do not alter it.
+                      {price.lines.length && price.note ? ` ${price.note}` : ""}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </details>
+          )}
+
+          {footer}
+        </div>
+      </details>
     </div>
   );
 }

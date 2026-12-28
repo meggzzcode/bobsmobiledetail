@@ -310,6 +310,7 @@ export interface SearchView {
 const NO_COUNTS: SearchPage["counts"] = {
   all: 0,
   new: 0,
+  open: 0,
   "follow-up": 0,
   due: 0,
   arranged: 0,

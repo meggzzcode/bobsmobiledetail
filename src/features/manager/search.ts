@@ -76,6 +76,7 @@ export function searchLocal(
   const counts = {
     all: base.length,
     new: count("new"),
+    open: count("open"),
     "follow-up": count("follow-up"),
     due: count("due"),
     arranged: count("arranged"),
