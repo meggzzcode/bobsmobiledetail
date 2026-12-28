@@ -66,6 +66,19 @@ const WINDOWS = [
   ["late-afternoon", "Late afternoon"],
 ] as const;
 
+/** Today in Georgia (YYYY-MM-DD): a day already gone cannot be asked for. */
+const today = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+type Errors = Partial<Record<"service" | "name" | "phone" | "form", string>>;
+const invalid = (errors: Errors, key: keyof Errors) =>
+  errors[key] ? { "aria-invalid": true, "aria-describedby": `err-${key}` } : {};
+const problem = (errors: Errors, key: keyof Errors) =>
+  errors[key] && (
+    <span id={`err-${key}`} className="mt-1 block font-semibold text-destructive">
+      {errors[key]}
+    </span>
+  );
+
 const services = pricingConfig.services
   .filter((s) => s.visible && s.available)
   .sort((a, b) => a.order - b.order);
@@ -86,7 +99,11 @@ function totalFor(s: PricingService, extras: PricingExtra[], vehicle: string) {
 function ReturningPage() {
   const [state, setState] = useState<"form" | "sending" | "sent">("form");
   const [sent, setSent] = useState<SentRequest | null>(null);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const [link, setLink] = useState<"none" | "loading" | "bad">("none");
+  const [repeating, setRepeating] = useState(false);
+  const [dropped, setDropped] = useState<string[]>([]);
+  const [jumps, setJumps] = useState(0);
   const [token, setToken] = useState("");
   const [member, setMember] = useState<PublicPlanDto | null>(null);
   const [saved, setSaved] = useState<Remembered | null>(null);
@@ -106,17 +123,29 @@ function ReturningPage() {
       setPhone(r.phone);
       setVehicle(r.vehicle || "car");
     }
-    const k = new URLSearchParams(window.location.search).get("k") ?? "";
-    if (k)
+    const k = new URLSearchParams(window.location.hash.slice(1)).get("k") ?? "";
+    if (k) {
+      setLink("loading");
       getPublicPlan(k).then(
         (p) => {
           setMember(p);
           setToken(k);
-          if (p.last?.vehicle) setVehicle(p.last.vehicle);
+          // Never guess a member's vehicle: the price on the card depends on it.
+          if (p.last) setVehicle(p.last.vehicle);
+          setLink("none");
         },
-        () => undefined,
+        () => setLink("bad"),
       );
+    }
   }, []);
+
+  // After "Request this again": the extras and estimate are on the page by now, so the jump lands right.
+  useEffect(() => {
+    if (!jumps) return;
+    const when = document.getElementById("when");
+    when?.scrollIntoView({ behavior: "smooth" });
+    when?.focus({ preventScroll: true });
+  }, [jumps]);
 
   // "Last time": Bob's record behind a member's private link, else what this phone sent before.
   const lastName = member?.last?.service;
@@ -134,14 +163,30 @@ function ReturningPage() {
   const service = services.find((s) => s.id === serviceId);
   const offered = service ? applicableExtras(pricingConfig, service) : [];
   const chosen = offered.filter((e) => extras.includes(e.id));
-  const total = service ? totalFor(service, chosen, vehicle) : null;
+  // Work from last time that is not a current tick box: Bob's own extra line, and add-ons (or a whole
+  // service) no longer on the list. It goes to Bob in words, and he prices it.
+  const unlisted = [
+    ...lastIds
+      .filter((id) => !lastAddOns.some((x) => x.id === id))
+      .map((id) => pricingConfig.extras.find((x) => x.id === id)?.name ?? id.replace(/-/g, " ")),
+    ...(member?.last?.also ? [member.last.also] : []),
+  ];
+  const carried = repeating ? unlisted.filter((text) => !dropped.includes(text)) : [];
+  const total = service && !carried.length ? totalFor(service, chosen, vehicle) : null;
 
   function again() {
-    if (lastService) {
-      setServiceId(lastService.id);
-      setExtras(lastAddOns.map((x) => x.id));
-    } else setServiceId("last");
-    document.getElementById("when")?.scrollIntoView({ behavior: "smooth" });
+    setServiceId(lastService?.id ?? "last");
+    setExtras(lastAddOns.map((x) => x.id));
+    setRepeating(true);
+    setDropped([]);
+    setErrors({});
+    setJumps((n) => n + 1);
+  }
+
+  function choose(id: string) {
+    setServiceId(id);
+    setExtras([]);
+    setRepeating(false);
   }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -149,13 +194,22 @@ function ReturningPage() {
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
     const want = service?.name ?? (serviceId === "last" ? (lastName ?? "") : "");
-    if (!want) return setError("Choose a service.");
-    if (!token && (!name.trim() || phone.replace(/\D/g, "").length < 10))
-      return setError("Enter your name and a 10-digit phone number.");
-    setError("");
+    const found: Errors = {
+      ...(want ? {} : { service: "Choose a service." }),
+      ...(!token && !name.trim() ? { name: "Enter your name." } : {}),
+      ...(!token && phone.replace(/\D/g, "").length < 10
+        ? { phone: "Enter a 10-digit phone number." }
+        : {}),
+    };
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      document.querySelector<HTMLElement>(`[data-field="${first}"]`)?.focus();
+      return;
+    }
     setState("sending");
     submissionId.current ||= crypto.randomUUID();
-    const added = chosen.map((x) => x.name).join(", ");
+    const added = [...chosen.map((x) => x.name), ...carried];
     try {
       await sendReturning({
         turnstileToken: await getTurnstileToken(),
@@ -169,7 +223,9 @@ function ReturningPage() {
         vehicle,
         date: get("date"),
         window: get("window"),
-        note: [added && `Extras: ${added}.`, get("note")].filter(Boolean).join(" "),
+        note: [added.length && `Extras: ${added.join(", ")}.`, get("note")]
+          .filter(Boolean)
+          .join(" "),
       });
       if (!token) {
         if (remember)
@@ -182,7 +238,7 @@ function ReturningPage() {
       setSent({
         firstName: (member?.firstName || name.trim().split(" ")[0]) ?? "",
         service: want,
-        addOns: chosen.map((x) => x.name),
+        addOns: added,
         vehicle: VEHICLES.find(([id]) => id === vehicle)?.[1] ?? "",
         date: get("date"),
         window: WINDOWS.find(([id]) => id === get("window"))?.[1] ?? "Any time",
@@ -191,7 +247,7 @@ function ReturningPage() {
       setState("sent");
       window.scrollTo(0, 0);
     } catch (err) {
-      setError((err as Error).message);
+      setErrors({ form: (err as Error).message });
       setState("form");
     }
   }
@@ -203,6 +259,7 @@ function ReturningPage() {
     setPhone("");
     setServiceId("");
     setExtras([]);
+    setRepeating(false);
   }
 
   const who = member?.firstName || saved?.name.split(" ")[0] || "";
@@ -212,7 +269,7 @@ function ReturningPage() {
       <section className="border-b border-line-light bg-paper">
         <div className="wrap max-w-xl py-5 sm:py-10">
           <p className="eyebrow text-teal-deep">Returning customer</p>
-          <h1 className="h-display mt-2 text-ink max-sm:text-[2.1rem]">
+          <h1 className="h-display mt-2 text-[2.1rem] text-ink sm:text-[2.6rem]">
             {who ? `Welcome back, ${who}.` : "Welcome back."}
           </h1>
           <p className="mt-2 text-slate">Bob texts you to confirm. Nothing is booked until then.</p>
@@ -226,8 +283,32 @@ function ReturningPage() {
             <p className="rounded-lg border border-line-light bg-white p-5 text-slate">
               Requests are switched off in this demonstration.
             </p>
+          ) : link === "loading" ? (
+            <p role="status" className="text-slate">
+              Loading your plan…
+            </p>
           ) : (
             <form onSubmit={submit} noValidate className="space-y-6">
+              {link === "bad" && (
+                <p role="status" className="rounded-lg bg-stone p-3 text-ink">
+                  That private link is not active. You can still send a request below.
+                </p>
+              )}
+              <label className={label}>
+                Your vehicle
+                <select
+                  value={vehicle}
+                  onChange={(e) => setVehicle(e.target.value)}
+                  className={field}
+                >
+                  {!vehicle && <option value="">Choose your vehicle</option>}
+                  {VEHICLES.map(([id, text]) => (
+                    <option key={id} value={id}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+              </label>
               {lastTitle && (
                 <div className="step-in overflow-hidden rounded-xl bg-ink p-4 text-white shadow-lg">
                   <p className="text-sm text-mist">
@@ -247,38 +328,39 @@ function ReturningPage() {
                       ))}
                     </ul>
                   )}
-                  <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-white/15 pt-3">
-                    <span className="text-sm text-mist">Today’s price</span>
+                  <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-white/15 pt-3">
+                    <span className="text-sm text-mist">
+                      Today’s price
+                      {vehicle ? ` · ${VEHICLES.find(([id]) => id === vehicle)?.[1]}` : ""}
+                    </span>
                     <span className="text-2xl font-bold">
-                      {lastToday === null || member?.last?.also
+                      {lastToday === null || unlisted.length
                         ? "Bob confirms"
                         : formatCents(lastToday)}
                     </span>
                   </p>
-                  <button type="button" onClick={again} className={`${btn()} mt-3 w-full`}>
-                    {serviceId && (serviceId === lastService?.id || serviceId === "last")
-                      ? "Added below ✓"
-                      : "Request this again"}
+                  <button
+                    type="button"
+                    onClick={again}
+                    className={`${btn()} mt-3 w-full whitespace-normal`}
+                  >
+                    {repeating ? "Added below ✓" : "Request this again"}
                   </button>
                 </div>
               )}
 
-              <fieldset className="space-y-2">
+              <fieldset className="min-w-0 space-y-2">
                 <legend className={heading}>{lastTitle ? "Or choose" : "Choose a service"}</legend>
-                <label className={label}>
-                  Your vehicle
-                  <select
-                    value={vehicle}
-                    onChange={(e) => setVehicle(e.target.value)}
-                    className={field}
-                  >
-                    {VEHICLES.map(([id, text]) => (
-                      <option key={id} value={id}>
-                        {text}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {problem(errors, "service")}
+                {serviceId === "last" && (
+                  <label className={choice(true)}>
+                    <input className={dot} type="radio" name="service" checked readOnly />
+                    <span className="flex-1 font-semibold text-ink">
+                      Same as last time: {lastName}
+                    </span>
+                    <span className="text-right text-ink">Bob confirms price</span>
+                  </label>
+                )}
                 {services.map((s) => (
                   <label key={s.id} className={choice(serviceId === s.id)}>
                     <input
@@ -286,19 +368,18 @@ function ReturningPage() {
                       type="radio"
                       name="service"
                       checked={serviceId === s.id}
-                      onChange={() => {
-                        setServiceId(s.id);
-                        setExtras([]);
-                      }}
+                      onChange={() => choose(s.id)}
+                      data-field="service"
+                      {...invalid(errors, "service")}
                     />
-                    <span className="flex-1 font-semibold text-ink">{s.name}</span>
+                    <span className="min-w-0 flex-1 font-semibold text-ink">{s.name}</span>
                     <span className="shrink-0 text-right text-ink">{priceText(s, vehicle)}</span>
                   </label>
                 ))}
               </fieldset>
 
               {offered.length > 0 && (
-                <fieldset className="space-y-2">
+                <fieldset className="min-w-0 space-y-2">
                   <legend className={heading}>Add extras</legend>
                   {offered.map((x) => {
                     const cents = pricingConfig.showPrices ? extraPriceFor(x, vehicle) : null;
@@ -326,22 +407,54 @@ function ReturningPage() {
                 </fieldset>
               )}
 
+              {repeating && unlisted.length > 0 && (
+                <fieldset className="min-w-0 space-y-2">
+                  <legend className={heading}>Also from last time</legend>
+                  {unlisted.map((text) => (
+                    <label key={text} className={choice(!dropped.includes(text))}>
+                      <input
+                        className={dot}
+                        type="checkbox"
+                        checked={!dropped.includes(text)}
+                        onChange={(e) =>
+                          setDropped(
+                            e.target.checked
+                              ? dropped.filter((d) => d !== text)
+                              : [...dropped, text],
+                          )
+                        }
+                      />
+                      <span className="min-w-0 flex-1 text-ink">{text}</span>
+                      <span className="text-ink">Bob confirms</span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+
               {total !== null && (
                 <p
                   key={total}
-                  className="settle-tint flex justify-between rounded-lg bg-stone p-3 text-lg font-bold text-ink"
+                  className="settle-tint flex flex-wrap justify-between gap-x-3 rounded-lg bg-stone p-3 text-lg font-bold text-ink"
                 >
                   <span>Estimate{pricingConfig.sample ? " (sample prices)" : ""}</span>
                   <span>{formatCents(total)}</span>
                 </p>
               )}
 
-              <fieldset id="when" className="scroll-mt-24 space-y-3">
+              <fieldset
+                id="when"
+                tabIndex={-1}
+                className="min-w-0 scroll-mt-24 space-y-3 outline-none"
+              >
                 <legend className={heading}>When works?</legend>
+                <p className="text-slate">
+                  More than 25 miles from Hiram, GA? There is an extra travel charge. Bob confirms
+                  it.
+                </p>
                 <div className="grid grid-cols-2 gap-3">
                   <label className={label}>
                     Day
-                    <input name="date" type="date" className={field} />
+                    <input name="date" type="date" min={today()} className={field} />
                   </label>
                   <label className={label}>
                     Time of day
@@ -364,7 +477,10 @@ function ReturningPage() {
                         autoComplete="name"
                         maxLength={60}
                         className={field}
+                        data-field="name"
+                        {...invalid(errors, "name")}
                       />
+                      {problem(errors, "name")}
                     </label>
                     <label className={label}>
                       Phone number
@@ -375,7 +491,10 @@ function ReturningPage() {
                         autoComplete="tel"
                         maxLength={30}
                         className={field}
+                        data-field="phone"
+                        {...invalid(errors, "phone")}
                       />
+                      {problem(errors, "phone")}
                     </label>
                     <label className="flex min-h-11 items-center gap-2 text-ink">
                       <input
@@ -393,9 +512,9 @@ function ReturningPage() {
                 </label>
               </fieldset>
 
-              {error && (
+              {Object.keys(errors).length > 0 && (
                 <p role="alert" className="font-semibold text-destructive">
-                  {error}
+                  {errors.form ?? "Please check the marked fields."}
                 </p>
               )}
               <button

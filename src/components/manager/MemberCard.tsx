@@ -14,7 +14,7 @@ export function confirmationText(name: string, m: MemberDto, origin: string) {
   const left = m.paused
     ? ""
     : ` You have ${m.visitsLeft} of ${m.visitsPerMonth} visits left this month.`;
-  return `Hi ${first}, ${when}${left} Your plan: ${origin}/my-plan/?k=${m.token}`;
+  return `Hi ${first}, ${when}${left} Your plan: ${origin}/my-plan/#k=${m.token}`;
 }
 
 const button =
@@ -122,7 +122,7 @@ export function MemberCard({
               {member.paused ? "Restart plan" : "Pause plan"}
             </button>
             <a
-              href={`/my-plan/?k=${member.token}`}
+              href={`/my-plan/#k=${member.token}`}
               target="_blank"
               rel="noreferrer"
               className={quiet}

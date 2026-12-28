@@ -20,7 +20,7 @@ export const Route = createFileRoute("/my-plan")({
 function PlanPage() {
   const [plan, setPlan] = useState<PublicPlanDto | "loading" | "gone">("loading");
   useEffect(() => {
-    const k = new URLSearchParams(window.location.search).get("k") ?? "";
+    const k = new URLSearchParams(window.location.hash.slice(1)).get("k") ?? "";
     getPublicPlan(k).then(setPlan, () => setPlan("gone"));
   }, []);
   const card = "rounded-lg border border-line-light bg-white p-5";
@@ -60,7 +60,7 @@ function PlanPage() {
               </p>
             </div>
             <a
-              href={`/returning-customer/${window.location.search}`}
+              href={`/returning-customer/${window.location.hash}`}
               className={`${btn({ variant: "primary", size: "lg" })} w-full`}
             >
               Request a visit

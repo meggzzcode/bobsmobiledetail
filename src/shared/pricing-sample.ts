@@ -24,6 +24,14 @@ export const SAMPLE_PRICES: Readonly<Record<string, Record<PriceCategory, number
  * services with the same configured focus (Interior Refresh and Thorough Clean are both interior-focused);
  * Exterior Shine has no sample upgrade because no other exterior-focused service is configured.
  */
+/**
+ * Figures Bob has sent for only SOME vehicle sizes, shown in demo/staging while prices are unconfirmed.
+ * A size left out stays unpriced ("Bob confirms price"): nothing is guessed. Never used in production.
+ */
+export const PREVIEW_STARTING: Readonly<Record<string, Partial<Record<PriceCategory, number>>>> = {
+  "express-detail": { "large-suv": 18000 },
+};
+
 export const SAMPLE_UPGRADES: Readonly<Record<string, string>> = {
   "interior-refresh": "thorough-clean",
 };

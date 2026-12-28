@@ -213,10 +213,11 @@ describe("held legacy assets are never released as a side effect", () => {
     expect(onDisk("/uploads").filter((f) => !heldUploads.includes(f))).toEqual([]);
     expect(heldUploads).toContain("/uploads/bobs-mobile-detail-logo.webp");
   });
-  it("the shipped approval list releases nothing, so every held file is hidden in production, with or without a gate", () => {
-    expect(approvedUploads).toEqual([]);
+  it("the shipped approval list releases only the logo; every other held file stays hidden in production", () => {
+    // The logo is approved so it shows at the top of every page. Nothing else may be released as a side effect.
+    expect(approvedUploads).toEqual(["/uploads/bobs-mobile-detail-logo.webp"]);
     const everything = { publishable: [...heldUploads], pending: [], rejected: [] };
-    for (const f of heldUploads)
+    for (const f of heldUploads.filter((x) => !approvedUploads.includes(x)))
       for (const gate of [{ publishable: null, pending: [], rejected: [] }, everything])
         expect(isApprovedImage(f, false, approvedUploads, true, heldUploads, gate)).toBe(false);
   });

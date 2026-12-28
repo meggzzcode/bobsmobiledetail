@@ -173,9 +173,9 @@ const keyOf = (c: any) => c.primary.key as string;
 /* ================================================================================================ */
 
 describe("schema and migration 0008", () => {
-  it("REQUIRED_SCHEMA is 8 and a fresh database is at 8", () => {
-    expect(REQUIRED_SCHEMA).toBe(8);
-    expect(one("SELECT version v FROM schema_meta").v).toBe(8);
+  it("a fresh database is at the required schema", () => {
+    expect(REQUIRED_SCHEMA).toBe(9);
+    expect(one("SELECT version v FROM schema_meta").v).toBe(9);
   });
 
   it("upgrade from schema 7 keeps every record, adds the tables empty, backfills nothing", () => {

@@ -1,4 +1,4 @@
-import { submissionEnvelopeSchema } from "../../src/shared/inquiry";
+import { checkPreferredDate, submissionEnvelopeSchema } from "../../src/shared/inquiry";
 import { REF_RE } from "../../src/shared/outbound";
 import { authenticateOwner, authenticateViewer } from "./auth";
 import { fail, HttpError, json, originAllowed, readJson } from "./http";
@@ -82,7 +82,7 @@ export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<R
       const blocked = await schemaGuard(env);
       return (
         blocked ??
-        (await publicPlan(env, url.searchParams.get("k") ?? "", deps.now?.() ?? new Date()))
+        (await publicPlan(env, req.headers.get("x-plan-key") ?? "", deps.now?.() ?? new Date()))
       );
     }
     if (path.startsWith("/api/public/")) {
@@ -174,6 +174,8 @@ async function returning(req: Request, env: Env, deps: Deps): Promise<Response> 
   if (!p.success) return reject(400, "invalid_input", "Please check your name and phone number.");
   if ((await verifyTurnstileClass(p.data.turnstileToken, env, ip, deps.fetcher)) !== "ok")
     return reject(403, "verification_failed", "Spam check failed. Please try again.");
+  if (checkPreferredDate(p.data.date, deps.now?.() ?? new Date()))
+    return reject(400, "invalid_input", "Choose a day from today onwards.");
   const stored = await storeReturning(env, p.data);
   if (!stored) return reject(400, "invalid_input", "Please check your name and phone number.");
   if (!stored.duplicate) {

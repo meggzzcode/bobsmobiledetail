@@ -21,7 +21,7 @@ import { getPublicPricing, quoteView, selectableServices } from "@/features/quot
 import type { InquirySubmitter, SubmitOutcome } from "@/features/inquiry/submit";
 import { inquirySchema, type QuoteInquiryInput } from "@/shared/inquiry";
 import { computeEstimate, type PricingConfig, type TravelPolicy } from "@/shared/pricing";
-import { SAMPLE_PRICES, SAMPLE_TRAVEL } from "@/shared/pricing-sample";
+import { PREVIEW_STARTING, SAMPLE_PRICES, SAMPLE_TRAVEL } from "@/shared/pricing-sample";
 
 vi.mock("@tanstack/react-router", async (orig) => ({
   ...(await orig<typeof import("@tanstack/react-router")>()),
@@ -105,8 +105,10 @@ describe("pricing display (pure)", () => {
         const t = servicePriceText(base.config, s, v.id);
         if (v.id === "other") expect(t).toBe("Personalized quote");
         else {
-          const cents = SAMPLE_PRICES[s.id]![v.id as "car"];
-          expect(t).toBe(`$${cents / 100}`);
+          const cents = (SAMPLE_PRICES[s.id] ?? PREVIEW_STARTING[s.id]!)[v.id as "car"];
+          // A size Bob has not priced yet shows no amount at all.
+          if (cents === undefined) expect(t).not.toContain("$");
+          else expect(t).toBe(`$${cents / 100}`);
         }
       }
     }
@@ -364,9 +366,9 @@ describe("quote flow", () => {
     click(radio(/Help me choose/));
     click(check(/Inside and outside/));
     const rec = screen.getByTestId("recommendation");
-    expect(rec).toHaveTextContent("Bob will recommend the right combination");
+    // Express Detail covers inside and out, so it is now the honest suggestion.
+    expect(rec).toHaveTextContent("Express Detail");
     expect(rec).not.toHaveTextContent("Thorough Clean");
-    expect(screen.queryByText("Suggested")).toBeNull();
   });
 
   it("concerns: Inside and outside replaces the general interior/exterior chips; narrowing removes it", () => {

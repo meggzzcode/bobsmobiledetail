@@ -112,6 +112,55 @@
           "amount": ""
         }
       }
+    },
+    {
+      "id": "express-detail",
+      "name": "Express Detail",
+      "visible": true,
+      "tagline": "Inside and out in about two and a half hours.",
+      "description": "An inside and outside detail for your vehicle. About 2.5 hours.",
+      "bestFor": "A full refresh in one visit.",
+      "focus": "Interior and exterior",
+      "image": "/uploads/work/tacoma-wheel.webp",
+      "imageAlt": "Black Tacoma front wheel and fender after an exterior wash",
+      "inclusions": [
+        "Foam wash and towel dry",
+        "Cup holders and A/C vents cleaned",
+        "Rims cleaned",
+        "Tires cleaned and shined",
+        "Windows and door jambs cleaned",
+        "Exterior wax",
+        "Thorough interior vacuum",
+        "Interior wipe down",
+        "Leather cleaned and conditioned",
+        "Button crevices cleaned",
+        "Trunk detailed"
+      ],
+      "priceMode": "starting",
+      "price": "$180",
+      "upgradeTo": "",
+      "customQuote": true,
+      "unavailable": false,
+      "hidePrice": false,
+      "prices": {
+        "samePrice": "",
+        "car": {
+          "status": "",
+          "amount": ""
+        },
+        "suv": {
+          "status": "",
+          "amount": ""
+        },
+        "truck": {
+          "status": "",
+          "amount": ""
+        },
+        "large-suv": {
+          "status": "",
+          "amount": ""
+        }
+      }
     }
   ],
   "capabilities": [

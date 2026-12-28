@@ -19,6 +19,7 @@ describe("docs/MIGRATION-HANDOFF.md", () => {
       "0006_scheduling.sql",
       "0007_quote_pricing.sql",
       "0008_opportunities.sql",
+      "0009_memberships.sql",
     ])
       expect(blocks, f).toContain(readFileSync(`worker/migrations/${f}`, "utf8").trimEnd());
   });
@@ -31,8 +32,9 @@ describe("docs/MIGRATION-HANDOFF.md", () => {
     expect(at("0005")).toBeLessThan(at("0006"));
     expect(at("0006")).toBeLessThan(at("0007"));
     expect(at("0007")).toBeLessThan(at("0008"));
+    expect(at("0008")).toBeLessThan(at("0009"));
     const files = readdirSync("worker/migrations").filter((f) => f.endsWith(".sql"));
-    expect(files.at(-1)).toBe("0008_opportunities.sql"); // add a section here when a new migration lands
+    expect(files.at(-1)).toBe("0009_memberships.sql"); // add a section here when a new migration lands
   });
 
   it("its 'where am I' and verification queries run, and give the documented answers", () => {
@@ -60,11 +62,12 @@ describe("docs/MIGRATION-HANDOFF.md", () => {
         has_0006: 1,
         has_0007: 1,
         has_0008: 1,
+        has_0009: 1,
         inquiry_rows: 1,
       },
     ]);
     const flat = JSON.stringify(rows);
-    expect(flat).toContain('"version":8');
+    expect(flat).toContain('"version":9');
     expect(flat).toContain('"snapshot_cols":2');
     expect(flat).toContain('"audit7_ok":1');
     expect(flat).toContain('"community_cols":10');

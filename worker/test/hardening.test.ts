@@ -540,7 +540,7 @@ describe("public submission error classes", () => {
 
 describe("schema-version guard", () => {
   it("the Worker requires the version the newest migration writes", () => {
-    const sql = readFileSync("worker/migrations/0008_opportunities.sql", "utf8");
+    const sql = readFileSync("worker/migrations/0009_memberships.sql", "utf8");
     expect(sql).toMatch(
       new RegExp(`UPDATE schema_meta SET version = ${REQUIRED_SCHEMA} WHERE id = 1`),
     );
@@ -593,7 +593,9 @@ describe("schema-version guard", () => {
     db.raw.exec(readFileSync("worker/migrations/0007_quote_pricing.sql", "utf8"));
     expect((await submit(quote(), undefined, "7.7.7.7")).status).toBe(503); // 0007 alone is now behind
     db.raw.exec(readFileSync("worker/migrations/0008_opportunities.sql", "utf8"));
-    expect((await submit(quote(), undefined, "8.8.8.8")).status).toBe(201);
+    expect((await submit(quote(), undefined, "8.8.8.8")).status).toBe(503); // 0008 alone is now behind
+    db.raw.exec(readFileSync("worker/migrations/0009_memberships.sql", "utf8"));
+    expect((await submit(quote(), undefined, "9.9.9.9")).status).toBe(201);
   });
 });
 

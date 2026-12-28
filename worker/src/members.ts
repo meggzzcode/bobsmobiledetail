@@ -132,7 +132,7 @@ export async function ownerMembers(
   return reply();
 }
 
-/** GET /api/public/plan?k=… The link is the only key; the answer holds no contact details or address. */
+/** GET /api/public/plan with the link's key in `x-plan-key`. The link is the only key; the answer holds no contact details or address. */
 export async function publicPlan(env: Env, token: string, now: Date): Promise<Response> {
   const none = () => fail(404, "not_found", "This link is not active.");
   if (!/^[A-Za-z0-9_-]{24}$/.test(token)) return none();

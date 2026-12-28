@@ -73,6 +73,7 @@ describe("site pricing per build environment (real module, real content)", () =>
       "exterior-shine": "Starting at $75",
       "interior-refresh": "Starting at $125",
       "thorough-clean": "Starting at $175",
+      "express-detail": "Starting at $180",
     });
     expect(m.provisionalPriceLabels()).toBe(false);
     expect(m.priceNote).toBe("");

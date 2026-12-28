@@ -56,6 +56,21 @@ function PrivacyPage() {
               Appointment dates and times you choose are preferences only, not bookings.
             </p>
           </div>
+          <div id="returning-customers">
+            <h2>Returning customers and plans</h2>
+            <p className="mt-3">
+              The returning customer page asks for your name, phone number, vehicle type, the
+              service and extras you choose and, optionally, a preferred day, time of day and note.
+              It goes to the same private inbox as a quote request. If you leave "Remember me on
+              this phone" ticked, your name, phone number and choices are saved in your own browser
+              so you do not have to type them again. "Not you? Clear" removes them.
+            </p>
+            <p className="mt-3">
+              If Bob puts you on a plan, he may send you a private link that shows your first name,
+              your plan, visits left, next visit and last service. Anyone who has the link can see
+              those, so keep it private. Ask Bob to replace it or switch it off at any time.
+            </p>
+          </div>
           <div id="community-requests">
             <h2>Community appointment requests</h2>
             <p className="mt-3">

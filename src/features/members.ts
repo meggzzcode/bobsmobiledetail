@@ -33,7 +33,8 @@ export const saveMember = async (
   ).member;
 
 export const getPublicPlan = async (token: string) =>
-  (await call<{ plan: PublicPlanDto }>(`/api/public/plan?k=${encodeURIComponent(token)}`)).plan;
+  (await call<{ plan: PublicPlanDto }>("/api/public/plan", { headers: { "x-plan-key": token } }))
+    .plan;
 
 export const sendReturning = (body: Record<string, string | string[]>) =>
   call<object>("/api/returning", {

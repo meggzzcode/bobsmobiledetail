@@ -25,10 +25,11 @@ SELECT
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'visits') AS has_0006,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'quotes') AS has_0007,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'opportunity_state') AS has_0008,
+  (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'memberships') AS has_0009,
   (SELECT count(*) FROM inquiries) AS inquiry_rows;
 ```
 
-`has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007`, `has_0008` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
+`has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007`, `has_0008`, `has_0009` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
 
 ## How to apply (preferred: Wrangler's migration runner; console paste is a fallback)
 
@@ -494,9 +495,43 @@ SELECT count(*) AS rows_after_0008 FROM inquiries;                           -- 
 
 Rollback: `worker/migrations/rollback/0008_down.sql` (DESTROYS the owner's opportunity decisions and restrictions; customer records stay). Deploy a Worker built for schema 7 BEFORE rolling the database back.
 
+## Migration 0009 — membership plans and private plan links (schema version 9)
+
+Adds one table, `memberships` (which plan a customer is on, the random token behind their private plan page, paused or not). No existing table, column or row is changed. **Order: apply 0009 BEFORE deploying the Worker that needs it** (a schema-9 Worker answers 503 `schema_outdated` until then).
+
+SQL (the exact contents of `worker/migrations/0009_memberships.sql`):
+
+```sql
+-- Memberships: which customer is on which plan, and their private plan-page link.
+-- ADDITIVE and backward compatible: one new table, nothing existing is changed.
+-- Apply (only with the owner's go-ahead): wrangler d1 migrations apply <database> --remote
+-- Rollback: worker/migrations/rollback/0009_down.sql
+--
+-- Visits used and the next visit are NOT stored: they are counted from `appointments`, so the monthly
+-- allowance resets by itself and there is no counter to keep in step.
+CREATE TABLE memberships (
+  inquiry_id  TEXT PRIMARY KEY,           -- the customer record the plan was added on
+  plan_id     TEXT NOT NULL,              -- see src/shared/plans.ts
+  token       TEXT NOT NULL UNIQUE,       -- the private link; random, shows only first name, plan and next visit
+  paused      INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL
+);
+
+UPDATE schema_meta SET version = 9 WHERE id = 1;
+```
+
+Verify:
+
+```sql
+SELECT version FROM schema_meta WHERE id = 1;                                -- 9
+SELECT count(*) AS membership_rows FROM memberships;                         -- 0
+```
+
+Rollback: `worker/migrations/rollback/0009_down.sql` (DESTROYS every plan and private plan link; customer records stay). Deploy a Worker built for schema 8 BEFORE rolling the database back.
+
 ## Pre-deployment schema gate (Workers Builds) — FAILS CLOSED
 
-`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts` (currently 8). It runs as the first build step and again right before `wrangler deploy`, so a failure stops the release and **the previous Worker stays live** instead of a new Worker being activated against a database it cannot use. (The Worker's own runtime guard, rule 4, is only the backstop for unsupported routes.)
+`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts` (currently 9). It runs as the first build step and again right before `wrangler deploy`, so a failure stops the release and **the previous Worker stays live** instead of a new Worker being activated against a database it cannot use. (The Worker's own runtime guard, rule 4, is only the backstop for unsupported routes.)
 
 **Strict is the default.** The gate fails (never skips, never warns-and-continues) on: missing credentials, a target it cannot identify (placeholder or malformed `database_id`), an environment that names a different database/account than the Wrangler file, an unreachable or refusing API, a version it cannot establish, an incompatible (older) schema, and a leftover `GATE_SOFT_FAIL`. The single opt-out, `GATE_ALLOW_UNVERIFIED=true` / `--allow-unverified`, is for LOCAL builds without credentials only, prints a loud banner and is refused whenever `CI` or `WORKERS_CI` is set. The previous "missing credentials = warning and exit 0 unless `GATE_STRICT`" behaviour no longer exists. The complete table of conditions and exit codes, the exact commands and the supported Workers Builds configuration are in `docs/HOSTED-ACCEPTANCE.md` section 3 (the one checklist).
 

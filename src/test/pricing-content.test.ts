@@ -12,7 +12,7 @@ import {
   normalizeTravel,
   type PricingIssue,
 } from "@/shared/pricing-content";
-import { SAMPLE_PRICES } from "@/shared/pricing-sample";
+import { PREVIEW_STARTING, SAMPLE_PRICES } from "@/shared/pricing-sample";
 
 const services = fillFile("services", servicesRaw);
 const extras = fillFile("extras", extrasRaw);
@@ -33,6 +33,7 @@ describe("shipped content (production-safe)", () => {
   it("services keep their stable ids and are requestable without a price (explicit customQuote)", () => {
     const { config } = build();
     expect(config.services.map((s) => s.id).sort()).toEqual([
+      "express-detail",
       "exterior-shine",
       "interior-refresh",
       "thorough-clean",
@@ -44,7 +45,8 @@ describe("shipped content (production-safe)", () => {
     expect(sample.sample).toBe(true);
     const legacy = Object.fromEntries(services.services.map((s) => [s.id, dollars(s.price)]));
     for (const s of sample.services) {
-      expect(Math.min(...Object.values(SAMPLE_PRICES[s.id]!))).toBe(legacy[s.id]);
+      const row = SAMPLE_PRICES[s.id] ?? PREVIEW_STARTING[s.id]!;
+      expect(Math.min(...Object.values(row))).toBe(legacy[s.id]);
     }
     expect(JSON.stringify(build().config)).not.toMatch(/sample-|\(sample\)/i);
     expect(pricingVersionOf(sample)).not.toBe(pricingVersionOf(build().config));
