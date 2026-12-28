@@ -59,12 +59,12 @@ function PlanPage() {
                   : "Not scheduled yet"}
               </p>
             </div>
-            <Link
-              to="/returning-customer"
+            <a
+              href={`/returning-customer/${window.location.search}`}
               className={`${btn({ variant: "primary", size: "lg" })} w-full`}
             >
               Request a visit
-            </Link>
+            </a>
           </>
         )}
       </div>

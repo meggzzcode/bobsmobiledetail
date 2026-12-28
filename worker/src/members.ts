@@ -143,19 +143,44 @@ export async function publicPlan(env: Env, token: string, now: Date): Promise<Re
   const who = await env.DB.prepare("SELECT name FROM inquiries WHERE id = ?")
     .bind(m.inquiry_id)
     .first<{ name: string }>();
+  const last = await env.DB.prepare(
+    `SELECT service, local_date, amount_cents FROM appointments
+     WHERE status = 'completed' AND service <> '' AND inquiry_id IN (${SAME_PERSON})
+     ORDER BY start_at DESC LIMIT 1`,
+  )
+    .bind(m.inquiry_id)
+    .first<{ service: string; local_date: string; amount_cents: number | null }>();
   return json({
     ok: true,
-    plan: { ...(await status(env, m, now)), firstName: (who?.name ?? "").split(" ")[0] ?? "" },
+    plan: {
+      ...(await status(env, m, now)),
+      firstName: (who?.name ?? "").split(" ")[0] ?? "",
+      last: last
+        ? { service: last.service, date: last.local_date, amountCents: last.amount_cents }
+        : null,
+    },
   });
+}
+
+/** Name and phone behind a private link, so a member does not retype them. Never sent to the browser. */
+export async function memberContact(env: Env, token: string) {
+  return env.DB.prepare(
+    "SELECT i.name, i.phone FROM memberships m JOIN inquiries i ON i.id = m.inquiry_id WHERE m.token = ?",
+  )
+    .bind(token)
+    .first<{ name: string; phone: string }>();
 }
 
 export const returningSchema = z
   .object({
     turnstileToken: z.string().max(4096).default(""),
     submissionId: z.uuid(),
-    name: line(60).min(1),
-    phone: z.string().trim().max(30).refine(isValidPhone),
-    want: z.enum(["The usual", "A member visit", "Something else"]),
+    /** A member arriving from their private link sends the token instead of name and phone. */
+    planToken: z.string().max(40).default(""),
+    name: line(60).default(""),
+    phone: z.string().trim().max(30).default(""),
+    want: line(80).min(1),
+    vehicle: z.enum(["", "car", "suv", "truck", "large-suv"]).default(""),
     date: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
     window: z.enum(["", ...TIME_WINDOW_IDS]),
     note: para(500).default(""),
@@ -166,7 +191,10 @@ export const returningSchema = z
  * Stores a returning customer's request as an ordinary request. Nothing is looked up for the sender and the
  * answer is the same whether or not the number is already known.
  */
-export function storeReturning(env: Env, v: z.infer<typeof returningSchema>) {
+export async function storeReturning(env: Env, input: z.infer<typeof returningSchema>) {
+  const known = input.planToken ? await memberContact(env, input.planToken) : null;
+  const v = known ? { ...input, name: known.name, phone: known.phone } : input;
+  if (!v.name || !isValidPhone(v.phone)) return null;
   return storeInquiry(env, {
     kind: "quote",
     submissionId: v.submissionId,
@@ -183,6 +211,6 @@ export function storeReturning(env: Env, v: z.infer<typeof returningSchema>) {
     flexibleDates: false,
     recurring: false,
     notes: v.note ? `Returning customer. ${v.note}` : "Returning customer.",
-    vehicle: "" as never,
+    vehicle: v.vehicle as never,
   } as InquiryInput);
 }

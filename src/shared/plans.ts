@@ -23,6 +23,13 @@ export interface MemberDto extends PlanStatusDto {
   planId: string;
   token: string;
 }
+export interface LastVisitDto {
+  service: string;
+  date: string;
+  /** What Bob charged, in cents, when he recorded it. */
+  amountCents: number | null;
+}
 export interface PublicPlanDto extends PlanStatusDto {
   firstName: string;
+  last: LastVisitDto | null;
 }
