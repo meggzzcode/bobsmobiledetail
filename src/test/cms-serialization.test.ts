@@ -69,7 +69,8 @@ const blanked = (e: Entry) => {
 
 describe("every content file has a Pages CMS entry", () => {
   const files = readdirSync("src/content")
-    .filter((f) => f.endsWith(".json"))
+    // zip-miles.json is generated from Census data, never edited in the CMS.
+    .filter((f) => f.endsWith(".json") && f !== "zip-miles.json")
     .map((f) => `src/content/${f}`);
   it("lists all areas (business, photos, services, offers, media, partnerships ...)", () => {
     expect(files.length).toBeGreaterThanOrEqual(12);

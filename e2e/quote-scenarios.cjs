@@ -20,7 +20,6 @@
  * Worker code in e2e/quote-server-errors.cjs; configured travel (included / flat / ZIP zones) in e2e/quote-travel.cjs.
  */
 const { chromium, devices } = require("playwright");
-const { autoOpenMore } = require("./more-details.cjs");
 const fs = require("node:fs");
 
 const argv = process.argv.slice(2);
@@ -125,6 +124,8 @@ async function finish(r, { phone = "(770) 555-0100", pref = "Text", email = "" }
   await r.type(p.getByLabel(/^City/), "Hiram");
   await r.type(p.getByLabel(/^ZIP code/), r.zip ?? "30141");
   await r.type(p.getByLabel(/^First name/), "Sam");
+  await r.type(p.getByLabel(/^Last name/), "Lee");
+  await r.type(p.getByLabel(/^Street address/), "12 Sample St");
   await r.type(p.getByLabel(/^Phone number/), phone);
   await r.choose(radio(p, pref));
   if (email) await r.type(p.locator("#email"), email);
@@ -134,7 +135,7 @@ async function finish(r, { phone = "(770) 555-0100", pref = "Text", email = "" }
 async function submit(r) {
   const p = r.page;
   await p.waitForFunction(() => !document.querySelector("button[type=submit]:disabled"));
-  await r.tap(p.getByRole("button", { name: "Send my quote request" }));
+  await r.tap(p.getByRole("button", { name: "Send my booking request" }));
   await p.getByTestId("quote-success").waitFor();
 }
 
@@ -147,7 +148,6 @@ async function scenarioA(page) {
   await r.next();
   r.rec("2");
   await stepTo(r, "Service");
-  await r.choose(check(page, /Dirty interior/));
   await r.choose(radio(page, /Interior Refresh/));
   const live = await page.getByTestId("estimate-panel").first().textContent();
   ok(/\$130/.test(live), `A: live estimate shows the SUV Interior Refresh price (${money(live)})`);
@@ -191,7 +191,7 @@ async function scenarioA(page) {
   // The acknowledgment greets by first name and says the request was received, with the reference.
   const successText = await page.getByTestId("quote-success").textContent();
   ok(
-    /Thanks.{0,40}Your quote request has been received\./.test(successText) &&
+    /Thanks.{0,40}Your booking request has been received\./.test(successText) &&
       (await page.getByTestId("success-reference").isVisible()) &&
       /\S/.test(await page.getByTestId("success-reference").textContent()),
     "A: success",
@@ -205,7 +205,6 @@ async function scenarioB(page) {
   await r.next();
   r.rec("2");
   await stepTo(r, "Service");
-  await r.choose(check(page, /Exterior dirt/));
   await r.choose(radio(page, /Exterior Shine/));
   ok(
     !(await page.getByTestId("upgrade").count()),
@@ -213,7 +212,6 @@ async function scenarioB(page) {
   );
   ok(!(await page.getByTestId("coverage-note").count()), "B: nothing is claimed to be missing");
   // the customer also mentions pet hair: explain, never switch
-  await r.choose(check(page, /^Pet hair$/));
   const note = await page.getByTestId("coverage-note").textContent();
   ok(
     /pet hair/.test(note) && /focused on the outside/.test(note) && /right combination/.test(note),
@@ -243,14 +241,12 @@ async function scenarioC(page) {
   await r.next();
   r.rec("2");
   await stepTo(r, "Service");
-  await r.choose(check(page, /^Pet hair$/));
-  await r.choose(check(page, /Stains or spills/));
   await r.choose(radio(page, /Interior Refresh/));
   const est = await page.getByTestId("estimate-panel").first().textContent();
   ok(/\$115/.test(est), `C: car Interior Refresh price (${money(est)})`);
   ok(
     (await page.locator('[data-testid="extras"] input:checked').count()) === 0,
-    "C: concerns never buy extras",
+    "C: extras are never preselected",
   );
   const before = money(est);
   await r.choose(check(page, /Pet hair removal/));
@@ -262,9 +258,11 @@ async function scenarioC(page) {
   await r.type(page.getByLabel(/^City/), "Hiram");
   await r.type(page.getByLabel(/^ZIP code/), "30141");
   await r.type(page.getByLabel(/^First name/), "Sam");
+  await r.type(page.getByLabel(/^Last name/), "Lee");
+  await r.type(page.getByLabel(/^Street address/), "12 Sample St");
   await r.type(page.getByLabel(/^Phone number/), "(770) 555-0100");
   await r.choose(radio(page, "Email"));
-  await r.tap(page.getByRole("button", { name: "Send my quote request" }));
+  await r.tap(page.getByRole("button", { name: "Send my booking request" }));
   ok(await page.locator("#email-err").isVisible(), "C: email required when Email chosen");
   await r.type(page.locator("#email"), "sam@example.com");
   await r.measure();
@@ -336,7 +334,6 @@ async function scenarioF(page) {
   await r.next();
   r.rec("2");
   await stepTo(r, "Service");
-  await r.choose(check(page, /^Pet hair$/));
   await r.choose(radio(page, /Interior Refresh/));
   await r.next();
   r.rec("3");
@@ -366,7 +363,6 @@ async function scenarioF(page) {
   // 2. service
   await r.tap(page.getByRole("button", { name: "Edit service" }));
   await stepTo(r, "Service");
-  ok(await check(page, /^Pet hair$/).isChecked(), "F: the concern is kept");
   await r.choose(radio(page, /Exterior Shine/));
   await r.tap(page.getByTestId("return-to-summary"));
   await stepTo(r, "Contact");
@@ -400,7 +396,6 @@ async function scenarioF(page) {
       });
     }
     const page = await ctx.newPage();
-    await autoOpenMore(page);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     if (LIVE) {

@@ -25,11 +25,11 @@
       "a": "This depends on property permission, access and the suitability of the location. Contact Bob to discuss the arrangement."
     },
     {
-      "q": "How do I request a quote?",
-      "a": "Fill in the short quote form with your vehicle, what needs attention, your city or ZIP code and how to reach you. A preferred date and time are optional. Submit it from the website. No account is needed."
+      "q": "How do I book a cleaning?",
+      "a": "Fill in the short booking form with your vehicle, the service, your address and how to reach you. A preferred date and time are optional. No account is needed. Bob then confirms your price and time."
     },
     {
-      "q": "Does a quote request reserve an appointment?",
+      "q": "Does sending a booking request reserve an appointment?",
       "a": "No. You can share a preferred date and time with your request, but it's a preference only. Bob will contact you, and your appointment is confirmed only once you both agree on pricing, date and time."
     }
   ]

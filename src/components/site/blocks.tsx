@@ -18,7 +18,7 @@ import { PriceLine } from "./service-catalogue";
 export function FinalCTA({
   title = "Your car deserves a fresh start.",
   body = "Tell Bob a little about your vehicle and he will follow up to discuss pricing and availability.",
-  cta = "Get a quote",
+  cta = "Book a cleaning",
   search,
 }: {
   title?: string;
@@ -162,7 +162,7 @@ export function ServicePanel({ s }: { s: Service }) {
                 className: "mt-3 w-full px-3 py-2 text-center whitespace-normal",
               })}
             >
-              Get a quote for {s.name}
+              Book {s.name}
             </Link>
           )}
         </div>

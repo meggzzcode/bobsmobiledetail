@@ -65,7 +65,7 @@ function AboutPage() {
                 to="/request-quote"
                 className={btn({ variant: "primary", size: "lg", className: "sm:w-auto" })}
               >
-                Get a quote <Arrow />
+                Book a cleaning <Arrow />
               </Link>
               <p className="flex flex-wrap items-center gap-x-1 text-base text-muted-ink">
                 Prefer to call or text Bob?
@@ -149,7 +149,7 @@ function AboutPage() {
             </ul>
             <p className="mt-4 max-w-lg text-base text-ink">
               Not sure whether Bob comes to you? Ask first: call or text Bob, or put your city or
-              ZIP code in your quote request.
+              ZIP code in your booking request.
             </p>
           </Reveal>
         </div>

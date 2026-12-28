@@ -108,6 +108,9 @@ function split(v: InquiryInput, derived?: QuoteDerived) {
       ...(v.zip ? { zip: v.zip } : {}),
       ...(v.contactPreference ? { contactPreference: v.contactPreference } : {}),
       ...(v.additionalVehicle !== undefined ? { additionalVehicle: v.additionalVehicle } : {}),
+      ...(v.vehicle2 ? { vehicle2: v.vehicle2 } : {}),
+      ...(v.makeModel2 ? { makeModel2: v.makeModel2 } : {}),
+      ...(v.lastName ? { lastName: v.lastName } : {}),
       condition: v.condition,
       date: v.date,
       time: v.time,
@@ -118,7 +121,7 @@ function split(v: InquiryInput, derived?: QuoteDerived) {
     return {
       kind: v.kind,
       submissionId: v.submissionId,
-      name: v.firstName,
+      name: [v.firstName, v.lastName].filter(Boolean).join(" "),
       phone: v.phone,
       email: v.email,
       location:

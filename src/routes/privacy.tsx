@@ -28,13 +28,13 @@ function PrivacyPage() {
       <section className="bg-paper section-y">
         <div className="wrap max-w-3xl space-y-8 text-lg text-slate/85 [&_h2]:text-[2rem] [&_h2]:font-bold [&_h2]:text-ink">
           <div>
-            <h2>Quote requests</h2>
+            <h2>Booking requests</h2>
             <p className="mt-3">
-              The quote form asks for your first name, phone number, how you would like to be
-              contacted (and your email address only if you choose email), vehicle details, city and
-              ZIP code (and your street address only if you choose to add it), the service and
-              optional extras you choose and, optionally, a preferred appointment date and time.
-              When you send a request, we keep a copy of the estimate you were shown with it.
+              The booking form asks for your first and last name, phone number, how you would like
+              to be contacted (and your email address only if you choose email), vehicle details,
+              street address, city and ZIP code, the service and optional extras you choose and,
+              optionally, a preferred appointment date and time. When you send a request, we keep a
+              copy of the estimate you were shown with it.
             </p>
             {DEMO_MODE ? (
               <p className="mt-3">
@@ -62,11 +62,11 @@ function PrivacyPage() {
             <p className="mt-3">
               The returning customer page asks for your name, phone number, vehicle type, the
               service and extras you choose and, optionally, a preferred day, time of day and note.
-              It goes to the same private inbox as a quote request. "Remember me on this phone" is
-              offered on the returning customer page, where it starts ticked, and on the quote form,
-              where it starts unticked. If it is ticked when your request is sent, your name, phone
-              number, vehicle type, service, extras and any address or ZIP are saved in your own
-              browser so you do not have to type them again. "Not you? Clear" on the returning
+              It goes to the same private inbox as a booking request. "Remember me on this phone" is
+              offered on the returning customer page, where it starts ticked, and on the booking
+              form, where it starts unticked. If it is ticked when your request is sent, your name,
+              phone number, vehicle type, service, extras and any address or ZIP are saved in your
+              own browser so you do not have to type them again. "Not you? Clear" on the returning
               customer page removes them.
             </p>
             <p className="mt-3">
@@ -119,7 +119,7 @@ function PrivacyPage() {
             <div>
               <h2>On the live website</h2>
               <p className="mt-3">
-                When the website launches, quote requests will be saved in a private inbox for{" "}
+                When the website launches, booking requests will be saved in a private inbox for{" "}
                 {business.name} so Bob can reply about pricing and availability. Your details will
                 be used only to respond to your request. This section will be finalized before
                 launch.
@@ -131,7 +131,7 @@ function PrivacyPage() {
             <p className="mt-3">
               {DEMO_MODE
                 ? "The partnership inquiry prepares a message inside your browser. Nothing is submitted, sent or stored by this website."
-                : "Partnership inquiries are handled the same way as quote requests: sent securely to the owner's private inbox and used only to reply."}
+                : "Partnership inquiries are handled the same way as booking requests: sent securely to the owner's private inbox and used only to reply."}
             </p>
           </div>
           <div>

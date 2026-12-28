@@ -25,6 +25,8 @@ export interface NextVisitDto {
   /** YYYY-MM-DD and a display time, Georgia. */
   date: string;
   time: string;
+  /** The price agreed for that visit, when Bob entered one. Still an estimate. */
+  priceCents?: number | null;
 }
 export interface PlanStatusDto {
   plan: string;

@@ -17,6 +17,7 @@ import { fillFile } from "../../scripts/content-shapes.mjs";
 import servicesRaw from "./services.json";
 import extrasRaw from "./extras.json";
 import travelRaw from "./travel.json";
+import zipMiles from "./zip-miles.json";
 import galleryRaw from "./gallery.json";
 import comparisonsRaw from "./comparisons.json";
 import reviewsRaw from "./reviews.json";
@@ -369,6 +370,7 @@ const builtPricing = buildPricingConfig({
   services: servicesJson,
   extras: extrasJson,
   travel: travelJson,
+  zipMiles,
   showPrices: pricesVisible(),
   sample: APP_ENV !== "production",
 });

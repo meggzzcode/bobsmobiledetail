@@ -126,7 +126,7 @@ export function Header() {
             to="/request-quote"
             className={btn({ variant: "primary", size: "sm", className: "hidden sm:inline-flex" })}
           >
-            Get a quote <Arrow />
+            Book a cleaning <Arrow />
           </Link>
           {/* Native disclosure: opens on the very first tap, before any script has loaded. */}
           <details ref={ref} data-menu className="group/menu lg:hidden">
@@ -182,7 +182,7 @@ export function Header() {
                   onClick={() => closeMenu(false)}
                   className={btn({ variant: "teal", size: "lg", className: "w-full" })}
                 >
-                  Get a quote <Arrow />
+                  Book a cleaning <Arrow />
                 </Link>
                 <p className="mt-4 mb-2 text-sm text-mist">
                   Prefer to call or text Bob? {business.serviceAreaText}
@@ -269,7 +269,7 @@ export function MobileBar() {
             className: "min-h-12 px-3 text-base font-bold",
           })}
         >
-          Get a quote <Arrow className="max-[379px]:hidden" />
+          Book a cleaning <Arrow className="max-[379px]:hidden" />
         </Link>
       </div>
     </aside>
@@ -339,7 +339,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
         </div>
         <nav aria-label="Footer">
           <ul className="grid grid-cols-2 gap-x-4 md:block">
-            {[...NAV, { to: "/request-quote", label: "Get a quote" } as const, ...MORE_NAV].map(
+            {[...NAV, { to: "/request-quote", label: "Book a cleaning" } as const, ...MORE_NAV].map(
               (n) => (
                 <li key={n.to}>
                   <Link to={n.to} className={link}>

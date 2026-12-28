@@ -15,7 +15,6 @@
  *   VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA npm run build:static
  * Needs `playwright`. Customer data here is fictional. Exit code 1 on any FAIL. */
 const { chromium } = require("playwright");
-const { autoOpenMore } = require("./more-details.cjs");
 const fs = require("node:fs");
 
 const argv = process.argv.slice(2);
@@ -49,18 +48,6 @@ const FIELD = {
     label: "Make and model",
     msg: /shorten the make and model/,
   },
-  concerns: {
-    step: 2,
-    err: "concerns-err",
-    label: "What needs attention",
-    msg: /what you'd like help with again/,
-  },
-  condition: {
-    step: 2,
-    err: "condition-err",
-    label: "Vehicle condition",
-    msg: /how you'd describe your vehicle again/,
-  },
   service: {
     step: 2,
     err: "service-err",
@@ -68,7 +55,12 @@ const FIELD = {
     msg: /can't be requested for this vehicle/,
   },
   extras: { step: 2, err: "extras-err", label: "Optional extras", msg: /extras can't be added/ },
-  interests: { step: 2, err: "interests-err", label: "Other interests", msg: /two options/ },
+  additionalVehicle: {
+    step: 2,
+    err: "additionalVehicle-err",
+    label: "Another vehicle",
+    msg: /another vehicle/,
+  },
   city: { step: 3, err: "city-err", label: "City", msg: /check your city/ },
   zip: {
     step: 3,
@@ -118,12 +110,9 @@ const DATE = future(21);
 const ANSWERS = {
   vehicle: "suv",
   makeModel: "Ford Escape",
-  concerns: ["exterior"],
-  condition: "everyday",
   service: "thorough-clean",
   extras: ["pet-hair-removal"],
   additionalVehicle: true,
-  recurring: true,
   city: "Hiram",
   zip: "30141",
   date: DATE,
@@ -164,12 +153,11 @@ async function fillAll(page, o = {}) {
   await page.locator("#make-model").fill(ANSWERS.makeModel);
   await cont(page);
   await onStep(page, 2);
-  await check(page, /Exterior dirt/).check({ force: true });
-  await radio(page, "Everyday use").check({ force: true });
   await radio(page, /Thorough Clean/).check({ force: true });
   if (o.extras !== false) await check(page, /Pet hair removal/).check({ force: true });
   await check(page, /Another vehicle needs cleaning/).check({ force: true });
-  await check(page, /Regular maintenance visits/).check({ force: true });
+  await radio(page.getByTestId("vehicle-2"), "Pickup truck").check({ force: true });
+  await page.getByLabel(/^Second vehicle make and model/).fill("Ford Ranger");
   await cont(page);
   await onStep(page, 3);
   await page.getByLabel(/^City/).fill(ANSWERS.city);
@@ -178,10 +166,10 @@ async function fillAll(page, o = {}) {
   await page.getByLabel(/^Preferred date/).fill(ANSWERS.date);
   await radio(page, /Morning/).check({ force: true });
   await page.getByLabel(/^First name/).fill(ANSWERS.firstName);
+  await page.getByLabel(/^Last name/).fill("Lee");
+  await page.getByLabel(/^Street address/).fill("12 Sample St");
   await page.getByLabel(/^Phone number/).fill(ANSWERS.phone);
   await radio(page, "Text").check({ force: true });
-  await page.getByRole("button", { name: "Add an email (optional)" }).click();
-  await page.locator("#email").fill(ANSWERS.email);
   await page.getByRole("button", { name: /Anything else Bob should know/ }).click();
   await page.locator("#notes").fill(ANSWERS.notes);
 }
@@ -199,13 +187,10 @@ const readStep = (page) =>
       out.vehicle = checkedVals("vehicle")[0] ?? "";
       out.makeModel = val("#make-model");
     }
-    if (document.querySelector('input[name="concerns"]')) {
-      out.concerns = checkedVals("concerns");
-      out.condition = checkedVals("condition")[0] ?? "";
+    if (document.querySelector('input[name="service"]')) {
       out.service = checkedVals("service")[0] ?? "";
       out.extras = checkedVals("extras");
       out.additionalVehicle = checkedVals("additionalVehicle").length === 1;
-      out.recurring = checkedVals("recurring").length === 1;
     }
     if (document.querySelector("#city")) {
       out.city = val("#city");
@@ -275,26 +260,6 @@ const CASES = [
   },
   // step 2
   {
-    name: "concerns",
-    fields: ["concerns"],
-    code: "invalid_input",
-    mutate: INQ((i) => (i.concerns = ["bogus"])),
-    fix: async (p) => {
-      await check(p, /Exterior dirt/).uncheck({ force: true });
-      await check(p, /Exterior dirt/).check({ force: true });
-    },
-  },
-  {
-    name: "condition",
-    fields: ["conditionChoice"],
-    code: "invalid_input",
-    mutate: INQ((i) => (i.conditionChoice = "bad")),
-    fix: async (p) => {
-      await radio(p, "Needs extra attention").check({ force: true });
-      await radio(p, "Everyday use").check({ force: true });
-    },
-  },
-  {
     name: "service",
     fields: ["serviceId"],
     code: "invalid_input",
@@ -316,7 +281,7 @@ const CASES = [
     },
   },
   {
-    name: "interests",
+    name: "additionalVehicle",
     fields: ["additionalVehicle"],
     code: "invalid_input",
     mutate: INQ((i) => (i.additionalVehicle = "yes")),
@@ -428,7 +393,6 @@ async function newSession(browser, vp) {
 /** A page whose FIRST /api/inquiries request is changed by `mutate` (the Worker answers for real). */
 async function openPage(ctx, mutate, opts = {}) {
   const page = await ctx.newPage();
-  await autoOpenMore(page);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message.slice(0, 80)));
   await page.route("**/turnstile/v0/api.js*", (r) =>
@@ -461,14 +425,14 @@ async function openPage(ctx, mutate, opts = {}) {
   return { page, log, errors };
 }
 
-const send = (p) => p.getByRole("button", { name: /Send my quote request/ });
+const send = (p) => p.getByRole("button", { name: /Send my booking request/ });
 const sendEnabled = (p) =>
   send(p)
     .waitFor()
     .then(() =>
       p.waitForFunction(() => {
         const b = [...document.querySelectorAll("button")].find((x) =>
-          /Send my quote request/.test(x.textContent),
+          /Send my booking request/.test(x.textContent),
         );
         return b && !b.disabled;
       }),

@@ -170,26 +170,19 @@ const CASES: Case[] = [
   // step 2
   {
     name: "concern id invalid",
-    step: 2,
+    step: 3,
     fields: ["concerns"],
     mutate: (i) => (i.concerns = ["bogus"]),
   },
-  // With a chosen service concerns are optional; only "help me choose" still needs one.
-  {
-    name: "concerns emptied",
-    step: 2,
-    fields: ["concerns"],
-    mutate: (i) => ((i.concerns = []), (i.serviceId = "help-me-choose"), (i.extras = [])),
-  },
   {
     name: "not-sure combined",
-    step: 2,
+    step: 3,
     fields: ["concerns"],
     mutate: (i) => (i.concerns = ["unsure", "interior"]),
   },
   {
     name: "condition id invalid",
-    step: 2,
+    step: 3,
     fields: ["conditionChoice"],
     mutate: (i) => (i.conditionChoice = "bad"),
   },
@@ -232,7 +225,7 @@ const CASES: Case[] = [
   },
   {
     name: "recurring not boolean",
-    step: 2,
+    step: 3,
     fields: ["recurring"],
     mutate: (i) => (i.recurring = "yes"),
   },

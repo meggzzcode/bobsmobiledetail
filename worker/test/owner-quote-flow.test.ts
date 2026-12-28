@@ -787,8 +787,8 @@ describe("a quote with a chosen service and no optional notes", () => {
     expect(await send({ concerns: [], serviceId: "interior-refresh" })).toBe(201);
   });
 
-  it("still needs a concern when Bob is asked to choose", async () => {
-    expect(await send({ concerns: [], serviceId: "help-me-choose" })).toBe(400);
+  it("is accepted without concerns when Bob is asked to choose", async () => {
+    expect(await send({ concerns: [], serviceId: "help-me-choose" })).toBe(201);
   });
 });
 

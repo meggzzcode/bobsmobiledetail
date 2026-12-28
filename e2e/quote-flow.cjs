@@ -6,7 +6,6 @@
  *
  * Needs `playwright` (not part of the unit-test run). Customer data in this script is fictional. */
 const { chromium } = require("playwright");
-const { autoOpenMore } = require("./more-details.cjs");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -141,30 +140,10 @@ async function fullFlow(page, vp) {
     "progress shows step 2",
   );
 
-  // step 2: concerns, condition, recommendation
+  // step 2: service, extras, another vehicle, estimate
   await cont(page);
-  ok(
-    await page.getByTestId("quote-error-summary").isVisible(),
-    "step 2 requires concerns and a service",
-  );
+  ok(await page.getByTestId("quote-error-summary").isVisible(), "step 2 requires a service");
   await axeCheck(page, `step 2 error ${w}`);
-  await check(page, /Exterior dirt/).check({ force: true });
-  await check(page, /^Pet hair$/).check({ force: true });
-  await pause(page);
-  await shot(page, `03-concerns-${w}`);
-  await radio(page, "Everyday use").check({ force: true });
-  await shot(page, `04-condition-${w}`);
-  ok(
-    (await page.getByTestId("recommendation").textContent()).includes(
-      "may be a good starting point",
-    ),
-    "recommendation shown, never claims inspection",
-  );
-  ok(
-    (await radio(page, /Thorough Clean/).isChecked()) === false,
-    "recommendation does not auto-select",
-  );
-  await shot(page, `05-recommendation-${w}`);
 
   // vehicle prices, upgrade
   await radio(page, /Exterior Shine/).check({ force: true });
@@ -193,9 +172,9 @@ async function fullFlow(page, vp) {
   );
   await pause(page, 900);
   await check(page, /Another vehicle needs cleaning/).check({ force: true });
-  await check(page, /Regular maintenance visits/).check({ force: true });
-  await page.getByText("Also mention to Bob").scrollIntoViewIfNeeded();
-  await shot(page, `09-interests-${w}`);
+  await radio(page.getByTestId("vehicle-2"), "Pickup truck").check({ force: true });
+  await page.getByLabel(/^Second vehicle make and model/).fill("Ford Ranger");
+  await shot(page, `09-second-vehicle-${w}`);
   await axeCheck(page, `step 2 complete ${w}`);
 
   // change vehicle (back), prices update, choices kept
@@ -241,21 +220,20 @@ async function fullFlow(page, vp) {
     .fill(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
   await page.getByRole("radio", { name: /Afternoon/ }).check({ force: true });
   await page.getByLabel(/^First name/).fill("Sam");
+  await page.getByLabel(/^Last name/).fill("Lee");
+  await page.getByLabel(/^Street address/).fill("12 Sample St");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0100");
   ok(
     (await page.getByLabel(/^Phone number/).getAttribute("type")) === "tel",
     "phone uses a tel keyboard",
   );
   await radio(page, "Text").check({ force: true });
-  ok(
-    await page.getByRole("button", { name: "Add an email (optional)" }).isVisible(),
-    "email is collapsed (optional) for Text",
-  );
+  ok((await page.locator("#email").count()) === 0, "no email box unless Email is chosen");
   await page.getByLabel(/^First name/).scrollIntoViewIfNeeded();
   await shot(page, `11-contact-${w}`);
   // email required when Email chosen
   await radio(page, "Email").check({ force: true });
-  await page.getByRole("button", { name: "Send my quote request" }).click();
+  await page.getByRole("button", { name: "Send my booking request" }).click();
   ok(
     await page.locator("#email-err").isVisible(),
     "email is required when Email is chosen (error tied to the field)",
@@ -278,7 +256,7 @@ async function fullFlow(page, vp) {
   ok(await noOverflow(page), `no horizontal overflow at ${w}`);
 
   // submit (live: fail once first, answers kept)
-  const send = page.getByRole("button", { name: "Send my quote request" });
+  const send = page.getByRole("button", { name: "Send my booking request" });
   if (LIVE) {
     let first = true;
     await page.route("**/api/inquiries", (route) => {
@@ -302,7 +280,7 @@ async function fullFlow(page, vp) {
   // A double tap: two clicks in the same task must produce one request.
   await page.evaluate(() => {
     const b = [...document.querySelectorAll("button[type=submit]")].find((x) =>
-      /Send my quote request/.test(x.textContent),
+      /Send my booking request/.test(x.textContent),
     );
     b.click();
     b.click();
@@ -316,7 +294,7 @@ async function fullFlow(page, vp) {
   );
   ok(!/email (was )?sent|confirmed appointment/i.test(text), "no email/appointment claims");
   if (LIVE) ok(/Q-[A-Z0-9]{8}/.test(text), "live success shows the stored reference");
-  ok(/Your quote request has been received|demonstration/i.test(text), "success wording");
+  ok(/Your booking request has been received|demonstration/i.test(text), "success wording");
   ok(
     (await page.evaluate(() => document.activeElement?.tagName)) === "H2",
     "focus moves to the success heading",
@@ -359,7 +337,6 @@ async function fullFlow(page, vp) {
       ok(r.status() === 303, "staging sign-in succeeds");
     }
     const page = await ctx.newPage();
-    await autoOpenMore(page);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     if (LIVE)
@@ -385,7 +362,6 @@ async function fullFlow(page, vp) {
       maxRedirects: 0,
     });
   const p = await ctx.newPage();
-  await autoOpenMore(p);
   await p.goto("/request-quote/?service=exterior-shine&ref=ABCDEFGHJK");
   await radio(p, "Car / Sedan / Coupe").check({ force: true });
   await cont(p);

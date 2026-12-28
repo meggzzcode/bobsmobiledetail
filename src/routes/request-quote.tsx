@@ -19,7 +19,7 @@ export const Route = createFileRoute("/request-quote")({
   },
   head: () =>
     pageHead(
-      "Request a Quote",
+      "Book a Cleaning",
       "Tell Bob about your vehicle and what you need. He'll help you find the right detail and follow up with pricing.",
       "/request-quote",
     ),
@@ -36,18 +36,16 @@ function QuotePage() {
     <>
       <section className="border-b border-line-light bg-paper">
         <div className={compact ? "wrap py-3 sm:py-4" : "wrap py-5 sm:py-10 lg:py-14"}>
-          <p className="eyebrow text-teal-deep">Request a quote</p>
+          <p className="eyebrow text-teal-deep">Book a cleaning</p>
           {compact ? (
-            <h1 className="mt-1 font-display text-lg font-bold text-ink">
-              Get your personalized quote.
-            </h1>
+            <h1 className="mt-1 font-display text-lg font-bold text-ink">Book a cleaning.</h1>
           ) : (
             <>
               <h1 className="h-display mt-2 max-w-3xl text-ink max-sm:text-[2.1rem] sm:mt-3">
-                Get your personalized quote.
+                Book a cleaning.
               </h1>
               <p className="text-lead mt-3 hidden max-w-xl text-slate sm:block">
-                Tell Bob about your vehicle and what you need. He'll help you find the right detail.
+                Tell Bob about your vehicle and where it is. Nothing is booked until he confirms.
               </p>
             </>
           )}
@@ -57,7 +55,6 @@ function QuotePage() {
         <div className="wrap">
           <QuoteFlow
             initialService={search.service}
-            initialConcern={search.concern}
             partnerRef={search.ref}
             onStepChange={onStepChange}
           />

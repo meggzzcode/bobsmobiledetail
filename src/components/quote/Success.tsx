@@ -21,6 +21,8 @@ export interface SuccessData {
   /** True in the demonstration build: nothing was sent anywhere. */
   demo: boolean;
   vehicle: string;
+  /** "" when there is no second vehicle. */
+  vehicle2?: string;
   service: string;
   location: string;
   extras: string[];
@@ -125,6 +127,11 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
             <section aria-label="Your request" className="mt-4" data-testid="success-summary">
               <p className="text-xl font-bold text-ink">{data.service}</p>
               <p className="text-slate">{data.vehicle}</p>
+              {data.vehicle2 && (
+                <p className="text-sm text-slate">
+                  Second vehicle: {data.vehicle2} (not in this estimate)
+                </p>
+              )}
               {data.extras.length > 0 && (
                 <p className="text-sm text-slate">Extras: {data.extras.join(", ")}</p>
               )}
@@ -233,7 +240,7 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
               ))}
           </ol>
           <p className="mt-3 text-sm font-semibold text-ink">
-            This is a quote request, not a confirmed booking.
+            This is a booking request. It is not booked until Bob confirms it.
           </p>
           <Link
             to="/questions"

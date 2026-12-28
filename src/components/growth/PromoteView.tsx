@@ -219,10 +219,10 @@ function IntentPanel({
     ? [
         {
           key: "quote",
-          label: `${communityName} · quote request link`,
+          label: `${communityName} · booking link`,
           kind: "quote",
           url: referralUrl(origin, code),
-          text: `Want your car detailed? Request a quote from ${business.name}: ${referralUrl(origin, code)}`,
+          text: `Want your car detailed? Book a cleaning with ${business.name}: ${referralUrl(origin, code)}`,
           flyer: null,
         },
       ]
@@ -268,7 +268,7 @@ function IntentPanel({
       <div className="space-y-4" data-testid="promote-link">
         <p className="text-sm text-slate">
           {t.kind === "quote"
-            ? `Customers who request a quote through this link are tagged with ${org}.`
+            ? `Customers who book through this link are tagged with ${org}.`
             : "A permanent link. It always shows the visits that are open right now."}
         </p>
         <TargetSelect

@@ -114,7 +114,7 @@ export async function anonymousChecks(get) {
     const t = await login.text();
     if (
       !/Access key/.test(t) ||
-      /Starting at|Request a quote|Bob's Mobile Detail Service —/.test(t)
+      /Starting at|Request a quote|Book a cleaning|Bob's Mobile Detail Service —/.test(t)
     )
       bad.push("sign-in page content is unexpected");
     if (!/no-store/.test(login.headers.get("cache-control") ?? ""))

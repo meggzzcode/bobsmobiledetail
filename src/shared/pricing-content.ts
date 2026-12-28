@@ -274,6 +274,15 @@ export function normalizeTravel(raw: unknown, issues: PricingIssue[]): TravelPol
   }
 }
 
+/** Adds the usable ZIP distances to a mileage policy; an empty or invalid table adds nothing. */
+function withZipMiles(travel: TravelPolicy, raw: unknown): TravelPolicy {
+  if (travel.kind !== "mileage") return travel;
+  const entries = Object.entries(rec(raw)).filter(
+    ([zip, mi]) => /^\d{5}$/.test(zip) && typeof mi === "number" && mi >= 0 && mi <= 5000,
+  ) as [string, number][];
+  return entries.length ? { ...travel, zipMiles: Object.fromEntries(entries) } : travel;
+}
+
 /* ----------------------------------------------------------------------------------------- build */
 
 export interface PricingContentInput {
@@ -283,6 +292,8 @@ export interface PricingContentInput {
   extras: unknown;
   /** travel.json after fillFile("travel", ...). */
   travel: unknown;
+  /** zip-miles.json: ZIP -> one-way miles from Hiram. Only used by the mileage policy. */
+  zipMiles?: unknown;
   /** The price policy's `show` (scripts/app-env.mjs resolvePricePolicy). */
   showPrices: boolean;
   /** Demo/staging sample matrix. MUST be false for production. */
@@ -312,7 +323,7 @@ export function buildPricingConfig(i: PricingContentInput): {
   const services = normalizeServices(rec(i.services)["services"], issues, i.sample);
   let extras = normalizeExtras(rec(i.extras)["extras"], issues);
   if (i.sample && !extras.length) extras = SAMPLE_EXTRAS.map((e) => structuredClone(e));
-  const travel = normalizeTravel(i.travel, issues);
+  const travel = withZipMiles(normalizeTravel(i.travel, issues), i.zipMiles);
   // references typed as service names become permanent ids (see resolveServiceRef)
   for (const e of extras) {
     e.appliesTo = e.appliesTo.map((r) => resolveServiceRef(r, services));

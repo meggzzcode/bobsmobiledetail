@@ -101,6 +101,8 @@ export const quoteSchema = z
     kind: z.literal("quote"),
     submissionId,
     firstName: requiredLine(60),
+    /** Optional in the contract (older forms); the booking form requires it. */
+    lastName: line(60).optional(),
     phone,
     email: z.union([email, z.literal("")]).default(""),
     vehicle: z.enum(VEHICLE_IDS),
@@ -129,6 +131,8 @@ export const quoteSchema = z
       .optional(),
     contactPreference: z.enum(CONTACT_PREFERENCES).optional(),
     additionalVehicle: z.boolean().optional(),
+    vehicle2: z.enum(VEHICLE_IDS).optional(),
+    makeModel2: line(80).optional(),
     condition: para(500).default(""),
     date: preferredDate.default(""),
     time: z.enum(["", ...TIME_WINDOW_IDS]).default(""),
@@ -145,8 +149,8 @@ export const quoteSchema = z
     partnerRef: z.string().regex(PARTNER_CODE_RE, "Invalid code").optional(),
   })
   .strict()
-  // Concerns are required only while no service is chosen: with one, they are optional notes for Bob.
-  .refine((v) => v.concern !== undefined || !!v.concerns?.length || hasChosenService(v.serviceId), {
+  // Only an old form (no serviceId) has to say what needs attention; "help-me-choose" is enough by itself.
+  .refine((v) => v.concern !== undefined || !!v.concerns?.length || v.serviceId !== undefined, {
     path: ["concerns"],
     message: "Choose what needs attention",
   })
@@ -158,8 +162,6 @@ export const quoteSchema = z
     path: ["location"],
     message: "Enter your city and ZIP code",
   });
-
-const hasChosenService = (id: string | undefined) => !!id && id !== "help-me-choose";
 
 /** The customer's concerns as one list (new `concerns`, else the old single `concern`). */
 export const concernList = (v: Pick<QuoteInquiryInput, "concern" | "concerns">): string[] =>

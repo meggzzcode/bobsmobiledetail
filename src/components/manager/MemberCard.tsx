@@ -4,8 +4,23 @@ import { getMember, saveMember } from "@/features/members";
 import { formatLocalDateLong } from "@/features/scheduling";
 import { OFFERED_PLANS, type MemberDto } from "@/shared/plans";
 import { smsHref } from "@/shared/phone";
+import { formatCents } from "@/shared/pricing";
+import { ContactAction } from "@/components/site/contact";
 
-/** The text Bob sends after confirming: time, visits left and the customer's own plan link. */
+/** The agreed price as Bob tells it: always an estimate, "" when none was entered. */
+export function priceSentence(cents: number | null | undefined) {
+  return cents == null
+    ? ""
+    : ` Estimated price: ${formatCents(cents)}. It is an estimate and can change if the services change before the work is done.`;
+}
+
+/** The confirmation for a customer without a plan. */
+export function visitText(name: string, date: string, time: string, cents?: number | null) {
+  const first = name.split(" ")[0] || "there";
+  return `Hi ${first}, you're confirmed for ${formatLocalDateLong(date)} at ${time}.${priceSentence(cents)}`;
+}
+
+/** The text Bob sends after confirming: time, price, visits left and the customer's own plan link. */
 export function confirmationText(name: string, m: MemberDto, origin: string) {
   const first = name.split(" ")[0] || "there";
   const when = m.next
@@ -14,7 +29,8 @@ export function confirmationText(name: string, m: MemberDto, origin: string) {
   const left = m.paused
     ? ""
     : ` You have ${m.visitsLeft} of ${m.visitsPerMonth} visits left this month.`;
-  return `Hi ${first}, ${when}${left} Your plan: ${origin}/my-plan/#k=${m.token}`;
+  const price = priceSentence(m.next?.priceCents);
+  return `Hi ${first}, ${when}${price}${left} Your plan: ${origin}/my-plan/#k=${m.token}`;
 }
 
 const button =
@@ -141,34 +157,44 @@ export function MemberCard({
   );
 }
 
-/** Right after an appointment is saved: a member's confirmation text, ready to send in one tap. */
+/** Right after an appointment is saved: the confirmation text, ready to send in one tap. */
 export function MemberConfirmText({
   inquiryId,
   name,
   phone,
   date,
   time,
+  priceCents,
 }: {
   inquiryId: string;
   name: string;
   phone: string;
   date: string;
   time: string;
+  priceCents?: number | null;
 }) {
   const [member, setMember] = useState<MemberDto | null>(null);
   useEffect(() => {
-    if (!DEMO_MODE) getMember(inquiryId).then(setMember, () => setMember(null));
+    if (!DEMO_MODE && inquiryId) getMember(inquiryId).then(setMember, () => setMember(null));
   }, [inquiryId]);
-  const sms = smsHref(phone);
-  if (!member || !sms) return null;
-  const text = confirmationText(name, { ...member, next: { date, time } }, window.location.origin);
+  if (!smsHref(phone)) return null;
+  const text = member
+    ? confirmationText(
+        name,
+        { ...member, next: { date, time, priceCents: priceCents ?? null } },
+        window.location.origin,
+      )
+    : visitText(name, date, time, priceCents);
   return (
-    <a
-      data-testid="member-confirm-text"
-      href={`${sms}?&body=${encodeURIComponent(text)}`}
+    <ContactAction
+      kind="text"
+      body={text}
+      target={{ name, value: phone }}
       className={`${button} w-full bg-teal-deep text-white`}
     >
-      Send confirmation text with their plan
-    </a>
+      <span data-testid={member ? "member-confirm-text" : "confirm-text"}>
+        {member ? "Send confirmation text with their plan" : "Send confirmation text"}
+      </span>
+    </ContactAction>
   );
 }

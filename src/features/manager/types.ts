@@ -179,6 +179,8 @@ export interface QuoteInquiry extends InquiryBase {
   zip?: string;
   contactPreference?: "text" | "call" | "email";
   additionalVehicle?: boolean;
+  /** The second vehicle's type and make/model, "" or absent when not given. */
+  secondVehicle?: string;
   /** Exactly what the customer saw (immutable). Null/absent for older and owner-added records. */
   pricing?: PricingSnapshot | null;
 }

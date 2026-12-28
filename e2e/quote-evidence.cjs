@@ -6,7 +6,6 @@
  *   (E2E_OWNER_KEY is the live server's owner key.)
  */
 const { chromium } = require("playwright");
-const { autoOpenMore } = require("./more-details.cjs");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -53,7 +52,6 @@ async function newPage(browser, url, vp, { video, live } = {}) {
     });
   }
   const page = await ctx.newPage();
-  await autoOpenMore(page);
   if (live) {
     const ip = `10.6.${Math.floor(ipn / 250)}.${ipn++ % 250}`;
     await page.route("**/api/inquiries", (rt) =>
@@ -108,12 +106,7 @@ async function customerFlow(page, w, { shots, pace }) {
   await snap("02-vehicle");
   await cont(page);
   await onStep(page, "Service");
-  await pick(check(page, /Exterior dirt/));
-  await pick(check(page, /^Pet hair$/));
   await pause();
-  await snap("03-concerns", '[data-field="concerns"]');
-  await pick(radio(page, "Everyday use"));
-  await snap("04-condition", '[data-field="condition"]');
   await pick(radio(page, /Exterior Shine/));
   await pause(900);
   await page.getByTestId("estimate-panel").scrollIntoViewIfNeeded();
@@ -156,6 +149,8 @@ async function customerFlow(page, w, { shots, pace }) {
   await snap("08d-location-outside", "#where-h >> xpath=..");
   await zip.fill("30134");
   await page.getByLabel(/^First name/).fill("Sam");
+  await page.getByLabel(/^Last name/).fill("Lee");
+  await page.getByLabel(/^Street address/).fill("12 Sample St");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0100");
   await pick(radio(page, "Text"));
   await pause();
@@ -174,13 +169,14 @@ async function errorRecovery(page, w, { shots, pace }) {
   await pick(radio(page, "SUV / Crossover"));
   await cont(page);
   await onStep(page, "Service");
-  await pick(check(page, /Dirty interior/));
   await pick(radio(page, /Interior Refresh/));
   await cont(page);
   await onStep(page, "Contact");
   await page.getByLabel(/^City/).fill("Hiram");
   await page.getByLabel(/^ZIP code/).fill("30141");
   await page.getByLabel(/^First name/).fill("Sam");
+  await page.getByLabel(/^Last name/).fill("Lee");
+  await page.getByLabel(/^Street address/).fill("12 Sample St");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0100");
   await pick(radio(page, "Text"));
   await pause(900);
@@ -196,14 +192,14 @@ async function errorRecovery(page, w, { shots, pace }) {
     return rt.fallback();
   });
   await page.waitForFunction(() => !document.querySelector("button[type=submit]:disabled"));
-  await page.getByRole("button", { name: "Send my quote request" }).click();
+  await page.getByRole("button", { name: "Send my booking request" }).click();
   await page.getByTestId("quote-error-summary").waitFor();
   await pause(1500);
   await snap("11-error-recovery");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0123");
   await pause(900);
   await page.waitForFunction(() => !document.querySelector("button[type=submit]:disabled"));
-  await page.getByRole("button", { name: "Send my quote request" }).click();
+  await page.getByRole("button", { name: "Send my booking request" }).click();
   await page.getByTestId("quote-success").waitFor();
   await pause(1500);
   await snap("12-success");

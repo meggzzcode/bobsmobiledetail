@@ -1,13 +1,9 @@
-import { useState, type ReactNode } from "react";
-import { ChevronDown, Info } from "lucide-react";
+import type { ReactNode } from "react";
 import { quoteContent, services as contentServices } from "@/content";
-import { CONCERN_CHOICES, CONDITIONS } from "@/features/quote/options";
+import { VEHICLES } from "@/features/quote/options";
 import {
-  concernChoicesFor,
-  coverageNote,
   serviceAvailability,
   servicePriceText,
-  toggleConcern,
   visibleUpgrade,
   type QuoteForm,
 } from "@/features/quote/flow";
@@ -20,7 +16,7 @@ import {
   type PricingConfig,
 } from "@/shared/pricing";
 import { btn } from "@/components/site/btn";
-import { Chip, FieldError, Notices, Tag, Tile } from "./ui";
+import { Chip, Field, FieldError, Notices, Tag, Tile } from "./ui";
 import type { StepProps } from "./StepVehicle";
 
 interface Props extends StepProps {
@@ -38,8 +34,8 @@ interface Props extends StepProps {
 const meta = (id: string) => contentServices.find((s) => s.id === id);
 
 /**
- * Step 2, in the order a customer decides: what to clean (services with this vehicle's prices), the estimate
- * right under it, what Bob should know (concerns, condition), compatible extras, then optional mentions.
+ * Step 2, in the order a customer decides: what to clean (services with this vehicle's prices), compatible
+ * extras, a second vehicle if there is one, and the estimate last.
  */
 export function StepDetail({
   form,
@@ -54,204 +50,12 @@ export function StepDetail({
   estimateSlot,
 }: Props) {
   const offered = selectableServices(config);
-  const rec = form.concerns.length ? view.recommendation(form.concerns) : null;
-  const recService =
-    rec && rec.serviceId !== HELP_ME_CHOOSE ? offered.find((s) => s.id === rec.serviceId) : null;
   const upgrade = visibleUpgrade(view, form);
   const upgradeTo = upgrade ? offered.find((s) => s.id === upgrade.toId) : null;
   const fromName = offered.find((s) => s.id === form.serviceId)?.name ?? "";
-  const gap = coverageNote(config, form.serviceId, form.concerns);
   const helping = form.serviceId === HELP_ME_CHOOSE;
-  const known = isServiceChosen(form.serviceId);
-  const chosen = known || helping;
-  const concernChips = concernChoicesFor(CONCERN_CHOICES, view.extras, form.concerns);
+  const chosen = isServiceChosen(form.serviceId) || helping;
   const legend = "text-[1.0625rem] font-semibold text-ink";
-  // Once a service is chosen everything below the estimate that only helps Bob prepare folds away, so the
-  // required choice and the price stay in view. Nothing is lost: answers are kept and summarised here.
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreCount =
-    form.concerns.length +
-    (form.condition ? 1 : 0) +
-    (form.additionalVehicle ? 1 : 0) +
-    (form.recurring ? 1 : 0);
-  const moreHasError = !!(errors.concerns || errors.condition || errors.interests);
-  // An error opens the section and it stays open, so fixing the field never folds it away under the visitor.
-  if (moreHasError && !moreOpen) setMoreOpen(true);
-  const moreShown = moreOpen || moreHasError;
-
-  const concerns = (
-    <fieldset
-      key="concerns"
-      data-field="concerns"
-      aria-describedby={errors.concerns ? "concerns-err" : "concerns-hint"}
-    >
-      <legend className={legend}>
-        {known ? "Anything Bob should know about?" : "What needs attention?"}
-        <Tag kind={known ? "Optional" : "Required"} />
-      </legend>
-      <p id="concerns-hint" className="mt-0.5 text-sm text-muted-ink">
-        {known
-          ? "Notes for Bob. They don't change your service or estimate."
-          : "Choose all that apply. Bob uses this to suggest a service."}
-      </p>
-      <FieldError id="concerns-err" msg={errors.concerns} />
-      <div className="mt-2.5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-        {concernChips.map((c) => (
-          <Chip
-            key={c.id}
-            type="checkbox"
-            name="concerns"
-            value={c.id}
-            checked={form.concerns.includes(c.id)}
-            onChange={() => set({ concerns: toggleConcern(form.concerns, c.id) })}
-            className={c.id === "unsure" ? "min-[360px]:col-span-2" : ""}
-          >
-            {c.label}
-          </Chip>
-        ))}
-      </div>
-      {helping && rec && (
-        <p
-          data-testid="recommendation"
-          className="mt-3 flex gap-2.5 rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
-        >
-          <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
-          <span>
-            {recService ? (
-              <>
-                Based on what you've selected, <strong>{recService.name}</strong> may be a good
-                starting point.{" "}
-                <button
-                  type="button"
-                  onClick={() => onService(recService.id)}
-                  className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
-                >
-                  Choose {recService.name}
-                </button>
-              </>
-            ) : rec.reason === "combination" ? (
-              <>
-                The inside and the outside may need more than one service. Keep “Help me choose” and
-                Bob will recommend the right combination.
-              </>
-            ) : (
-              <>Keep “Help me choose” and Bob will suggest the right detail for you.</>
-            )}
-          </span>
-        </p>
-      )}
-    </fieldset>
-  );
-
-  const condition = (
-    <fieldset
-      key="condition"
-      data-field="condition"
-      aria-describedby={errors.condition ? "condition-err" : "condition-hint"}
-    >
-      <legend className={legend}>
-        How is your vehicle right now?
-        <Tag kind="Optional" />
-      </legend>
-      <p id="condition-hint" className="mt-0.5 text-sm text-muted-ink">
-        Helps Bob prepare. Doesn't change your estimate.
-      </p>
-      <FieldError id="condition-err" msg={errors.condition} />
-      <div className="mt-2.5 flex flex-wrap gap-2">
-        {CONDITIONS.map((c) => (
-          <Chip
-            key={c.id}
-            type="radio"
-            name="condition"
-            value={c.id}
-            checked={form.condition === c.id}
-            onChange={() => set({ condition: c.id })}
-          >
-            {c.label}
-          </Chip>
-        ))}
-        {form.condition && (
-          <button
-            type="button"
-            onClick={() => set({ condition: "" })}
-            className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-slate underline underline-offset-4"
-          >
-            Clear answer
-          </button>
-        )}
-      </div>
-    </fieldset>
-  );
-
-  const interests = (
-    <fieldset
-      data-field="interests"
-      aria-describedby={errors.interests ? "interests-err" : undefined}
-      className="rounded-md bg-stone/60 p-3"
-    >
-      <legend className="px-1 text-sm font-semibold text-slate">
-        Also mention to Bob <span className="font-normal text-muted-ink">(optional)</span>
-      </legend>
-      <FieldError id="interests-err" msg={errors.interests} />
-      <div className="flex flex-wrap gap-2">
-        <Chip
-          type="checkbox"
-          name="additionalVehicle"
-          value="additional"
-          checked={form.additionalVehicle}
-          onChange={() => set({ additionalVehicle: !form.additionalVehicle })}
-        >
-          Another vehicle needs cleaning
-        </Chip>
-        <Chip
-          type="checkbox"
-          name="recurring"
-          value="recurring"
-          checked={form.recurring}
-          onChange={() => set({ recurring: !form.recurring })}
-        >
-          Regular maintenance visits
-        </Chip>
-      </div>
-      <p className="mt-1.5 text-xs text-muted-ink">
-        No appointment or charge: these don't change your estimate.
-      </p>
-    </fieldset>
-  );
-
-  const more = (
-    <section aria-label="Optional details for Bob" data-testid="more-details">
-      <button
-        type="button"
-        aria-expanded={moreShown}
-        aria-controls="more-details-body"
-        onClick={() => setMoreOpen(!moreShown)}
-        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-md border border-line-light bg-white px-4 py-2 text-left font-semibold text-ink hover:border-teal-deep"
-      >
-        <span>
-          Add details for Bob <span className="font-normal text-muted-ink">(optional)</span>
-          {moreCount > 0 && !moreShown && (
-            <span className="ml-2 text-sm font-semibold text-teal-deep">{moreCount} added</span>
-          )}
-        </span>
-        <ChevronDown
-          className={`size-5 shrink-0 transition-transform duration-[var(--motion-fast)] motion-reduce:transition-none ${moreShown ? "rotate-180" : ""}`}
-          aria-hidden="true"
-        />
-      </button>
-      {moreShown && (
-        <div id="more-details-body" className="mt-4 space-y-7">
-          <p className="text-sm text-muted-ink">
-            These help Bob prepare. None of them change your estimate. To send photos, you can text
-            them after you send this request.
-          </p>
-          {concerns}
-          {condition}
-          {interests}
-        </div>
-      )}
-    </section>
-  );
 
   return (
     <div className="space-y-7">
@@ -286,14 +90,7 @@ export function StepDetail({
               >
                 <span className="flex items-start justify-between gap-3">
                   <span className="min-w-0">
-                    <span className="block text-base font-semibold text-ink">
-                      {s.name}
-                      {recService?.id === s.id && !known && (
-                        <span className="ml-2 rounded-full border border-teal-deep px-2 py-0.5 align-middle text-xs font-semibold text-teal-deep">
-                          Suggested
-                        </span>
-                      )}
-                    </span>
+                    <span className="block text-base font-semibold text-ink">{s.name}</span>
                     {m?.focus && (
                       <span className="block text-sm font-medium text-teal-deep">{m.focus}</span>
                     )}
@@ -350,32 +147,7 @@ export function StepDetail({
         </div>
       </fieldset>
 
-      {/* Help me choose: the questions the recommendation needs come first, right under the choice */}
-      {helping && concerns}
-
       <Notices notices={notices} />
-
-      {/* 3. The estimate sits directly under the service choice (phones; desktop has a side column) */}
-      {chosen ? estimateSlot : null}
-      {chosen && quoteContent.photoHint.trim() && (
-        <p className="text-sm text-muted-ink" data-testid="photo-hint">
-          {quoteContent.photoHint}
-        </p>
-      )}
-
-      {/* 4. Not chosen yet: what needs attention (required) sits before the choice is made */}
-      {!helping && !known && concerns}
-
-      {/* A chosen service that is focused on one area while the customer mentioned the other: explain, never switch */}
-      {gap && (
-        <p
-          data-testid="coverage-note"
-          className="flex gap-2.5 rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
-        >
-          <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
-          <span>{gap}</span>
-        </p>
-      )}
 
       {/* 5. One optional alternative at a time: neutral, it never claims what a package covers */}
       {upgrade && upgradeTo && (
@@ -453,14 +225,77 @@ export function StepDetail({
         </fieldset>
       )}
 
-      {/* 6. Optional notes for Bob: folded away once a service is chosen (see `more`). */}
-      {known ? (
-        more
-      ) : (
-        <>
-          {condition}
-          {interests}
-        </>
+      <div data-field="additionalVehicle">
+        <FieldError id="additionalVehicle-err" msg={errors.additionalVehicle} />
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-line-light bg-white px-4 text-ink">
+          <input
+            type="checkbox"
+            name="additionalVehicle"
+            checked={form.additionalVehicle}
+            aria-describedby={errors.additionalVehicle ? "additionalVehicle-err" : undefined}
+            onChange={() => set({ additionalVehicle: !form.additionalVehicle })}
+            className="size-5 shrink-0 accent-[var(--teal-deep)]"
+          />
+          Another vehicle needs cleaning
+        </label>
+        {form.additionalVehicle && (
+          <div className="mt-3 space-y-3" data-testid="vehicle-2">
+            <fieldset
+              data-field="vehicle2"
+              aria-describedby={errors.vehicle2 ? "vehicle2-err" : undefined}
+            >
+              <legend className={legend}>
+                What type is the second vehicle?
+                <Tag kind="Required" />
+              </legend>
+              <FieldError id="vehicle2-err" msg={errors.vehicle2} />
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {VEHICLES.map((v) => (
+                  <Chip
+                    key={v.id}
+                    type="radio"
+                    name="vehicle2"
+                    value={v.id}
+                    checked={form.vehicle2 === v.id}
+                    onChange={() => set({ vehicle2: v.id })}
+                  >
+                    {v.label}
+                  </Chip>
+                ))}
+              </div>
+            </fieldset>
+            <Field
+              id="make-model-2"
+              label="Second vehicle make and model"
+              tag="Required"
+              error={errors.makeModel2}
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  data-field="makeModel2"
+                  type="text"
+                  value={form.makeModel2}
+                  onChange={(e) => set({ makeModel2: e.target.value })}
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  maxLength={80}
+                  className={`${p.className} max-w-md`}
+                />
+              )}
+            </Field>
+            <p className="text-sm text-muted-ink">
+              The estimate covers your first vehicle. Bob prices the second one with you.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {chosen ? estimateSlot : null}
+      {chosen && quoteContent.photoHint.trim() && (
+        <p className="text-sm text-muted-ink" data-testid="photo-hint">
+          {quoteContent.photoHint}
+        </p>
       )}
     </div>
   );

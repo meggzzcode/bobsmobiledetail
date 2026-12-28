@@ -105,9 +105,10 @@ export function AfterChange({
       <p className="text-sm text-slate">
         Nothing was sent. Call or text {name} if you want to let them know.
       </p>
-      {appt.inquiryId && appt.phone && appt.status === "confirmed" && (
+      {appt.phone && appt.status === "confirmed" && (
         <MemberConfirmText
-          inquiryId={appt.inquiryId}
+          inquiryId={appt.inquiryId ?? ""}
+          priceCents={appt.priceCents}
           name={appt.customerName}
           phone={appt.phone}
           date={appt.localDate}

@@ -258,7 +258,7 @@ describe("Our Work page", () => {
     fireEvent.click(open);
     const dlg = await screen.findByRole("dialog");
     expect(dlg).toHaveAccessibleName("Landscape two");
-    const q = within(dlg).getByRole("link", { name: /Quote for/ });
+    const q = within(dlg).getByRole("link", { name: /^Book / });
     expect(q.getAttribute("href")).toContain("service=b");
   });
 

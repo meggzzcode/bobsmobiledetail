@@ -39,7 +39,10 @@ const ok = (c, m) => {
       "sentence",
     );
     await vis(p.getByText(/Serving Paulding and Cobb counties, GA/), "area line");
-    const cta = await vis(p.getByRole("link", { name: "Get a quote" }).first(), "Get a quote");
+    const cta = await vis(
+      p.getByRole("link", { name: "Book a cleaning" }).first(),
+      "Book a cleaning",
+    );
     ok(cta.height >= 44, `${w}x${h}: primary button is at least 44px tall (${cta.height})`);
     const call = await vis(
       p.getByRole("button", { name: "Call", exact: true }).first(),
@@ -103,7 +106,7 @@ const ok = (c, m) => {
     );
     await p.goto("/");
     ok(
-      (await p.getByRole("link", { name: /Get a quote for Interior Refresh/ }).count()) >= 1,
+      (await p.getByRole("link", { name: /Book Interior Refresh/ }).count()) >= 1,
       "home: specific quote action per card",
     );
     await p.context().close();

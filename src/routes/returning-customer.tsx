@@ -541,7 +541,7 @@ function ReturningPage() {
                   </button>
                 )}
                 <Link to="/request-quote" className="font-semibold underline underline-offset-4">
-                  New here? Get a quote
+                  New here? Book a cleaning
                 </Link>
               </p>
             </form>

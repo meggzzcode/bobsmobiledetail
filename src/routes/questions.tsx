@@ -9,7 +9,7 @@ export const Route = createFileRoute("/questions")({
   head: () =>
     pageHead(
       "Questions",
-      "Answers about location, pricing, pet hair, stains and how to request a quote.",
+      "Answers about location, pricing, pet hair, stains and how to book a cleaning.",
       "/questions",
     ),
   component: QuestionsPage,
@@ -36,7 +36,7 @@ function QuestionsPage() {
           to="/request-quote"
           className={btn({ variant: "primary", size: "lg", className: "mt-6 w-full sm:w-auto" })}
         >
-          Get a quote <Arrow />
+          Book a cleaning <Arrow />
         </Link>
       </div>
     </section>

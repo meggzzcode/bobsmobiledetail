@@ -34,7 +34,7 @@ function NotFoundComponent() {
             Return home
           </Link>
           <Link to="/request-quote" className={btn({ variant: "outlineDark" })}>
-            Get a quote
+            Book a cleaning
           </Link>
         </div>
       </div>

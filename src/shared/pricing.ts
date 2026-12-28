@@ -100,6 +100,8 @@ export interface MileagePolicy {
   perMileCents: number;
   includedMiles: number;
   basis: MileageBasis;
+  /** ZIP code -> one-way miles from Hiram (src/content/zip-miles.json). Absent or missing ZIP = unknown. */
+  zipMiles?: Record<string, number>;
 }
 /** Exactly one travel policy applies. */
 export type TravelPolicy =
@@ -532,9 +534,9 @@ export function travelFor(
     }
     case "mileage": {
       // The public form never knows a driving distance: without miles the fee is not guessed.
-      if (s.oneWayMiles === undefined)
-        return confirmTravel("Travel fee is based on distance; we'll confirm it");
-      const f = computeMileageFee({ oneWayMiles: s.oneWayMiles, policy });
+      const miles = s.oneWayMiles ?? (isZip(s.zip) ? policy.zipMiles?.[s.zip] : undefined);
+      if (miles === undefined) return confirmTravel("Travel confirmed with your price");
+      const f = computeMileageFee({ oneWayMiles: miles, policy });
       if (!f.ok) return confirmTravel();
       return f.feeCents > 0
         ? { status: "fee", cents: f.feeCents, label: "Travel fee" }
@@ -1002,7 +1004,7 @@ export function travelRuleText(config: PricingConfig): string {
   const t = config.travel;
   if (t.kind !== "mileage") return "";
   if (!config.showPrices || t.includedMiles <= 0)
-    return "Farther out from Hiram, GA? There may be a travel charge. Bob confirms it.";
+    return "Farther out from Hiram, GA? There may be a travel charge.";
   const way = t.basis === "round-trip" ? "round trip" : "one way";
-  return `Travel is free for ${t.includedMiles} miles around Hiram, GA. Farther than that is ${formatCents(t.perMileCents)} per extra mile, ${way}. Bob confirms it.`;
+  return `Travel is free for ${t.includedMiles} miles around Hiram, GA. Farther than that is ${formatCents(t.perMileCents)} per extra mile, ${way}.`;
 }

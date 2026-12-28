@@ -15,6 +15,7 @@ import { resolvePricePolicy, resolveStagingShowPrices } from "../../scripts/app-
 import extrasRaw from "../../src/content/extras.json";
 import servicesRaw from "../../src/content/services.json";
 import travelRaw from "../../src/content/travel.json";
+import zipMiles from "../../src/content/zip-miles.json";
 import { pricingVersionOf, type PricingConfig } from "../../src/shared/pricing";
 import { buildPricingConfig, type PricingIssue } from "../../src/shared/pricing-content";
 import type { Env } from "./types";
@@ -48,6 +49,7 @@ export function canonicalPricing(
     services,
     extras,
     travel,
+    zipMiles,
     showPrices: policy.show,
     sample: staging,
   });

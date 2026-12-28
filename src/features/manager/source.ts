@@ -158,6 +158,16 @@ function quoteExtras(x: OwnerInquiryDto["details"], d: OwnerInquiryDto) {
     ...(typeof x["additionalVehicle"] === "boolean"
       ? { additionalVehicle: x["additionalVehicle"] }
       : {}),
+    ...(str(x["vehicle2"])
+      ? {
+          secondVehicle: [
+            VEHICLES.find((v) => v.id === x["vehicle2"])?.label ?? str(x["vehicle2"]),
+            str(x["makeModel2"]),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        }
+      : {}),
     pricing: d.pricing ?? null,
   };
 }

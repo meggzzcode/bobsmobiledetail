@@ -40,7 +40,6 @@ import {
   type QuoteForm,
   type StepId,
 } from "@/features/quote/flow";
-import { CONCERN_CHOICES, isConcern, type ConcernId } from "@/features/quote/options";
 import {
   fetchLivePricing,
   getPublicPricing,
@@ -68,7 +67,6 @@ import { Notices } from "./ui";
 export interface QuoteFlowProps {
   /** Stable service id from a service link (?service=...). Preselects, never forces. */
   initialService?: string | undefined;
-  initialConcern?: string | undefined;
   /** Partner quote-link code from the address (?ref=...): sent with the request, never shown. */
   partnerRef?: string | undefined;
   /** Injection points for tests. Defaults are the real build-time pricing and submitter. */
@@ -103,12 +101,11 @@ const useMediaQuery = (query: string) => {
 const PATCH_FIELD: Partial<Record<keyof QuoteForm, FieldId>> = {
   vehicle: "vehicle",
   makeModel: "makeModel",
-  concerns: "concerns",
-  condition: "condition",
   serviceId: "service",
   extraIds: "extras",
-  additionalVehicle: "interests",
-  recurring: "interests",
+  additionalVehicle: "additionalVehicle",
+  vehicle2: "vehicle2",
+  makeModel2: "makeModel2",
   time: "time",
   notes: "notes",
   street: "street",
@@ -116,6 +113,7 @@ const PATCH_FIELD: Partial<Record<keyof QuoteForm, FieldId>> = {
   zip: "zip",
   date: "date",
   firstName: "firstName",
+  lastName: "lastName",
   phone: "phone",
   contactPreference: "contactPreference",
   email: "email",
@@ -202,19 +200,13 @@ function resetStepEntry() {
   }
 }
 
-function initialForm(config: PricingConfig, service?: string, concern?: string): QuoteForm {
+function initialForm(config: PricingConfig, service?: string): QuoteForm {
   const ok = service && selectableServices(config).some((s) => s.id === service);
-  const c = isConcern(concern) && CONCERN_CHOICES.some((x) => x.id === concern);
-  return {
-    ...EMPTY_FORM,
-    ...(ok ? { serviceId: service } : {}),
-    ...(c ? { concerns: [concern as ConcernId] } : {}),
-  };
+  return { ...EMPTY_FORM, ...(ok ? { serviceId: service } : {}) };
 }
 
 export function QuoteFlow({
   initialService,
-  initialConcern,
   partnerRef,
   pricing: pricingProp,
   submitter = inquirySubmitter,
@@ -223,9 +215,7 @@ export function QuoteFlow({
 }: QuoteFlowProps) {
   const [pricing, setPricing] = useState<PublicPricing>(() => pricingProp ?? getPublicPricing());
   const config = pricing.config;
-  const [form, setForm] = useState<QuoteForm>(() =>
-    initialForm(pricing.config, initialService, initialConcern),
-  );
+  const [form, setForm] = useState<QuoteForm>(() => initialForm(pricing.config, initialService));
   const [step, setStep] = useState<StepId>(1);
   // The step count leads the tab title so screen-reader users and tab switchers know where they are.
   const baseTitle = useRef("");
@@ -328,7 +318,6 @@ export function QuoteFlow({
       if (keys.includes("contactPreference")) delete n.email;
       if (keys.includes("serviceId")) {
         delete n.extras;
-        delete n.concerns; // concerns are only required while no service is chosen
       }
       delete n.request; // a whole-request problem is stale as soon as anything is changed
       return n;
@@ -573,13 +562,11 @@ export function QuoteFlow({
         {
           ...EMPTY_QUOTE,
           vehicle: form.vehicle,
-          concern: form.concerns[0] ?? "",
           location: `${form.city} ${form.zip}`,
-          firstName: form.firstName,
+          firstName: `${form.firstName} ${form.lastName}`.trim(),
           service: svc,
           date: form.date,
           time: form.time,
-          recurring: form.recurring,
           makeModel: form.makeModel,
           notes: form.notes,
           condition: "",
@@ -596,16 +583,19 @@ export function QuoteFlow({
     return {
       firstName: form.firstName.trim(),
       vehicle: [vehicleLabel(form.vehicle), form.makeModel.trim()].filter(Boolean).join(" · "),
+      vehicle2: form.additionalVehicle
+        ? [vehicleLabel(form.vehicle2), form.makeModel2.trim()].filter(Boolean).join(" · ")
+        : "",
       service:
         form.serviceId === HELP_ME_CHOOSE ? "Help me choose (personalized quote)" : serviceName,
-      location: `${form.city.trim()} ${form.zip.trim()}`,
+      location: `${form.street.trim()}, ${form.city.trim()} ${form.zip.trim()}`,
       extras: form.extraIds.map((id) => extraNames[id] ?? id),
       travelStatus:
         estimate.travel.status === "included"
           ? "Included"
           : estimate.travel.status === "fee"
-            ? "Charge included in the estimate"
-            : "To be confirmed",
+            ? "Estimated charge included"
+            : "Confirmed with your price",
       contact: form.contactPreference as SuccessData["contact"],
       display,
     };
@@ -614,7 +604,7 @@ export function QuoteFlow({
   /** The answers the returning customer page can use next time. */
   function toRemember(): Remembered {
     return {
-      name: form.firstName.trim(),
+      name: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
       phone: form.phone.trim(),
       serviceId: form.serviceId === HELP_ME_CHOOSE ? "" : form.serviceId,
       vehicle: form.vehicle === "other" ? "" : form.vehicle,
@@ -738,7 +728,6 @@ export function QuoteFlow({
   // In form order (step by step), however the errors arrived.
   const errorKeys = ([1, 2, 3] as StepId[]).flatMap((s) => STEP_FIELDS[s].filter((k) => errors[k]));
   const showAside = desktop && step === 2 && hasService;
-  const totalRow = display.rows.find((r) => r.total);
   const inlineEstimate = !desktop && hasService ? <EstimatePanel display={display} /> : null;
 
   return (
@@ -825,15 +814,6 @@ export function QuoteFlow({
                 onExtra={toggleExtra}
                 estimateSlot={inlineEstimate}
               />
-            )}
-            {step === 2 && !desktop && hasService && totalRow && (
-              <p
-                data-testid="estimate-compact"
-                className="mt-5 flex items-baseline justify-between gap-3 border-t border-line-light pt-3 font-semibold text-ink"
-              >
-                <span>{totalRow.label}</span>
-                <span className="text-lg">{totalRow.value}</span>
-              </p>
             )}
             {step === 3 && (
               <div className="space-y-6">
@@ -994,14 +974,14 @@ export function QuoteFlow({
                 ) : wait > 0 ? (
                   `Try again in ${wait}s`
                 ) : (
-                  "Send my quote request"
+                  "Send my booking request"
                 )}
               </button>
             )}
           </div>
           {step === 3 && (
             <p className="mt-3 text-sm text-muted-ink">
-              Sending this is a request for a quote, not a booking or a payment.
+              No payment now. Your cleaning is not booked until Bob confirms it with you.
             </p>
           )}
         </form>
@@ -1019,7 +999,7 @@ export function QuoteFlow({
 
 function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void }) {
   return (
-    <nav aria-label="Quote progress" className="mx-auto max-w-2xl">
+    <nav aria-label="Booking progress" className="mx-auto max-w-2xl">
       <p className="sr-only">
         Step {step} of 3: {STEP_TITLES[step]}
       </p>

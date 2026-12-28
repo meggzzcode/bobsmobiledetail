@@ -43,12 +43,12 @@ async function status(env: Env, m: MemberRow, now: Date): Promise<PlanStatusDto>
     .bind(m.inquiry_id, today.slice(0, 7))
     .first<{ n: number }>();
   const next = await env.DB.prepare(
-    `SELECT local_date, start_at FROM appointments
+    `SELECT local_date, start_at, price_cents FROM appointments
      WHERE status = 'confirmed' AND local_date >= ?2 AND inquiry_id IN (${SAME_PERSON})
      ORDER BY start_at LIMIT 1`,
   )
     .bind(m.inquiry_id, today)
-    .first<{ local_date: string; start_at: string }>();
+    .first<{ local_date: string; start_at: string; price_cents: number | null }>();
   const perMonth = plan?.visitsPerMonth ?? 0;
   return {
     plan: plan?.label ?? "Plan",
@@ -62,6 +62,7 @@ async function status(env: Env, m: MemberRow, now: Date): Promise<PlanStatusDto>
             hour: "numeric",
             minute: "2-digit",
           }).format(new Date(next.start_at)),
+          priceCents: next.price_cents,
         }
       : null,
     paused: m.paused === 1,

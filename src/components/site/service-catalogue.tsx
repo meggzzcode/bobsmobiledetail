@@ -71,7 +71,7 @@ export function ServiceEntry({ s }: { s: Service }) {
             search={quoteSearch(s)}
             className="group inline-flex min-h-12 items-center gap-2 border-b-2 border-teal-deep font-semibold text-teal-deep hover:text-ink"
           >
-            Get a quote for {s.name} <Arrow />
+            Book {s.name} <Arrow />
           </Link>
           <button
             type="button"

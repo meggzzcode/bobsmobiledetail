@@ -131,7 +131,7 @@ export function QuoteSections({
   const conditionBits = [i.conditionLabel, i.condition].filter(Boolean);
   const pref = i.contactPreference;
   const also = [
-    i.additionalVehicle ? "Another vehicle" : "",
+    i.additionalVehicle ? `Another vehicle${i.secondVehicle ? `: ${i.secondVehicle}` : ""}` : "",
     i.recurring && i.addedBy !== "manual" ? "Regular maintenance" : "",
   ].filter(Boolean);
   const hasPreference = !!(i.preferredDate || i.preferredTime);

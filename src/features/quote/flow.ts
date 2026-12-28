@@ -7,7 +7,6 @@
  */
 import {
   HELP_ME_CHOOSE,
-  coverageGap,
   formatCents,
   isServiceChosen,
   isZip,
@@ -25,14 +24,7 @@ import {
   type ContactPreference,
   type QuoteInquiryInput,
 } from "@/shared/inquiry";
-import {
-  CONCERNS,
-  CONDITIONS,
-  VEHICLES,
-  type ConcernId,
-  type ConditionId,
-  type VehicleId,
-} from "./options";
+import { VEHICLES, type VehicleId } from "./options";
 import {
   isValidEmail,
   isValidPhone,
@@ -56,21 +48,21 @@ export const STEP_TITLES: Record<StepId, string> = {
 export interface QuoteForm {
   vehicle: VehicleId | "";
   makeModel: string;
-  concerns: ConcernId[];
-  condition: ConditionId | "";
   /** "" = nothing chosen yet, a stable service id, or HELP_ME_CHOOSE. */
   serviceId: string;
   extraIds: string[];
   /** True once the package-upgrade suggestion has been resolved (declined, accepted or passed over). */
   upgradeResolved: boolean;
   additionalVehicle: boolean;
-  recurring: boolean;
+  vehicle2: VehicleId | "";
+  makeModel2: string;
   street: string;
   city: string;
   zip: string;
   date: string;
   time: string;
   firstName: string;
+  lastName: string;
   phone: string;
   contactPreference: ContactPreference | "";
   email: string;
@@ -80,19 +72,19 @@ export interface QuoteForm {
 export const EMPTY_FORM: QuoteForm = {
   vehicle: "",
   makeModel: "",
-  concerns: [],
-  condition: "",
   serviceId: "",
   extraIds: [],
   upgradeResolved: false,
   additionalVehicle: false,
-  recurring: false,
+  vehicle2: "",
+  makeModel2: "",
   street: "",
   city: "",
   zip: "",
   date: "",
   time: "",
   firstName: "",
+  lastName: "",
   phone: "",
   contactPreference: "text",
   email: "",
@@ -100,43 +92,11 @@ export const EMPTY_FORM: QuoteForm = {
 };
 
 export const vehicleLabel = (id: string) => VEHICLES.find((v) => v.id === id)?.label ?? "";
-export const concernLabel = (id: string) => CONCERNS.find((c) => c.id === id)?.label ?? "";
-export const conditionLabel = (id: string) => CONDITIONS.find((c) => c.id === id)?.label ?? "";
 export const CONTACT_LABELS: Record<ContactPreference, string> = {
   text: "Text",
   call: "Call",
   email: "Email",
 };
-
-/**
- * Toggle a concern. Two rules keep the answers predictable and free of contradictions:
- *  - "Not sure" is exclusive: choosing it clears the others, choosing another clears it.
- *  - "Inside and outside" already means interior AND exterior, so choosing it removes those two general chips
- *    (the specific ones, such as pet hair or stains, are kept); choosing "interior" or "exterior" afterwards
- *    narrows the answer and removes "Inside and outside". Concerns never add a charge.
- */
-export function toggleConcern(current: readonly ConcernId[], id: ConcernId): ConcernId[] {
-  if (current.includes(id)) return current.filter((c) => c !== id);
-  if (id === "unsure") return ["unsure"];
-  const rest = current.filter((c) => c !== "unsure");
-  if (id === "both") return [...rest.filter((c) => c !== "interior" && c !== "exterior"), id];
-  if (id === "interior" || id === "exterior") return [...rest.filter((c) => c !== "both"), id];
-  return [...rest, id];
-}
-
-/**
- * The concern chips to offer. "Pet hair" is hidden while a compatible, paid pet-hair extra is offered: otherwise
- * the customer would decide the same thing twice (and one of the two would not be priced). The extra then carries it.
- */
-export function concernChoicesFor<T extends { id: string }>(
-  choices: readonly T[],
-  extras: readonly { name: string }[],
-  selected: readonly string[] = [],
-): T[] {
-  const petHairExtra = extras.some((x) => /pet[\s-]*hair/i.test(x.name));
-  // An already-selected chip stays visible so the customer can still clear it.
-  return choices.filter((c) => !(petHairExtra && c.id === "pet-hair" && !selected.includes(c.id)));
-}
 
 /* ------------------------------------------------------------------------------ services & prices */
 
@@ -241,40 +201,6 @@ export function visibleUpgrade(view: QuoteView, form: QuoteForm): TierUpgrade | 
   return view.upgrade;
 }
 
-/** How a concern is named when we say what the customer mentioned. */
-const MENTIONED: Record<string, string> = {
-  interior: "the inside of your vehicle",
-  "pet-hair": "pet hair",
-  stains: "stains or spills",
-  exterior: "the outside of your vehicle",
-  both: "the inside and the outside",
-};
-
-/**
- * A plain explanation when the chosen service is focused on one area (as the owner configured it) and the
- * customer also mentioned the other. It never switches or recommends a replacement: different services are
- * alternatives, and Bob recommends the right combination. Null when nothing is known or nothing is left out.
- */
-export function coverageNote(
-  config: PricingConfig,
-  serviceId: string,
-  concerns: readonly string[],
-): string | null {
-  if (!isServiceChosen(serviceId)) return null;
-  const gap = coverageGap(config, serviceId, concerns);
-  if (!gap) return null;
-  const svc = config.services.find((s) => s.id === serviceId);
-  const pointsAtMissing = (c: string) =>
-    (gap.missing === "interior"
-      ? ["interior", "pet-hair", "stains", "both"]
-      : ["exterior", "both"]
-    ).includes(c);
-  const said = concerns.filter(pointsAtMissing).map((c) => MENTIONED[c] ?? "");
-  const what = said.filter(Boolean).join(" and ") || `the ${gap.missing} of your vehicle`;
-  const focus = gap.scope === "interior" ? "inside" : "outside";
-  return `You mentioned ${what}. ${svc?.name ?? "This service"} is focused on the ${focus} of the vehicle. Bob can recommend the right combination: choose “Help me choose” above, or add a note for him.`;
-}
-
 /* ----------------------------------------------------------------------------------- estimate text */
 
 export interface EstimateRow {
@@ -331,13 +257,15 @@ export function estimateDisplay(
     } else {
       rows.push({
         key: "travel",
-        label: "Travel",
+        label: l.status === "priced" && l.id === "mileage" ? "Travel (estimate)" : "Travel",
         value:
           l.status === "priced"
             ? money(l.cents)
             : l.status === "included"
               ? "Included"
-              : "To be confirmed",
+              : l.id === "mileage"
+                ? "Confirmed with your price"
+                : "To be confirmed",
       });
     }
   }
@@ -389,10 +317,13 @@ export function estimateDisplay(
 export function travelNote(config: PricingConfig, estimate: Estimate, zipOk: boolean): string {
   const t = config.travel;
   if (!config.showPrices) return "Travel charge to be confirmed by Bob.";
-  if (estimate.travel.status === "included") return "Travel is included.";
+  const guess = t.kind === "mileage" ? "Estimated travel" : "Travel";
+  if (estimate.travel.status === "included")
+    return t.kind === "mileage" ? "Estimated travel: no charge." : "Travel is included.";
   if (estimate.travel.status === "fee")
-    return `Travel charge: ${formatCents(estimate.travel.cents ?? 0)}.`;
+    return `${guess} charge: ${formatCents(estimate.travel.cents ?? 0)}.`;
   if (t.kind === "mileage") {
+    if (zipOk) return "Travel confirmed with your price.";
     const inc =
       t.includedMiles > 0 ? `${t.includedMiles} miles from Hiram, GA included, then ` : "";
     return `Travel charge to be confirmed by Bob. It is based on distance (${inc}${formatCents(t.perMileCents)} per mile, ${t.basis === "round-trip" ? "round trip" : "one way"}).`;
@@ -410,17 +341,18 @@ export function travelNote(config: PricingConfig, estimate: Estimate, zipOk: boo
 export type FieldId =
   | "vehicle"
   | "makeModel"
-  | "concerns"
-  | "condition"
   | "service"
   | "extras"
-  | "interests"
+  | "additionalVehicle"
+  | "vehicle2"
+  | "makeModel2"
   | "street"
   | "city"
   | "zip"
   | "date"
   | "time"
   | "firstName"
+  | "lastName"
   | "phone"
   | "contactPreference"
   | "email"
@@ -432,7 +364,7 @@ export type FormErrors = Partial<Record<FieldId, string>>;
 /** Fields in the order they appear on each step (the first one with an error gets focus). */
 export const STEP_FIELDS: Record<StepId, FieldId[]> = {
   1: ["vehicle", "makeModel"],
-  2: ["concerns", "condition", "service", "extras", "interests"],
+  2: ["service", "extras", "additionalVehicle", "vehicle2", "makeModel2"],
   3: [
     "street",
     "city",
@@ -440,6 +372,7 @@ export const STEP_FIELDS: Record<StepId, FieldId[]> = {
     "date",
     "time",
     "firstName",
+    "lastName",
     "phone",
     "contactPreference",
     "email",
@@ -454,17 +387,18 @@ export const FIELD_STEP = (f: FieldId): StepId =>
 export const FIELD_LABELS: Record<FieldId, string> = {
   vehicle: "Vehicle type",
   makeModel: "Make and model",
-  concerns: "What needs attention",
-  condition: "Vehicle condition",
   service: "Service",
   extras: "Optional extras",
-  interests: "Other interests",
+  additionalVehicle: "Another vehicle",
+  vehicle2: "Second vehicle type",
+  makeModel2: "Second vehicle make and model",
   street: "Street address",
   city: "City",
   zip: "ZIP code",
   date: "Preferred date",
   time: "Preferred time",
   firstName: "First name",
+  lastName: "Last name",
   phone: "Phone number",
   contactPreference: "How to reach you",
   email: "Email",
@@ -483,29 +417,31 @@ export function validateStep(
     if (!VEHICLES.some((v) => v.id === f.vehicle)) e.vehicle = "Choose the type of vehicle.";
   }
   if (step === 2) {
-    // A chosen service already says what the customer wants: concerns are then optional notes for Bob. They are
-    // required only while there is no service (or "Help me choose"), because the recommendation needs them.
-    if (f.concerns.length === 0 && !isServiceChosen(f.serviceId))
-      e.concerns = "Choose at least one, or “Not sure — I'd like some advice”.";
     if (!f.serviceId) e.service = "Choose a service, or “Help me choose”.";
     else if (
       isServiceChosen(f.serviceId) &&
       !serviceAvailability(config, f.serviceId, f.vehicle).ok
     )
       e.service = "That service can't be requested for this vehicle. Please choose another.";
+    if (f.additionalVehicle) {
+      if (!f.vehicle2) e.vehicle2 = "Choose the type of the second vehicle.";
+      if (!f.makeModel2.trim()) e.makeModel2 = "Enter the second vehicle's make and model.";
+    }
   }
   if (step === 3) {
+    if (!f.street.trim()) e.street = "Enter your street address.";
     if (!f.city.trim()) e.city = "Enter your city.";
     if (!f.zip.trim()) e.zip = "Enter your 5-digit ZIP code.";
     else if (!isZip(f.zip.trim())) e.zip = "Enter a 5-digit ZIP code, like 30141.";
     if (f.date && (!isoToLocalDate(f.date) || f.date < today || f.date > latestPreferredDate()))
       e.date = "Choose today or a future date.";
     if (!f.firstName.trim()) e.firstName = "Enter your first name.";
+    if (!f.lastName.trim()) e.lastName = "Enter your last name.";
     if (!f.phone.trim()) e.phone = "Enter your phone number.";
     else if (!isValidPhone(f.phone))
       e.phone = "Enter a 10-digit phone number, like (770) 555-0123.";
     if (!f.contactPreference) e.contactPreference = "Choose how you'd like Bob to reach you.";
-    if (f.email.trim() ? !isValidEmail(f.email) : f.contactPreference === "email")
+    if (f.contactPreference === "email" && !isValidEmail(f.email))
       e.email = f.email.trim()
         ? "Enter an email address like name@example.com."
         : "Enter your email address, since you chose email.";
@@ -534,15 +470,12 @@ export function firstInvalidStep(
 const SERVER_FIELD: Record<string, FieldId> = {
   vehicle: "vehicle",
   makeModel: "makeModel",
-  concerns: "concerns",
-  concern: "concerns",
-  conditionChoice: "condition",
-  condition: "condition",
   serviceId: "service",
   service: "service",
   extras: "extras",
-  additionalVehicle: "interests",
-  recurring: "interests",
+  additionalVehicle: "additionalVehicle",
+  vehicle2: "vehicle2",
+  makeModel2: "makeModel2",
   flexibleDates: "time",
   street: "street",
   city: "city",
@@ -551,6 +484,7 @@ const SERVER_FIELD: Record<string, FieldId> = {
   date: "date",
   time: "time",
   firstName: "firstName",
+  lastName: "lastName",
   phone: "phone",
   contactPreference: "contactPreference",
   email: "email",
@@ -561,17 +495,18 @@ const SERVER_FIELD: Record<string, FieldId> = {
 export const SERVER_FIELD_MESSAGES: Record<FieldId, string> = {
   vehicle: "Please choose the type of vehicle again.",
   makeModel: "Please shorten the make and model (80 characters at most, no line breaks).",
-  concerns: "Please choose what you'd like help with again.",
-  condition: "Please choose how you'd describe your vehicle again, or clear that answer.",
   service: "That service can't be requested for this vehicle. Please choose another.",
   extras: "One of your extras can't be added to this service. Please review your extras.",
-  interests: "Please check the two options under “Anything else you're interested in?”.",
+  additionalVehicle: "Please check the answer about another vehicle.",
+  vehicle2: "Please choose the type of the second vehicle again.",
+  makeModel2: "Please shorten the second vehicle's make and model (80 characters at most).",
   street: "Please check your street address (100 characters at most, no line breaks).",
   city: "Please check your city (60 characters at most, no line breaks).",
   zip: "Enter a 5-digit ZIP code, like 30141.",
   date: "Choose today or a later date within the next year, or clear the date.",
   time: "Please choose your preferred time again, or clear it.",
   firstName: "Please check your first name (60 characters at most, no line breaks).",
+  lastName: "Please check your last name (60 characters at most, no line breaks).",
   phone: "Enter a 10-digit phone number, like (770) 555-0123.",
   contactPreference: "Please choose how you'd like Bob to reach you again.",
   email: "Enter an email address like name@example.com.",
@@ -628,16 +563,15 @@ export function toPricedInput(
     partnerRef?: string | undefined;
   },
 ): QuoteInquiryInput {
-  const email = f.email.trim();
+  const email = f.contactPreference === "email" ? f.email.trim() : "";
   return {
     kind: "quote",
     submissionId: o.submissionId,
     firstName: f.firstName.trim(),
+    ...(f.lastName.trim() ? { lastName: f.lastName.trim() } : {}),
     phone: f.phone.trim(),
     email,
     vehicle: f.vehicle as QuoteInquiryInput["vehicle"],
-    ...(f.concerns.length ? { concerns: f.concerns } : {}),
-    ...(f.condition ? { conditionChoice: f.condition } : {}),
     location: "",
     ...(f.street.trim() ? { street: f.street.trim() } : {}),
     city: f.city.trim(),
@@ -648,11 +582,14 @@ export function toPricedInput(
     extras: f.extraIds,
     contactPreference: f.contactPreference as ContactPreference,
     additionalVehicle: f.additionalVehicle,
+    ...(f.additionalVehicle && f.vehicle2
+      ? { vehicle2: f.vehicle2, makeModel2: f.makeModel2.trim() }
+      : {}),
     condition: "",
     date: f.date,
     time: f.time as QuoteInquiryInput["time"],
     flexibleDates: false,
-    recurring: f.recurring,
+    recurring: false,
     notes: f.notes.trim(),
     pricingVersion: o.pricingVersion,
     estimateSeen: o.seen,
@@ -678,6 +615,6 @@ export function photoMessage(
   const intro = name ? `Hi Bob, it's ${name}.` : "Hi Bob,";
   const of = vehicle ? `my ${vehicle.toLowerCase()}` : "my vehicle";
   return reference
-    ? `${intro} Here are some photos of ${of} for quote request ${reference}.`
-    : `${intro} Here are some photos of ${of} for my quote request.`;
+    ? `${intro} Here are some photos of ${of} for booking request ${reference}.`
+    : `${intro} Here are some photos of ${of} for my booking request.`;
 }

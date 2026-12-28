@@ -56,6 +56,7 @@ function rows(i: Inquiry): [string, string][] {
       ? [
           ["Vehicle type", i.vehicle],
           ["Make and model", i.makeModel],
+          ["Second vehicle", i.secondVehicle ?? ""],
           ["Main concern", i.concern],
           ["Preferred service", i.service],
           ["Vehicle condition", i.condition],

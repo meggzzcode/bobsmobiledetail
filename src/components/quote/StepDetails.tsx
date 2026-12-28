@@ -65,7 +65,6 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
   const [whenOpen, setWhenOpen] = useState(
     !!form.date || !!form.time || !!errors.date || !!errors.time,
   );
-  const [emailOpen, setEmailOpen] = useState(form.email.trim() !== "" || !!errors.email);
   const today = todayInGeorgia();
   const emailChosen = form.contactPreference === "email";
   const whenValue = [formatPreferredDate(form.date), timeText(form.time, quoteContent.timeWindows)]
@@ -78,7 +77,7 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
         <h3 id="where-h" className="font-display text-xl font-bold text-ink">
           Where is the vehicle?
         </h3>
-        <Field id="street" label="Street address" tag="Optional" error={errors.street}>
+        <Field id="street" label="Street address" tag="Required" error={errors.street}>
           {(p) => (
             <input
               {...p}
@@ -128,7 +127,7 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
           </Field>
         </div>
         <p className="text-sm text-muted-ink">
-          Add the street if you like, or share it with Bob later.{" "}
+          Bob comes to you, so he needs the address. It is only used for your request.{" "}
           <span data-testid="travel-note" className="text-slate">
             {travelText}
           </span>
@@ -224,6 +223,21 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
               />
             )}
           </Field>
+          <Field id="lastName" label="Last name" tag="Required" error={errors.lastName}>
+            {(p) => (
+              <input
+                {...p}
+                data-field="lastName"
+                type="text"
+                value={form.lastName}
+                onChange={(e) => set({ lastName: e.target.value })}
+                autoComplete="family-name"
+                autoCapitalize="words"
+                enterKeyHint="next"
+                maxLength={60}
+              />
+            )}
+          </Field>
           <Field id="phone" label="Phone number" tag="Required" error={errors.phone}>
             {(p) => (
               <input
@@ -264,13 +278,8 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
             ))}
           </div>
         </fieldset>
-        {emailChosen || emailOpen || errors.email ? (
-          <Field
-            id="email"
-            label="Email"
-            tag={emailChosen ? "Required" : "Optional"}
-            error={errors.email}
-          >
+        {emailChosen && (
+          <Field id="email" label="Email" tag="Required" error={errors.email}>
             {(p) => (
               <input
                 {...p}
@@ -288,14 +297,6 @@ export function StepDetails({ form, set, errors, travelText }: Props) {
               />
             )}
           </Field>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setEmailOpen(true)}
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
-          >
-            Add an email (optional)
-          </button>
         )}
       </section>
 

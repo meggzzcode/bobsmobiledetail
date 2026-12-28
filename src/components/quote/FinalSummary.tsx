@@ -1,8 +1,6 @@
 import { formatPreferredDate } from "@/features/quote/message";
 import {
   CONTACT_LABELS,
-  concernLabel,
-  conditionLabel,
   timeText,
   vehicleLabel,
   type EstimateDisplay,
@@ -20,12 +18,11 @@ interface Row {
   value: string;
   step: StepId;
   field: FieldId;
-  secondary?: boolean;
 }
 
 /**
  * The final request summary inside step 3 (there is no separate review step). The estimate leads; the
- * details follow compactly; the vehicle answers (help with, condition, interests) are secondary.
+ * details follow compactly.
  */
 export function FinalSummary({
   form,
@@ -43,15 +40,6 @@ export function FinalSummary({
   const when = [formatPreferredDate(form.date), timeText(form.time, quoteContent.timeWindows)]
     .filter(Boolean)
     .join(" · ");
-  const interests = [
-    form.additionalVehicle ? "another vehicle" : "",
-    form.recurring ? "regular maintenance visits" : "",
-  ].filter(Boolean);
-  const notesForBob = [
-    form.concerns.length ? `Help with: ${form.concerns.map(concernLabel).join(", ")}` : "",
-    form.condition ? `Condition: ${conditionLabel(form.condition)}` : "",
-    interests.length ? `Also mentioned: ${interests.join(", ")}` : "",
-  ].filter(Boolean);
   const service =
     form.serviceId === HELP_ME_CHOOSE ? "Help me choose (personalized quote)" : serviceName;
   const rows: (Row | null)[] = [
@@ -61,6 +49,14 @@ export function FinalSummary({
       step: 1,
       field: "vehicle",
     },
+    form.additionalVehicle
+      ? {
+          label: "Vehicle 2",
+          value: `${[vehicleLabel(form.vehicle2), form.makeModel2.trim()].filter(Boolean).join(" · ")} (not in this estimate)`,
+          step: 2,
+          field: "vehicle2",
+        }
+      : null,
     { label: "Service", value: service, step: 2, field: "service" },
     extraNames.length
       ? { label: "Extras", value: extraNames.join(", "), step: 2, field: "service" }
@@ -82,15 +78,7 @@ export function FinalSummary({
           field: "phone",
         }
       : null,
-    notesForBob.length
-      ? {
-          label: "For Bob",
-          value: notesForBob.join(". "),
-          step: 2,
-          field: "concerns",
-          secondary: true,
-        }
-      : null,
+    form.notes.trim() ? { label: "Note", value: form.notes.trim(), step: 3, field: "notes" } : null,
   ];
   return (
     <section aria-labelledby="summary-h" data-testid="final-summary" className="space-y-3">
@@ -115,11 +103,7 @@ export function FinalSummary({
               className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-1"
             >
               <dt className="text-muted-ink">{r.label}</dt>
-              <dd
-                className={`min-w-0 break-words ${r.secondary ? "text-sm text-slate" : "text-ink"}`}
-              >
-                {r.value}
-              </dd>
+              <dd className="min-w-0 break-words text-ink">{r.value}</dd>
               <dd>
                 <button
                   type="button"

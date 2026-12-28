@@ -5,6 +5,7 @@ import { btn } from "@/components/site/btn";
 import { getPublicPlan } from "@/features/members";
 import { formatLocalDateLong } from "@/features/scheduling";
 import type { PublicPlanDto } from "@/shared/plans";
+import { formatCents } from "@/shared/pricing";
 
 export const Route = createFileRoute("/my-plan")({
   head: () => {
@@ -58,6 +59,12 @@ function PlanPage() {
                   ? `${formatLocalDateLong(plan.next.date)}, ${plan.next.time}`
                   : "Not scheduled yet"}
               </p>
+              {plan.next?.priceCents != null && (
+                <p className="mt-1 text-ink" data-testid="plan-price">
+                  Estimated price {formatCents(plan.next.priceCents)}. It can change if services
+                  change.
+                </p>
+              )}
             </div>
             <a
               href={`/returning-customer/${window.location.hash}`}

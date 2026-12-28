@@ -11,7 +11,6 @@ import {
   reconcile,
   servicePriceText,
   toPricedInput,
-  toggleConcern,
   travelNote,
   validateStep,
   type QuoteForm,
@@ -45,23 +44,8 @@ function fake(...outcomes: SubmitOutcome[]) {
 }
 
 const emailInput = () => screen.getByLabelText(/^Email/, { selector: "input[type=email]" });
-const radio = (name: string | RegExp) => {
-  const el = screen.queryByRole("radio", { name });
-  if (el) return el;
-  openMore();
-  return screen.getByRole("radio", { name });
-};
-// The optional notes for Bob fold away once a service is chosen; open them when a test needs a chip inside.
-function openMore() {
-  const b = screen.queryByRole("button", { name: /Add details for Bob/ });
-  if (b && b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
-}
-const check = (name: string | RegExp) => {
-  const el = screen.queryByRole("checkbox", { name });
-  if (el) return el;
-  openMore();
-  return screen.getByRole("checkbox", { name });
-};
+const radio = (name: string | RegExp) => screen.getByRole("radio", { name });
+const check = (name: string | RegExp) => screen.getByRole("checkbox", { name });
 const click = (el: HTMLElement) => fireEvent.click(el);
 const cont = () => click(screen.getByRole("button", { name: /Continue/ }));
 const back = () => click(screen.getByRole("button", { name: /Back/ }));
@@ -78,14 +62,15 @@ function toStep2(
   return r;
 }
 function toStep3(svc = /Interior Refresh/) {
-  click(check(/Pet hair/));
   click(radio(svc));
   cont();
 }
 function fillStep3(pref = "Text") {
+  typeInto("Street address", "12 Sample St");
   typeInto("City", "Hiram");
   typeInto("ZIP code", "30141");
   typeInto("First name", "Sam");
+  typeInto("Last name", "Lee");
   typeInto("Phone number", "(770) 555-0100");
   click(radio(pref));
 }
@@ -127,11 +112,6 @@ describe("pricing display (pure)", () => {
     };
     expect(servicePriceText(cfg, cfg.services[0]!, "suv")).toBe("Price to be confirmed");
   });
-  it("toggleConcern keeps 'Not sure' exclusive", () => {
-    expect(toggleConcern(["exterior", "stains"], "unsure")).toEqual(["unsure"]);
-    expect(toggleConcern(["unsure"], "pet-hair")).toEqual(["pet-hair"]);
-    expect(toggleConcern(["pet-hair"], "pet-hair")).toEqual([]);
-  });
   it("travel policies: included, flat, zip zones, mileage (never a fabricated distance), confirm", () => {
     const sel = { vehicle: "car", serviceId: "exterior-shine", extraIds: [] as string[] };
     const run = (t: TravelPolicy, zip?: string) => {
@@ -168,7 +148,7 @@ describe("pricing display (pure)", () => {
     const mile = run(SAMPLE_TRAVEL.mileage, "30141");
     expect(mile.e.totalCents).toBeNull();
     expect(mile.e.travel.status).toBe("to-confirm");
-    expect(travelNote(mile.cfg, mile.e, true)).toMatch(/Travel charge to be confirmed/);
+    expect(travelNote(mile.cfg, mile.e, true)).toBe("Travel confirmed with your price.");
     expect(travelNote(mile.cfg, mile.e, true)).not.toMatch(/\d+ miles away/);
     const conf = run(SAMPLE_TRAVEL.confirm);
     expect(conf.d.rows.find((r) => r.key === "travel")?.value).toBe("To be confirmed");
@@ -206,9 +186,11 @@ describe("pricing display (pure)", () => {
   it("validation: ZIP format, email rules, phone", () => {
     const ok: QuoteForm = {
       ...EMPTY_FORM,
+      street: "12 Sample St",
       city: "Hiram",
       zip: "30141",
       firstName: "Sam",
+      lastName: "Lee",
       phone: "(770) 555-0100",
       contactPreference: "text",
     };
@@ -218,7 +200,9 @@ describe("pricing display (pure)", () => {
     expect(
       validateStep(3, { ...ok, contactPreference: "email", email: "a@b.co" }, base.config),
     ).toEqual({});
-    expect(validateStep(3, { ...ok, email: "nope" }, base.config).email).toBeTruthy();
+    expect(validateStep(3, { ...ok, email: "nope" }, base.config).email).toBeUndefined(); // hidden
+    expect(validateStep(3, { ...ok, street: "" }, base.config).street).toBeTruthy();
+    expect(validateStep(3, { ...ok, lastName: "" }, base.config).lastName).toBeTruthy();
     expect(validateStep(3, { ...ok, date: "2020-01-01" }, base.config).date).toBeTruthy();
     expect(validateStep(3, { ...ok, phone: "12" }, base.config).phone).toBeTruthy();
   });
@@ -226,7 +210,6 @@ describe("pricing display (pure)", () => {
     const form: QuoteForm = {
       ...EMPTY_FORM,
       vehicle: "truck",
-      concerns: ["pet-hair"],
       serviceId: "interior-refresh",
       city: "Hiram",
       zip: "30141",
@@ -292,18 +275,11 @@ describe("quote flow", () => {
     );
   });
 
-  it("'Not sure' is exclusive and recommends without selecting", () => {
+  it("Help me choose needs nothing else to continue", () => {
     toStep2();
     click(radio(/Help me choose/));
-    click(check(/Pet hair/));
-    expect(screen.getByTestId("recommendation")).toHaveTextContent(
-      "Based on what you've selected, Interior Refresh may be a good starting point.",
-    );
-    expect(radio(/Interior Refresh/)).not.toBeChecked();
-    click(check(/Not sure — I'd like some advice/));
-    expect(check(/Pet hair/)).not.toBeChecked();
-    click(check(/Exterior dirt/));
-    expect(check(/Not sure — I'd like some advice/)).not.toBeChecked();
+    cont();
+    expect(screen.getByTestId("step-heading")).toHaveTextContent("Contact");
   });
 
   it("offers one upgrade between services with the same focus, never preselected, and not again once declined or another service is chosen", () => {
@@ -345,48 +321,6 @@ describe("quote flow", () => {
     expect(screen.getByTestId("est-service")).toHaveTextContent("$200");
   });
 
-  it("Exterior Shine plus pet hair: no switch is offered, the gap is explained and the selection is kept", () => {
-    toStep2();
-    click(check(/Pet hair/));
-    click(radio(/Exterior Shine/));
-    const note = screen.getByTestId("coverage-note");
-    expect(note).toHaveTextContent("You mentioned pet hair.");
-    expect(note).toHaveTextContent("Exterior Shine is focused on the outside");
-    expect(note).toHaveTextContent("Bob can recommend the right combination");
-    expect(screen.queryByTestId("upgrade")).toBeNull();
-    expect(radio(/Exterior Shine/)).toBeChecked();
-    expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
-    // no claim when the service matches what was asked
-    click(radio(/Interior Refresh/));
-    expect(screen.queryByTestId("coverage-note")).toBeNull();
-  });
-
-  it("Inside and outside is never answered with an interior-focused 'good starting point'", () => {
-    toStep2();
-    click(radio(/Help me choose/));
-    click(check(/Inside and outside/));
-    const rec = screen.getByTestId("recommendation");
-    // Express Detail covers inside and out, so it is now the honest suggestion.
-    expect(rec).toHaveTextContent("Express Detail");
-    expect(rec).not.toHaveTextContent("Thorough Clean");
-  });
-
-  it("concerns: Inside and outside replaces the general interior/exterior chips; narrowing removes it", () => {
-    toStep2();
-    click(check(/Dirty interior/));
-    click(check(/Pet hair/));
-    click(check(/Inside and outside/));
-    expect(check(/Dirty interior/)).not.toBeChecked();
-    expect(check(/Pet hair/)).toBeChecked(); // specific answers are kept
-    click(check(/Exterior dirt/));
-    expect(check(/Inside and outside/)).not.toBeChecked();
-    expect(check(/Exterior dirt/)).toBeChecked();
-    // no concern, in any combination, adds anything to the estimate
-    click(radio(/Interior Refresh/));
-    expect(screen.getByTestId("est-service")).toHaveTextContent("$145");
-    expect(screen.queryByTestId("est-extra:sample-pet-hair")).toBeNull();
-  });
-
   it("extras: none preselected, price shown first, removed with a visible message when incompatible", () => {
     toStep2();
     click(radio(/Thorough Clean/));
@@ -408,21 +342,27 @@ describe("quote flow", () => {
     expect(screen.queryByTestId("extras")).toBeNull();
   });
 
-  it("interest checkboxes start unchecked and do not change the estimate", () => {
+  it("another vehicle is optional; choosing it requires its details and keeps the estimate", () => {
     toStep2();
     click(radio(/Interior Refresh/));
     const before = screen.getByTestId("estimate-lines").textContent;
     expect(check(/Another vehicle needs cleaning/)).not.toBeChecked();
-    expect(check(/Regular maintenance visits/)).not.toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: /Regular maintenance/ })).toBeNull();
     click(check(/Another vehicle needs cleaning/));
-    click(check(/Regular maintenance visits/));
     expect(screen.getByTestId("estimate-lines").textContent).toBe(before);
+    cont();
+    const s = screen.getByTestId("quote-error-summary");
+    expect(s).toHaveTextContent(/Second vehicle type/);
+    expect(s).toHaveTextContent(/Second vehicle make and model/);
+    click(within(screen.getByTestId("vehicle-2")).getByRole("radio", { name: "Pickup truck" }));
+    typeInto("Second vehicle make and model", "Ford Ranger");
+    cont();
+    expect(screen.getByTestId("final-summary")).toHaveTextContent("Pickup truck · Ford Ranger");
   });
 
   it("preselects a service from a link without forcing it, and allows changing it", () => {
-    toStep2("SUV / Crossover", { initialService: "thorough-clean", initialConcern: "pet-hair" });
+    toStep2("SUV / Crossover", { initialService: "thorough-clean" });
     expect(radio(/Thorough Clean/)).toBeChecked();
-    expect(check(/^Pet hair$/)).toBeChecked();
     click(radio(/Exterior Shine/));
     expect(radio(/Exterior Shine/)).toBeChecked();
   });
@@ -433,10 +373,9 @@ describe("quote flow", () => {
       expect(r).not.toBeChecked();
   });
 
-  it("step 2 needs a concern and a service", () => {
+  it("step 2 needs a service", () => {
     toStep2();
     cont();
-    expect(screen.getByTestId("quote-error-summary")).toHaveTextContent(/What needs attention/);
     expect(screen.getByTestId("quote-error-summary")).toHaveTextContent(/Service/);
   });
 
@@ -447,12 +386,11 @@ describe("quote flow", () => {
     expect(zip).toHaveAttribute("inputmode", "numeric");
     expect(screen.getByLabelText(/^Phone number/)).toHaveAttribute("type", "tel");
     fillStep3("Text");
-    // Text/Call: the email is collapsed behind "Add an email (optional)" and never required.
+    // Text/Call: no email box at all. Choosing Email shows a required one.
     expect(screen.queryByLabelText(/^Email/, { selector: "input[type=email]" })).toBeNull();
-    click(screen.getByRole("button", { name: "Add an email (optional)" }));
-    expect(emailInput()).not.toBeRequired();
+    expect(screen.queryByRole("button", { name: /Add an email/ })).toBeNull();
     click(radio("Email"));
-    click(screen.getByRole("button", { name: "Send my quote request" }));
+    click(screen.getByRole("button", { name: "Send my booking request" }));
     expect(screen.getByTestId("quote-error-summary")).toHaveTextContent(/Email/);
     expect(emailInput()).toHaveAttribute("aria-invalid", "true");
     expect(emailInput().getAttribute("aria-describedby")).toMatch(/email-err/);
@@ -464,8 +402,10 @@ describe("quote flow", () => {
     cont();
     toStep3();
     typeInto("ZIP code", "30141");
-    expect(screen.getByTestId("travel-note")).toHaveTextContent(/Travel charge to be confirmed/);
-    expect(screen.getByTestId("est-travel")).toHaveTextContent("To be confirmed");
+    expect(screen.getByTestId("travel-note")).toHaveTextContent(
+      "Travel confirmed with your price.",
+    );
+    expect(screen.getByTestId("est-travel")).toHaveTextContent("Confirmed with your price");
     r.unmount();
     render(<QuoteFlow pricing={withTravel(SAMPLE_TRAVEL.flat)} />);
     click(radio("SUV / Crossover"));
@@ -487,7 +427,7 @@ describe("quote flow", () => {
     expect(sum).toHaveTextContent("Hiram 30141");
     expect(sum).toHaveTextContent("Estimated subtotal");
     expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
-    const btn = screen.getByRole("button", { name: "Send my quote request" });
+    const btn = screen.getByRole("button", { name: "Send my booking request" });
     fireEvent.submit(btn.closest("form")!);
     fireEvent.submit(btn.closest("form")!);
     await waitFor(() => expect(screen.getByTestId("quote-success")).toBeInTheDocument());
@@ -537,7 +477,7 @@ describe("quote flow", () => {
     expect(when).toHaveAttribute("aria-expanded", "false");
     expect(when).toHaveTextContent("Flexible");
     expect(screen.queryByLabelText(/^Preferred date/)).toBeNull();
-    click(screen.getByRole("button", { name: "Send my quote request" }));
+    click(screen.getByRole("button", { name: "Send my booking request" }));
     await waitFor(() => expect(screen.getByTestId("quote-success")).toBeInTheDocument());
     expect(calls[0]).toMatchObject({ date: "", time: "" });
   });
@@ -550,7 +490,7 @@ describe("quote flow", () => {
     fillStep3("Text");
     click(screen.getByRole("button", { name: /When works for you/ }));
     fireEvent.change(screen.getByLabelText(/^Preferred date/), { target: { value: "2020-01-01" } });
-    click(screen.getByRole("button", { name: "Send my quote request" }));
+    click(screen.getByRole("button", { name: "Send my booking request" }));
     expect(screen.getByLabelText(/^Preferred date/)).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("button", { name: /When works for you/ })).toHaveAttribute(
       "aria-expanded",
@@ -567,7 +507,7 @@ describe("quote flow", () => {
     expect(emailInput()).toBeInTheDocument();
     fireEvent.change(emailInput(), { target: { value: "sam@example.com" } });
     click(radio("Text"));
-    click(screen.getByRole("button", { name: "Send my quote request" }));
+    click(screen.getByRole("button", { name: "Send my booking request" }));
     expect(screen.queryByTestId("quote-error-summary")).toBeNull();
   });
 
@@ -597,7 +537,6 @@ describe("quote flow", () => {
     click(screen.getByRole("button", { name: "Edit service" }));
     expect(screen.getByTestId("step-heading")).toHaveTextContent("Service");
     expect(radio(/Interior Refresh/)).toBeChecked();
-    expect(check(/^Pet hair$/)).toBeChecked();
   });
 
   it("'Back to summary' never sends the request (the button that replaces it is a different element)", () => {
@@ -612,7 +551,7 @@ describe("quote flow", () => {
     click(back);
     expect(screen.getByTestId("step-heading")).toHaveTextContent("Contact");
     // The button now on screen is the Send button, a new element: a tap on Back must not have reached it.
-    expect(screen.getByRole("button", { name: /Send my quote request/ })).not.toBe(back);
+    expect(screen.getByRole("button", { name: /Send my booking request/ })).not.toBe(back);
     expect(submit).not.toHaveBeenCalled();
   });
 
@@ -652,7 +591,6 @@ describe("quote flow", () => {
     expect(screen.getByTestId("quote-notices")).toHaveTextContent(
       "Interior Refresh isn't offered for this vehicle, so it was cleared.",
     );
-    expect(check(/^Pet hair$/)).toBeChecked(); // the concern is kept
     click(radio(/Exterior Shine/));
     click(screen.getByTestId("return-to-summary"));
     expect(screen.getByTestId("step-heading")).toHaveTextContent("Contact");
@@ -664,7 +602,6 @@ describe("quote flow", () => {
     render(<QuoteFlow />);
     click(radio("SUV / Crossover"));
     cont();
-    click(check(/Pet hair/));
     click(radio(/Thorough Clean/));
     click(check(/Pet hair removal/));
     cont();
@@ -684,8 +621,7 @@ describe("quote flow", () => {
     toStep3();
     fillStep3("Text");
     click(screen.getByRole("button", { name: "Edit service" }));
-    click(radio(/Help me choose/)); // now the concerns are needed to recommend
-    click(check(/^Pet hair$/)); // unchecks the only concern
+    click(check(/Another vehicle needs cleaning/)); // its details are now required
     click(screen.getByTestId("return-to-summary"));
     expect(screen.getByTestId("step-heading")).toHaveTextContent("Service");
     expect(screen.getByTestId("quote-error-summary")).toBeInTheDocument();
@@ -701,24 +637,11 @@ describe("quote flow", () => {
     expect(est).toHaveTextContent("Estimated subtotal");
     expect(est).not.toHaveTextContent("Estimated total");
     expect(est).toHaveTextContent("Travel");
-    expect(est).toHaveTextContent("To be confirmed");
+    expect(est).toHaveTextContent("Confirmed with your price");
     expect(est).toHaveTextContent(
       "Bob will confirm any travel charge and your final price before your appointment.",
     );
     expect(est).not.toHaveTextContent("Not a final total");
-  });
-
-  it("the recommendation appears with Help me choose, never chooses by itself, and its button chooses", () => {
-    toStep2();
-    click(radio(/Help me choose/));
-    click(check(/Exterior dirt/));
-    expect(screen.getByTestId("recommendation")).toBeInTheDocument();
-    expect(radio(/Exterior Shine/)).not.toBeChecked();
-    click(screen.getByRole("button", { name: "Choose Exterior Shine" }));
-    expect(radio(/Exterior Shine/)).toBeChecked();
-    expect(screen.queryByTestId("recommendation")).toBeNull();
-    click(radio(/Thorough Clean/));
-    expect(radio(/Thorough Clean/)).toBeChecked();
   });
 
   it("an inactive extra is never offered and a hidden service cannot be chosen", () => {
@@ -742,7 +665,7 @@ describe("quote flow", () => {
     expect(panel).toHaveTextContent("Interior Refresh");
     expect(panel).toHaveTextContent("$145");
     expect(panel).toHaveTextContent("Travel");
-    expect(panel).toHaveTextContent("To be confirmed");
+    expect(panel).toHaveTextContent("Confirmed with your price");
     expect(panel).toHaveTextContent("Estimated subtotal");
     expect(panel).toHaveTextContent("Bob will confirm any travel charge and your final price");
   });
@@ -804,7 +727,7 @@ describe("quote flow", () => {
     cont();
     toStep3();
     fillStep3();
-    const send = () => screen.getByRole("button", { name: "Send my quote request" });
+    const send = () => screen.getByRole("button", { name: "Send my booking request" });
     fireEvent.submit(send().closest("form")!);
     await waitFor(() => expect(screen.getByTestId("pricing-changed")).toBeInTheDocument());
     expect(screen.queryByTestId("quote-success")).toBeNull();
@@ -836,7 +759,7 @@ describe("quote flow", () => {
       ),
     );
     expect(screen.queryByTestId("quote-success")).toBeNull();
-    expect(screen.getByRole("button", { name: "Send my quote request" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send my booking request" })).toBeDisabled();
   });
 
   describe("server invalid_input", () => {
@@ -852,7 +775,6 @@ describe("quote flow", () => {
       click(radio("SUV / Crossover"));
       typeInto("Make and model", "Ford Escape");
       cont();
-      click(radio("Everyday use"));
       toStep3();
       fillStep3("Text");
       sendForm();
@@ -863,10 +785,13 @@ describe("quote flow", () => {
     it.each([
       ["vehicle", 1, "Vehicle", () => document.querySelector("input[name=vehicle]")],
       ["makeModel", 1, "Vehicle", () => document.getElementById("make-model")],
-      ["concerns", 2, "Service", () => document.querySelector("input[name=concerns]")],
       ["serviceId", 2, "Service", () => document.querySelector("input[name=service]")],
-      ["conditionChoice", 2, "Service", () => document.querySelector("input[name=condition]")],
-      ["recurring", 2, "Service", () => document.querySelector("input[name=additionalVehicle]")],
+      [
+        "additionalVehicle",
+        2,
+        "Service",
+        () => document.querySelector("input[name=additionalVehicle]"),
+      ],
       ["zip", 3, "Contact", () => document.getElementById("zip")],
       ["notes", 3, "Contact", () => document.getElementById("notes")],
       ["time", 3, "Contact", () => document.querySelector("input[name=time]")],
@@ -888,13 +813,11 @@ describe("quote flow", () => {
       },
     );
 
-    it("keeps vehicle, concerns, condition, service, ZIP and contact while showing the refusal", async () => {
+    it("keeps vehicle, service, ZIP and contact while showing the refusal", async () => {
       await toRefusal("vehicle");
       expect(radio("SUV / Crossover")).toBeChecked();
       expect(screen.getByLabelText(/^Make and model/)).toHaveValue("Ford Escape");
       cont();
-      expect(check(/^Pet hair$/)).toBeChecked();
-      expect(radio("Everyday use")).toBeChecked();
       expect(radio(/Interior Refresh/)).toBeChecked();
       cont();
       expect(screen.getByLabelText(/^ZIP code/)).toHaveValue("30141");
@@ -1034,7 +957,7 @@ describe("quote flow", () => {
       click(screen.getByTestId("keep-earlier"));
       const ok = await screen.findByTestId("quote-success");
       expect(ok).toHaveTextContent("Q-EARLIER2");
-      expect(ok).toHaveTextContent(/Thanks, .+! Your quote request has been received\./);
+      expect(ok).toHaveTextContent(/Thanks, .+! Your booking request has been received\./);
       expect(f.calls).toHaveLength(3);
       expect(f.calls[2]).toEqual(f.calls[0]); // the same request, byte for byte: the server's replay, not a new record
       expect(f.calls[2]!.firstName).toBe("Sam");
@@ -1118,12 +1041,14 @@ describe("quote flow", () => {
     fireEvent.submit(document.getElementById("quote-form")!);
     const ok = await screen.findByTestId("quote-success");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-      /^Thanks, .+! Your quote request has been received\.$/,
+      /^Thanks, .+! Your booking request has been received\.$/,
     );
     expect(ok).toHaveTextContent(
       "He contacts you to confirm the details, the final price and a time that suits you.",
     );
-    expect(ok).toHaveTextContent("This is a quote request, not a confirmed booking.");
+    expect(ok).toHaveTextContent(
+      "This is a booking request. It is not booked until Bob confirms it.",
+    );
     expect(ok).toHaveTextContent("Q-ABCD2345");
     expect(ok).toHaveTextContent("SUV / Crossover");
     expect(ok).toHaveTextContent("Interior Refresh");
@@ -1134,7 +1059,7 @@ describe("quote flow", () => {
     expect(screen.queryByTestId("photo-message")).toBeNull(); // collapsed by default
     click(screen.getByRole("button", { name: "Show message" }));
     expect(screen.getByTestId("photo-message")).toHaveTextContent(
-      /Here are some photos of my .* for quote request Q-ABCD2345\./,
+      /Here are some photos of my .* for booking request Q-ABCD2345\./,
     );
     expect(screen.getByRole("button", { name: "Text Bob photos" })).toBeInTheDocument();
     // desktop-only scannable version of the same filled-in text (hidden below the lg breakpoint by CSS)
@@ -1146,7 +1071,7 @@ describe("quote flow", () => {
   it("text-Bob link uses the business phone and the reference", () => {
     const href = hrefFor("text", photoMessage("Q-ABCD2345"));
     expect(href.startsWith("sms:+")).toBe(true);
-    expect(href).toContain(encodeURIComponent("quote request Q-ABCD2345"));
+    expect(href).toContain(encodeURIComponent("booking request Q-ABCD2345"));
     expect(href).toContain(business.phoneE164.replace(/\D/g, "").slice(-10));
   });
 

@@ -16,7 +16,6 @@
  *                                        {"name":"Sample zone B","zips":["30103","30104"],"amount":"20"}]}
  * Serve with e2e/pages-server.mjs (demo build). Exit code 1 on any FAIL. */
 const { chromium } = require("playwright");
-const { autoOpenMore } = require("./more-details.cjs");
 const fs = require("node:fs");
 
 const argv = process.argv.slice(2);
@@ -39,17 +38,17 @@ const ok = (c, m) => {
 async function summaryFor(browser, zip, label) {
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, baseURL: base });
   const page = await ctx.newPage();
-  await autoOpenMore(page);
   await page.goto("/request-quote/");
   await page.getByTestId("quote-flow").waitFor();
   await page.getByRole("radio", { name: "SUV / Crossover" }).check({ force: true });
   await page.getByRole("button", { name: /Continue/ }).click();
-  await page.getByRole("checkbox", { name: /Dirty interior/ }).check({ force: true });
   await page.getByRole("radio", { name: /Interior Refresh/ }).check({ force: true });
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByLabel(/^City/).fill("Hiram");
   await page.getByLabel(/^ZIP code/).fill(zip);
   await page.getByLabel(/^First name/).fill("Sam");
+  await page.getByLabel(/^Last name/).fill("Lee");
+  await page.getByLabel(/^Street address/).fill("12 Sample St");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0100");
   await page.getByRole("radio", { name: "Text" }).check({ force: true });
   const text = await page.getByTestId("summary-estimate").innerText();

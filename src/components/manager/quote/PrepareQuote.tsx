@@ -47,8 +47,18 @@ export interface QuoteForm {
 
 const dollars = (c: number | null | undefined) => centsToDollars(c);
 
+/** One-way miles for the customer's ZIP from zip-miles.json, or null when it is not listed. */
+export function zipEstimate(
+  i: Pick<QuoteInquiry, "zip" | "location">,
+  zips: Record<string, number> | undefined,
+): { zip: string; miles: number } | null {
+  const zip = i.zip?.trim() || /\b(\d{5})(?:-\d{4})?\s*$/.exec(i.location)?.[1] || "";
+  const miles = zips?.[zip];
+  return miles === undefined ? null : { zip, miles };
+}
+
 /** Starting values: the saved quote, else the website snapshot (never invented numbers). */
-export function initialForm(view: OwnerQuoteView): QuoteForm {
+export function initialForm(view: OwnerQuoteView, zipMiles: number | null = null): QuoteForm {
   const q = view.quote;
   const d = view.defaults;
   const web = view.website;
@@ -71,7 +81,12 @@ export function initialForm(view: OwnerQuoteView): QuoteForm {
     addText: dollars(q?.additional?.cents),
     travelText: travel.mileage ? "" : dollars(travel.cents),
     waived: travel.waived,
-    milesText: travel.mileage ? String(travel.mileage.oneWayMiles) : "",
+    // No saved quote yet: the distance for the customer's ZIP, which Bob can change.
+    milesText: travel.mileage
+      ? String(travel.mileage.oneWayMiles)
+      : !q && zipMiles !== null
+        ? String(zipMiles)
+        : "",
     override: travel.override && !!travel.mileage,
     overrideText: travel.override ? dollars(travel.cents) : "",
     finalText: q?.finalExplicit && known ? dollars(q.finalCents) : "",
@@ -205,7 +220,9 @@ function Editor({
 }) {
   const saved = view.quote;
   const web = view.website;
-  const [f, setF] = useState<QuoteForm>(() => initialForm(view));
+  const zipGuess =
+    pricingConfig.travel.kind === "mileage" ? zipEstimate(i, pricingConfig.travel.zipMiles) : null;
+  const [f, setF] = useState<QuoteForm>(() => initialForm(view, zipGuess?.miles ?? null));
   const [error, setError] = useState("");
   const [savedNote, setSavedNote] = useState("");
   const [open, setOpen] = useState(!!saved && !saved.finalExplicit);
@@ -456,6 +473,11 @@ function Editor({
                       onChange={(e) => set("milesText", e.target.value)}
                     />
                   </div>
+                  {!saved && zipGuess && (
+                    <p className="text-sm text-slate" data-testid="zip-miles-note">
+                      Estimated from ZIP {zipGuess.zip}. Change the distance if it is different.
+                    </p>
+                  )}
                   {example && (
                     <p
                       role="status"

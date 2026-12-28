@@ -36,9 +36,11 @@ afterEach(cleanup);
 
 const stepThree: QuoteForm = {
   ...EMPTY_FORM,
+  street: "12 Sample St",
   city: "Hiram",
   zip: "30141",
   firstName: "Sam",
+  lastName: "Lee",
   phone: "(770) 555-0100",
   contactPreference: "text",
 };
@@ -207,7 +209,6 @@ describe("step 1: vehicle examples and the optional make/model", () => {
     click(radio("SUV / Crossover"));
     typeInto("Make and model", "Ford F-150 pickup truck");
     cont();
-    click(check(/Pet hair/));
     click(radio(/Interior Refresh/));
     expect(screen.getByTestId("price-interior-refresh")).toHaveTextContent("$145"); // SUV, not truck
     fireEvent.click(screen.getByRole("button", { name: /Back/ }));
@@ -256,12 +257,13 @@ describe("labels and acknowledgment wording", () => {
     render(<QuoteFlow submitter={{ submit } as InquirySubmitter} />);
     click(radio("SUV / Crossover"));
     cont();
-    click(check(/Pet hair/));
     click(radio(/Interior Refresh/));
     cont();
+    typeInto("Street address", "12 Sample St");
     typeInto("City", "Hiram");
     typeInto("ZIP code", "30141");
     typeInto("First name", "Sam");
+    typeInto("Last name", "Lee");
     typeInto("Phone number", "(770) 555-0100");
     click(radio("Text"));
     fireEvent.submit(document.getElementById("quote-form")!);
