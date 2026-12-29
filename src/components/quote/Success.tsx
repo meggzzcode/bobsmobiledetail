@@ -147,6 +147,18 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
           </div>
         </div>
 
+        <p className="mt-4 text-center text-ink" data-testid="follow-up">
+          Not heard back within a day?{" "}
+          <ContactAction
+            kind="text"
+            body={`Hi Bob, about my booking request ${data.reference}: `}
+            ariaLabel="Text Bob about your request"
+            className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+          >
+            Text Bob
+          </ContactAction>
+        </p>
+
         <section
           aria-labelledby="photos-h"
           className="mt-6 rounded-xl border-2 border-teal-deep bg-white p-4 sm:p-5"

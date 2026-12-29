@@ -48,26 +48,34 @@ function PrivacyPage() {
                 When you submit the form, your request is sent securely to {business.name} and saved
                 in a private inbox that only the owner can open. It is used only to reply to your
                 request. Finished requests are deleted after about a year. The form does not save
-                your details in your browser unless you tick "Remember me on this phone" (see
-                below), and does not put them in web addresses or tracking. A spam-check (Cloudflare
-                Turnstile) runs when you submit.
+                your details in your browser, and does not put them in web addresses or tracking. A
+                spam-check (Cloudflare Turnstile) runs when you submit.
               </p>
             )}
             <p className="mt-3">
               Appointment dates and times you choose are preferences only, not bookings.
             </p>
           </div>
+          <div id="travel-distance">
+            <h2>Travel distance</h2>
+            <p className="mt-3">
+              To estimate travel, the street address, city and ZIP you type on the booking form are
+              sent to the US Census Bureau's address lookup. This website does not log or store that
+              lookup.
+            </p>
+          </div>
+
           <div id="returning-customers">
             <h2>Returning customers and plans</h2>
             <p className="mt-3">
-              The returning customer page asks for your name, phone number, vehicle type, the
-              service and extras you choose and, optionally, a preferred day, time of day and note.
-              It goes to the same private inbox as a booking request. "Remember me on this phone" is
-              offered on the returning customer page, where it starts ticked, and on the booking
-              form, where it starts unticked. If it is ticked when your request is sent, your name,
-              phone number, vehicle type, service, extras and any address or ZIP are saved in your
-              own browser so you do not have to type them again. "Not you? Clear" on the returning
-              customer page removes them.
+              The returning customer page can find your last visit: enter your phone number, first
+              name and last name. Only when all three match an earlier request does it show your
+              first name and that visit's service, vehicle type and add-ons. It never shows an
+              address, email, phone number or notes, and tries are limited. This website does not
+              save your details on your phone or computer. A request sent from that page includes
+              your name, phone number, vehicle type, the service and extras you choose, the service
+              address or ZIP and, optionally, a preferred day, time of day and note. It goes to the
+              same private inbox as a booking request.
             </p>
             <p className="mt-3">
               If Bob puts you on a plan, he may send you a private link that shows your first name,

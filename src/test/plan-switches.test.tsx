@@ -1,5 +1,5 @@
 /** Each owner switch, flipped, takes the thing off the site. */
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import servicesRaw from "@/content/services.json";
@@ -138,55 +138,88 @@ describe("add-on and service switches", () => {
     expect(await advertised()).toEqual(ids);
   });
 
+  /** The returning page after a private link (`last` given) or a phone + name match. */
   async function returning(last?: { service: string; extraIds: string[] }) {
+    live();
+    Element.prototype.scrollIntoView = () => {};
+    vi.doMock("@tanstack/react-router", () => ({
+      createFileRoute: () => (options: object) => ({ options }),
+      Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+    }));
+    vi.doMock("@/features/scheduling/turnstile", () => ({ getTurnstileToken: async () => "tok" }));
+    const visit = { vehicle: "car", ...last };
+    vi.doMock("@/features/members", () => ({
+      sendReturning: async () => {},
+      lookupReturning: async () => ({
+        firstName: "Sam",
+        last: { service: "Interior Refresh", vehicle: "car", extraIds: ["pet-hair"] },
+      }),
+      getPublicPlan: async () => ({
+        firstName: "Sam",
+        last: { ...visit, date: "2026-12-01", also: "" },
+      }),
+    }));
+    window.location.hash = last ? "#k=x" : "";
+    vi.resetModules();
+    const { Route } = await import("@/routes/returning-customer");
+    const Page = (Route as unknown as { options: { component: ComponentType } }).options.component;
+    render(<Page />);
+    if (!last) {
+      for (const [field, value] of [
+        ["Phone number", "7705550100"],
+        ["First name", "Sam"],
+        ["Last name", "Sample"],
+      ] as const)
+        fireEvent.change(screen.getAllByLabelText(field)[0]!, { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Find my last visit" }));
+    }
+    await screen.findByText("Welcome back, Sam.");
+    window.location.hash = "";
+  }
+
+  it("greets a matched customer with the last service and one tap picks it again", async () => {
+    mockExtras();
+    await returning();
+    const last = screen.getByText(/^Last time:/);
+    expect(last.textContent).toContain("Interior Refresh, Car");
+    fireEvent.click(screen.getByRole("button", { name: "Book it again" }));
+    expect(screen.getByRole("radio", { name: /Interior Refresh/ })).toBeChecked();
+  });
+  it("starts with no vehicle and asks for it and the address before sending", async () => {
+    mockExtras();
     live();
     vi.doMock("@tanstack/react-router", () => ({
       createFileRoute: () => (options: object) => ({ options }),
       Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
     }));
-    vi.doMock("@/features/members", () => ({
-      sendReturning: async () => {},
-      getPublicPlan: async () => ({
-        firstName: "Sam",
-        last: { ...last, date: "2026-12-01", vehicle: "car", also: "" },
-      }),
-    }));
-    window.location.hash = last ? "#k=x" : "";
-    if (!last)
-      localStorage.setItem(
-        "bmd-returning",
-        JSON.stringify({
-          name: "Sam",
-          phone: "7705550100",
-          serviceId: "interior-refresh",
-          vehicle: "car",
-          extras: ["pet-hair"],
-        }),
-      );
+    const sendReturning = vi.fn();
+    vi.doMock("@/features/members", () => ({ sendReturning }));
     vi.resetModules();
     const { Route } = await import("@/routes/returning-customer");
     const Page = (Route as unknown as { options: { component: ComponentType } }).options.component;
     render(<Page />);
-    await screen.findByText("Welcome back, Sam.");
-    window.location.hash = "";
-  }
-
-  it("a remembered add-on that is now off is gone", async () => {
+    expect(screen.getByLabelText("Your vehicle")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Request visit" }));
+    expect(screen.getByText("Choose your vehicle.")).toBeInTheDocument();
+    expect(screen.getByText("Enter the service address or ZIP code.")).toBeInTheDocument();
+    expect(sendReturning).not.toHaveBeenCalled();
+  });
+  it("a matched add-on that is now off is gone", async () => {
     mockExtras({ active: false });
     await returning();
-    expect(screen.getByText("Last time")).toBeInTheDocument();
+    expect(screen.getByText(/^Last time:/)).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("Pet hair");
   });
   it.each([{ visible: false }, { unavailable: true }])(
-    "a remembered or member's last service that is %o is not offered again",
+    "a matched or member's last service that is %o is not offered again",
     async (off) => {
       mockExtras();
       mockServices(off);
       await returning();
-      expect(screen.queryByText("Request this again")).toBeNull();
+      expect(screen.queryByText("Book it again")).toBeNull();
       cleanup();
       await returning({ service: "Interior Refresh", extraIds: [] });
-      expect(screen.queryByText("Request this again")).toBeNull();
+      expect(screen.queryByText("Book it again")).toBeNull();
       expect(document.body.textContent).not.toContain("Interior Refresh");
     },
   );

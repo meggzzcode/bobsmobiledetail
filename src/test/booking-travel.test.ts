@@ -29,9 +29,11 @@ describe("travel estimate from a ZIP table (fictional distances)", () => {
         label: "Travel confirmed with your price",
       });
   });
-  it("ships an empty table and says nothing about Bob confirming the rule", () => {
-    expect(shipped).toEqual({});
-    expect(estimate(build(shipped), "30141").status).toBe("to-confirm");
+  it("ships distances: $2 for each mile past 25, and an unlisted ZIP is confirmed later", () => {
+    expect((shipped as Record<string, number>)["30303"]).toBe(29);
+    expect(estimate(build(shipped), "30303")).toMatchObject({ status: "fee", cents: 800 });
+    expect(estimate(build(shipped), "30141").status).toBe("included");
+    expect(estimate(build(shipped), "99501").status).toBe("to-confirm");
     expect(travelRuleText(cfg)).not.toMatch(/Bob confirms/);
   });
   it("gives the Manager the same distance from a ZIP or an address", () => {

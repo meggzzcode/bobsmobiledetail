@@ -222,7 +222,7 @@ function IntentPanel({
           label: `${communityName} · booking link`,
           kind: "quote",
           url: referralUrl(origin, code),
-          text: `Want your car detailed? Book a cleaning with ${business.name}: ${referralUrl(origin, code)}`,
+          text: `Want your car detailed? Book your detail with ${business.name}: ${referralUrl(origin, code)}`,
           flyer: null,
         },
       ]

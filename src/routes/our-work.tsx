@@ -74,7 +74,7 @@ function WorkPage() {
           </h2>
           {gallery.length === 0 ? (
             <p className="text-lg text-muted-ink">
-              New photos are on the way. In the meantime, book a cleaning and Bob can share
+              New photos are on the way. In the meantime, book your detail and Bob can share
               examples.
             </p>
           ) : (
@@ -304,7 +304,7 @@ function WorkPage() {
 
       <FinalCTA
         title="Want this kind of attention for your vehicle?"
-        body="Book a cleaning. Bob confirms your price and time."
+        body="Book your detail. Bob confirms your price and time."
       />
     </>
   );

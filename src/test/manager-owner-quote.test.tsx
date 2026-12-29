@@ -22,6 +22,9 @@ import { pricingConfig } from "@/content";
 import { deriveStartingPrice } from "@/shared/pricing";
 import { todayInGeorgia } from "@/shared/inquiry";
 
+// These cases are about a ZIP with no known distance.
+vi.mock("@/content/zip-miles.json", () => ({ default: {} }));
+
 const NOW = new Date("2026-12-08T15:00:00Z");
 const comp = (r: { options: { component?: unknown } }) =>
   r.options.component as () => React.ReactElement;

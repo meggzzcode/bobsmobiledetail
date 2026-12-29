@@ -24,6 +24,8 @@ import {
   type OwnerQuoteView,
   type QuoteDraftInput,
 } from "@/shared/quote";
+import { mapsLink, travelMiles } from "@/features/manager/travel";
+import { DEMO_MODE } from "@/config/demo";
 import { QuoteMessage } from "./QuoteMessage";
 
 /* ------------------------------------------------------------------------- form <-> draft */
@@ -240,7 +242,32 @@ function Editor({
     el.scrollIntoView?.({ block: "start", behavior: calm ? "auto" : "smooth" });
     el.focus({ preventScroll: true });
   }, [scrollNext, saved?.updatedAt, saved?.revision]);
+  // Miles from where Bob starts to the full address, filled in until he types his own.
+  const destination =
+    [i.street, i.city, i.street || i.city ? "GA" : "", i.zip].filter(Boolean).join(", ") ||
+    i.location;
+  const [start, setStart] = useState("");
+  const [fromAddress, setFromAddress] = useState(false);
+  const typedMiles = useRef(false);
+  useEffect(() => {
+    if (DEMO_MODE || pricingConfig.travel.kind !== "mileage" || destination.length < 5) return;
+    let live = true;
+    travelMiles(destination).then(
+      (r) => {
+        if (!live) return;
+        setStart(r.start);
+        if (r.miles === null || saved || typedMiles.current) return;
+        setFromAddress(true);
+        setF((p) => ({ ...p, milesText: String(r.miles) }));
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [destination]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof QuoteForm>(k: K, v: QuoteForm[K]) => {
+    if (k === "milesText") typedMiles.current = true;
     setF((p) => ({ ...p, [k]: v }));
     setSavedNote("");
   };
@@ -473,10 +500,27 @@ function Editor({
                       onChange={(e) => set("milesText", e.target.value)}
                     />
                   </div>
-                  {!saved && zipGuess && (
-                    <p className="text-sm text-slate" data-testid="zip-miles-note">
-                      Estimated from ZIP {zipGuess.zip}. Change the distance if it is different.
+                  {!saved && fromAddress ? (
+                    <p className="text-sm text-slate" data-testid="address-miles-note">
+                      Estimated from the address. Change the distance if it is different.
                     </p>
+                  ) : (
+                    !saved &&
+                    zipGuess && (
+                      <p className="text-sm text-slate" data-testid="zip-miles-note">
+                        Estimated from ZIP {zipGuess.zip}. Change the distance if it is different.
+                      </p>
+                    )
+                  )}
+                  {destination && (
+                    <a
+                      href={mapsLink(start, destination)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+                    >
+                      Check miles in Maps
+                    </a>
                   )}
                   {example && (
                     <p

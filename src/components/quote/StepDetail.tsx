@@ -225,12 +225,13 @@ export function StepDetail({
         </fieldset>
       )}
 
-      <div data-field="additionalVehicle">
+      <div>
         <FieldError id="additionalVehicle-err" msg={errors.additionalVehicle} />
         <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-line-light bg-white px-4 text-ink">
           <input
             type="checkbox"
             name="additionalVehicle"
+            data-field="additionalVehicle"
             checked={form.additionalVehicle}
             aria-describedby={errors.additionalVehicle ? "additionalVehicle-err" : undefined}
             onChange={() => set({ additionalVehicle: !form.additionalVehicle })}

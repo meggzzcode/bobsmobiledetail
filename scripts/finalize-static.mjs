@@ -143,7 +143,7 @@ a.primary{background:#16cbcd;color:#172125}a.second{border:1px solid #bcc5c2;col
 a:focus-visible{outline:3px solid #16cbcd;outline-offset:3px}@media (max-width:420px){a.btn{width:100%}}</style></head>
 <body>${notice ? `<aside aria-label="Site notice">${notice}</aside>` : ""}<main><div>${logo}<p class="eyebrow">Page not found</p>
 <h1>Looks like we missed a spot.</h1><p>The page you're looking for isn't here.</p>
-<div class="actions"><a class="btn primary" href="/">Return home</a><a class="btn second" href="/request-quote/">Book a cleaning</a></div></div></main></body></html>\n`,
+<div class="actions"><a class="btn primary" href="/">Return home</a><a class="btn second" href="/request-quote/">Book your detail</a></div></div></main></body></html>\n`,
   );
 }
 

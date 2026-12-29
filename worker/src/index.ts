@@ -1,3 +1,5 @@
+import { line, type QuoteInquiryInput } from "../../src/shared/inquiry";
+import { z } from "zod";
 import { checkPreferredDate, submissionEnvelopeSchema } from "../../src/shared/inquiry";
 import { REF_RE } from "../../src/shared/outbound";
 import { authenticateOwner, authenticateViewer } from "./auth";
@@ -29,15 +31,31 @@ import {
 } from "../../src/shared/inquiry-filters";
 import { canonicalPricing } from "./pricing";
 import { checkQuotePricing } from "./quote-pricing";
+import { addressMiles, signMiles, START_ADDRESS_KEY } from "./travel";
 import { ownerOpportunities } from "./opportunities";
 import { ownerQuotes } from "./quotes";
-import { ownerMembers, publicPlan, returningSchema, storeReturning } from "./members";
+import {
+  findReturning,
+  lookupSchema,
+  ownerMembers,
+  publicPlan,
+  returningSchema,
+  storeReturning,
+} from "./members";
+import { normalizePhone } from "../../src/shared/normalize";
 import { publicPricingConfig } from "../../src/shared/pricing";
 import { notifyOwnerDevices, notifyOwnerEmail } from "./push";
 import { allowSubmission, RATE_RETRY_AFTER_SEC } from "./ratelimit";
 import { REQUIRED_SCHEMA, schemaStatus } from "./schema";
 import { ownerScheduling, publicScheduling } from "./scheduling-routes";
-import { effectiveRetention, lastTurnstile, recordTurnstile, saveRetention } from "./settings";
+import {
+  effectiveRetention,
+  getSetting,
+  lastTurnstile,
+  putSetting,
+  recordTurnstile,
+  saveRetention,
+} from "./settings";
 import { verifyTurnstileClass } from "./turnstile";
 import type { Env } from "./types";
 import { settingsUpdateSchema, type HealthDto } from "../../src/shared/settings";
@@ -78,6 +96,9 @@ export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<R
       });
     }
     if (path === "/api/returning" && req.method === "POST") return await returning(req, env, deps);
+    if (path === "/api/returning/lookup" && req.method === "POST")
+      return await lookup(req, env, deps);
+    if (path === "/api/public/travel" && req.method === "POST") return await travel(req, env, deps);
     if (path === "/api/public/plan" && req.method === "GET") {
       const blocked = await schemaGuard(env);
       return (
@@ -151,6 +172,74 @@ async function submit(req: Request, env: Env, deps: Deps): Promise<Response> {
     logClass("temporarily_unavailable", "error");
     return unavailable("database_unavailable");
   }
+}
+
+const travelSchema = z
+  .object({ street: line(100).min(3), city: line(60).min(1), zip: z.string().regex(/^\d{5}$/) })
+  .strict();
+
+/**
+ * Miles for a customer's full address. Nothing is logged or stored. Anything inside the free distance is
+ * answered as exactly that distance, so the answer says as little as possible about where the owner starts.
+ */
+async function travel(req: Request, env: Env, deps: Deps): Promise<Response> {
+  if (env.SUBMISSIONS_ENABLED !== "true")
+    return reject(503, "submissions_disabled", "Online requests are not enabled yet.");
+  if (!originAllowed(req, env.ALLOWED_ORIGIN)) return fail(403, "origin", "Request not allowed.");
+  if (
+    (env.REQUIRE_ACCESS_FOR_PUBLIC === "true" || env.AUTH_MODE === "session") &&
+    !(await authenticateViewer(req, env, deps.fetcher))
+  )
+    return fail(401, "unauthorized", "Sign-in required.");
+  const ip = req.headers.get("cf-connecting-ip");
+  if (!(await allowSubmission(env, ip, undefined, { scope: "travel", max: 10 })))
+    return reject(429, "rate_limited", "Too many requests. Please try again later.", {
+      "Retry-After": String(RATE_RETRY_AFTER_SEC),
+    });
+  const p = travelSchema.safeParse(await readJson(req, 1024));
+  if (!p.success) return reject(400, "invalid_input", "Please check the address.");
+  const { street, city, zip } = p.data;
+  const found = await addressMiles(env, `${street}, ${city}, GA ${zip}`, deps.fetcher);
+  if (found === null) return json({ ok: true, miles: null });
+  const policy = canonicalPricing(env).config.travel;
+  const miles = Math.max(found, policy.kind === "mileage" ? Math.ceil(policy.includedMiles) : 0);
+  return json({ ok: true, miles, sig: await signMiles(env, p.data, miles) });
+}
+
+/** The miles a submission carries, only if this Worker signed them for this very address. */
+async function verifiedMiles(env: Env, v: QuoteInquiryInput): Promise<number | undefined> {
+  if (!v.travel) return undefined;
+  const a = { street: v.street ?? "", city: v.city ?? "", zip: v.zip ?? "" };
+  return (await signMiles(env, a, v.travel.miles)) === v.travel.sig ? v.travel.miles : undefined;
+}
+
+/** Phone + first + last name -> last service. Same protections as the request below, with its own limits. */
+async function lookup(req: Request, env: Env, deps: Deps): Promise<Response> {
+  if (env.SUBMISSIONS_ENABLED !== "true")
+    return reject(503, "submissions_disabled", "Online requests are not enabled yet.");
+  if (!originAllowed(req, env.ALLOWED_ORIGIN)) return fail(403, "origin", "Request not allowed.");
+  if (
+    (env.REQUIRE_ACCESS_FOR_PUBLIC === "true" || env.AUTH_MODE === "session") &&
+    !(await authenticateViewer(req, env, deps.fetcher))
+  )
+    return fail(401, "unauthorized", "Sign-in required.");
+  const limited = () =>
+    reject(429, "rate_limited", "Too many tries. Please try again later.", {
+      "Retry-After": String(RATE_RETRY_AFTER_SEC),
+    });
+  const ip = req.headers.get("cf-connecting-ip");
+  if (!(await allowSubmission(env, ip, undefined, { scope: "lookup-ip" }))) return limited();
+  const blocked = await schemaGuard(env);
+  if (blocked) return blocked;
+  const p = lookupSchema.safeParse(await readJson(req, 4 * 1024));
+  if (!p.success)
+    return reject(400, "invalid_input", "Please enter your phone number, first and last name.");
+  if ((await verifyTurnstileClass(p.data.turnstileToken, env, ip, deps.fetcher)) !== "ok")
+    return reject(403, "verification_failed", "Spam check failed. Please try again.");
+  // Guessing names against one number is limited whatever address the guesses come from.
+  const phone = normalizePhone(p.data.phone);
+  if (!(await allowSubmission(env, phone, undefined, { scope: "lookup-phone" }))) return limited();
+  return json({ ok: true, match: await findReturning(env, p.data) });
 }
 
 /** A returning customer asks for a visit. Same protections as the quote form; the reply never varies. */
@@ -243,7 +332,12 @@ async function submitInner(req: Request, env: Env, deps: Deps): Promise<Response
       return unavailable("database_unavailable");
     }
     if (!known) {
-      const chk = checkQuotePricing(env, parsed.value, (deps.now?.() ?? new Date()).toISOString());
+      const chk = checkQuotePricing(
+        env,
+        parsed.value,
+        (deps.now?.() ?? new Date()).toISOString(),
+        await verifiedMiles(env, parsed.value),
+      );
       if (!chk.ok && chk.kind === "invalid")
         return json(
           {
@@ -483,6 +577,34 @@ async function owner(
         );
       return done ? json({ ok: true }) : fail(404, "not_found", "Not found.");
     }
+  }
+  // Where the owner starts from: private, owner-only, never part of any public answer.
+  if (path === "/api/owner/start-address") {
+    if (method === "PUT") {
+      const p = z
+        .object({ address: line(160) })
+        .strict()
+        .safeParse(await readJson(req, 1024));
+      if (!p.success) return fail(400, "invalid", "That address was not valid.");
+      await putSetting(env, START_ADDRESS_KEY, p.data.address);
+    } else if (method !== "GET") return fail(404, "not_found", "Not found.");
+    return json({ ok: true, address: (await getSetting(env, START_ADDRESS_KEY)) ?? "" });
+  }
+  if (path === "/api/owner/travel-miles" && method === "POST") {
+    const p = z
+      .object({ address: line(200).min(5) })
+      .strict()
+      .safeParse(await readJson(req, 1024));
+    if (!p.success) return fail(400, "invalid", "That address was not valid.");
+    return json({
+      ok: true,
+      miles: await addressMiles(env, p.data.address, deps.fetcher),
+      start: (await getSetting(env, START_ADDRESS_KEY)) ?? "",
+    });
+  }
+  if (path === "/api/owner/push/test" && method === "POST") {
+    const sent = await notifyOwnerDevices(env, "TEST", deps.fetcher);
+    return json({ ok: true, ...sent });
   }
   if (path === "/api/owner/push/config" && method === "GET")
     return json({

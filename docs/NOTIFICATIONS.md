@@ -58,3 +58,9 @@ The signing is unit-tested (`worker/test/worker.test.ts`) and the generator is t
 `EMAIL_BACKUP_ENABLED="false"` by default; uses a Cloudflare `send_email` binding `EMAIL` plus variables `EMAIL_FROM` and `EMAIL_TO`. Generic wording only ("New customer inquiry waiting"), never customer data. Implemented but UNVERIFIED against Cloudflare. Per Cloudflare's docs, on Workers Free the Email Service sends only to _verified destination addresses_ (so Bob's verified Gmail can be the backup destination), is in beta, and has a daily quota that is not published. A failed email never loses the stored inquiry. Do not enable until the owner approves and the destination is verified. The customer is never the sender.
 
 Nothing in this procedure sends a notification by itself; the first one is sent only when a real submission arrives after `PUSH_ENABLED` is `true`.
+
+## Staging
+
+Push is switched on for staging (`worker/wrangler.staging.toml`); production stays off. Set `VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_JWK` and `VAPID_SUBJECT` as Worker **secrets** (dashboard variables are replaced by the next
+deploy). `VAPID_SUBJECT` may be an `https:` address, such as the site's own, instead of an email.

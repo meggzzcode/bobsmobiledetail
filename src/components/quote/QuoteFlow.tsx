@@ -42,6 +42,7 @@ import {
 } from "@/features/quote/flow";
 import {
   fetchLivePricing,
+  fetchTravelMiles,
   getPublicPricing,
   quoteView,
   selectableServices,
@@ -55,7 +56,6 @@ import {
   type EstimateSeen,
   type PricingConfig,
 } from "@/shared/pricing";
-import { writeRemembered, type Remembered } from "@/lib/remembered";
 import { EstimatePanel } from "./Estimate";
 import { FinalSummary } from "./FinalSummary";
 import { StepDetail } from "./StepDetail";
@@ -250,12 +250,8 @@ export function QuoteFlow({
     /** The exact request sent first (kept in memory only, like the form), so it can be acknowledged by replaying it. */
     input: QuoteInquiryInput;
     data: Omit<SuccessData, "reference" | "demo" | "inquiryId">;
-    /** What to save on this phone once it is accepted (null = not asked to). */
-    kept: Remembered | null;
   } | null>(null);
   const [separate, setSeparate] = useState(false);
-  /** Opt-in: nothing is saved in the browser unless the customer ticks the box. */
-  const [remember, setRemember] = useState(false);
   const [keeping, setKeeping] = useState(false);
   /** True while the customer is changing an earlier answer from the summary: Continue becomes "back to summary". */
   const [fromSummary, setFromSummary] = useState(false);
@@ -277,15 +273,41 @@ export function QuoteFlow({
 
   /* ---------------------------------------------------------------- derived pricing view */
   const zipOk = isZip(form.zip.trim());
+  // The full address, once typed, gives a closer distance than the ZIP (live site only).
+  const street = form.street.trim();
+  const city = form.city.trim();
+  const addressKey =
+    !DEMO_MODE && config.travel.kind === "mileage" && street.length >= 3 && city && zipOk
+      ? JSON.stringify([street, city, form.zip.trim()])
+      : "";
+  const [byAddress, setByAddress] = useState<{ key: string; miles: number; sig: string } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!addressKey || step !== 3) return;
+    let live = true;
+    const t = window.setTimeout(() => {
+      const [s, c, z] = JSON.parse(addressKey) as [string, string, string];
+      void fetchTravelMiles({ street: s, city: c, zip: z }).then((r) => {
+        if (live && r) setByAddress({ key: addressKey, ...r });
+      });
+    }, 900);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [addressKey, step]);
+  const exact = byAddress && byAddress.key === addressKey ? byAddress : null;
   const view = useMemo(
     () =>
       quoteView(config, {
+        oneWayMiles: exact?.miles,
         vehicle: form.vehicle,
         serviceId: form.serviceId,
         extraIds: form.extraIds,
         zip: zipOk ? form.zip.trim() : undefined,
       }),
-    [config, form.vehicle, form.serviceId, form.extraIds, form.zip, zipOk],
+    [config, form.vehicle, form.serviceId, form.extraIds, form.zip, zipOk, exact?.miles],
   );
   const fallback = change?.fallback ?? null;
   const estimate: Estimate = fallback?.estimate ?? view.estimate;
@@ -316,6 +338,11 @@ export function QuoteFlow({
         if (f) delete n[f];
       }
       if (keys.includes("contactPreference")) delete n.email;
+      // Unticking the second vehicle hides its fields, so their errors go with them.
+      if (keys.includes("additionalVehicle")) {
+        delete n.vehicle2;
+        delete n.makeModel2;
+      }
       if (keys.includes("serviceId")) {
         delete n.extras;
       }
@@ -510,16 +537,18 @@ export function QuoteFlow({
     sending.current = true;
     setStatus({ kind: "sending" });
     const sentData = snapshot();
-    const kept = remember ? toRemember() : null;
-    const input = toPricedInput(form, {
-      submissionId: submissionId.current,
-      pricingVersion: versionToSend,
-      seen,
-      // A malformed code is dropped here, never sent (the Worker would reject the whole request).
-      partnerRef: cleanPartnerRef(partnerRef),
-    });
+    const input = {
+      ...toPricedInput(form, {
+        submissionId: submissionId.current,
+        pricingVersion: versionToSend,
+        seen,
+        // A malformed code is dropped here, never sent (the Worker would reject the whole request).
+        partnerRef: cleanPartnerRef(partnerRef),
+      }),
+      ...(exact ? { travel: { miles: exact.miles, sig: exact.sig } } : {}),
+    };
     if (firstSent.current?.id !== submissionId.current)
-      firstSent.current = { id: submissionId.current, input, data: sentData, kept };
+      firstSent.current = { id: submissionId.current, input, data: sentData };
     let res;
     try {
       res = await submitter.submit(input, token);
@@ -574,7 +603,7 @@ export function QuoteFlow({
         quoteContent.timeWindows,
       ).id;
     }
-    finish({ ...sentData, reference: ref, demo, inquiryId }, kept);
+    finish({ ...sentData, reference: ref, demo, inquiryId });
     sending.current = false;
   }
 
@@ -601,26 +630,8 @@ export function QuoteFlow({
     };
   }
 
-  /** The answers the returning customer page can use next time. */
-  function toRemember(): Remembered {
-    return {
-      name: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
-      phone: form.phone.trim(),
-      serviceId: form.serviceId === HELP_ME_CHOOSE ? "" : form.serviceId,
-      vehicle: form.vehicle === "other" ? "" : form.vehicle,
-      extras: form.extraIds,
-      location: [form.street, `${form.city.trim()} ${form.zip.trim()}`]
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .join(", ")
-        .slice(0, 120),
-    };
-  }
-
   /** Shows the acknowledgment and clears the request (personal details are dropped once it is accepted). */
-  function finish(d: SuccessData, kept: Remembered | null) {
-    // Only here, after a successful send. An unticked box leaves anything saved earlier alone.
-    if (kept) writeRemembered(kept);
+  function finish(d: SuccessData) {
     onStepChange?.(3);
     setDone(d);
     submissionId.current = newSubmissionId();
@@ -649,7 +660,7 @@ export function QuoteFlow({
     setKeeping(false);
     sending.current = false;
     if (res.ok && res.mode === "live" && res.reference) {
-      finish({ ...first.data, reference: res.reference, demo: false, inquiryId: null }, first.kept);
+      finish({ ...first.data, reference: res.reference, demo: false, inquiryId: null });
       return;
     }
     setStatus({ kind: "failed", outcome: res.ok ? { ok: false, error: "rejected" } : res });
@@ -676,6 +687,8 @@ export function QuoteFlow({
         setForm(r.form);
         setNotices(r.notices);
         fb = null;
+        // Start again from the ZIP, in case the address distance is what no longer matched.
+        setByAddress(null);
         const bad = firstInvalidStep(r.form, cfg.config);
         if (bad && bad.step < 3) {
           setErrors(bad.errors);
@@ -792,7 +805,8 @@ export function QuoteFlow({
             </div>
           )}
 
-          <div className="mt-4 step-in" key={step}>
+          {/* Off until the page can hear it: an answer tapped or typed before that would be lost. */}
+          <fieldset className="mt-4 min-w-0 step-in" key={step} disabled={!hydrated}>
             {step === 1 && (
               <StepVehicle
                 form={form}
@@ -821,7 +835,7 @@ export function QuoteFlow({
                   form={form}
                   set={patch}
                   errors={errors}
-                  travelText={travelNote(config, estimate, zipOk)}
+                  travelText={`${travelNote(config, estimate, zipOk)}${exact ? " Estimated from your address." : ""}`}
                 />
                 {change && (
                   <div
@@ -885,17 +899,6 @@ export function QuoteFlow({
                     </span>
                   </p>
                 )}
-                {!DEMO_MODE && (
-                  <label className="flex min-h-11 items-center gap-2 text-ink">
-                    <input
-                      type="checkbox"
-                      className="size-5 shrink-0 accent-[var(--teal-deep)]"
-                      checked={remember}
-                      onChange={(e) => setRemember(e.target.checked)}
-                    />
-                    Remember me on this phone
-                  </label>
-                )}
                 <Turnstile onToken={setToken} resetKey={tokenResets} />
                 {failed?.error === "conflict" ? (
                   <EarlierRequest
@@ -922,7 +925,7 @@ export function QuoteFlow({
                 )}
               </div>
             )}
-          </div>
+          </fieldset>
 
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
             {step > 1 && (

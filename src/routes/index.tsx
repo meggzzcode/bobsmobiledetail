@@ -140,16 +140,6 @@ function Home() {
                 Text a photo
               </ContactAction>
             </p>
-            <Link
-              to="/returning-customer"
-              className={btn({
-                variant: "outlineLight",
-                className:
-                  "mt-3 w-full border-teal-deep text-teal-deep sm:w-auto sm:self-start lg:mt-4",
-              })}
-            >
-              Returning customer? Book again <Arrow />
-            </Link>
           </div>
           <HeroSettle className="-mx-(--gutter) sm:mx-0 lg:min-h-[36rem]">
             <Photo

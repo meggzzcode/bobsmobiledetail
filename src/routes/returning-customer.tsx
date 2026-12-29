@@ -7,9 +7,8 @@ import { DEMO_MODE } from "@/config/demo";
 import { pricingConfig } from "@/content";
 import { getTurnstileToken } from "@/features/scheduling/turnstile";
 import { formatLocalDateLong } from "@/features/scheduling";
-import { getPublicPlan, sendReturning } from "@/features/members";
-import { readRemembered, writeRemembered, type Remembered } from "@/lib/remembered";
-import type { PublicPlanDto } from "@/shared/plans";
+import { getPublicPlan, lookupReturning, sendReturning } from "@/features/members";
+import type { LookupMatchDto, PublicPlanDto } from "@/shared/plans";
 import {
   applicableExtras,
   extraPriceFor,
@@ -54,7 +53,9 @@ const WINDOWS = [
 /** Today in Georgia (YYYY-MM-DD): a day already gone cannot be asked for. */
 const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-type Errors = Partial<Record<"service" | "name" | "phone" | "form", string>>;
+type Errors = Partial<
+  Record<"vehicle" | "service" | "name" | "phone" | "location" | "form", string>
+>;
 const invalid = (errors: Errors, key: keyof Errors) =>
   errors[key] ? { "aria-invalid": true, "aria-describedby": `err-${key}` } : {};
 const problem = (errors: Errors, key: keyof Errors) =>
@@ -91,26 +92,19 @@ function ReturningPage() {
   const [jumps, setJumps] = useState(0);
   const [token, setToken] = useState("");
   const [member, setMember] = useState<PublicPlanDto | null>(null);
-  const [saved, setSaved] = useState<Remembered | null>(null);
+  /** What the phone + name lookup matched (null = nothing matched yet). */
+  const [found, setFound] = useState<LookupMatchDto | null>(null);
+  const [ask, setAsk] = useState({ phone: "", firstName: "", lastName: "" });
+  const [lookup, setLookup] = useState({ busy: false, message: "" });
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [vehicle, setVehicle] = useState("car");
+  const [vehicle, setVehicle] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [extras, setExtras] = useState<string[]>([]);
   const [location, setLocation] = useState("");
-  const [remember, setRemember] = useState(true);
   const submissionId = useRef("");
 
   useEffect(() => {
-    const r = readRemembered();
-    if (r) {
-      setSaved(r);
-      setName(r.name);
-      setPhone(r.phone);
-      // "" means they were not sure of the type: ask, rather than show a car's price.
-      setVehicle(r.vehicle ?? "car");
-      setLocation(r.location ?? "");
-    }
     const k = new URLSearchParams(window.location.hash.slice(1)).get("k") ?? "";
     if (k) {
       setLink("loading");
@@ -135,8 +129,9 @@ function ReturningPage() {
     when?.focus({ preventScroll: true });
   }, [jumps]);
 
-  // "Last time": Bob's record behind a member's private link, else what this phone sent before.
-  const recorded = member?.last?.service;
+  // "Last time": Bob's record behind a member's private link, else what the lookup matched.
+  const record = member?.last ?? found?.last;
+  const recorded = record?.service;
   // A service Bob has since hidden or paused is not offered again from "last time".
   const switchedOff =
     !!recorded &&
@@ -146,12 +141,10 @@ function ReturningPage() {
   const lastName = switchedOff ? undefined : recorded;
   const lastService = switchedOff
     ? undefined
-    : services.find((s) =>
-        lastName ? s.name.toLowerCase() === lastName.toLowerCase() : s.id === saved?.serviceId,
-      );
+    : services.find((s) => s.name.toLowerCase() === lastName?.toLowerCase());
   const lastTitle = lastName ?? lastService?.name;
   // Add-ons since switched off or removed are dropped: one switch takes them away here too.
-  const lastIds = (member ? (member.last?.extraIds ?? []) : (saved?.extras ?? [])).filter((id) =>
+  const lastIds = (record?.extraIds ?? []).filter((id) =>
     pricingConfig.extras.some((x) => x.id === id && x.active),
   );
   const lastAddOns = lastService
@@ -194,15 +187,17 @@ function ReturningPage() {
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k) ?? "").trim();
     const want = service?.name ?? (serviceId === "last" ? (lastName ?? "") : "");
-    const found: Errors = {
+    const bad: Errors = {
+      ...(vehicle ? {} : { vehicle: "Choose your vehicle." }),
       ...(want ? {} : { service: "Choose a service." }),
       ...(!token && !name.trim() ? { name: "Enter your name." } : {}),
       ...(!token && phone.replace(/\D/g, "").length < 10
         ? { phone: "Enter a 10-digit phone number." }
         : {}),
+      ...(get("location").length < 5 ? { location: "Enter the service address or ZIP code." } : {}),
     };
-    setErrors(found);
-    const first = Object.keys(found)[0];
+    setErrors(bad);
+    const first = Object.keys(bad)[0];
     if (first) {
       document.querySelector<HTMLElement>(`[data-field="${first}"]`)?.focus();
       return;
@@ -228,10 +223,6 @@ function ReturningPage() {
           .filter(Boolean)
           .join(" "),
       });
-      if (!token)
-        writeRemembered(
-          remember ? { name, phone, serviceId, vehicle, extras, location: get("location") } : null,
-        );
       setSent({
         firstName: (member?.firstName || name.trim().split(" ")[0]) ?? "",
         service: want,
@@ -249,18 +240,41 @@ function ReturningPage() {
     }
   }
 
-  function forget() {
-    writeRemembered(null);
-    setSaved(null);
-    setLocation("");
-    setName("");
-    setPhone("");
-    setServiceId("");
-    setExtras([]);
-    setRepeating(false);
+  async function find(e: FormEvent) {
+    e.preventDefault();
+    const firstName = ask.firstName.trim();
+    const last = ask.lastName.trim();
+    if (ask.phone.replace(/\D/g, "").length < 10 || !firstName || !last) {
+      setLookup({ busy: false, message: "Enter your 10-digit phone number, first and last name." });
+      return;
+    }
+    setLookup({ busy: true, message: "" });
+    try {
+      const match = await lookupReturning({
+        turnstileToken: await getTurnstileToken(),
+        phone: ask.phone.trim(),
+        firstName,
+        lastName: last,
+      });
+      if (match) {
+        setFound(match);
+        setName(`${firstName} ${last}`);
+        setPhone(ask.phone.trim());
+        // "" means the type was not recorded: ask, rather than show a car's price.
+        if (match.last) setVehicle(match.last.vehicle);
+      }
+      setLookup({
+        busy: false,
+        message: match
+          ? ""
+          : "We couldn’t match that. Check the spelling and number, or just choose below.",
+      });
+    } catch (err) {
+      setLookup({ busy: false, message: (err as Error).message });
+    }
   }
 
-  const who = member?.firstName || saved?.name.split(" ")[0] || "";
+  const who = member?.firstName || found?.firstName || "";
 
   return (
     <>
@@ -270,11 +284,80 @@ function ReturningPage() {
           <h1 className="h-display mt-2 text-[2.4rem] sm:text-[3.25rem]">
             {who ? `Welcome back, ${who}.` : "Welcome back."}
           </h1>
-          <p className="mt-3 text-lg text-white">Good to have you again.</p>
-          <p className="mt-1 text-mist">
-            Pick what you need. Bob texts you to lock in the time, and you’re not booked until he
-            does.
-          </p>
+          {lastTitle && state !== "sent" && !DEMO_MODE && link !== "loading" && (
+            <div className="step-in mt-4 rounded-xl border-t-4 border-teal bg-white p-5 text-ink shadow-lift">
+              <p className="text-sm text-muted-ink">
+                {member?.last
+                  ? formatLocalDateLong(member.last.date)
+                  : "From your records with Bob"}
+              </p>
+              <p className="mt-1 text-xl font-bold">
+                Last time:{" "}
+                {[
+                  lastTitle,
+                  VEHICLES.find(([id]) => id === vehicle)?.[1],
+                  ...lastAddOns.map((x) => x.name),
+                  member?.last?.also,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
+              <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line-light pt-3">
+                <span className="text-sm text-muted-ink">Today’s price</span>
+                <span className="text-2xl font-bold">
+                  {lastToday === null || unlisted.length ? "Bob confirms" : formatCents(lastToday)}
+                </span>
+              </p>
+              <button type="button" onClick={again} className={`${btn()} mt-3 w-full`}>
+                {repeating ? "Added below ✓" : "Book it again"}
+              </button>
+            </div>
+          )}
+          {!DEMO_MODE && !found && !token && link !== "loading" && state !== "sent" && (
+            <form
+              onSubmit={find}
+              noValidate
+              aria-label="Find my last visit"
+              className="mt-4 space-y-3 rounded-xl border-t-4 border-teal bg-white p-4 text-ink shadow-lift"
+            >
+              {(
+                [
+                  ["phone", "Phone number", "tel", "tel"],
+                  ["firstName", "First name", "text", "given-name"],
+                  ["lastName", "Last name", "text", "family-name"],
+                ] as const
+              ).map(([key, text, type, auto]) => (
+                <label key={key} className={label}>
+                  {text}
+                  <input
+                    type={type}
+                    autoComplete={auto}
+                    maxLength={key === "phone" ? 30 : 60}
+                    value={ask[key]}
+                    onChange={(e) => setAsk({ ...ask, [key]: e.target.value })}
+                    className={field}
+                  />
+                </label>
+              ))}
+              <button type="submit" disabled={lookup.busy} className={`${btn()} w-full`}>
+                {lookup.busy ? "Looking…" : "Find my last visit"}
+              </button>
+              {lookup.message && (
+                <p role="status" className="font-semibold text-ink">
+                  {lookup.message}
+                </p>
+              )}
+            </form>
+          )}
+          {!lastTitle && (
+            <>
+              <p className="mt-3 text-lg text-white">Good to have you again.</p>
+              <p className="mt-1 text-mist">
+                Pick what you need. Bob texts you to lock in the time, and you’re not booked until
+                he does.
+              </p>
+            </>
+          )}
         </div>
       </section>
       <section className="bg-paper pb-12 pt-5">
@@ -302,6 +385,8 @@ function ReturningPage() {
                   value={vehicle}
                   onChange={(e) => setVehicle(e.target.value)}
                   className={field}
+                  data-field="vehicle"
+                  {...invalid(errors, "vehicle")}
                 >
                   {!vehicle && <option value="">Choose your vehicle</option>}
                   {VEHICLES.map(([id, text]) => (
@@ -310,47 +395,8 @@ function ReturningPage() {
                     </option>
                   ))}
                 </select>
+                {problem(errors, "vehicle")}
               </label>
-              {lastTitle && (
-                <div className="step-in overflow-hidden rounded-xl border-t-4 border-teal bg-ink p-5 text-white shadow-lift">
-                  <p className="text-sm text-mist">
-                    Last time
-                    {member?.last ? ` · ${formatLocalDateLong(member.last.date)}` : ""}
-                  </p>
-                  <p className="h-display mt-1 text-3xl">{lastTitle}</p>
-                  {(lastAddOns.length > 0 || member?.last?.also) && (
-                    <ul className="mt-2 flex flex-wrap gap-2">
-                      {[
-                        ...lastAddOns.map((x) => x.name),
-                        ...(member?.last?.also ? [member.last.also] : []),
-                      ].map((text) => (
-                        <li key={text} className="rounded-full bg-white/10 px-3 py-1 text-sm">
-                          + {text}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-white/15 pt-3">
-                    <span className="text-sm text-mist">
-                      Today’s price
-                      {vehicle ? ` · ${VEHICLES.find(([id]) => id === vehicle)?.[1]}` : ""}
-                    </span>
-                    <span className="text-2xl font-bold">
-                      {lastToday === null || unlisted.length
-                        ? "Bob confirms"
-                        : formatCents(lastToday)}
-                    </span>
-                  </p>
-                  <button
-                    type="button"
-                    onClick={again}
-                    className={`${btn()} mt-3 w-full whitespace-normal`}
-                  >
-                    {repeating ? "Added below ✓" : "Request this again"}
-                  </button>
-                </div>
-              )}
-
               <fieldset className="min-w-0 space-y-2">
                 <legend className={heading}>{lastTitle ? "Or choose" : "Choose a service"}</legend>
                 {problem(errors, "service")}
@@ -494,18 +540,10 @@ function ReturningPage() {
                       />
                       {problem(errors, "phone")}
                     </label>
-                    <label className="flex min-h-11 items-center gap-2 text-ink">
-                      <input
-                        type="checkbox"
-                        checked={remember}
-                        onChange={(e) => setRemember(e.target.checked)}
-                      />
-                      Remember me on this phone
-                    </label>
                   </>
                 )}
                 <label className={label}>
-                  Address or ZIP <span className="font-normal text-muted-ink">(optional)</span>
+                  Service address or ZIP
                   <input
                     name="location"
                     value={location}
@@ -513,7 +551,10 @@ function ReturningPage() {
                     autoComplete="street-address"
                     maxLength={120}
                     className={field}
+                    data-field="location"
+                    {...invalid(errors, "location")}
                   />
+                  {problem(errors, "location")}
                 </label>
                 <label className={label}>
                   Anything new? <span className="font-normal text-muted-ink">(optional)</span>
@@ -535,13 +576,8 @@ function ReturningPage() {
               </button>
               <p className="text-center text-sm text-muted-ink">{travelRuleText(pricingConfig)}</p>
               <p className="text-center text-sm text-muted-ink">
-                {saved && !token && (
-                  <button type="button" onClick={forget} className="mr-4 underline">
-                    Not you? Clear
-                  </button>
-                )}
                 <Link to="/request-quote" className="font-semibold underline underline-offset-4">
-                  New here? Book a cleaning
+                  New here? Book your detail
                 </Link>
               </p>
             </form>

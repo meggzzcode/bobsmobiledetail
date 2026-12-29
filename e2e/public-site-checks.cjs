@@ -40,8 +40,8 @@ const ok = (c, m) => {
     );
     await vis(p.getByText(/Serving Paulding and Cobb counties, GA/), "area line");
     const cta = await vis(
-      p.getByRole("link", { name: "Book a cleaning" }).first(),
-      "Book a cleaning",
+      p.getByRole("link", { name: "Book your detail" }).first(),
+      "Book your detail",
     );
     ok(cta.height >= 44, `${w}x${h}: primary button is at least 44px tall (${cta.height})`);
     const call = await vis(

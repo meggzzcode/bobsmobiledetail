@@ -104,6 +104,20 @@ export function Header() {
           </ul>
         </nav>
         <div className="flex shrink-0 items-center gap-3">
+          {/* Bob's photos live on Instagram. Icon only until there is room for the word. */}
+          {business.instagram && (
+            <a
+              href={business.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram (opens in a new tab)"
+              data-testid="header-instagram"
+              className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-teal-deep text-sm font-semibold text-teal-deep hover:bg-teal-deep/10 md:w-auto md:px-4 lg:w-11 lg:px-0 2xl:w-auto 2xl:px-4"
+            >
+              <Instagram className="size-5" aria-hidden="true" />
+              <span className="hidden md:inline lg:hidden 2xl:inline">Instagram</span>
+            </a>
+          )}
           <Link
             to="/returning-customer"
             className={btn({
@@ -126,7 +140,7 @@ export function Header() {
             to="/request-quote"
             className={btn({ variant: "primary", size: "sm", className: "hidden sm:inline-flex" })}
           >
-            Book a cleaning <Arrow />
+            Book your detail <Arrow />
           </Link>
           {/* Native disclosure: opens on the very first tap, before any script has loaded. */}
           <details ref={ref} data-menu className="group/menu lg:hidden">
@@ -182,7 +196,7 @@ export function Header() {
                   onClick={() => closeMenu(false)}
                   className={btn({ variant: "teal", size: "lg", className: "w-full" })}
                 >
-                  Book a cleaning <Arrow />
+                  Book your detail <Arrow />
                 </Link>
                 <p className="mt-4 mb-2 text-sm text-mist">
                   Prefer to call or text Bob? {business.serviceAreaText}
@@ -269,7 +283,7 @@ export function MobileBar() {
             className: "min-h-12 px-3 text-base font-bold",
           })}
         >
-          Book a cleaning <Arrow className="max-[379px]:hidden" />
+          Book your detail <Arrow className="max-[379px]:hidden" />
         </Link>
       </div>
     </aside>
@@ -339,15 +353,17 @@ export function Footer({ compact = false }: { compact?: boolean }) {
         </div>
         <nav aria-label="Footer">
           <ul className="grid grid-cols-2 gap-x-4 md:block">
-            {[...NAV, { to: "/request-quote", label: "Book a cleaning" } as const, ...MORE_NAV].map(
-              (n) => (
-                <li key={n.to}>
-                  <Link to={n.to} className={link}>
-                    {n.label}
-                  </Link>
-                </li>
-              ),
-            )}
+            {[
+              ...NAV,
+              { to: "/request-quote", label: "Book your detail" } as const,
+              ...MORE_NAV,
+            ].map((n) => (
+              <li key={n.to}>
+                <Link to={n.to} className={link}>
+                  {n.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
         <ul>

@@ -145,6 +145,14 @@ export const quoteSchema = z
       .regex(/^p\d+-[0-9a-f]{8,32}$/, "Invalid pricing version")
       .optional(),
     estimateSeen: estimateSeenSchema.nullable().optional(),
+    /** Miles the Worker worked out from the full address, signed so the browser cannot choose its own. */
+    travel: z
+      .object({
+        miles: z.number().int().min(0).max(5000),
+        sig: z.string().regex(/^[0-9a-f]{32}$/),
+      })
+      .strict()
+      .optional(),
     /** Optional partner quote-link code (public form only; resolved server-side, never stored as text). */
     partnerRef: z.string().regex(PARTNER_CODE_RE, "Invalid code").optional(),
   })

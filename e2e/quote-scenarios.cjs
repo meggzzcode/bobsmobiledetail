@@ -8,12 +8,12 @@
  *
  *   A busy parent: SUV, interior mess, text only, no email, flexible timing; the one genuinely compatible upgrade
  *     (Interior Refresh -> Thorough Clean, both interior-focused) is offered, declined, and the selection is kept.
- *   B pickup owner: exterior only. The catalogue has no other exterior-focused service, so NO upgrade is offered;
- *     a pet-hair mention gets an explanation (Bob recommends the right combination), never a silent switch.
- *   C pet owner: pet hair + stains, concerns never buy extras, email contact.
- *   D ZIP outside any configured area: travel stays "to be confirmed", no invented charge; inside and outside
- *     is never answered with an interior-only "good starting point".
- *   E "Help me choose": no price, Not sure concern.
+ *   B pickup owner: exterior only. The catalogue has no other exterior-focused service, so NO upgrade is offered
+ *     and the selection is never switched.
+ *   C pet owner: pet hair extra is only added when chosen, email contact.
+ *   D ZIP with no known distance: travel is confirmed with the price, no invented charge; "Help me choose" never
+ *     names a service for the customer.
+ *   E "Help me choose": no price.
  *   F customer changes their mind: edits vehicle, service and timing from the summary; each Edit returns to the
  *     summary in one tap, keeps every other answer and recalculates.
  * Losing the connection, a deliberate second request and every server-rejected field are exercised against the real
@@ -116,6 +116,8 @@ async function startAt(r, vehicle) {
   const p = r.page;
   await p.goto("/request-quote/");
   await p.getByTestId("quote-flow").waitFor();
+  // The answers stay off until the page's script is running.
+  await p.locator("#quote-form fieldset.step-in:enabled").waitFor();
   await r.choose(radio(p, vehicle));
 }
 
@@ -186,7 +188,7 @@ async function scenarioA(page) {
   );
   const sum = await summaryText(page);
   ok(/Interior Refresh/.test(sum) && /SUV/.test(sum), "A: summary names vehicle and service");
-  ok(/to be confirmed/i.test(sum), "A: summary says travel is still to be confirmed");
+  ok(/Travel\s*Included/.test(sum), "A: a ZIP inside the free distance shows travel included");
   await submit(r);
   // The acknowledgment greets by first name and says the request was received, with the reference.
   const successText = await page.getByTestId("quote-success").textContent();
@@ -196,6 +198,30 @@ async function scenarioA(page) {
       /\S/.test(await page.getByTestId("success-reference").textContent()),
     "A: success",
   );
+  if (LIVE) {
+    // The request just sent is found again by phone + first + last name, on any device.
+    await page.goto("/returning-customer/");
+    ok(
+      (await page.evaluate(() => localStorage.length)) === 0,
+      "A: nothing about the customer is kept in the browser",
+    );
+    const find = async (lastName) => {
+      const form = page.getByRole("form", { name: "Find my last visit" });
+      await form.getByLabel("Phone number").fill("770-555-0100");
+      await form.getByLabel("First name").fill("sam ");
+      await form.getByLabel("Last name").fill(lastName);
+      await form.getByRole("button", { name: "Find my last visit" }).click();
+    };
+    await find("Wrong");
+    await page.getByText(/couldn’t match that/).waitFor();
+    ok(true, "A: a wrong last name is not matched");
+    await find("LEE");
+    await page.getByRole("heading", { name: "Welcome back, Sam." }).waitFor();
+    const last = await page.getByText(/^Last time:/).textContent();
+    ok(/Interior Refresh, SUV/.test(last), `A: returning page knows the last service (${last})`);
+    await page.getByRole("button", { name: "Book it again" }).click();
+    ok(await radio(page, /Interior Refresh/).isChecked(), "A: one tap picks the service again");
+  }
   return r;
 }
 
@@ -211,12 +237,6 @@ async function scenarioB(page) {
     "B: no 'more thorough' upgrade is offered: no other exterior-focused service is configured",
   );
   ok(!(await page.getByTestId("coverage-note").count()), "B: nothing is claimed to be missing");
-  // the customer also mentions pet hair: explain, never switch
-  const note = await page.getByTestId("coverage-note").textContent();
-  ok(
-    /pet hair/.test(note) && /focused on the outside/.test(note) && /right combination/.test(note),
-    "B: pet hair plus Exterior Shine is explained as a combination Bob can recommend",
-  );
   ok(await radio(page, /Exterior Shine/).isChecked(), "B: the selection is never changed for them");
   ok(
     (await page.getByRole("button", { name: /Switch to/ }).count()) === 0,
@@ -277,13 +297,11 @@ async function scenarioD(page) {
   await r.next();
   r.rec("2");
   await stepTo(r, "Service");
-  // The recommendation belongs to "Help me choose" (Q): a customer who already picked a service only leaves notes.
   await r.choose(radio(page, /Help me choose/));
-  await r.choose(check(page, /Inside and outside/));
-  const rec = await page.getByTestId("recommendation").textContent();
   ok(
-    /Express Detail/.test(rec) && !/Thorough Clean|Interior Refresh/.test(rec),
-    "D: inside and outside is answered with the inside-and-out Express Detail, not a single interior service",
+    !(await page.getByTestId("recommendation").count()) &&
+      (await radio(page, /Help me choose/).isChecked()),
+    "D: Help me choose keeps the choice and names no service for them",
   );
   await r.choose(radio(page, /Thorough Clean/));
   await r.next();
@@ -291,7 +309,7 @@ async function scenarioD(page) {
   await stepTo(r, "Contact");
   await finish(r);
   const sum = await summaryText(page);
-  ok(/to be confirmed/i.test(sum), "D: travel still to be confirmed");
+  ok(/Travel\s*Confirmed with your price/.test(sum), "D: travel still to be confirmed");
   ok(!/Estimated total/.test(sum), "D: a subtotal is never shown as a final total");
   ok(/Estimated subtotal/i.test(sum), "D: shown as a subtotal");
   ok(
@@ -309,7 +327,6 @@ async function scenarioE(page) {
   await r.next();
   r.rec("2");
   await stepTo(r, "Service");
-  await r.choose(check(page, /Not sure/));
   await r.choose(radio(page, /Help me choose/));
   ok(
     /personalized/i.test(await page.getByTestId("estimate-panel").first().textContent()),
@@ -340,6 +357,10 @@ async function scenarioF(page) {
   await stepTo(r, "Contact");
   await finish(r);
   ok(/\$130/.test(await summaryText(page)), "F: summary starts at the SUV price");
+  // 29 miles away: 4 miles past the included 25 at $2 each.
+  await page.getByLabel(/^ZIP code/).fill("30303");
+  ok(/\$8(?!\d)/.test(await summaryText(page)), "F: a far ZIP shows the travel estimate");
+  await page.getByLabel(/^ZIP code/).fill("30141");
   // 1. vehicle
   await r.tap(page.getByRole("button", { name: "Edit vehicle" }));
   await stepTo(r, "Vehicle");

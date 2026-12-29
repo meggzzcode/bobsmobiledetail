@@ -116,3 +116,26 @@ export async function fetchLivePricing(
     return null;
   }
 }
+
+/** Miles from the full address (live site only), or null: the ZIP estimate then stands. */
+export async function fetchTravelMiles(
+  address: { street: string; city: string; zip: string },
+  fetcher: typeof fetch = fetch,
+  base: string = API_BASE,
+): Promise<{ miles: number; sig: string } | null> {
+  try {
+    const res = await fetcher(`${base}/api/public/travel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify(address),
+    });
+    const b = (await res.json()) as { miles?: unknown; sig?: unknown };
+    return res.ok && typeof b.miles === "number" && typeof b.sig === "string"
+      ? { miles: b.miles, sig: b.sig }
+      : null;
+  } catch {
+    return null;
+  }
+}

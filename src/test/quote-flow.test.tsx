@@ -22,6 +22,9 @@ import { inquirySchema, type QuoteInquiryInput } from "@/shared/inquiry";
 import { computeEstimate, type PricingConfig, type TravelPolicy } from "@/shared/pricing";
 import { SAMPLE_PRICES, SAMPLE_TRAVEL } from "@/shared/pricing-sample";
 
+// These cases are about a ZIP with no known distance.
+vi.mock("@/content/zip-miles.json", () => ({ default: {} }));
+
 vi.mock("@tanstack/react-router", async (orig) => ({
   ...(await orig<typeof import("@tanstack/react-router")>()),
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,

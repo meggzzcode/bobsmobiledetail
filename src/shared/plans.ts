@@ -53,3 +53,9 @@ export interface PublicPlanDto extends PlanStatusDto {
   firstName: string;
   last: LastVisitDto | null;
 }
+
+/** Answer to the returning-customer lookup: deliberately nothing that identifies or locates the person further. */
+export interface LookupMatchDto {
+  firstName: string;
+  last: { service: string; vehicle: string; extraIds: string[] } | null;
+}

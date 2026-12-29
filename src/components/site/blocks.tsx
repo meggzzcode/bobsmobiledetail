@@ -18,7 +18,7 @@ import { PriceLine } from "./service-catalogue";
 export function FinalCTA({
   title = "Your car deserves a fresh start.",
   body = "Tell Bob a little about your vehicle and he will follow up to discuss pricing and availability.",
-  cta = "Book a cleaning",
+  cta = "Book your detail",
   search,
 }: {
   title?: string;

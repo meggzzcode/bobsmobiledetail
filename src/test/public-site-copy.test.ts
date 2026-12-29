@@ -9,7 +9,7 @@ describe("public site copy (package P)", () => {
     expect(home.hero.lead).toBe(
       "Professional interior and exterior detailing, right at your location.",
     );
-    expect(home.hero.primaryCta).toBe("Book a cleaning");
+    expect(home.hero.primaryCta).toBe("Book your detail");
     expect(business.areaLabel).toMatch(/Counties/);
     expect(business.areaLabel).not.toMatch(/County,/);
     expect(business.serviceAreaPhrase).toMatch(/counties/);

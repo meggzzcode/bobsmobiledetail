@@ -61,6 +61,18 @@ const FIELD = {
     label: "Another vehicle",
     msg: /another vehicle/,
   },
+  vehicle2: {
+    step: 2,
+    err: "vehicle2-err",
+    label: "Second vehicle type",
+    msg: /type of the second vehicle again/,
+  },
+  makeModel2: {
+    step: 2,
+    err: "make-model-2-err",
+    label: "Second vehicle make and model",
+    msg: /shorten the second vehicle/,
+  },
   city: { step: 3, err: "city-err", label: "City", msg: /check your city/ },
   zip: {
     step: 3,
@@ -118,9 +130,12 @@ const ANSWERS = {
   date: DATE,
   time: "morning",
   firstName: "Sam",
+  vehicle2: "truck",
+  makeModel2: "Ford Ranger",
+  lastName: "Lee",
+  street: "12 Sample St",
   phone: "(770) 555-0100",
   contactPreference: "text",
-  email: "sam@example.com",
   notes: "Gate code is 1234",
 };
 
@@ -140,6 +155,8 @@ const radio = (p, n) => labelled(p.getByRole("radio", { name: n }));
 const check = (p, n) => labelled(p.getByRole("checkbox", { name: n }));
 const cont = (p) => p.getByRole("button", { name: /Continue/ }).click();
 const heading = (p) => p.getByTestId("step-heading");
+// The email box only exists when email is the contact method.
+const EMAIL = "sam@example.com";
 const retype = async (loc, v) => {
   await loc.fill(v === "" ? "x" : v.slice(0, -1));
   await loc.fill(v);
@@ -149,6 +166,8 @@ const onStep = (p, n) => heading(p).filter({ hasText: HEADINGS[n] }).waitFor();
 async function fillAll(page, o = {}) {
   await page.goto("/request-quote/");
   await page.getByTestId("quote-flow").waitFor();
+  // The answers stay off until the page's script is running.
+  await page.locator("#quote-form fieldset.step-in:enabled").waitFor();
   await radio(page, "SUV / Crossover").check({ force: true });
   await page.locator("#make-model").fill(ANSWERS.makeModel);
   await cont(page);
@@ -157,7 +176,7 @@ async function fillAll(page, o = {}) {
   if (o.extras !== false) await check(page, /Pet hair removal/).check({ force: true });
   await check(page, /Another vehicle needs cleaning/).check({ force: true });
   await radio(page.getByTestId("vehicle-2"), "Pickup truck").check({ force: true });
-  await page.getByLabel(/^Second vehicle make and model/).fill("Ford Ranger");
+  await page.getByLabel(/^Second vehicle make and model/).fill(ANSWERS.makeModel2);
   await cont(page);
   await onStep(page, 3);
   await page.getByLabel(/^City/).fill(ANSWERS.city);
@@ -166,10 +185,13 @@ async function fillAll(page, o = {}) {
   await page.getByLabel(/^Preferred date/).fill(ANSWERS.date);
   await radio(page, /Morning/).check({ force: true });
   await page.getByLabel(/^First name/).fill(ANSWERS.firstName);
-  await page.getByLabel(/^Last name/).fill("Lee");
-  await page.getByLabel(/^Street address/).fill("12 Sample St");
+  await page.getByLabel(/^Last name/).fill(ANSWERS.lastName);
+  await page.getByLabel(/^Street address/).fill(ANSWERS.street);
   await page.getByLabel(/^Phone number/).fill(ANSWERS.phone);
-  await radio(page, "Text").check({ force: true });
+  if (o.email) {
+    await radio(page, "Email").check({ force: true });
+    await page.locator("#email").fill(EMAIL);
+  } else await radio(page, "Text").check({ force: true });
   await page.getByRole("button", { name: /Anything else Bob should know/ }).click();
   await page.locator("#notes").fill(ANSWERS.notes);
 }
@@ -191,6 +213,8 @@ const readStep = (page) =>
       out.service = checkedVals("service")[0] ?? "";
       out.extras = checkedVals("extras");
       out.additionalVehicle = checkedVals("additionalVehicle").length === 1;
+      out.vehicle2 = checkedVals("vehicle2")[0] ?? "";
+      out.makeModel2 = val("#make-model-2");
     }
     if (document.querySelector("#city")) {
       out.city = val("#city");
@@ -198,6 +222,8 @@ const readStep = (page) =>
       out.date = val("#date");
       out.time = checkedVals("time")[0] ?? "";
       out.firstName = val("#firstName");
+      out.lastName = val("#lastName");
+      out.street = val("#street");
       out.phone = val("#phone");
       out.contactPreference = checkedVals("contactPreference")[0] ?? "";
       out.email = val("#email");
@@ -290,6 +316,24 @@ const CASES = [
       await check(p, /Another vehicle needs cleaning/).check({ force: true });
     },
   },
+  {
+    name: "vehicle2",
+    fields: ["vehicle2"],
+    code: "invalid_input",
+    mutate: INQ((i) => (i.vehicle2 = "bike")),
+    fix: async (p) => {
+      const second = p.getByTestId("vehicle-2");
+      await radio(second, "SUV / Crossover").check({ force: true });
+      await radio(second, "Pickup truck").check({ force: true });
+    },
+  },
+  {
+    name: "makeModel2",
+    fields: ["makeModel2"],
+    code: "invalid_input",
+    mutate: INQ((i) => (i.makeModel2 = "x".repeat(81))),
+    fix: (p) => retype(p.getByLabel(/^Second vehicle make and model/), ANSWERS.makeModel2),
+  },
   // step 3
   {
     name: "zip",
@@ -353,8 +397,9 @@ const CASES = [
     name: "email",
     fields: ["email"],
     code: "invalid_input",
+    email: true,
     mutate: INQ((i) => (i.email = "not-an-email")),
-    fix: (p) => retype(p.locator("#email"), ANSWERS.email),
+    fix: (p) => retype(p.locator("#email"), EMAIL),
   },
   {
     name: "notes",
@@ -536,8 +581,12 @@ async function runCase(browser, vp, c, session) {
   const field = FIELD_OF[c.name] ?? c.name;
   const label = `${vp.width}px ${c.name}`;
   const { page, log, errors } = await openPage(session.ctx, c.mutate);
-  await fillAll(page, { extras: c.extras });
-  const answersBefore = { ...ANSWERS, ...(c.extras === false ? { extras: [] } : {}) };
+  await fillAll(page, { extras: c.extras, email: c.email });
+  const answersBefore = {
+    ...ANSWERS,
+    ...(c.extras === false ? { extras: [] } : {}),
+    ...(c.email ? { contactPreference: "email", email: EMAIL } : {}),
+  };
   const estBefore = await estimateText(page);
   const stored0 = await session.total();
   await sendEnabled(page);
@@ -692,7 +741,9 @@ async function runPricing(browser, vp, session, name, mutate) {
   ok(
     answers.city === ANSWERS.city &&
       answers.zip === ANSWERS.zip &&
-      answers.email === ANSWERS.email &&
+      answers.street === ANSWERS.street &&
+      answers.lastName === ANSWERS.lastName &&
+      answers.contactPreference === ANSWERS.contactPreference &&
       answers.notes === ANSWERS.notes,
     `${label}: answers kept`,
   );

@@ -17,6 +17,7 @@ import { managerHead } from "@/components/manager/head";
 import { LoadGate, formatDay, inquiryTitle } from "@/components/manager/ui";
 import { FindCustomer } from "@/components/manager/FindCustomer";
 import { HomeToday } from "@/components/manager/HomeToday";
+import { HomeAppPrompt } from "@/components/manager/InstallApp";
 import { buildAgenda, greeting, visitCounts } from "@/components/manager/schedule/agenda";
 import { visitLink } from "@/features/manager/links";
 import { useOpportunitySummary } from "@/features/opportunities/hooks";
@@ -125,6 +126,8 @@ function ManagerHome() {
           {hydrated ? formatLocalDateLong(today) : "Today"}
         </p>
       </header>
+
+      {!DEMO_MODE && <HomeAppPrompt />}
 
       {problem && (
         <p

@@ -2,7 +2,7 @@
   "hero": {
     "eyebrow": "Local mobile car detailing",
     "lead": "Professional interior and exterior detailing, right at your location.",
-    "primaryCta": "Book a cleaning",
+    "primaryCta": "Book your detail",
     "secondaryCta": "Explore our services"
   },
   "trust": {
@@ -37,7 +37,7 @@
     "heading": "Three simple steps.",
     "steps": [
       {
-        "title": "Book a cleaning",
+        "title": "Book your detail",
         "body": "Tell Bob about your vehicle and where you are."
       },
       {
@@ -50,7 +50,7 @@
       }
     ],
     "notice": "Nothing is booked until Bob confirms it.",
-    "cta": "Book a cleaning"
+    "cta": "Book your detail"
   },
   "meet": {
     "eyebrow": "Meet Bob",
@@ -66,6 +66,6 @@
   "finalCta": {
     "heading": "Your car deserves a fresh start.",
     "body": "Tell Bob a little about your vehicle and he will follow up to discuss pricing and availability.",
-    "cta": "Book a cleaning"
+    "cta": "Book your detail"
   }
 }

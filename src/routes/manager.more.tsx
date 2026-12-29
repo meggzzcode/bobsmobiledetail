@@ -6,7 +6,9 @@ import { managerHead } from "@/components/manager/head";
 import { DemoPill, formatWhen } from "@/components/manager/ui";
 import { btn } from "@/components/site/btn";
 import { DEMO_MODE } from "@/config/demo";
-import { signOut, usePush } from "@/features/manager/pwa";
+import { signOut, useInstall, usePush } from "@/features/manager/pwa";
+import { InstallGuide } from "@/components/manager/InstallApp";
+import { StartAddressCard } from "@/components/manager/StartAddressCard";
 import { useRetentionSettings } from "@/features/manager/source";
 import { HealthCard, RetentionCard } from "@/components/manager/SettingsCards";
 import { ExportButton } from "@/components/manager/ExportButton";
@@ -98,10 +100,10 @@ function Toggle({
 }
 
 const PUSH_COPY = {
-  unsupported:
-    "This browser can't receive notifications yet. On iPhone, first add the app to your Home Screen (Share → Add to Home Screen), then open it from there.",
-  denied:
-    "Notifications are blocked for this app. Turn them on in your phone's Settings, then come back.",
+  unsupported: "This browser can't receive notifications.",
+  homescreen: "Add to Home Screen first, then open the app from its new icon.",
+  disabled: "Notifications are not switched on for this site.",
+  denied: "Blocked. Turn notifications on in your phone's Settings, then come back.",
   error: "We couldn't change notifications just now. Check your connection and try again.",
   off: "Notifications are off on this phone.",
   on: "Notifications are on for this phone.",
@@ -110,11 +112,15 @@ const PUSH_COPY = {
 
 /** Real notification control (production). Asks permission only when the owner taps the button. */
 function LivePush() {
-  const { state, enable, disable } = usePush();
+  const { state, enable, disable, test } = usePush();
+  const app = useInstall();
+  const [sent, setSent] = useState("");
+  // On an iPhone, notifications only exist inside the installed app.
+  const shown = state === "unsupported" && app.ios && !app.standalone ? "homescreen" : state;
   return (
     <div className="space-y-3 rounded-lg border border-line-light bg-white p-4">
       <p role="status" className="text-ink">
-        {PUSH_COPY[state]}
+        {PUSH_COPY[shown]}
       </p>
       <p className="text-sm text-muted-ink">
         A notification only tells you something is waiting. Open the app to read the details —
@@ -122,24 +128,50 @@ function LivePush() {
       </p>
       <div className="flex flex-wrap gap-2">
         {state === "on" ? (
-          <button
-            type="button"
-            onClick={disable}
-            className={btn({ variant: "outlineLight", size: "sm" })}
-          >
-            Turn off on this phone
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                void test().then((ok) =>
+                  setSent(
+                    ok ? "Sent. It looks like a new-request alert." : "The test could not be sent.",
+                  ),
+                )
+              }
+              className={btn({ variant: "primary", size: "sm" })}
+            >
+              Send a test
+            </button>
+            <button
+              type="button"
+              onClick={disable}
+              className={btn({ variant: "outlineLight", size: "sm" })}
+            >
+              Turn off on this phone
+            </button>
+          </>
         ) : (
           <button
             type="button"
             onClick={enable}
-            disabled={state === "busy" || state === "unsupported" || state === "denied"}
+            disabled={state !== "off" && state !== "error"}
             className={btn({ variant: "primary", size: "sm" })}
           >
             Turn on notifications
           </button>
         )}
       </div>
+      {sent && (
+        <p role="status" className="text-sm text-ink">
+          {sent}
+        </p>
+      )}
+      <details>
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-teal-deep underline underline-offset-4">
+          How to add this to your phone
+        </summary>
+        <InstallGuide />
+      </details>
     </div>
   );
 }
@@ -308,6 +340,10 @@ function MorePage() {
               </button>
             </>
           )}
+        </Fold>
+
+        <Fold id="start" title="Where I start from" summary="Private. Used for travel miles">
+          <StartAddressCard />
         </Fold>
 
         <h2 className="pt-4 text-sm font-semibold text-muted-ink">For your website helper</h2>

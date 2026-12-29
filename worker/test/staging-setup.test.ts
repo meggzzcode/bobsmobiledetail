@@ -24,14 +24,14 @@ describe("staging Wrangler configuration", () => {
   it("matches the intended staging target with no placeholders", () => {
     expect(validateStagingConfig(toml)).toEqual([]);
   });
-  it("keeps submissions, push and email disabled and VAPID optional", () => {
+  it("keeps email disabled, push on for test devices, and no VAPID value in the file", () => {
     expect(toml).toMatch(/SUBMISSIONS_ENABLED = "(true|false)"/);
-    expect(toml).toMatch(/PUSH_ENABLED = "false"/);
+    expect(toml).toMatch(/PUSH_ENABLED = "true"/);
     expect(toml).toMatch(/EMAIL_BACKUP_ENABLED = "false"/);
     expect(toml).not.toMatch(/^\s*VAPID_(PUBLIC_KEY|SUBJECT)\s*=/m);
   });
   it.each([
-    ['PUSH_ENABLED = "false"', 'PUSH_ENABLED = "true"', /PUSH_ENABLED/],
+    ['PUSH_ENABLED = "true"', 'PUSH_ENABLED = "yes"', /PUSH_ENABLED/],
     ["preview_urls = false", "preview_urls = true", /preview_urls/],
     ["run_worker_first = true", "run_worker_first = false", /run_worker_first/],
     ['ENVIRONMENT = "staging"', 'ENVIRONMENT = "production"', /ENVIRONMENT/],

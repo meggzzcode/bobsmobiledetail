@@ -96,6 +96,18 @@ export function RequestSent({ data }: { data: SentRequest }) {
         ))}
       </ol>
 
+      <p className="mt-4 text-center text-ink" data-testid="follow-up">
+        Not heard back within a day?{" "}
+        <ContactAction
+          kind="text"
+          body={`Hi Bob, following up on my ${data.service} request: `}
+          ariaLabel="Text Bob about your request"
+          className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+        >
+          Text Bob
+        </ContactAction>
+      </p>
+
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <ContactAction
           kind="text"

@@ -321,6 +321,18 @@ describe("mandatory configuration and launch switches", () => {
     delete env.SUBMISSIONS_ENABLED;
     expect((await submit(o)).status).toBe(503);
   });
+  it("push works behind the staging sign-in: owner reads the key and saves a subscription", async () => {
+    env.PUSH_ENABLED = "true";
+    env.VAPID_PUBLIC_KEY = "test-public-key";
+    const o = await session(OWNER_KEY);
+    const cfg = await (await ownerCall("/api/owner/push/config", o)).json();
+    expect(cfg).toMatchObject({ enabled: true, publicKey: "test-public-key" });
+    const saved = await ownerCall("/api/owner/push/subscription", o, "POST", {
+      endpoint: "https://web.push.apple.com/fictional",
+      keys: { p256dh: "p".repeat(87), auth: "a".repeat(22) },
+    });
+    expect(saved.status).toBeLessThan(300);
+  });
   it("push stays off: owner push config reports nothing usable while PUSH_ENABLED is not true", async () => {
     const o = await session(OWNER_KEY);
     const cfg = (await (await ownerCall("/api/owner/push/config", o)).json()) as {

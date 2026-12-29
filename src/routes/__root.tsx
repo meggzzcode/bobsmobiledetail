@@ -34,7 +34,7 @@ function NotFoundComponent() {
             Return home
           </Link>
           <Link to="/request-quote" className={btn({ variant: "outlineDark" })}>
-            Book a cleaning
+            Book your detail
           </Link>
         </div>
       </div>
@@ -143,6 +143,14 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // "Remember me" was removed: clear the customer details an earlier version saved on this device.
+  useEffect(() => {
+    try {
+      localStorage.removeItem("bmd-returning");
+    } catch {
+      /* storage blocked: nothing was saved either */
+    }
+  }, []);
   // The owner Business Manager has its own app frame, without the public header, footer or contact bar.
   const isManager = useRouterState({ select: (s) => s.location.pathname.startsWith("/manager") });
   const isQuote = useRouterState({

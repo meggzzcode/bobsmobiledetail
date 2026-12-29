@@ -59,6 +59,8 @@ export function checkQuotePricing(
   env: Pick<Env, "ENVIRONMENT" | "STAGING_SHOW_PRICES">,
   v: QuoteInquiryInput,
   nowIso: string,
+  /** Verified miles from the full address; without it the ZIP table applies. */
+  oneWayMiles?: number,
 ): PricingCheck {
   if (!isPricingAware(v)) return { ok: true, snapshot: null, serviceName: "" };
   if (v.pricingVersion === undefined)
@@ -69,6 +71,7 @@ export function checkQuotePricing(
     serviceId: v.serviceId ?? "",
     extraIds: v.extras ?? [],
     zip: v.zip,
+    oneWayMiles,
   };
   const problems = validateSelection(config, selection);
   const changed = (): PricingCheck => {

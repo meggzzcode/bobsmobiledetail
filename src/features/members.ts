@@ -1,6 +1,6 @@
 /** Browser calls for memberships. Live Worker only (the static demonstration stores nothing). */
 import { API_BASE } from "@/config/runtime";
-import type { MemberDto, PublicPlanDto } from "@/shared/plans";
+import type { LookupMatchDto, MemberDto, PublicPlanDto } from "@/shared/plans";
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -42,3 +42,12 @@ export const sendReturning = (body: Record<string, string | string[]>) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+
+export const lookupReturning = async (body: Record<string, string>) =>
+  (
+    await call<{ match: LookupMatchDto | null }>("/api/returning/lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  ).match;

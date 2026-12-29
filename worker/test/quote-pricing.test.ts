@@ -594,7 +594,9 @@ describe("public pricing endpoint", () => {
     const s = (await import("../../src/content/services.json")).default;
     const e = (await import("../../src/content/extras.json")).default;
     const t = (await import("../../src/content/travel.json")).default;
+    const z = (await import("../../src/content/zip-miles.json")).default;
     const site = buildPricingConfig({
+      zipMiles: z,
       services: fillFile("services", s),
       extras: fillFile("extras", e),
       travel: fillFile("travel", t),

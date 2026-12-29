@@ -138,7 +138,9 @@ if (problems.length)
   stop(
     `${STAGING.config} does not match the intended staging target:\n  - ${problems.join("\n  - ")}`,
   );
-say(`  ${STAGING.config} OK (staging, ${STAGING.origin}, submissions/push/email disabled)`);
+say(
+  `  ${STAGING.config} OK (staging, ${STAGING.origin}, production switches untouched; email disabled)`,
+);
 const cms = validateCmsConfig(readFileSync(".pages.yml", "utf8"), (p) =>
   JSON.parse(readFileSync(p, "utf8")),
 );
@@ -286,7 +288,7 @@ say(
   `  Migrations   ${todo.length ? todo.join(", ") : "none pending"}\n  Secrets      uploading ${Object.keys(upload).join(", ") || "none (existing kept)"}`,
 );
 say(
-  "  Switches     submissions OFF · push OFF · email OFF · preview URLs OFF · sign-in required for every page",
+  "  Switches     submissions per config · push per config · email OFF · preview URLs OFF · sign-in required for every page",
 );
 if (
   (await ask(

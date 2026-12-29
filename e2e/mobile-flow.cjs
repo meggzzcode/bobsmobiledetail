@@ -51,14 +51,21 @@ const inView = (page, sel) =>
     const p = await newPage(browser, w, h);
     await p.goto("/");
     await p.waitForLoadState("networkidle");
-    const quoteBtn = p.getByRole("link", { name: /Book a cleaning/ }).first();
+    const quoteBtn = p.getByRole("link", { name: /Book your detail/ }).first();
     const bb = await quoteBtn.boundingBox();
     ok(
       !!bb && bb.y + bb.height <= h - 60,
-      `${w}x${h}: "Book a cleaning" is on the first screen above the action bar`,
+      `${w}x${h}: "Book your detail" is on the first screen above the action bar`,
     );
     ok(await p.locator("h1").isVisible(), `${w}x${h}: headline visible`);
     ok(await noOverflow(p), `${w}x${h}: no horizontal overflow on home`);
+    for (const [name, el] of [
+      ["Instagram button", p.getByTestId("header-instagram")],
+      ["menu", p.locator("details[data-menu] summary")],
+    ]) {
+      const box = await el.boundingBox();
+      ok(!!box && box.x >= 0 && box.x + box.width <= w, `${w}x${h}: header ${name} is on screen`);
+    }
     await p.context().close();
   }
 
@@ -286,6 +293,7 @@ const inView = (page, sel) =>
   {
     const p = await newPage(browser);
     await p.goto("/our-work/");
+    await p.waitForLoadState("networkidle"); // the buttons work once the page has loaded its script
     const grid = p
       .locator("ul")
       .filter({ has: p.locator("button[aria-label^='View larger']") })

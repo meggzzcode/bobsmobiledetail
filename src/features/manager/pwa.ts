@@ -2,8 +2,62 @@ import { useCallback, useEffect, useState } from "react";
 import { DEMO_MODE, STAGING } from "@/config/demo";
 import { ownerApi } from "./source";
 
+type InstallPrompt = Event & { prompt: () => Promise<unknown> };
+/** Android's install offer, kept until the owner taps the button (it can arrive before Home is shown). */
+let deferred: InstallPrompt | null = null;
+/** The only thing kept about installing: "I've done this". */
+export const INSTALLED_KEY = "bmd-manager-installed";
+
+const isStandalone = () =>
+  window.matchMedia?.("(display-mode: standalone)").matches === true ||
+  (navigator as { standalone?: boolean }).standalone === true;
+const isIos = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+/** Where this browser stands. Everything is false/null until the page has loaded in the browser. */
+export function useInstall() {
+  const [s, setS] = useState({ ready: false, standalone: false, ios: false, done: false });
+  const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
+  useEffect(() => {
+    let done = false;
+    try {
+      done = localStorage.getItem(INSTALLED_KEY) === "1";
+    } catch {
+      /* storage blocked: the card just stays */
+    }
+    setS({ ready: true, standalone: isStandalone(), ios: isIos(), done });
+    const on = () => setPrompt(deferred);
+    on();
+    window.addEventListener("bmd-installable", on);
+    return () => window.removeEventListener("bmd-installable", on);
+  }, []);
+  const markDone = () => {
+    try {
+      localStorage.setItem(INSTALLED_KEY, "1");
+    } catch {
+      /* hidden for this visit only */
+    }
+    setS((v) => ({ ...v, done: true }));
+  };
+  const install = prompt
+    ? () => {
+        void prompt.prompt();
+        deferred = null;
+        setPrompt(null);
+      }
+    : null;
+  return { ...s, install, markDone };
+}
+
 /** Registers the owner-only service worker (scope /manager/). Never runs on public pages or in the demo. */
 export function registerManagerSw() {
+  if (typeof window !== "undefined")
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferred = e as InstallPrompt;
+      window.dispatchEvent(new Event("bmd-installable"));
+    });
   if (DEMO_MODE || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
   void navigator.serviceWorker.register("/manager/sw.js", { scope: "/manager/" }).catch(() => {});
 }
@@ -11,6 +65,7 @@ export function registerManagerSw() {
 export type PushState =
   | "unsupported" // browser cannot do web push (e.g. iPhone not yet added to Home Screen)
   | "denied" // permission blocked in system/browser settings
+  | "disabled" // not switched on for this site
   | "off"
   | "on"
   | "busy"
@@ -22,7 +77,7 @@ const toKey = (b64: string) => {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
 
-export function usePush() {
+export function usePush(active = true) {
   const [state, setState] = useState<PushState>("busy");
   const supported =
     typeof window !== "undefined" &&
@@ -31,12 +86,19 @@ export function usePush() {
     "Notification" in window;
 
   const refresh = useCallback(async () => {
+    if (!active) return;
+    try {
+      const cfg = await ownerApi<{ enabled: boolean }>("/api/owner/push/config");
+      if (cfg.enabled === false) return setState("disabled");
+    } catch {
+      /* offline or signed out: report what the browser knows */
+    }
     if (!supported) return setState("unsupported");
     if (Notification.permission === "denied") return setState("denied");
     const reg = await navigator.serviceWorker.getRegistration("/manager/");
     const sub = await reg?.pushManager.getSubscription();
     setState(sub && Notification.permission === "granted" ? "on" : "off");
-  }, [supported]);
+  }, [supported, active]);
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -85,7 +147,17 @@ export function usePush() {
     }
   }, []);
 
-  return { state, enable, disable };
+  /** Sends a real push to every registered phone; true when at least one was accepted. */
+  const test = useCallback(async () => {
+    try {
+      const r = await ownerApi<{ sent: number }>("/api/owner/push/test", { method: "POST" });
+      return r.sent > 0;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  return { state, enable, disable, test };
 }
 
 /** Sign out: drop worker caches, then end the Cloudflare Access session. */

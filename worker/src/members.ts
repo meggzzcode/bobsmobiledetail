@@ -1,4 +1,4 @@
-/** Memberships: the owner's plan list, the customer's private plan page, and the returning-customer request. */
+/** Memberships: the owner's plan list, the customer's private plan page, and the returning-customer lookup and request. */
 import { z } from "zod";
 import {
   GEORGIA_TZ,
@@ -9,7 +9,13 @@ import {
   todayInGeorgia,
   type InquiryInput,
 } from "../../src/shared/inquiry";
-import { planById, type MemberDto, type PlanStatusDto } from "../../src/shared/plans";
+import { normalizePhone } from "../../src/shared/normalize";
+import {
+  planById,
+  type LookupMatchDto,
+  type MemberDto,
+  type PlanStatusDto,
+} from "../../src/shared/plans";
 import { fail, json, readJson } from "./http";
 import { storeInquiry } from "./inquiries";
 import type { Env } from "./types";
@@ -200,6 +206,80 @@ export async function memberContact(env: Env, token: string) {
   )
     .bind(token)
     .first<{ name: string; phone: string }>();
+}
+
+export const lookupSchema = z
+  .object({
+    turnstileToken: z.string().max(4096).default(""),
+    phone: z.string().trim().max(30).refine(isValidPhone),
+    firstName: line(60).min(1),
+    lastName: line(60).min(1),
+  })
+  .strict();
+
+const nameKey = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * "Find my last visit": phone AND first name AND last name must all match one stored request. Only records under
+ * that name are read (never everything on the number), and only the first name plus configured service, vehicle
+ * type and extra ids go back: no address, contact details, notes or other free text. null = no match.
+ */
+export async function findReturning(
+  env: Env,
+  input: z.infer<typeof lookupSchema>,
+): Promise<LookupMatchDto | null> {
+  const wanted = nameKey(`${input.firstName} ${input.lastName}`);
+  const { results } = await env.DB.prepare(
+    `SELECT id, name, details FROM inquiries WHERE kind = 'quote' AND phone_norm = ?
+     ORDER BY created_at DESC LIMIT 50`,
+  )
+    .bind(normalizePhone(input.phone))
+    .all<{ id: string; name: string; details: string }>();
+  const mine = (results ?? []).filter((r) => nameKey(r.name) === wanted);
+  if (!mine.length) return null;
+  const firstName = mine[0]!.name
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, nameKey(input.firstName).length);
+
+  const { config } = canonicalPricing(env);
+  const done = await env.DB.prepare(
+    `SELECT service, inquiry_id FROM appointments
+     WHERE status = 'completed' AND service <> '' AND inquiry_id IN (${mine.map(() => "?").join(",")})
+     ORDER BY start_at DESC LIMIT 1`,
+  )
+    .bind(...mine.map((r) => r.id))
+    .first<{ service: string; inquiry_id: string }>();
+  let id = done?.inquiry_id ?? "";
+  let service = done
+    ? config.services.find((s) => s.name.toLowerCase() === done.service.toLowerCase())
+    : undefined;
+  if (!done) {
+    // No completed visit yet: the newest request that named a service.
+    for (const r of mine) {
+      let asked = "";
+      try {
+        asked = String((JSON.parse(r.details) as { serviceId?: string }).serviceId ?? "");
+      } catch {
+        /* unreadable details: no service to offer */
+      }
+      service = config.services.find((s) => s.id === asked);
+      if (service) {
+        id = r.id;
+        break;
+      }
+    }
+  }
+  if (!service) return { firstName, last: null };
+  const added = await addOns(env, id);
+  return {
+    firstName,
+    last: {
+      service: service.name,
+      vehicle: ["car", "suv", "truck", "large-suv"].includes(added.vehicle) ? added.vehicle : "",
+      extraIds: added.extraIds.filter((x) => config.extras.some((e) => e.id === x)),
+    },
+  };
 }
 
 export const returningSchema = z

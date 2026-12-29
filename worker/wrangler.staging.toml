@@ -23,11 +23,11 @@ AUTH_MODE = "session"
 ALLOWED_ORIGIN = "https://bobs-detail-staging.green-tree-62df.workers.dev"
 SUBMISSIONS_ENABLED = "true"   # staging only, owner authorised in writing 2026-12-27; fictional details only
 STAGING_SHOW_PRICES = "true"   # MUST equal VITE_STAGING_SHOW_PRICES of the static build (else every quote answers pricing_changed)
-PUSH_ENABLED = "false"          # stays false until notification testing is authorized
+PUSH_ENABLED = "true"           # staging only, owner authorised 2026-12-28; production stays off
 EMAIL_BACKUP_ENABLED = "false"  # deferred
 RETENTION_DAYS = "30"
-# VAPID_PUBLIC_KEY / VAPID_SUBJECT / VAPID_PRIVATE_JWK are intentionally absent: push is disabled and they are
-# optional until notification testing is authorized.
+# VAPID_PUBLIC_KEY / VAPID_SUBJECT / VAPID_PRIVATE_JWK are set as Worker secrets at publish time, never here
+# (secrets survive a deploy; dashboard variables would be replaced by this file). Without them nothing is sent.
 
 [[d1_databases]]
 binding = "DB"

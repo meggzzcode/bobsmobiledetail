@@ -135,7 +135,7 @@ export function PartnerPromo({
           note="Customers who book through this link are tagged with this partnership."
           url={referralUrl(origin, linkCode)}
           origin={origin}
-          shareText={`Want your car detailed? Book a cleaning with ${business.name}: ${referralUrl(origin, linkCode)}`}
+          shareText={`Want your car detailed? Book your detail with ${business.name}: ${referralUrl(origin, linkCode)}`}
         />
       )}
       {!community && !linkCode && (

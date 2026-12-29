@@ -287,7 +287,8 @@ describe("labels and acknowledgment wording", () => {
     );
     const texts = actions.filter((t) => /Text Bob/i.test(t));
     const calls = actions.filter((t) => /Call Bob/i.test(t));
-    expect(texts.length).toBe(1); // "Text Bob photos"
+    expect(texts.length).toBe(2); // "Text Bob photos" and the "not heard back" line
+    expect(screen.getByTestId("follow-up")).toHaveTextContent("Not heard back within a day?");
     expect(calls.length).toBe(0); // the compact footer (every quote page, rendered by the shell) carries Call/Text Bob
   });
 
