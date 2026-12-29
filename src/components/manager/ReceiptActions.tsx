@@ -56,7 +56,7 @@ export function ReceiptActions({
     return <p className="text-sm text-muted-ink">Add the price to this job to text a receipt.</p>;
 
   const link = (key: string) =>
-    `${window.location.origin}/my-visit/#k=${DEMO_MODE ? "sample" : key}`;
+    `${typeof window === "undefined" ? "" : window.location.origin}/my-visit/#k=${DEMO_MODE ? "sample" : key}`;
   const save = (key: string, replace = false) => {
     setError("");
     setNote("");
