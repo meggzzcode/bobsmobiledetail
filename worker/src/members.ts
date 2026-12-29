@@ -305,6 +305,7 @@ export const returningSchema = z
     note: para(500).default(""),
     /** Where Bob should come: an address or just a ZIP. */
     location: line(120).default(""),
+    source: line(130).optional(),
   })
   .strict();
 
@@ -355,6 +356,7 @@ export async function storeReturning(
     recurring: false,
     notes: v.note ? `Returning customer. ${v.note}` : "Returning customer.",
     vehicle: v.vehicle as never,
+    ...(v.source ? { source: v.source } : {}),
   } as InquiryInput;
   return storeInquiry(env, request, derived);
 }

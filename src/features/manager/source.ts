@@ -82,6 +82,7 @@ export function dtoToInquiry(d: OwnerInquiryDto): Inquiry {
     email: d.email,
     location: d.location,
     notes: str(x["notes"]),
+    cameFrom: str(x["source"]),
     origin: "live" as const,
     completion: d.completion,
     addedBy: d.origin,

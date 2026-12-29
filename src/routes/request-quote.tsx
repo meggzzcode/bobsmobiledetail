@@ -52,7 +52,7 @@ function QuotePage() {
                 <p className="eyebrow text-teal">Book your detail</p>
                 <h1 className="h-display mt-2 max-sm:text-[2.4rem] sm:mt-3">Book your detail.</h1>
                 <p className="text-lead mx-auto mt-3 hidden max-w-xl text-mist sm:block">
-                  Tell Bob about your vehicle and where it is. Nothing is booked until he confirms.
+                  Tell Bob about your vehicle and where it is. This sends a request, not a booking.
                 </p>
               </>
             )}

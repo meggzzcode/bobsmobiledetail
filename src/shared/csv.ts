@@ -37,6 +37,8 @@ export interface ExportRecord {
   zip: string;
   /** What the website showed the customer: a total in USD, or "To be confirmed" when not complete. */
   websiteEstimate: string;
+  /** Where the visitor came from: utm tags, referring site or "direct". */
+  cameFrom: string;
 }
 
 export const CSV_HEADERS: Record<keyof ExportRecord, string> = {
@@ -69,6 +71,7 @@ export const CSV_HEADERS: Record<keyof ExportRecord, string> = {
   contactPreference: "Preferred contact",
   zip: "ZIP code",
   websiteEstimate: "Website estimate (USD)",
+  cameFrom: "Came from",
 };
 
 export const ADDED_BY_LABEL = {
@@ -150,5 +153,6 @@ export function dtoToExportRecord(d: OwnerInquiryDto): ExportRecord {
         ? formatAmount(d.pricing.totalCents)
         : "To be confirmed"
       : "",
+    cameFrom: s(x["source"]),
   };
 }

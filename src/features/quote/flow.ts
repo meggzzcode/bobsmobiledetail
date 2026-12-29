@@ -309,18 +309,18 @@ export function estimateDisplay(
     estimate.unknown.length > 0 && estimate.unknown.every((u) => u === "travel");
   const note =
     totalKind === "total"
-      ? "This is an estimate. Bob confirms travel and your final price."
+      ? "This is an estimate. Travel and your final price come from Bob."
       : totalKind === "subtotal"
         ? onlyTravelUnknown
-          ? "This is an estimate. Bob confirms travel and your final price."
-          : "This is an estimate. Bob confirms travel, the remaining charges and your final price."
+          ? "This is an estimate. Travel and your final price come from Bob."
+          : "This is an estimate. Travel, the remaining charges and your final price come from Bob."
         : "Bob will prepare a personalized quote. No price is estimated here.";
   const announcement =
     totalKind === "total"
       ? `Estimated total ${formatCents(estimate.totalCents ?? 0)}.`
       : totalKind === "subtotal"
         ? `Estimated subtotal ${formatCents(estimate.subtotalCents)}. Some items are to be confirmed.`
-        : "Personalized quote. Bob will confirm the price.";
+        : "Personalized quote. Bob will give you the price.";
   return { rows, priced: anyPriced, announcement, totalKind, note };
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { ILLUSTRATIVE_LABEL, PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
+import { PRIVATE_PREVIEW } from "@/config/demo";
 import { isApprovedImage, type Comparison } from "@/content";
 import { imageSrcSet } from "./Photo";
 
@@ -172,16 +172,7 @@ export function BeforeAfter({
         </span>
       </div>
       <p className="mt-2 text-sm text-muted-ink">
-        Drag the handle, or focus it and use the arrow keys.
-        {c.illustrative && (
-          <>
-            {" "}
-            <span>
-              {PRIVATE_PREVIEW ? SAMPLE_LABEL : ILLUSTRATIVE_LABEL}. Illustrative pair, not Bob's
-              completed work.
-            </span>
-          </>
-        )}
+        {c.illustrative ? "Sample, not Bob's completed work." : "Drag the handle to compare."}
       </p>
     </figure>
   );

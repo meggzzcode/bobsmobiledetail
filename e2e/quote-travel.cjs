@@ -77,7 +77,7 @@ async function summaryFor(browser, zip, label) {
     ok(/Estimated total \$145/.test(t), "included: a complete total");
     ok(!/to be confirmed/i.test(t), "included: nothing is 'to be confirmed'");
     ok(
-      /This is an estimate\. Bob confirms travel and your final price/.test(t),
+      /This is an estimate\. Travel and your final price come from Bob/.test(t),
       "included: the disclaimer",
     );
   } else if (POLICY === "flat") {
@@ -102,7 +102,7 @@ async function summaryFor(browser, zip, label) {
     );
     ok(!/Estimated total/.test(out), "outside every zone: never called a total, never $0");
     ok(
-      /Bob confirms travel and your final price/.test(out),
+      /Travel and your final price come from Bob/.test(out),
       "outside every zone: Bob confirms travel and the final price",
     );
   }

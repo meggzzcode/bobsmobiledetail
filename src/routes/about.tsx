@@ -107,11 +107,7 @@ function AboutPage() {
                 eyebrow="Our story"
                 title={(ownShown && own.heading) || SAMPLE_STORY.heading}
               />
-              {!ownShown && (
-                <p className="mt-3 text-sm font-semibold text-muted-ink">
-                  Draft wording for Bob to rewrite. Not shown on the live site.
-                </p>
-              )}
+              {!ownShown && <p className="mt-3 text-sm font-semibold text-muted-ink">Draft</p>}
             </Reveal>
             <Reveal delay={80}>
               <div className="max-w-xl space-y-5 text-lg text-ink">

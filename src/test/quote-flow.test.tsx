@@ -147,7 +147,7 @@ describe("pricing display (pure)", () => {
       "Travel",
     ]);
     expect(out.d.rows[1]).toMatchObject({ label: "Estimated subtotal", value: "$75" });
-    expect(out.d.note).toBe("This is an estimate. Bob confirms travel and your final price.");
+    expect(out.d.note).toBe("This is an estimate. Travel and your final price come from Bob.");
     const mile = run(SAMPLE_TRAVEL.mileage, "30141");
     expect(mile.e.totalCents).toBeNull();
     expect(mile.e.travel.status).toBe("to-confirm");
@@ -419,7 +419,7 @@ describe("quote flow", () => {
     toStep3();
     expect(screen.getByTestId("est-total")).toHaveTextContent("$170");
     expect(screen.getByTestId("estimate-note")).toHaveTextContent(
-      "This is an estimate. Bob confirms travel and your final price.",
+      "This is an estimate. Travel and your final price come from Bob.",
     );
     expect(document.body.textContent).not.toMatch(/miles (from|away)/i);
     expect(screen.queryByTestId("travel-rule")).toBeNull();
@@ -644,7 +644,9 @@ describe("quote flow", () => {
     expect(est).not.toHaveTextContent("Estimated total");
     expect(est).toHaveTextContent("Travel");
     expect(est).toHaveTextContent("Confirmed with your price");
-    expect(est).toHaveTextContent("This is an estimate. Bob confirms travel and your final price.");
+    expect(est).toHaveTextContent(
+      "This is an estimate. Travel and your final price come from Bob.",
+    );
     expect(est).not.toHaveTextContent("Not a final total");
   });
 
@@ -671,7 +673,7 @@ describe("quote flow", () => {
     expect(panel).toHaveTextContent("Travel");
     expect(panel).toHaveTextContent("Confirmed with your price");
     expect(panel).toHaveTextContent("Estimated subtotal");
-    expect(panel).toHaveTextContent("Bob confirms travel and your final price");
+    expect(panel).toHaveTextContent("Travel and your final price come from Bob");
   });
 
   it("keeps every answer and reuses the submission id when a send fails", async () => {
@@ -1051,10 +1053,10 @@ describe("quote flow", () => {
       /^Thanks, .+! Your booking request has been received\.$/,
     );
     expect(ok).toHaveTextContent(
-      "He contacts you to confirm the details, the final price and a time that suits you.",
+      "He contacts you about the details, the final price and a time that suits you.",
     );
     expect(ok).toHaveTextContent(
-      "This is a booking request. It is not booked until Bob confirms it.",
+      "This is a request, not a booking yet. You're booked once you and Bob agree a time.",
     );
     expect(ok).toHaveTextContent("Q-ABCD2345");
     expect(ok).toHaveTextContent("SUV / Crossover");

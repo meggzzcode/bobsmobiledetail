@@ -167,6 +167,7 @@ export function toExportRecord(i: Inquiry): ExportRecord {
         : q?.pricing
           ? "To be confirmed"
           : "",
+    cameFrom: i.cameFrom ?? "",
   };
 }
 

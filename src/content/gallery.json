@@ -18,8 +18,8 @@
       "caption": "Leather back seat refresh",
       "category": "interiors",
       "service": "thorough-clean",
-      "featured": true,
-      "visible": true,
+      "featured": false,
+      "visible": false,
       "illustrative": false,
       "video": ""
     },
@@ -41,7 +41,7 @@
       "category": "interiors",
       "service": "interior-refresh",
       "featured": false,
-      "visible": true,
+      "visible": false,
       "illustrative": false,
       "video": ""
     },
@@ -75,17 +75,6 @@
       "service": "exterior-shine",
       "featured": false,
       "visible": true,
-      "illustrative": false,
-      "video": ""
-    },
-    {
-      "image": "/uploads/work/interior-wipe.webp",
-      "alt": "Bob wiping down a back seat with a microfiber towel",
-      "caption": "Back-seat wipe-down",
-      "category": "interiors",
-      "service": "interior-refresh",
-      "featured": false,
-      "visible": false,
       "illustrative": false,
       "video": ""
     },

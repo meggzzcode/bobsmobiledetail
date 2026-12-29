@@ -12,7 +12,7 @@
       },
       {
         "title": "By appointment",
-        "text": "Bob confirms the time with you"
+        "text": "You and Bob agree the time"
       },
       {
         "title": "Locally owned",
@@ -41,14 +41,14 @@
       },
       {
         "title": "Arrange your detail",
-        "body": "Bob contacts you to confirm your price and time."
+        "body": "Bob gets back to you about price and time."
       },
       {
         "title": "Enjoy a cleaner vehicle",
         "body": "Bob comes to you, so your time stays yours."
       }
     ],
-    "notice": "Nothing is booked until Bob confirms it.",
+    "notice": "Sending a request doesn't book anything. You're booked once you and Bob agree a time.",
     "cta": "Book your detail"
   },
   "meet": {

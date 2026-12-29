@@ -51,7 +51,6 @@ export const DRAFT_AREAS: { nearTown: string; counties: AreaCounty[] } | null =
             county: "Carroll",
             ring: 1,
             places: [
-              { name: "Villa Rica" },
               { name: "Temple" },
               { name: "Fairfield Plantation", cdp: true },
               { name: "Bremen", fee: true },
@@ -76,9 +75,7 @@ export const DRAFT_AREAS: { nearTown: string; counties: AreaCounty[] } | null =
             county: "Polk",
             ring: 1,
             places: [
-              { name: "Braswell" },
               { name: "Rockmart" },
-              { name: "Taylorsville" },
               { name: "Aragon", fee: true },
               { name: "Cedartown", fee: true },
             ],
@@ -116,7 +113,6 @@ export const DRAFT_AREAS: { nearTown: string; counties: AreaCounty[] } | null =
             county: "Haralson",
             ring: 2,
             places: [
-              { name: "Bremen", fee: true },
               { name: "Buchanan", fee: true },
               { name: "Waco", fee: true },
               { name: "Tallapoosa", fee: true },

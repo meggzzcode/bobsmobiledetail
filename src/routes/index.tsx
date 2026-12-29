@@ -103,24 +103,24 @@ function Home() {
             sizes={HERO_SIZES}
             className="size-full"
             imgClassName="object-[50%_40%]"
-            tagClassName="right-3 bottom-3 max-sm:top-[calc(var(--header-h)+0.25rem)] max-sm:bottom-auto"
+            tagClassName="right-2 bottom-2"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-ink-2 via-ink-2/55 to-ink-2/10 lg:bg-gradient-to-tr lg:via-ink-2/60"
+            className="absolute inset-0 bg-gradient-to-t from-ink-2 via-ink-2/80 to-ink-2/35 lg:bg-gradient-to-tr"
           />
         </HeroSettle>
-        <div className="hero-rise wrap w-full pt-12 pb-7 max-[359px]:pt-4 max-[359px]:pb-4 sm:pt-24 sm:pb-16 lg:pb-24">
+        <div className="hero-rise wrap w-full pt-12 pb-7 [text-shadow:0_1px_2px_rgb(0_0_0/0.8),0_0_14px_rgb(0_0_0/0.7)] max-[359px]:pt-4 max-[359px]:pb-4 sm:pt-24 sm:pb-16 lg:pb-24">
           <h1 className="h-display max-w-5xl max-[359px]:text-[2.1rem]">
             {/* The search wording is part of the heading, styled as the small label above the tagline. */}
-            <span className="eyebrow mb-3 block leading-normal text-teal max-[359px]:mb-2">
+            <span className="eyebrow mb-3 block leading-normal text-white max-[359px]:mb-2">
               {home.hero.eyebrow}
             </span>{" "}
             {h1a}
             {h1b && (
               <>
                 {" "}
-                <span className="block text-teal">{h1b}</span>
+                <span className="block text-[#62eef0]">{h1b}</span>
               </>
             )}
           </h1>
@@ -128,7 +128,9 @@ function Home() {
             <p className="text-lead mt-4 max-w-md text-white/90 max-[359px]:hidden">
               {home.hero.lead}
             </p>
-            <p className="mt-1 text-base text-mist">Serving {business.serviceAreaPhrase}, GA.</p>
+            <p className="mt-1 text-base text-white/90">
+              Serving {business.serviceAreaPhrase}, GA.
+            </p>
           </div>
           <div className="mt-5 flex flex-col gap-4 max-[359px]:mt-3 sm:mt-8 sm:flex-row sm:items-center sm:gap-8">
             <Link
@@ -137,7 +139,7 @@ function Home() {
               className={btn({
                 variant: "teal",
                 size: "lg",
-                className: "w-full sm:w-auto sm:px-10",
+                className: "w-full [text-shadow:none] sm:w-auto sm:px-10",
               })}
             >
               {home.hero.primaryCta} <Arrow />
@@ -330,7 +332,7 @@ function Home() {
               <p>{meetShown ? meet.body : meetSample ? SAMPLE_MEET.body : business.aboutIntro}</p>
               {!meetShown && meetSample && (
                 <p className="mt-2 text-sm text-muted-ink" data-testid="meet-sample-label">
-                  Draft wording for Bob to rewrite. Not shown on the live site.
+                  Draft
                 </p>
               )}
             </SectionHead>

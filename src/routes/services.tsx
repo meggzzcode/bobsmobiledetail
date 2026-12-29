@@ -26,7 +26,7 @@ function ServicesPage() {
     <>
       <PageHero eyebrow="Services" title="Mobile detailing services.">
         <p className="text-lead max-w-xl">
-          Choose the service that fits your vehicle. Bob confirms the details and price with you
+          Choose the service that fits your vehicle. Bob goes over the details and price with you
           before anything is booked.
         </p>
         {services.length > 1 && (
@@ -81,7 +81,7 @@ function ServicesPage() {
               Examples of available detailing work
             </h2>
             <p className="text-lead mt-3 text-muted-ink">
-              Bob will confirm which services and inclusions are appropriate for your vehicle.
+              Bob will tell you which services and inclusions are appropriate for your vehicle.
             </p>
           </Reveal>
           <ul className="grid gap-x-10 border-t border-line-light sm:grid-cols-2">

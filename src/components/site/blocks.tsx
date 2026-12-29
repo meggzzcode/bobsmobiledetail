@@ -122,7 +122,7 @@ export function RatingBadge({ tone = "dark" }: { tone?: "dark" | "light" }) {
       </div>
       <p className={`text-sm ${tone === "dark" ? "text-white" : "text-ink"}`}>
         <strong className="font-semibold">{r.value} / 5</strong> {r.source} rating · {r.count}{" "}
-        historical reviews
+        reviews
       </p>
     </div>
   );

@@ -4,13 +4,13 @@ import { todayInGeorgia } from "@/features/quote/message";
 import { Chip, Field, FieldError } from "./ui";
 import type { StepProps } from "./StepVehicle";
 
-/** Step 4: a preferred day and time. Both optional; Bob confirms the real time. */
+/** Step 4: a preferred day and time. Both optional; the real time is agreed later. */
 export function StepTime({ form, set, errors }: StepProps) {
   return (
     <fieldset data-field="date-group" className="space-y-4">
       <legend className="sr-only">Preferred date and time</legend>
       <p className="text-slate">
-        Optional. Tell Bob what you'd like and he will confirm the real time with you.
+        Optional. Tell Bob what you'd like and you'll agree the real time together.
       </p>
       <Field id="date" label="Preferred date" tag="Optional" error={errors.date}>
         {(p) => (

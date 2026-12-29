@@ -330,7 +330,7 @@ describe("Our Work page", () => {
     renderPage(WorkRoute, "/our-work");
     await screen.findByRole("slider"); // private preview only
     expect(screen.getAllByText(/not Bob's completed work/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Sample comparison/i)).toBeInTheDocument();
+    expect(screen.getByText(/How a comparison looks/i)).toBeInTheDocument();
   });
 });
 
@@ -446,6 +446,8 @@ describe("Partnerships page", () => {
     for (const f of real.partnerships.faq.items.filter((i) =>
       /insurance|wastewater|weather|pay|water/i.test(i.q),
     ))
-      expect(f.a).toMatch(/(bob|he) will confirm|subject to|discussed|agreed/i);
+      expect(f.a).toMatch(
+        /(bob|he) will (confirm|tell|explain|go over)|subject to|discussed|agreed/i,
+      );
   });
 });

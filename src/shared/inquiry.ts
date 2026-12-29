@@ -156,6 +156,8 @@ export const quoteSchema = z
       .optional(),
     /** Upload session holding this request's photos. Never stored with the request. */
     photoToken: z.string().regex(PHOTO_TOKEN_RE).optional(),
+    /** Where the visitor first came from (src/shared/source.ts). Never personal data. */
+    source: line(130).optional(),
     /** Optional partner quote-link code (public form only; resolved server-side, never stored as text). */
     partnerRef: z.string().regex(PARTNER_CODE_RE, "Invalid code").optional(),
   })
@@ -192,6 +194,7 @@ export const partnershipSchema = z
     timeframe: line(80).default(""),
     interest: line(120).default(""),
     notes: para(1500).default(""),
+    source: line(130).optional(),
   })
   .strict();
 

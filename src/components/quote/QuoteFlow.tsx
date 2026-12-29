@@ -1022,7 +1022,7 @@ export function QuoteFlow({
           </div>
           {step === 5 && (
             <p className="mt-3 text-sm text-muted-ink">
-              No payment now. Bob confirms the time; your cleaning is not booked until he does.
+              No payment now. This is a request. You're booked once you and Bob agree a time.
             </p>
           )}
           {step === 5 && (

@@ -21,7 +21,9 @@ function PrivacyPage() {
           <p className="eyebrow text-teal">Privacy</p>
           <h1 className="h-display mt-4 max-w-3xl">Information handling and privacy.</h1>
           <p className="mt-5 max-w-xl text-lg text-mist">
-            A plain explanation of how this demonstration website behaves.
+            {DEMO_MODE
+              ? "A plain explanation of how this demonstration website behaves."
+              : "A plain explanation of what happens to the information you enter."}
           </p>
         </div>
       </section>
@@ -168,19 +170,23 @@ function PrivacyPage() {
                 : "Call, Text and Email buttons open your phone or email app. Nothing is sent until you send it."}
             </p>
           </div>
-          <div>
-            <h2>Demonstration content</h2>
-            <p className="mt-3">
-              Photographs marked as sample imagery are illustrative and are not photographs of Bob's
-              completed work.
-            </p>
-          </div>
+          {DEMO_MODE && (
+            <div>
+              <h2>Demonstration content</h2>
+              <p className="mt-3">
+                Photographs marked as sample imagery are illustrative and are not photographs of
+                Bob's completed work.
+              </p>
+            </div>
+          )}
           <div>
             <h2>Hosting</h2>
             <p className="mt-3">
               Like most websites, the hosting provider may process standard technical information,
               such as your IP address and browser type, to deliver pages. This website does not add
-              analytics or advertising tracking.
+              analytics or advertising tracking. A request notes where the visit came from (a tag in
+              the link, the name of the site that linked here, or "direct"), with no cookies; this
+              tab remembers it until you close it.
             </p>
           </div>
           <div>

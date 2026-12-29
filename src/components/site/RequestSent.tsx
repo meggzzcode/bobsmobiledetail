@@ -18,7 +18,7 @@ export interface SentRequest {
 
 const STEPS = [
   ["Request sent", "Bob has it."],
-  ["Bob texts you", "He confirms the day, time and price."],
+  ["Bob texts you", "You agree the day, time and price."],
   ["Your detail", "Bob comes to you."],
 ] as const;
 
@@ -53,7 +53,7 @@ export function RequestSent({ data }: { data: SentRequest }) {
           <h2 ref={heading} tabIndex={-1} className="h-display mt-3 text-3xl outline-none">
             {data.firstName ? `Got it, ${data.firstName}.` : "Got it."}
           </h2>
-          <p className="mt-1 text-mist">Not booked until Bob texts you.</p>
+          <p className="mt-1 text-mist">Not booked until you and Bob agree a time.</p>
         </div>
         <div className="p-5">
           <p className="text-xl font-bold text-ink">{data.service}</p>
@@ -72,7 +72,7 @@ export function RequestSent({ data }: { data: SentRequest }) {
           </dl>
           <p className="mt-3 flex justify-between gap-4 border-t border-dashed border-input pt-3 text-lg font-bold text-ink">
             <span>Estimate{pricingConfig.sample ? " (preview price)" : ""}</span>
-            <span>{data.totalCents === null ? "Bob confirms" : formatCents(data.totalCents)}</span>
+            <span>{data.totalCents === null ? "To be quoted" : formatCents(data.totalCents)}</span>
           </p>
         </div>
       </div>

@@ -1,7 +1,7 @@
 /**
  * Photos for review only: Bob's Instagram posts (he has not yet given permission to publish them) and
- * stock pictures. They show on the preview and staging sites with a small "Sample" label and never on the
- * live site; a production build also deletes public/review-photos from its output.
+ * stock pictures. They show on the preview and staging sites and never on the
+ * live site (stock pictures carry a small "Sample" label; Our Work notes that Bob's need his OK); a production build also deletes public/review-photos from its output.
  * Sources and licences: bob-photos/SOURCES.md.
  */
 export interface ReviewPhoto {

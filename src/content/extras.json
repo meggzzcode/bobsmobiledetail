@@ -3,7 +3,7 @@
     {
       "id": "pet-hair-removal",
       "name": "Pet hair removal",
-      "description": "Heavy hair may cost more; Bob confirms.",
+      "description": "Heavy hair may cost more.",
       "active": true,
       "amount": "40",
       "vehicleAmounts": {

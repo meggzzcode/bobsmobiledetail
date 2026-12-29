@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { MapPin, MessageSquare, Phone } from "lucide-react";
 import { business } from "@/content";
 import { SEARCH_TOWN } from "@/content/search-town";
@@ -26,23 +26,31 @@ export const Route = createFileRoute("/areas")({
   component: AreasPage,
 });
 
+function Towns({ places }: { places: AreaCounty["places"] }) {
+  return places.map((p, i) => (
+    <span key={p.name}>
+      {i > 0 && ", "}
+      <span className="whitespace-nowrap">{p.name}</span>
+    </span>
+  ));
+}
+
 function Counties({ list }: { list: AreaCounty[] }) {
   return (
     <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {list.map((c) => (
         <li key={c.county} className="rounded-2xl bg-white p-5 shadow-soft">
           <h3 className="font-display text-2xl font-bold text-ink">{c.county} County</h3>
-          <p className="mt-2 text-base text-slate">
-            {c.places.map((p, i) => (
-              <span key={p.name}>
-                {i > 0 && ", "}
-                <span className="whitespace-nowrap">
-                  {p.name}
-                  {c.ring === 1 && p.fee && "*"}
-                </span>
-              </span>
-            ))}
-          </p>
+          {c.places.some((p) => !p.fee) && (
+            <p className="mt-2 text-base text-slate">
+              <Towns places={c.places.filter((p) => !p.fee)} />
+            </p>
+          )}
+          {c.places.some((p) => p.fee) && (
+            <p className="mt-2 text-base text-slate">
+              Travel fee may apply: <Towns places={c.places.filter((p) => p.fee)} />
+            </p>
+          )}
         </li>
       ))}
     </ul>
@@ -56,10 +64,14 @@ function AreasPage() {
   return (
     <>
       <PageHero eyebrow="Service areas" title={`Mobile detailing near ${town}, GA.`}>
-        <p className="text-lead max-w-md">{business.serviceAreaText}</p>
+        <p className="text-lead max-w-md">
+          {DRAFT_AREAS
+            ? `Bob comes to you around ${town}, from Paulding and Cobb out to nearby counties.`
+            : business.serviceAreaText}
+        </p>
         {DRAFT_AREAS && (
           <p className="mt-2 text-sm" data-testid="areas-draft">
-            Town list to be confirmed with Bob.
+            Draft town list.
           </p>
         )}
       </PageHero>
@@ -68,10 +80,7 @@ function AreasPage() {
         <div className="wrap">
           <SectionHead id="inner-h" title={DRAFT_AREAS ? "Main service area" : "Where Bob works"} />
           {DRAFT_AREAS ? (
-            <>
-              <Counties list={inner} />
-              <p className="mt-3 text-sm text-muted-ink">* Travel fee may apply.</p>
-            </>
+            <Counties list={inner} />
           ) : (
             <ul className="mt-6 border-t border-line-light">
               {business.serviceAreas.map((a) => (
@@ -92,7 +101,7 @@ function AreasPage() {
       {outer.length > 0 && (
         <section className="bg-stone section-y" aria-labelledby="outer-h">
           <div className="wrap">
-            <SectionHead id="outer-h" eyebrow="Farther out" title="Travel fee applies" />
+            <SectionHead id="outer-h" title="Farther out" />
             <Counties list={outer} />
           </div>
         </section>
@@ -117,12 +126,6 @@ function AreasPage() {
               >
                 <MessageSquare className="size-4" aria-hidden="true" /> Text
               </ContactAction>
-              <Link
-                to="/about/"
-                className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
-              >
-                About Bob
-              </Link>
             </div>
           </div>
           {image && (

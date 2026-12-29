@@ -6,7 +6,7 @@
     },
     {
       "q": "How much does a detail cost?",
-      "a": "Any starting prices shown are estimates. Your final price depends on your vehicle's size and condition, and Bob confirms it with you before your appointment."
+      "a": "Any starting prices shown are estimates. Your final price depends on your vehicle's size and condition, and Bob tells you the price before your appointment."
     },
     {
       "q": "Can you help with pet hair?",
@@ -26,11 +26,11 @@
     },
     {
       "q": "How do I book my detail?",
-      "a": "Fill in the short booking form with your vehicle, the service, your address and how to reach you. A preferred date and time are optional. No account is needed. Bob then confirms your price and time."
+      "a": "Fill in the short booking form with your vehicle, the service, your address and how to reach you. A preferred date and time are optional. No account is needed. Bob then gets back to you about price and time."
     },
     {
       "q": "Does sending a booking request reserve an appointment?",
-      "a": "No. You can share a preferred date and time with your request, but it's a preference only. Bob will contact you, and your appointment is confirmed only once you both agree on pricing, date and time."
+      "a": "No. You can share a preferred date and time with your request, but it's a preference only. Bob will contact you, and you're booked only once you both agree on pricing, date and time."
     }
   ]
 }

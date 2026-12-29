@@ -10,7 +10,6 @@ import {
   getService,
   GALLERY_CATEGORIES,
 } from "@/content";
-import { PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { Photo } from "@/components/site/Photo";
@@ -57,7 +56,6 @@ function WorkPage() {
   const touch = useRef<{ x: number; y: number } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const hasSamples = gallery.some((g) => g.illustrative);
   const current = open !== null ? items[open] : undefined;
   const svc = current ? getService(current.service) : undefined;
   const step = (d: number) =>
@@ -69,11 +67,6 @@ function WorkPage() {
     <>
       <PageHero eyebrow="Our work" title="Car detailing photos.">
         <p className="text-lead max-w-md">{galleryIntro}</p>
-        {PRIVATE_PREVIEW && hasSamples && (
-          <p className="mt-2 max-w-md text-sm">
-            Photos marked "{SAMPLE_LABEL}" are illustrative samples, not Bob's completed work.
-          </p>
-        )}
       </PageHero>
 
       <section className="bg-paper pt-4 pb-10 sm:pt-8 sm:pb-16" aria-labelledby="gallery-h">
@@ -130,7 +123,7 @@ function WorkPage() {
                         <Photo
                           src={g.image}
                           alt={g.alt}
-                          sample={g.illustrative || undefined}
+                          sample={g.illustrative}
                           ratio=""
                           sizes="(min-width: 1024px) 296px, (min-width: 640px) 33vw, 50vw"
                           className="aspect-[4/3] w-full rounded-2xl"
@@ -156,7 +149,7 @@ function WorkPage() {
               <p className="mt-8 max-w-md text-sm text-muted-ink">Tap a photo to see it larger.</p>
               {review.length > 0 && (
                 <p className="mt-1 max-w-md text-sm text-muted-ink">
-                  "{SAMPLE_LABEL}" photos are for review only and need Bob's permission.
+                  Preview: Bob's Instagram photos here still need his OK.
                 </p>
               )}
             </>
@@ -187,9 +180,7 @@ function WorkPage() {
             <h2 id="stock-h" className="h-sub text-ink">
               Sample photos
             </h2>
-            <p className="mt-1 text-sm text-muted-ink">
-              Stock pictures to show the look. Not Bob's work.
-            </p>
+            <p className="mt-1 text-sm text-muted-ink">Stock pictures, not Bob's work.</p>
             <ul className="mt-4 grid grid-cols-3 gap-2.5 sm:gap-4">
               {REVIEW_PHOTOS.stock.map((s) => (
                 <li key={s.image}>
@@ -342,13 +333,12 @@ function WorkPage() {
             <Reveal>
               <SectionHead
                 id="ba-h"
-                eyebrow={verified ? "Before & after" : "Sample comparison"}
+                eyebrow={verified ? "Before & after" : "Sample"}
                 title={
                   verified ? "From everyday mess to a fresh start." : "How a comparison looks."
                 }
               >
-                {!verified &&
-                  "A demonstration pair so you can see how before-and-after photos will appear. These are not Bob's completed work."}
+                {!verified && "Not Bob's work."}
               </SectionHead>
             </Reveal>
             <div className="mt-6 grid gap-10 sm:mt-10 lg:grid-cols-2 lg:gap-16">
@@ -362,7 +352,7 @@ function WorkPage() {
 
       <FinalCTA
         title="Want this kind of attention for your vehicle?"
-        body="Book your detail. Bob confirms your price and time."
+        body="Send a request and Bob gets back to you about price and time."
       />
     </>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { visitSource } from "@/shared/source";
 import { pageHead } from "@/components/site/seo";
 import { btn } from "@/components/site/btn";
 import { RequestSent, type SentRequest } from "@/components/site/RequestSent";
@@ -72,7 +73,7 @@ const services = pricingConfig.services
 function priceText(s: PricingService, vehicle: string) {
   const p = priceFor(s, vehicle, { showPrices: pricingConfig.showPrices });
   if (p.state === "priced") return formatCents(p.cents);
-  return p.state === "unavailable" ? "Not for this vehicle" : "Bob confirms price";
+  return p.state === "unavailable" ? "Not for this vehicle" : "Bob will price it";
 }
 
 function totalFor(s: PricingService, extras: PricingExtra[], vehicle: string) {
@@ -219,6 +220,7 @@ function ReturningPage() {
         date: get("date"),
         window: get("window"),
         location: get("location"),
+        source: visitSource(),
         note: [added.length && `Extras: ${added.join(", ")}.`, get("note")]
           .filter(Boolean)
           .join(" "),
@@ -305,7 +307,9 @@ function ReturningPage() {
               <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line-light pt-3">
                 <span className="text-sm text-muted-ink">Today’s price</span>
                 <span className="text-2xl font-bold">
-                  {lastToday === null || unlisted.length ? "Bob confirms" : formatCents(lastToday)}
+                  {lastToday === null || unlisted.length
+                    ? "Bob will price it"
+                    : formatCents(lastToday)}
                 </span>
               </p>
               <button type="button" onClick={again} className={`${btn()} mt-3 w-full`}>
@@ -406,7 +410,7 @@ function ReturningPage() {
                     <span className="flex-1 font-semibold text-ink">
                       Same as last time: {lastName}
                     </span>
-                    <span className="text-right text-ink">Bob confirms price</span>
+                    <span className="text-right text-ink">Bob will price it</span>
                   </label>
                 )}
                 {services.map((s) => (
@@ -447,7 +451,7 @@ function ReturningPage() {
                         />
                         <span className="flex-1 text-ink">{x.name}</span>
                         <span className="shrink-0 text-ink">
-                          {cents === null ? "Bob confirms" : `+ ${formatCents(cents)}`}
+                          {cents === null ? "Bob will price it" : `+ ${formatCents(cents)}`}
                         </span>
                       </label>
                     );
@@ -473,7 +477,7 @@ function ReturningPage() {
                         }
                       />
                       <span className="min-w-0 flex-1 text-ink">{text}</span>
-                      <span className="text-ink">Bob confirms</span>
+                      <span className="text-ink">Bob will price it</span>
                     </label>
                   ))}
                 </fieldset>

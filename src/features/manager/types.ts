@@ -114,6 +114,8 @@ export const KIND_FILTERS: { id: KindFilter; label: string }[] = [
 
 interface InquiryBase {
   id: string;
+  /** Where the website visitor came from (utm tags, referring site or "direct"). */
+  cameFrom?: string;
   /** ISO timestamp the inquiry was received. */
   receivedAt: string;
   status: InquiryStatus;

@@ -316,7 +316,7 @@ async function scenarioD(page) {
   ok(!/Estimated total/.test(sum), "D: a subtotal is never shown as a final total");
   ok(/Estimated subtotal/i.test(sum), "D: shown as a subtotal");
   ok(
-    /This is an estimate\. Bob confirms travel and your final price/.test(sum),
+    /This is an estimate\. Travel and your final price come from Bob/.test(sum),
     "D: the note says Bob confirms travel and the final price",
   );
   ok(!/Not a final total/.test(sum), "D: no duplicate disclaimer");

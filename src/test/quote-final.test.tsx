@@ -135,7 +135,7 @@ describe("estimate wording follows the real calculation state", () => {
       "Estimated subtotal: $145",
       "Travel: To be confirmed",
     ]);
-    expect(d.note).toBe("This is an estimate. Bob confirms travel and your final price.");
+    expect(d.note).toBe("This is an estimate. Travel and your final price come from Bob.");
     expect(d.rows.some((r) => r.label === "Estimated total")).toBe(false);
   });
   it("travel configured as included is not unknown: a complete total, no 'to be confirmed' travel", () => {
@@ -143,7 +143,7 @@ describe("estimate wording follows the real calculation state", () => {
     expect(d.totalKind).toBe("total");
     expect(d.rows.find((r) => r.key === "travel")?.value).toBe("Included");
     expect(d.rows.at(-1)).toMatchObject({ label: "Estimated total", value: "$145" });
-    expect(d.note).toBe("This is an estimate. Bob confirms travel and your final price.");
+    expect(d.note).toBe("This is an estimate. Travel and your final price come from Bob.");
   });
   it("a flat travel fee is part of the total, never unknown", () => {
     const d = show({ kind: "flat", cents: 2500 });
@@ -179,7 +179,7 @@ describe("estimate wording follows the real calculation state", () => {
     expect(d.totalKind).toBe("subtotal");
     expect(d.rows.find((r) => r.key === "extra:sample-pet-hair")?.value).toBe("To be confirmed");
     expect(d.note).toBe(
-      "This is an estimate. Bob confirms travel, the remaining charges and your final price.",
+      "This is an estimate. Travel, the remaining charges and your final price come from Bob.",
     );
   });
   it("nothing priced: a personalized quote with no figure at all", () => {
@@ -279,7 +279,7 @@ describe("labels and acknowledgment wording", () => {
 
   it("the sent screen offers one Text Bob line and says Bob confirms the time", async () => {
     const ok = await reachSuccess();
-    expect(ok).toHaveTextContent("Not booked until Bob texts you to confirm the time.");
+    expect(ok).toHaveTextContent("Not booked yet. Bob texts you to agree a time.");
     const actions = [...document.querySelectorAll("a,button")].map(
       (e) => `${e.textContent} ${e.getAttribute("aria-label") ?? ""}`,
     );

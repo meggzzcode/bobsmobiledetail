@@ -213,6 +213,12 @@ if (PREVIEW) {
   );
 }
 
+// Cloudflare's always-pass Turnstile test keys must never reach a real address (.test hosts are local checks).
+if (PROD && !/\.test$/.test(SITE))
+  for (const f of walk(OUT))
+    if (/\.(html|js)$/.test(f) && /[123]x0{20}[A-F]{2}/.test(readFileSync(f, "utf8")))
+      fail(`${relative(OUT, f)} carries a Turnstile test key`);
+
 if (PROD)
   for (const f of walk(OUT))
     if (/\.(html|js|css|json|xml)$/.test(f) && /review-photos\/[a-z]/.test(readFileSync(f, "utf8")))

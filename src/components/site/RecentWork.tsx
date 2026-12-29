@@ -35,6 +35,8 @@ export function RecentWork({
               <Photo
                 src={g.image}
                 alt={g.alt}
+                // Bob's own pictures: no "Sample" chip (the preview note on Our Work covers permission).
+                sample={g.image.startsWith("/review-photos/") ? false : undefined}
                 ratio=""
                 sizes="(min-width: 1024px) 23vw, (min-width: 640px) 36vw, 66vw"
                 className="aspect-[4/5] w-full rounded-3xl"

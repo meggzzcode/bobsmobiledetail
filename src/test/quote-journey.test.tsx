@@ -199,7 +199,7 @@ describe("quote journey: acknowledgment (demo)", () => {
     );
     expect(ok).toHaveTextContent("Demonstration · nothing was sent");
     expect(ok).toHaveTextContent(
-      "He contacts you to confirm the details, the final price and a time that suits you.",
+      "He contacts you about the details, the final price and a time that suits you.",
     );
     expect(ok.textContent).not.toMatch(/within \d|hours|minutes|has received your photos/i);
   });

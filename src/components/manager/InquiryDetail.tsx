@@ -73,6 +73,7 @@ function rows(i: Inquiry): [string, string][] {
           ["Organization", i.org ?? ""],
           ["Lead source", leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "")],
           ["Additional notes", i.notes],
+          ["Came from", i.cameFrom ?? ""],
         ]
       : [
           ["Community or business", i.org],
@@ -84,6 +85,7 @@ function rows(i: Inquiry): [string, string][] {
           ["Estimated interest", i.interest],
           ["Lead source", leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "")],
           ["Notes", i.notes],
+          ["Came from", i.cameFrom ?? ""],
         ];
   return base.filter(([, v]) => v.trim());
 }

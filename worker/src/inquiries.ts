@@ -118,6 +118,7 @@ function split(v: InquiryInput, derived?: QuoteDerived) {
       flexibleDates: v.flexibleDates,
       recurring: v.recurring,
       notes: v.notes,
+      ...(v.source ? { source: v.source } : {}),
     };
     return {
       kind: v.kind,
@@ -142,7 +143,7 @@ function split(v: InquiryInput, derived?: QuoteDerived) {
     phone,
     email,
     location,
-    details,
+    details: details as Record<string, string>,
     org: details.org,
     partnerRef: "",
     snapshot: null as PricingSnapshot | null,
@@ -161,6 +162,9 @@ function sameDetails(stored: string, next: Record<string, string | boolean>): bo
       delete a["service"];
       delete b["service"];
     }
+    // Where the visitor came from is not part of what they asked for: a resend after a reload still matches.
+    delete a["source"];
+    delete b["source"];
     return JSON.stringify(a) === JSON.stringify(b);
   } catch {
     return false;

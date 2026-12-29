@@ -10,6 +10,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { visitSource } from "@/shared/source";
 
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import barlow800 from "@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2?url";
@@ -143,6 +144,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // Noted on arrival, so a later enquiry can say where the visit came from.
+  useEffect(() => {
+    visitSource();
+  }, []);
   // "Remember me" was removed: clear the customer details an earlier version saved on this device.
   useEffect(() => {
     try {

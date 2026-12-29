@@ -1,6 +1,7 @@
 import { DEMO_MODE } from "@/config/demo";
 import { API_BASE } from "@/config/runtime";
 import { cleanPartnerRef } from "@/shared/partner-code";
+import { visitSource } from "@/shared/source";
 import type { InquiryInput, PartnershipInquiryInput, QuoteInquiryInput } from "@/shared/inquiry";
 import type { PartnerState, QuoteState } from "@/features/quote/message";
 import type { Estimate, RemovedExtra, SelectionProblem } from "@/shared/pricing";
@@ -66,7 +67,10 @@ export function liveInquirySubmitter(
         res = await fetcher(`${base}/api/inquiries`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ turnstileToken, inquiry }),
+          body: JSON.stringify({
+            turnstileToken,
+            inquiry: { ...inquiry, source: visitSource() },
+          }),
         });
       } catch {
         return { ok: false, error: isOffline() ? "offline" : "network" };
