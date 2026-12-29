@@ -5,7 +5,7 @@ import { business, partnerships } from "@/content";
 import { validatePartner, type PartnerState } from "@/features/quote/message";
 import { inquirySubmitter, newSubmissionId, toPartnerInput } from "@/features/inquiry/submit";
 import { EarlierRequest } from "@/features/inquiry/EarlierRequest";
-import { SubmitFailure } from "@/features/inquiry/SubmitFailure";
+import { SubmitFailure, TroubleSending } from "@/features/inquiry/SubmitFailure";
 import {
   canRetry,
   fieldErrorsFrom,
@@ -608,6 +608,7 @@ function PartnershipsPage() {
                         : "Send partnership inquiry"}{" "}
                   {status !== "sending" && wait === 0 && <Arrow />}
                 </button>
+                <TroubleSending tone="dark" />
               </form>
             </>
           )}

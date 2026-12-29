@@ -81,26 +81,27 @@ describe("Home: Needs your attention (counts match their lists)", () => {
     expect(screen.getByTestId("followup-count")).toHaveTextContent(String(listTotal("due")));
     expect(listTotal("new")).toBeGreaterThan(1);
     expect(listTotal("due")).toBeGreaterThan(0);
-    // each row opens the matching filtered list
-    expect(within(attn).getByTestId("attn-new")).toHaveAttribute(
-      "href",
-      expect.stringContaining("filter=new"),
-    );
-    expect(within(attn).getByTestId("attn-due")).toHaveAttribute(
-      "href",
-      expect.stringContaining("filter=due"),
-    );
-    // Contacted/quoted is an open-inquiry stage, not urgent: it is not on Home, and no tile or overlap note
+    // each tile opens the matching filtered list
+    expect(screen.getByTestId("waiting-count")).toHaveTextContent(String(listTotal("follow-up")));
+    for (const [id, filter] of [
+      ["attn-new", "new"],
+      ["attn-waiting", "follow-up"],
+      ["attn-due", "due"],
+    ] as const)
+      expect(within(attn).getByTestId(id)).toHaveAttribute(
+        "href",
+        expect.stringContaining(`filter=${filter}`),
+      );
+    // Plain tile names, no overlap note
     const page = document.body.textContent ?? "";
     expect(page).not.toMatch(/Contacted or quoted/);
     expect(page).not.toMatch(/Needs a response/);
     expect(page).not.toMatch(/Counts can overlap/);
     expect(screen.queryByTestId("home-counts")).toBeNull();
-    // follow-ups due appear once (the old second "Follow-ups due" section is gone)
-    expect(screen.getAllByText(/follow-ups? due/i)).toHaveLength(1);
+    expect(screen.getAllByText("Follow up")).toHaveLength(1);
   });
 
-  it("ONE: singular wording, one row each", async () => {
+  it("ONE: a count of one reads right on each tile", async () => {
     for (const i of inquirySource.list()) {
       const keepNew = i.id === "q-1042";
       const keepDue = i.id === "q-1046";
@@ -110,23 +111,22 @@ describe("Home: Needs your attention (counts match their lists)", () => {
     expect(listTotal("due")).toBe(1);
     renderHome();
     await waitFor(() => expect(screen.getByTestId("attn-new")).toBeInTheDocument());
-    expect(screen.getByTestId("attn-new")).toHaveTextContent("1 new inquiry");
-    expect(screen.getByTestId("attn-due")).toHaveTextContent("1 follow-up due");
-    expect(screen.getByTestId("attn-new")).toHaveTextContent("Jordan (sample)");
+    expect(screen.getByTestId("new-count")).toHaveTextContent("1");
+    expect(screen.getByTestId("followup-count")).toHaveTextContent("1");
   });
 
-  it("ZERO: no zero tiles and no heading rows; one calm line instead", async () => {
+  it("ZERO: a zero tile stays in place, muted", async () => {
     await getOwnerScheduling().getSchedule(TODAY, TODAY); // seed the fixtures as of Dec 8
     vi.setSystemTime(new Date("2026-12-20T15:00:00Z")); // their decision deadlines have passed
     for (const i of inquirySource.list())
       if (i.status === "new" || i.followUpDate) removeInquiry(i.id);
     expect(listTotal("new") + listTotal("due")).toBe(0);
     renderHome();
-    const calm = await screen.findByTestId("attention-clear");
-    expect(calm).toHaveTextContent("Nothing needs your attention right now.");
-    expect(screen.queryByTestId("attn-new")).toBeNull();
-    expect(screen.queryByTestId("attn-due")).toBeNull();
-    expect(within(screen.getByTestId("home-attention")).queryByText(/^0$/)).toBeNull();
+    await screen.findByTestId("new-count");
+    for (const id of ["new-count", "followup-count"]) {
+      expect(screen.getByTestId(id)).toHaveTextContent(/^0$/);
+      expect(screen.getByTestId(id).className).toContain("text-muted-ink");
+    }
     expect(screen.queryByText(/community|requests waiting/i)).toBeNull();
   });
 
@@ -157,14 +157,14 @@ describe("Home: Today's work", () => {
     expect(evening.earlier).toHaveLength(2);
   });
 
-  it("the next job stays visible when many follow, and extra rows collapse to a link", async () => {
+  it("shows only the next job, with the rest behind the Today count", async () => {
     renderHome();
     await screen.findByTestId("home-next");
     expect(within(screen.getByTestId("home-next")).getByText("Next")).toBeVisible();
-    // no later row carries Call / Text / Directions
-    const later = screen.getByRole("region", { name: "Later today" });
-    expect(within(later).queryByText("Call")).toBeNull();
-    expect(within(later).queryByText("Directions")).toBeNull();
+    // only the next job carries Call / Text / Directions; the rest are behind the Today count
+    const today = within(screen.getByTestId("home-today"));
+    expect(today.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByTestId("attn-today")).toHaveAttribute("href", "/manager/schedule");
   });
 });
 

@@ -35,9 +35,7 @@ export function StartAddressCard() {
         value={address}
         onChange={(e) => setAddress(e.target.value)}
       />
-      <p className="text-sm text-muted-ink">
-        Only you can see this. Travel is measured from here; if empty, from Hiram 30141.
-      </p>
+      <p className="text-sm text-muted-ink">Only you see this. Empty means Hiram 30141.</p>
       <button type="submit" className={btn({ size: "sm" })}>
         Save
       </button>

@@ -41,9 +41,7 @@ export function AddToCalendar({ appt }: { appt: Appointment }) {
       >
         <CalendarPlus className="size-4" aria-hidden="true" /> Add to my calendar
       </a>
-      <p className="text-sm text-muted-ink">
-        This doesn't sync: if you change the appointment, add it again.
-      </p>
+      <p className="text-sm text-muted-ink">Changes don’t sync. Add it again.</p>
     </div>
   );
 }

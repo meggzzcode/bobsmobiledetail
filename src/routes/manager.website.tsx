@@ -37,13 +37,11 @@ export const Route = createFileRoute("/manager/website")({
 const AREAS: {
   icon: LucideIcon;
   title: string;
-  body: string;
   links: { label: string; entry: string }[];
 }[] = [
   {
     icon: Image,
     title: "Photos & Logo",
-    body: "The logo, the homepage photo, your work gallery and before-and-after pictures.",
     links: [
       { label: "Change homepage photo or logo", entry: "photos-logo" },
       { label: "Add work photos", entry: "gallery" },
@@ -53,7 +51,6 @@ const AREAS: {
   {
     icon: Tag,
     title: "Services & Prices",
-    body: "Service names, descriptions and a price for each vehicle type. You can hide a service for now.",
     links: [
       { label: "Change prices", entry: "services" },
       { label: "Maintenance plans", entry: "maintenance-plans" },
@@ -62,25 +59,21 @@ const AREAS: {
   {
     icon: Sparkles,
     title: "Optional Extras",
-    body: "Add-ons a customer can pick, and which services each one goes with.",
     links: [{ label: "Change extras", entry: "extras" }],
   },
   {
     icon: RouteIcon,
     title: "Travel Charges",
-    body: "How travel is handled: confirmed with each customer, included, or a fee.",
     links: [{ label: "Change travel charges", entry: "travel" }],
   },
   {
     icon: Store,
     title: "Business Information",
-    body: "Phone, email, hours, service areas and social links.",
     links: [{ label: "Change phone or hours", entry: "business-info" }],
   },
   {
     icon: Megaphone,
     title: "Special Offers",
-    body: "Turn the announcement at the top of your website on or off.",
     links: [{ label: "Change the offer", entry: "offers" }],
   },
 ];
@@ -171,11 +164,6 @@ function WebsitePage() {
         title="What you can change"
         action={DEMO_MODE ? <DemoPill>Preview</DemoPill> : undefined}
       >
-        <p className="mb-3 text-sm text-slate">
-          {live
-            ? "Tap a button to open that page in your website editor."
-            : "This list is for information. To change any of it, tap “Open my website editor” above and choose the entry with the same name."}
-        </p>
         <ul className="grid gap-2 sm:grid-cols-2" data-testid="website-areas">
           {AREAS.map((a) => (
             <li
@@ -184,7 +172,6 @@ function WebsitePage() {
             >
               <a.icon className="mt-1 size-6 text-teal-deep" aria-hidden="true" />
               <h3 className="text-base leading-tight font-semibold text-ink">{a.title}</h3>
-              {!live && <p className="col-start-2 mt-0.5 text-sm text-slate">{a.body}</p>}
               {live && (
                 <div className="col-start-2 mt-2 flex flex-wrap gap-2">
                   {a.links.map((l) => (
@@ -209,9 +196,7 @@ function WebsitePage() {
               )}
               {a.title === "Services & Prices" && (
                 <div className="col-start-2 mt-2 space-y-2">
-                  <p className="text-sm text-slate">
-                    Customers see prices only after you tick “I have confirmed these prices”.
-                  </p>
+                  <p className="text-sm text-slate">Prices show only after you confirm them.</p>
                   <details className="text-sm">
                     <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-teal-deep">
                       See the “Starting at” prices
@@ -241,34 +226,19 @@ function WebsitePage() {
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
           If a page in the editor will not open
         </summary>
-        <p className="mt-2">
-          The editor remembers an unsaved draft in your browser, and an old draft can stop a page
-          from opening.
-        </p>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
-          <li>Open the page and look for the draft notice or the history menu.</li>
+          <li>Open the page’s draft notice or history menu.</li>
           <li>
-            Choose <strong>Discard changes</strong> (or <strong>Reset</strong>). This removes only
-            the unsaved draft in this browser; everything already saved stays.
+            Choose <strong>Discard changes</strong> (or <strong>Reset</strong>). Saved work stays.
           </li>
-          <li>
-            Reload and make your change again. If it still will not open, ask your website helper;
-            do not restore the old draft.
-          </li>
+          <li>Reload; do not restore the old draft.</li>
         </ol>
-        <p className="mt-2 text-slate">
-          Prices stay hidden from customers until you confirm them yourself, even after a discard.
-        </p>
+        <p className="mt-2 text-slate">Prices stay hidden from customers until you confirm them.</p>
       </details>
 
       <p className="flex gap-3 rounded-md border-l-4 border-teal-deep bg-white p-4 text-sm text-ink">
         <Info className="mt-0.5 size-5 shrink-0 text-teal-deep" aria-hidden="true" />
-        <span>
-          Saving in the editor saves your change; your website is then rebuilt before the public
-          page shows it, and this app cannot tell you when that has finished. To check, tap “View my
-          website” and refresh the page you changed. If it still shows the old version after an
-          hour, ask your website helper. You never need to touch any code.
-        </span>
+        <span>Changes take a while to show; this app cannot tell you when that has finished.</span>
       </p>
 
       <Dialog open={dialog} onOpenChange={setDialog}>

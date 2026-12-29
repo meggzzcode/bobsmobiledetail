@@ -17,7 +17,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "find-new",
         q: "Where do I see new inquiries?",
         body: [
-          "On Home, the first row under “Needs your attention” says how many new inquiries are waiting. Tap that row to see them. You can also open Inquiries at the bottom of the screen and choose “New”.",
+          "On Home, the “New requests” number says how many are waiting. Tap it to see them. You can also open Inquiries at the bottom of the screen and choose “New”.",
         ],
         links: [{ label: "Open new inquiries", to: "inquiries" }],
         keywords: "request website lead",
@@ -67,7 +67,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
           "Under “Follow-up”, tap “Add follow-up” and pick a date. It saves right away.",
         ],
         body: [
-          "On that day it appears on Home under “Follow-ups due”. It is only a reminder for you. Nothing is sent to anyone.",
+          "On that day it is counted on Home under “Follow up”. It is only a reminder for you. Nothing is sent to anyone.",
           "While a customer’s status is “Appointment agreed”, their reminder is hidden. The date is kept.",
         ],
         links: [{ label: "Open Home", to: "home" }],
@@ -86,7 +86,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "add-customer",
         q: "A customer called me. How do I add them?",
         body: [
-          "On Home tap “Add customer” (or tap “Add” in Inquiries), fill in the details and tap “Save customer”.",
+          "On Home tap “Add”, then “Customer” (or tap “Add” in Inquiries), fill in the details and tap “Save customer”.",
         ],
         links: [{ label: "Add a customer", to: "inquiries-new" }],
         keywords: "phone in person walk-in new",
@@ -114,7 +114,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "add-direct",
         q: "How do I add work from a phone call or in person?",
         steps: [
-          "On Schedule tap “Add appointment” (Home has “Add appointment” too).",
+          "On Schedule tap “Add appointment” (on Home tap “Add”, then “Appointment”).",
           "Choose who it is for, or choose “New customer” and enter a name and phone.",
           "Fill in the vehicle and service, the date and time, and where. If the time overlaps another job, the form names it and offers the next free time. Then tap “Save appointment”.",
         ],

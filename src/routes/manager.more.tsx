@@ -122,10 +122,7 @@ function LivePush() {
       <p role="status" className="text-ink">
         {PUSH_COPY[shown]}
       </p>
-      <p className="text-sm text-muted-ink">
-        A notification only tells you something is waiting. Open the app to read the details —
-        customer names and numbers are never shown on your lock screen.
-      </p>
+      <p className="text-sm text-muted-ink">No customer details show on your lock screen.</p>
       <div className="flex flex-wrap gap-2">
         {state === "on" ? (
           <>
@@ -190,17 +187,13 @@ function RecordsPanel() {
       <div className="space-y-4">
         <div className="space-y-2">
           <h3 className="font-semibold text-ink">Download a copy</h3>
-          <p className="text-sm text-muted-ink">
-            A spreadsheet (CSV) of every inquiry, with your private notes and any service details
-            you recorded. It contains customer details, so keep it private.
-          </p>
+          <p className="text-sm text-muted-ink">Contains customer details. Keep it private.</p>
           <ExportButton />
         </div>
         <div className="space-y-1 border-t border-line-light pt-4">
           <h3 className="font-semibold text-ink">Delete a customer's record</h3>
           <p className="text-sm text-muted-ink">
-            Open the inquiry and tap <strong>Delete this inquiry</strong>. You are asked to confirm
-            first, and it cannot be undone.
+            Open the inquiry, tap <strong>Delete this inquiry</strong>. It cannot be undone.
           </p>
         </div>
         {keep && <p className="border-t border-line-light pt-4 text-sm text-muted-ink">{keep}</p>}
@@ -225,7 +218,7 @@ function MorePage() {
             <>
               <div className="rounded-lg border border-line-light bg-white">
                 <p className="border-b border-line-light px-4 py-3 text-sm text-muted-ink">
-                  What a notification on your phone will look like
+                  Example
                 </p>
                 <div className="m-4 flex gap-3 rounded-xl bg-ink p-4 text-white">
                   <BellRing className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden="true" />
@@ -267,10 +260,7 @@ function MorePage() {
                   </button>
                 </div>
               </div>
-              <p className="text-sm text-muted-ink">
-                Demonstration only: your phone isn't asked for permission and no notifications are
-                sent.
-              </p>
+              <p className="text-sm text-muted-ink">Demo: nothing is sent.</p>
               <h3 className="pt-2 font-display text-[1.4rem] font-bold text-ink">Recent</h3>
               {notifications.length ? (
                 <ul className="space-y-2">
@@ -313,10 +303,7 @@ function MorePage() {
         <Fold id="phone" title="Phone and sign-in">
           {DEMO_MODE ? (
             <>
-              <p className="text-sm text-muted-ink">
-                Adding to your home screen and phone notifications will be set up in the finished
-                app.
-              </p>
+              <p className="text-sm text-muted-ink">Set up in the finished app.</p>
               <button
                 type="button"
                 onClick={resetManager}
@@ -327,10 +314,7 @@ function MorePage() {
             </>
           ) : (
             <>
-              <p className="text-sm text-muted-ink">
-                iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open
-                in Chrome, tap the menu, then Install app.
-              </p>
+              <InstallGuide />
               <button
                 type="button"
                 onClick={signOut}
@@ -342,7 +326,7 @@ function MorePage() {
           )}
         </Fold>
 
-        <Fold id="start" title="Where I start from" summary="Private. Used for travel miles">
+        <Fold id="start" title="Where I start from" summary="Private">
           <StartAddressCard />
         </Fold>
 
@@ -351,11 +335,11 @@ function MorePage() {
           <RecordsPanel />
         </Fold>
 
-        <Fold id="retention" title="Retention" summary="How long finished inquiries are kept" demo>
+        <Fold id="retention" title="Retention" demo>
           <RetentionCard />
         </Fold>
 
-        <Fold id="health" title="System health" summary="Check that everything is connected" demo>
+        <Fold id="health" title="System health" demo>
           <HealthCard />
         </Fold>
       </div>

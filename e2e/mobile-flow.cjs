@@ -487,6 +487,7 @@ const inView = (page, sel) =>
       "demo: manual partnership saved, labelled Added by you, stage Prospect identified",
     );
     ok(await noOverflow(m), "partnership detail: no horizontal overflow");
+    await m.getByText("Partnership tracking", { exact: true }).click();
     await m.locator("label:has(input[name=stage][value=service_day_agreed])").click();
     ok(
       (await m.getByTestId("stage-badge").first().innerText()) === "Service day agreed" &&
@@ -501,15 +502,11 @@ const inView = (page, sel) =>
       "demo: quote link generated and clearly marked as not connected",
     );
     await tab("Home").click();
-    // Home (M1) shows follow-ups due as one "Needs your attention" row that names who and opens the due list.
+    // Home counts follow-ups due on one tile that opens the due list.
     await m.getByTestId("attn-due").waitFor();
-    ok(
-      (await m
-        .getByTestId("attn-due")
-        .getByText(/Maple Court Apartments/)
-        .count()) === 1 && /follow-up/.test(await m.getByTestId("attn-due").innerText()),
-      "home lists today's follow-up",
-    );
+    await m.getByTestId("attn-due").click();
+    await m.getByText("Maple Court Apartments").first().waitFor();
+    ok(true, "home lists today's follow-up");
     await tab("Inquiries").click();
     await m.getByTestId("add-record").click();
     await m.fill("#add-name", "Walkup Wendy");
@@ -527,6 +524,7 @@ const inView = (page, sel) =>
     await m.getByRole("button", { name: "Save details" }).click();
     await m.getByText("Saved.", { exact: true }).waitFor();
     await m.getByRole("link", { name: /^Open (Maple Court Apartments|the partnership)/ }).click();
+    await m.getByText("Partnership tracking", { exact: true }).click();
     await m.getByTestId("stat-customers").waitFor();
     ok(
       (await m.getByTestId("stat-customers").innerText()) === "1" &&
@@ -796,12 +794,14 @@ const inView = (page, sel) =>
     );
     // detail labels
     await m.goto("/manager/inquiries/p-188/");
+    await m.waitForLoadState("networkidle");
     await m.getByTestId("change-status").click();
     ok(
       /ended without a completed service/i.test(await m.getByTestId("status-help").innerText()),
       "detail: Closed explained as not completed",
     );
     await m.goto("/manager/inquiries/q-1033/");
+    await m.waitForLoadState("networkidle");
     await m.getByTestId("change-status").click();
     ok(
       /service was done/i.test(await m.getByTestId("status-help").innerText()),

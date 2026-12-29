@@ -176,10 +176,10 @@ export function BeforeAfter({
         {c.illustrative && (
           <>
             {" "}
-            <strong className="font-semibold text-ink">
+            <span>
               {PRIVATE_PREVIEW ? SAMPLE_LABEL : ILLUSTRATIVE_LABEL}. Illustrative pair, not Bob's
               completed work.
-            </strong>
+            </span>
           </>
         )}
       </p>

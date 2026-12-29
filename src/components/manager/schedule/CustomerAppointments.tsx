@@ -9,6 +9,7 @@ import { appointmentDateText } from "@/features/manager/appointment-when";
 import { money } from "@/features/manager/quote-display";
 import type { Appointment } from "@/shared/scheduling-types";
 import { AppointmentCard } from "./cards";
+import { Fold } from "../ui";
 
 /**
  * A customer's confirmed private appointments that are still open, soonest first: the next six months AND any
@@ -83,10 +84,7 @@ export function CustomerAppointments({
   if (!mine.length && !finished.length) return null;
   const today = todayLocal();
   return (
-    <section aria-labelledby="upcoming-h" className="space-y-3" data-testid="customer-appointments">
-      <h2 id="upcoming-h" className="font-display text-[1.25rem] font-bold text-ink">
-        Appointments
-      </h2>
+    <Fold title="Appointments" count={mine.length + finished.length} testId="customer-appointments">
       {mine.length > 0 && (
         <ul className="space-y-3">
           {mine.map((a) => (
@@ -105,6 +103,6 @@ export function CustomerAppointments({
           ))}
         </ul>
       )}
-    </section>
+    </Fold>
   );
 }

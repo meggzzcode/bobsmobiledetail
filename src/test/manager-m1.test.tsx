@@ -12,7 +12,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InquiryDetail } from "@/components/manager/InquiryDetail";
 import { InquiryRow } from "@/components/manager/ui";
 import { AppointmentCard } from "@/components/manager/schedule/cards";
-import { estimateSentence, money } from "@/features/manager/quote-display";
+import {
+  estimateSentence,
+  estimateText,
+  isSubtotal,
+  money,
+} from "@/features/manager/quote-display";
 import { statusRule } from "@/features/manager/status-rule";
 import { SAMPLE_INQUIRIES } from "@/features/manager/sample-inquiries";
 import { resetManager } from "@/features/manager/store";
@@ -56,7 +61,13 @@ describe("estimate wording is one rule everywhere (UX-OWN-05)", () => {
       const sentence = estimateSentence(i.pricing);
       expect(sentence).not.toMatch(/\bFrom \$/);
       const { unmount } = renderInRouter(<InquiryRow i={i} />);
-      expect(await screen.findByTestId("row-estimate")).toHaveTextContent(sentence);
+      // A row shows just the amount, still marked as an estimate (a subtotal gets a "+").
+      const amount = estimateText(i.pricing);
+      expect(await screen.findByTestId("row-estimate")).toHaveTextContent(
+        amount === "To be confirmed"
+          ? "Price TBC"
+          : `est. ${amount}${isSubtotal(i.pricing) ? "+" : ""}`,
+      );
       unmount();
       const d = renderInRouter(<InquiryDetail id={i.id} />);
       await screen.findByTestId("qd-actions");

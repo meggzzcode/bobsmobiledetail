@@ -182,17 +182,19 @@ describe("N-02 nothing important is cut off", () => {
 });
 
 describe("N-03 Home order and quick actions", () => {
-  it("puts Add appointment / Add customer right after the attention list, before today's work", async () => {
+  it("keeps one Add button, after the counts and next job, offering appointment or customer", async () => {
     renderManager("/manager");
     const quick = await screen.findByTestId("home-quick");
     const attention = screen.getByTestId("home-attention");
     const today = screen.getByTestId("home-today");
     const follows = (a: Element, b: Element) =>
       !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(follows(attention, quick)).toBe(true);
-    expect(follows(quick, today)).toBe(true);
-    expect(within(quick).getByRole("button", { name: "Add appointment" })).toBeInTheDocument();
-    expect(within(quick).getByRole("link", { name: "Add customer" })).toBeInTheDocument();
+    expect(follows(attention, today)).toBe(true);
+    expect(follows(today, quick)).toBe(true);
+    expect(within(quick).queryByRole("link")).toBeNull();
+    fireEvent.click(within(quick).getByRole("button", { name: "Add" }));
+    expect(within(quick).getByRole("button", { name: "Appointment" })).toBeInTheDocument();
+    expect(within(quick).getByRole("link", { name: "Customer" })).toBeInTheDocument();
   });
 
   it("lists past jobs still awaiting Complete BEFORE Next", async () => {
@@ -315,7 +317,7 @@ describe("N-04 completed and canceled appointments on the record", () => {
   });
 
   it("leaves a one-line 'Canceled <date>' note after the owner cancels", async () => {
-    renderManager("/manager");
+    renderManager("/manager/schedule");
     const row = (await screen.findAllByTestId("appointment-open")).find((b) =>
       /Taylor Sample/.test(b.textContent ?? ""),
     )!;

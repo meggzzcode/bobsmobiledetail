@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Compass, Share, Smartphone, SquarePlus } from "lucide-react";
-import { btn } from "@/components/site/btn";
+import { Bell, Check, Compass, Share, Smartphone, SquarePlus } from "lucide-react";
 import { useInstall, usePush } from "@/features/manager/pwa";
 
 /** The iPhone steps as pictures, with the Android route underneath. */
@@ -29,43 +28,43 @@ export function InstallGuide() {
   );
 }
 
-/** Top of Manager Home: add the app to the phone, then (once installed) turn notifications on. */
+/** Top of Manager Home: a slim bar to add the app to the phone, then (once installed) notifications. */
 export function HomeAppPrompt() {
   const app = useInstall();
   const push = usePush(app.ready && app.standalone);
   const [guide, setGuide] = useState(false);
   if (!app.ready) return null;
+  const bar =
+    "flex items-center gap-2 rounded-md border border-teal-deep bg-white py-1 pr-1 pl-3 lg:col-span-2";
+  const act =
+    "inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-semibold text-teal-deep";
   if (app.standalone)
     return push.state === "off" ? (
-      <button
-        type="button"
-        onClick={push.enable}
-        className={btn({ variant: "outlineLight", size: "sm", className: "self-start" })}
-      >
-        Turn on notifications
-      </button>
+      <div className={bar}>
+        <Bell className="size-4 shrink-0 text-teal-deep" aria-hidden="true" />
+        <button type="button" onClick={push.enable} className={`${act} flex-1 px-0`}>
+          Turn on notifications
+        </button>
+      </div>
     ) : null;
   if (app.done) return null;
   return (
-    <section
-      aria-labelledby="install-h"
-      className="space-y-3 rounded-lg border-2 border-teal-deep bg-white p-4 lg:col-span-2"
-    >
-      <h2 id="install-h" className="h-sub text-ink">
-        Add to your phone
-      </h2>
-      <p className="text-slate">Open your Manager from its own icon and get new-request alerts.</p>
-      <div className="flex flex-wrap gap-2">
+    <section aria-labelledby="install-h" className="space-y-2 lg:col-span-2">
+      <div className={bar}>
+        <Smartphone className="size-4 shrink-0 text-teal-deep" aria-hidden="true" />
+        <h2 id="install-h" className="min-w-0 flex-1 text-sm font-semibold text-ink">
+          Add to your phone
+        </h2>
         {app.install ? (
-          <button type="button" onClick={app.install} className={btn({ size: "sm" })}>
-            Add to phone
+          <button type="button" onClick={app.install} aria-label="Add to phone" className={act}>
+            Add
           </button>
         ) : (
           <button
             type="button"
             aria-expanded={guide}
             onClick={() => setGuide((v) => !v)}
-            className={btn({ size: "sm" })}
+            className={act}
           >
             Show me how
           </button>
@@ -73,9 +72,10 @@ export function HomeAppPrompt() {
         <button
           type="button"
           onClick={app.markDone}
-          className={btn({ variant: "outlineLight", size: "sm" })}
+          aria-label="I’ve done this"
+          className="grid size-11 shrink-0 place-items-center rounded-md text-slate"
         >
-          I’ve done this
+          <Check className="size-4" aria-hidden="true" />
         </button>
       </div>
       {guide && !app.install && <InstallGuide />}

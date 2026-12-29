@@ -6,7 +6,7 @@ import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { Turnstile } from "@/components/site/Turnstile";
 import { EarlierRequest } from "@/features/inquiry/EarlierRequest";
-import { SubmitFailure } from "@/features/inquiry/SubmitFailure";
+import { SubmitFailure, TroubleSending } from "@/features/inquiry/SubmitFailure";
 import { canRetry, useRetryWait, type FailedOutcome } from "@/features/inquiry/errors";
 import {
   cleanPartnerRef,
@@ -1024,6 +1024,11 @@ export function QuoteFlow({
             <p className="mt-3 text-sm text-muted-ink">
               No payment now. Bob confirms the time; your cleaning is not booked until he does.
             </p>
+          )}
+          {step === 5 && (
+            <div className="mt-2">
+              <TroubleSending />
+            </div>
           )}
         </form>
         {showAside && (

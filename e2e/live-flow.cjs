@@ -66,6 +66,16 @@ async function openNote(page) {
   if (!(await page.locator("#note").count()))
     await page.getByRole("button", { name: "Add private note" }).click();
 }
+/** A partnership record keeps its follow-up, notes and tracking folded: open both. */
+async function openPartner(page) {
+  for (const name of ["Follow-up and notes", "Partnership tracking"]) {
+    const fold = page
+      .locator("main details")
+      .filter({ has: page.locator(`> summary:has-text("${name}")`) });
+    await fold.waitFor();
+    if (!(await fold.evaluate((e) => e.open))) await fold.locator("> summary").click();
+  }
+}
 async function openReferral(page) {
   await openAdmin(page);
   if (!(await page.locator("#referred-by").count()))
@@ -283,9 +293,9 @@ async function openReferral(page) {
   await page.getByText("Riley").first().click();
   await page.waitForURL(/\/manager\/inquiry\/?\?id=Q-/);
   await page.getByRole("heading", { name: "Riley" }).waitFor();
-  await page.getByRole("heading", { name: "Possible returning customer" }).waitFor();
+  await page.getByText("Possible returning customer").waitFor();
   ok(
-    (await page.getByText(/may be the same customer/).count()) >= 1 &&
+    (await page.getByText(/Check it is the same person/).count()) >= 1 &&
       (await page.getByText("Possible match: same phone number, same email address").count()) === 1,
     "possible returning customer shown with cautious wording",
   );
@@ -393,6 +403,7 @@ async function openReferral(page) {
   );
 
   // stage chips, notes, arrangements, service days persist across a reload
+  await openPartner(page);
   await page.locator("label:has(input[name=stage][value=interested])").click();
   await page.waitForTimeout(400);
   await page.fill("#agreed", "One Saturday per quarter in lot B");
@@ -406,6 +417,7 @@ async function openReferral(page) {
   await page.getByTestId("service-days").waitFor();
   await page.reload();
   await page.getByRole("heading", { name: "Maple Court Apartments", level: 1 }).waitFor();
+  await openPartner(page);
   ok(
     (await page.getByTestId("stage-badge").first().textContent()) === "Interested" &&
       (await page.locator("input[name=stage][value=interested]").isChecked()),
@@ -527,6 +539,7 @@ async function openReferral(page) {
 
   // attribution shown both ways, revenue only from completed actual amounts
   await page.goto(partnerUrl);
+  await openPartner(page);
   await page.getByTestId("stat-customers").waitFor();
   ok(
     (await page.getByTestId("stat-customers").textContent()) === "1" &&
@@ -553,6 +566,7 @@ async function openReferral(page) {
   await setStatus(page, "quoted");
   await page.waitForTimeout(400);
   await page.goto(partnerUrl);
+  await openPartner(page);
   await page.getByTestId("stat-customers").waitFor();
   await page.waitForFunction(
     () => document.querySelector('[data-testid="stat-customers"]')?.textContent === "2",
@@ -567,6 +581,7 @@ async function openReferral(page) {
   await page.selectOption("#referred-by", "");
   await page.waitForTimeout(500);
   await page.goto(partnerUrl);
+  await openPartner(page);
   await page.waitForFunction(
     () => document.querySelector('[data-testid="stat-customers"]')?.textContent === "1",
   );
@@ -583,6 +598,7 @@ async function openReferral(page) {
   );
   ok(revoked.reply.ok === true, "a revoked link still lets the customer send a quote");
   await page.goto(partnerUrl);
+  await openPartner(page);
   await page.getByTestId("stat-customers").waitFor();
   ok(
     (await page.getByTestId("stat-customers").textContent()) === "1",
@@ -591,13 +607,15 @@ async function openReferral(page) {
 
   // Home: follow-ups due; Inquiries: follow-up and source filters; search; CSV
   await page.goto("/manager/");
-  // Home (M1) summarises follow-ups due as one "Needs your attention" row (count + who) that opens the due list.
+  // Home counts follow-ups due on one tile; who they are is in the list it opens (checked next).
   await page.getByTestId("attn-due").waitFor();
-  const attnDue = await page.getByTestId("attn-due").innerText();
+  await page
+    .waitForFunction(
+      () => document.querySelector('[data-testid="followup-count"]')?.textContent === "2",
+    )
+    .catch(() => {});
   ok(
-    (await page.getByTestId("followup-count").textContent()) === "2" &&
-      /Maple Court Apartments/.test(attnDue) &&
-      /Walkup Wendy/.test(attnDue),
+    (await page.getByTestId("followup-count").textContent()) === "2",
     "Home lists today's follow-ups",
   );
   await page.getByTestId("attn-due").click();

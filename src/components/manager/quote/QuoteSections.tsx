@@ -9,7 +9,9 @@ import {
   MessageSquare,
   Phone,
   RotateCcw,
+  Navigation,
 } from "lucide-react";
+import { formatLocalDateShort, formatTime } from "@/features/scheduling";
 import { leadSourceText } from "@/shared/csv";
 import { ContactAction } from "@/components/site/contact";
 import { btn } from "@/components/site/btn";
@@ -49,12 +51,10 @@ function PreferredTag() {
   );
 }
 
-/** How fresh a request is, in words; older than a day reads as the date. */
-function receivedAgo(iso: string): string {
-  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
-  if (!Number.isFinite(mins) || mins < 0 || mins >= 24 * 60) return formatWhen(iso);
-  if (mins < 1) return "just now";
-  return mins < 60 ? `${mins} min ago` : `${Math.floor(mins / 60)} hr ago`;
+/** "Saturday, December 12, 2026" as "Sat, Dec 12"; anything else the customer wrote stays as written. */
+function shortDate(v: string): string {
+  const m = v.match(/^(\w{3})\w*day, (\w{3})\w* (\d{1,2}), \d{4}$/);
+  return m ? `${m[1]}, ${m[2]} ${m[3]}` : v;
 }
 
 /** One titled group of the summary. */
@@ -149,7 +149,7 @@ export function QuoteSections({
   const primary = "h-auto min-h-12 w-full whitespace-normal px-3 py-2 text-center";
   const next = upcoming[0];
   const contactCls = (preferred: boolean) =>
-    `flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-full px-2 py-1 text-center text-sm font-semibold ${preferred ? "bg-ink text-white hover:bg-surface" : "border-2 border-ink bg-white text-ink hover:bg-stone"}`;
+    `flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-center text-sm font-semibold ${preferred ? "bg-ink text-white hover:bg-surface" : "border-2 border-ink bg-white text-ink hover:bg-stone"}`;
 
   // Which actions this record needs now. Exactly one is the principal action.
   const quoteButton = (principal: boolean) => (
@@ -192,7 +192,9 @@ export function QuoteSections({
     </button>
   );
 
+  // One principal action; anything else waits under "Other actions".
   let actions: ReactNode;
+  let extraActions: ReactNode = null;
   if (status === "closed") {
     actions = confirmReopen ? (
       <div className="col-span-2 space-y-3 rounded-lg border-2 border-ink bg-white p-4">
@@ -234,41 +236,40 @@ export function QuoteSections({
     );
   } else if (status === "completed") {
     actions = (
-      <>
-        {arrangeButton(true, "Arrange another appointment")}
-        {quote && quoteButton(false)}
-      </>
+      <div className="col-span-2">{arrangeButton(true, "Arrange another appointment")}</div>
     );
+    if (quote) extraActions = quoteButton(false);
   } else if (status === "agreed" || next) {
     // A confirmed appointment on the schedule is the thing to open, whatever the status label still says.
-    actions = (
-      <>
-        {next ? viewAppointment : arrangeButton(true)}
-        {next && arrangeButton(false, "Arrange another appointment")}
-        {quote && quoteButton(false)}
-      </>
-    );
+    actions = <div className="col-span-2">{next ? viewAppointment : arrangeButton(true)}</div>;
+    if (next || quote)
+      extraActions = (
+        <>
+          {next && arrangeButton(false, "Arrange another appointment")}
+          {quote && quoteButton(false)}
+        </>
+      );
   } else if (status === "quoted") {
     // The price has been given: the next step is the appointment (or a follow-up, in the notes below).
-    actions = (
-      <>
-        {arrangeButton(true)}
-        {quoteButton(false)}
-      </>
-    );
+    actions = <div className="col-span-2">{arrangeButton(true)}</div>;
+    extraActions = quoteButton(false);
   } else {
     // new, contacted: the price comes first; the appointment can be arranged straight away.
-    actions = (
-      <>
-        {quoteButton(true)}
-        {arrangeButton(false)}
-      </>
-    );
+    actions = <div className="col-span-2">{quoteButton(true)}</div>;
+    extraActions = arrangeButton(false);
   }
 
   const noSchedule = status === "agreed" && !hasSchedule;
   const noteText = (i.notes ?? "").trim();
   const timing = [i.preferredDate, i.preferredTime, i.flexibleDates ? "flexible on dates" : ""]
+    .filter(Boolean)
+    .join(", ");
+  // The summary says it short; the full wording is in "Full request".
+  const shortTiming = [
+    shortDate(i.preferredDate),
+    i.preferredTime.split(" — ")[0],
+    i.flexibleDates ? "flexible" : "",
+  ]
     .filter(Boolean)
     .join(", ");
   const town = [i.city ?? (!i.zip ? i.location : ""), i.zip].filter(Boolean).join(" ");
@@ -283,7 +284,7 @@ export function QuoteSections({
         ? i.extraIds.map(extraName).join(", ")
         : "";
   const service = i.service || (snap && !snap.serviceId ? "Help me choose" : "");
-  const timingShown = !finished && status !== "agreed" ? timing : "";
+  const timingShown = !finished && status !== "agreed" ? shortTiming : "";
 
   // The price block: the service and each extra with what the customer saw, then the estimate.
   const serviceLine = price?.lines.find((l) => l.key === "service");
@@ -309,14 +310,12 @@ export function QuoteSections({
     where ||
     hasContact
   );
-  const contactCount = [i.phone, i.phone, hasEmail(i)].filter(Boolean).length;
-  const contactGrid = pref ? (contactCount === 3 ? "grid-cols-4" : "grid-cols-3") : "";
-  const wide = (preferred: boolean) => (preferred && contactCount > 1 ? "col-span-2" : "");
   // The full request: the parts the summary leaves out, kept one tap away.
   const fullRows: [string, ReactNode][] = [
-    ["Appointment preference", hasPreference && (finished || status === "agreed") ? timing : ""],
+    ["Appointment preference", hasPreference ? timing : ""],
     ["Source", i.addedBy === "manual" ? "Added by you" : "Website request"],
     ["Received", formatWhen(i.receivedAt)],
+    ["Reference", i.id],
     ["Lead source", leadSourceText(i.leadSource ?? "", i.leadSourceNote ?? "")],
   ];
   const hasFull = fullRows.some(([, v]) => !!v) || !!price;
@@ -334,9 +333,6 @@ export function QuoteSections({
         <h1 className="break-words font-display text-[1.9rem] font-bold leading-none text-ink">
           {i.name || i.org || "No name yet"}
         </h1>
-        {i.addedBy !== "manual" && (
-          <p className="text-sm text-muted-ink">Received {receivedAgo(i.receivedAt)}</p>
-        )}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
           <StatusBadge status={status} />
           {quoted && !finished && (
@@ -351,7 +347,7 @@ export function QuoteSections({
               onClick={onRecordGiven}
               className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
             >
-              Price not recorded. Record the price you gave
+              Price not recorded. Add it
             </button>
           )}
           <button
@@ -368,15 +364,10 @@ export function QuoteSections({
             data-testid="no-appointment"
             className="rounded-md border-l-4 border-pink-deep bg-white px-3 py-2 text-sm text-ink"
           >
-            There is no appointment on your schedule for this customer. Arrange one, or change the
-            status.
+            No appointment on your schedule.
           </p>
         )}
-        {i.origin === "website-demo" && (
-          <p className="text-sm text-muted-ink">
-            Sent from the website demo with fictional details.
-          </p>
-        )}
+        {i.origin === "website-demo" && <p className="text-sm text-muted-ink">Demo details.</p>}
       </header>
 
       {/* B. everything the customer told us, grouped, nothing cut off and nothing empty */}
@@ -440,36 +431,12 @@ export function QuoteSections({
             </div>
           )}
 
-          <dl className="space-y-3">
-            {(chips.length > 0 || conditionBits.length > 0) && (
-              <Group id="concerns" title="What needs doing">
-                <span className="flex flex-wrap gap-1.5 pt-0.5">
-                  {chips.map((c) => (
-                    <span key={c} className="rounded-md bg-stone px-2.5 py-1 text-sm">
-                      {c}
-                    </span>
-                  ))}
-                  {conditionBits.length > 0 && (
-                    <span
-                      data-testid="qd-condition"
-                      className="rounded-md border border-pink-deep px-2.5 py-1 text-sm font-semibold text-pink-deep"
-                    >
-                      {conditionBits.join(" — ")}
-                    </span>
-                  )}
+          <dl className="space-y-2">
+            {next && (
+              <Group id="appointment" title="Booked">
+                <span className="font-semibold">
+                  {formatLocalDateShort(next.localDate)}, {formatTime(next.startAt)}
                 </span>
-              </Group>
-            )}
-            {noteText && (
-              <Group id="notes" title="Their note">
-                <span data-testid="qd-notes-text" className="whitespace-pre-line">
-                  {noteText}
-                </span>
-              </Group>
-            )}
-            {also.length > 0 && (
-              <Group id="also" title="Also interested in">
-                {also.join(", ")}
               </Group>
             )}
             {timingShown && (
@@ -492,31 +459,82 @@ export function QuoteSections({
                 </a>
               </Group>
             )}
-            {hasContact && (
-              <Group id="contact" title="Contact">
-                <span data-testid="contact-pref" className="block">
-                  {pref ? (
-                    <strong>Prefers {CONTACT_LABEL[pref].toLowerCase()}. </strong>
-                  ) : (
-                    <span className="text-slate">No preferred method given. </span>
-                  )}
-                  <span className="block text-slate">
-                    {i.phone && (
-                      <span data-testid="contact-phone" className="whitespace-nowrap">
-                        {i.phone}
-                      </span>
-                    )}
-                    {hasEmail(i) && (
-                      <span data-testid="contact-email" className="block [overflow-wrap:anywhere]">
-                        {i.email}
-                      </span>
-                    )}
-                    {!hasEmail(i) && " · No email address given"}
-                  </span>
-                </span>
-              </Group>
-            )}
           </dl>
+
+          {(chips.length > 0 ||
+            conditionBits.length > 0 ||
+            noteText ||
+            also.length > 0 ||
+            hasContact) && (
+            <details data-testid="qd-details" className="border-t border-line-light">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold text-ink">
+                <span>Details</span>
+                <span className="text-sm text-muted-ink">
+                  {chips.length + conditionBits.length + (noteText ? 1 : 0) + also.length || ""}
+                </span>
+              </summary>
+              <dl className="space-y-3 pt-1">
+                {(chips.length > 0 || conditionBits.length > 0) && (
+                  <Group id="concerns" title="Needs">
+                    <span className="flex flex-wrap gap-1.5 pt-0.5">
+                      {chips.map((c) => (
+                        <span key={c} className="rounded-md bg-stone px-2.5 py-1 text-sm">
+                          {c}
+                        </span>
+                      ))}
+                      {conditionBits.length > 0 && (
+                        <span
+                          data-testid="qd-condition"
+                          className="rounded-md border border-pink-deep px-2.5 py-1 text-sm font-semibold text-pink-deep"
+                        >
+                          {conditionBits.join(" — ")}
+                        </span>
+                      )}
+                    </span>
+                  </Group>
+                )}
+                {noteText && (
+                  <Group id="notes" title="Their note">
+                    <span data-testid="qd-notes-text" className="whitespace-pre-line">
+                      {noteText}
+                    </span>
+                  </Group>
+                )}
+                {also.length > 0 && (
+                  <Group id="also" title="Also">
+                    {also.join(", ")}
+                  </Group>
+                )}
+                {hasContact && (
+                  <Group id="contact" title="Contact">
+                    <span data-testid="contact-pref" className="block">
+                      <strong>
+                        {pref
+                          ? `Prefers ${CONTACT_LABEL[pref].toLowerCase()}.`
+                          : "No preferred method given."}
+                      </strong>
+                      <span className="block text-slate">
+                        {i.phone && (
+                          <span data-testid="contact-phone" className="whitespace-nowrap">
+                            {i.phone}
+                          </span>
+                        )}
+                        {hasEmail(i) && (
+                          <span
+                            data-testid="contact-email"
+                            className="block [overflow-wrap:anywhere]"
+                          >
+                            {i.email}
+                          </span>
+                        )}
+                        {!hasEmail(i) && " · No email address given"}
+                      </span>
+                    </span>
+                  </Group>
+                )}
+              </dl>
+            </details>
+          )}
         </section>
       )}
 
@@ -526,18 +544,16 @@ export function QuoteSections({
         data-testid="qd-action-bar"
         className="sticky bottom-[calc(4.2rem+env(safe-area-inset-bottom))] z-10 -mx-4 space-y-2 border-t border-line-light bg-paper/95 px-4 py-2 backdrop-blur-sm lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0"
       >
-        {(i.phone || hasEmail(i)) && (
+        {(i.phone || hasEmail(i) || mapUrl) && (
           <section aria-label="Contact the customer" data-testid="qd-contact">
-            <div
-              className={`grid gap-2 ${contactGrid || (i.phone && hasEmail(i) ? "grid-cols-3" : "grid-cols-2")}`}
-            >
+            <div className="grid auto-cols-fr grid-flow-col gap-2 max-[359px]:grid-flow-row max-[359px]:grid-cols-2">
               {i.phone && (
                 <ContactAction
                   kind="text"
                   target={{ name: who, value: i.phone }}
-                  className={`${contactCls(pref === "text")} ${wide(pref === "text")}`}
+                  className={contactCls(pref === "text")}
                 >
-                  <MessageSquare className="size-4 text-teal-deep" aria-hidden="true" />
+                  <MessageSquare className="size-5" aria-hidden="true" />
                   Text
                   {pref === "text" && <PreferredTag />}
                 </ContactAction>
@@ -546,9 +562,9 @@ export function QuoteSections({
                 <ContactAction
                   kind="call"
                   target={{ name: who, value: i.phone }}
-                  className={`${contactCls(pref === "call")} ${wide(pref === "call")}`}
+                  className={contactCls(pref === "call")}
                 >
-                  <Phone className="size-4 text-teal-deep" aria-hidden="true" />
+                  <Phone className="size-5" aria-hidden="true" />
                   Call
                   {pref === "call" && <PreferredTag />}
                 </ContactAction>
@@ -557,18 +573,37 @@ export function QuoteSections({
                 <ContactAction
                   kind="email"
                   target={{ name: who, value: i.email }}
-                  className={`${contactCls(pref === "email")} ${wide(pref === "email")}`}
+                  className={contactCls(pref === "email")}
                 >
-                  <Mail className="size-4 text-teal-deep" aria-hidden="true" />
+                  <Mail className="size-5" aria-hidden="true" />
                   Email
                   {pref === "email" && <PreferredTag />}
                 </ContactAction>
+              )}
+              {mapUrl && (
+                <a
+                  href={mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={contactCls(false)}
+                >
+                  <Navigation className="size-5" aria-hidden="true" />
+                  Directions
+                </a>
               )}
             </div>
           </section>
         )}
         <section aria-label="Next steps" data-testid="qd-actions">
           <div className="grid grid-cols-2 gap-2">{actions}</div>
+          {extraActions && (
+            <details data-testid="qd-other-actions">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-center text-sm font-semibold text-slate">
+                Other actions
+              </summary>
+              <div className="grid grid-cols-2 gap-2">{extraActions}</div>
+            </details>
+          )}
         </section>
       </div>
 
@@ -599,8 +634,7 @@ export function QuoteSections({
                 <Rows rows={fullRows} />
                 {hasPreference && !finished && status !== "agreed" && (
                   <p className="text-sm text-slate" data-testid="qd-preference">
-                    This is what the customer would like, not an appointment. Nothing is booked
-                    until you and the customer agree.
+                    Their preference, not an appointment.
                   </p>
                 )}
                 {price && (
@@ -635,8 +669,7 @@ export function QuoteSections({
                       <p className="text-ink">{price.note}</p>
                     )}
                     <p className="text-xs text-muted-ink">
-                      Exactly what the website showed on {formatWhen(snap!.at)}. It is never
-                      recalculated, so later price or name changes do not alter it.
+                      Shown on {formatWhen(snap!.at)}.
                       {price.lines.length && price.note ? ` ${price.note}` : ""}
                     </p>
                   </div>

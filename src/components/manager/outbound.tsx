@@ -125,19 +125,13 @@ export function FollowUpEditor({ i, compact = false }: { i: Inquiry; compact?: b
           </button>
         )}
         {i.followUpDate && !reminderLive(i.status, i.followUpDate, i.completion?.completedOn) && (
-          <p className="text-sm text-muted-ink">
-            This record is finished, so it no longer shows in your follow-ups.
-          </p>
+          <p className="text-sm text-muted-ink">Finished: not in your follow-ups.</p>
         )}
       </section>
     );
   }
   return (
-    <Section
-      id="followup-h"
-      title="Follow-up"
-      hint="A reminder for you. It shows on your Home screen. Nothing is sent to anyone."
-    >
+    <Section id="followup-h" title="Follow-up" hint="Nothing is sent to anyone.">
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1 space-y-1">
           <label htmlFor="followup-date" className={label}>
@@ -217,11 +211,7 @@ export function ReferredBy({ i, compact = false }: { i: QuoteInquiry; compact?: 
     );
   }
   return (
-    <Section
-      id="referred-h"
-      title="Referred by partner"
-      hint="Optional. Link this customer to a community or business you partner with."
-    >
+    <Section id="referred-h" title="Referred by partner">
       <label htmlFor="referred-by" className="sr-only">
         Referred by partner
       </label>
@@ -271,7 +261,7 @@ function QuoteLink({ i, ex }: { i: PartnerInquiry; ex: NonNullable<PartnerInquir
     <Section
       id="qlink-h"
       title="Quote link for this partner"
-      hint="Customers who send a quote request through this link are tagged with this partnership. The link carries only a random code, never the partner's name."
+      hint="Requests from this link are tagged to this partner."
     >
       {code ? (
         <>
@@ -365,7 +355,7 @@ function Activity({ i }: { i: PartnerInquiry }) {
     <Section
       id="activity-h"
       title="Customers from this partner"
-      hint="Counts and money are shown separately. Revenue counts only the actual amounts you recorded on completed services. Quotes and estimates are never counted."
+      hint="Revenue is only amounts you recorded."
     >
       {a.state === "loading" && <p className="text-sm text-muted-ink">Loading…</p>}
       {a.state === "error" && <p className="text-sm text-destructive">Couldn't load this.</p>}
@@ -392,10 +382,7 @@ function Activity({ i }: { i: PartnerInquiry }) {
             </div>
           </dl>
           {act.inquiries.length === 0 ? (
-            <p className="text-sm text-muted-ink">
-              No customers are linked yet. Open a customer inquiry and choose this partner under
-              “Referred by partner”.
-            </p>
+            <p className="text-sm text-muted-ink">No customers linked yet.</p>
           ) : (
             <ul className="space-y-2">
               {act.inquiries.map((c) => (
@@ -447,15 +434,7 @@ export function PartnerPanel({
           Open partnership workspace
         </Link>
       )}
-      <Section
-        id="stage-h"
-        title="Partnership stage"
-        hint={
-          ex.stage
-            ? "Where this partnership is in your outreach."
-            : "You haven't picked a stage yet, so the usual one is shown. Pick one to set it."
-        }
-      >
+      <Section id="stage-h" title="Partnership stage">
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-labelledby="stage-h">
           {PARTNER_STAGES.map((st) => {
             const on = shown === st.id;
@@ -480,11 +459,7 @@ export function PartnerPanel({
         <Err>{s.error}</Err>
       </Section>
 
-      <Section
-        id="arr-h"
-        title="Agreed arrangements"
-        hint="What you and the partner have agreed: days, place, how it works."
-      >
+      <Section id="arr-h" title="Agreed arrangements">
         <label htmlFor="agreed" className="sr-only">
           Agreed arrangements
         </label>
@@ -499,14 +474,10 @@ export function PartnerPanel({
             if (agreed !== ex.agreed) void update({ arrangement: agreed });
           }}
         />
-        <p className="text-xs text-muted-ink">Saved when you tap outside the box.</p>
+        <p className="text-xs text-muted-ink">Saves by itself.</p>
       </Section>
 
-      <Section
-        id="conv-h"
-        title="Conversation notes"
-        hint="A dated list of what was said. Newest first."
-      >
+      <Section id="conv-h" title="Conversation notes">
         <label htmlFor="conv-note" className={label}>
           Add a note
         </label>
@@ -553,11 +524,7 @@ export function PartnerPanel({
         )}
       </Section>
 
-      <Section
-        id="days-h"
-        title="Previous service days"
-        hint="Days you already detailed cars at this partner's location."
-      >
+      <Section id="days-h" title="Previous service days">
         {ex.serviceDays.length > 0 && (
           <ul className="space-y-2" data-testid="service-days">
             {ex.serviceDays.map((d) => (

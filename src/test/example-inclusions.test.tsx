@@ -12,7 +12,7 @@ vi.mock("@/config/demo", async (orig) => ({
   },
 }));
 
-const LABEL = "Example list, to be confirmed";
+const LABEL = "Example";
 const service = {
   id: "exterior-shine",
   name: "Exterior Shine",

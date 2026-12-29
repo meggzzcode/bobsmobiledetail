@@ -35,10 +35,6 @@ export function StartingPrices() {
   const services = pricingConfig.services.filter((s) => s.visible);
   return (
     <div data-testid="website-pricing">
-      <p className="text-sm text-slate">
-        The “Starting at” price on your website is the lowest price you have set, worked out for
-        you. You never type it.
-      </p>
       <ul className="mt-2 divide-y divide-line-light" data-testid="starting-prices">
         {services.map((s) => {
           const start = deriveStartingPrice(s);

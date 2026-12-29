@@ -134,9 +134,7 @@ export function Included({ s, limit }: { s: Service; limit?: number }) {
   const shown = all.slice(0, limit ?? all.length);
   return (
     <div className="mt-3">
-      {example && (
-        <p className="mb-1.5 text-xs font-semibold text-muted-ink">Example list, to be confirmed</p>
-      )}
+      {example && <p className="mb-1 text-[0.7rem] text-muted-ink">Example</p>}
       <ul aria-label={`${s.name} includes`} className="grid gap-1.5 text-sm">
         {shown.map((inc) => (
           <li key={inc} className="flex gap-2 text-slate">

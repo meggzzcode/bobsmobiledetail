@@ -102,10 +102,7 @@ export function RetentionCard() {
 
   return (
     <Card data-testid="retention-card">
-      <p className="text-sm text-slate">
-        Choose how long finished inquiries (completed or closed) stay in your Business Manager. Open
-        inquiries are never deleted automatically.
-      </p>
+      <p className="text-sm text-slate">Open inquiries are never deleted automatically.</p>
       {r.state === "loading" && (
         <div role="status" className="h-24 skeleton rounded-md">
           <span className="sr-only">Loading your setting…</span>
@@ -149,7 +146,7 @@ export function RetentionCard() {
                 className={`text-sm ${daysOk ? "text-muted-ink" : "text-destructive"}`}
               >
                 {daysOk
-                  ? `A completed or closed inquiry is deleted ${n} days after it was last updated. Between ${MIN_RETENTION_DAYS} and ${MAX_RETENTION_DAYS} days.`
+                  ? `Deleted ${n} days after its last update. ${MIN_RETENTION_DAYS} to ${MAX_RETENTION_DAYS} days.`
                   : `Enter a whole number from ${MIN_RETENTION_DAYS} to ${MAX_RETENTION_DAYS}.`}
               </p>
             </div>
@@ -162,9 +159,8 @@ export function RetentionCard() {
                   aria-hidden="true"
                 />
                 <span>
-                  Keeping history indefinitely means customers' names, phone numbers and emails stay
-                  stored until you delete each record yourself. Choose this only if you have decided
-                  that is right for your business and your customers.
+                  Customers' names, numbers and emails stay stored until you delete each record
+                  yourself.
                 </span>
               </p>
               {changedToIndefinite && (
@@ -186,9 +182,7 @@ export function RetentionCard() {
               {cur.mode === "indefinite" ? "kept indefinitely" : `deleted after ${cur.days} days`}
             </strong>
             .{" "}
-            {cur.source === "owner"
-              ? "You chose this in the app."
-              : "This is the default from your website's setup; saving here replaces it."}
+            {cur.source === "owner" ? "You chose this." : "This is the default from your website."}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -226,10 +220,7 @@ export function HealthCard() {
   const rows = h.report ? healthRows(h.report) : [];
   return (
     <Card data-testid="health-card">
-      <p className="text-sm text-slate">
-        A quick check that your inquiry system is working. It never shows passwords or keys. “Set
-        up” only means a setting is switched on, not that it is correct.
-      </p>
+      <p className="text-sm text-slate">“Set up” means switched on, not that it is correct.</p>
       {h.state === "loading" && (
         <div role="status" className="h-32 skeleton rounded-md">
           <span className="sr-only">Checking your system…</span>

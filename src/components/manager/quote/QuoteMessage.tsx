@@ -210,10 +210,7 @@ export const QuoteMessage = forwardRef<
       </details>
 
       <div className="space-y-2 rounded-lg border border-line-light bg-white p-3.5">
-        <p className="text-sm text-slate">
-          Opening your messages, email or phone does not record anything. Once you have told them
-          the price (text, email, phone or in person), tap:
-        </p>
+        <p className="text-sm text-slate">Nothing is recorded until you tap this:</p>
         {told ? (
           <p className="font-semibold text-ink" data-testid="quote-recorded" role="status">
             Recorded: you told the customer {money(quote.finalCents)}.

@@ -74,10 +74,6 @@ export function RecordGivenQuote({ i, onDone }: { i: QuoteInquiry; onDone: () =>
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4" data-testid="record-given-quote">
-      <p className="text-sm text-slate">
-        For a price you already told {i.name || "the customer"}: by phone, in person or in your own
-        message. Nothing is sent.
-      </p>
       <div className="space-y-1">
         <label htmlFor="rg-price" className={labelCls}>
           Price you gave the customer, in dollars

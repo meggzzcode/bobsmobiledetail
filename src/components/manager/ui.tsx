@@ -18,7 +18,7 @@ import { STATUS_LABELS, type Inquiry, type InquiryStatus } from "@/features/mana
 import { effectiveStage, followUpBucket, stageLabel } from "@/shared/outbound";
 import { todayInGeorgia } from "@/shared/inquiry";
 import { reminderLive, remindersPaused } from "@/shared/inquiry-filters";
-import { listPreview } from "@/features/manager/quote-display";
+import { TO_CONFIRM, estimateText, isSubtotal, money } from "@/features/manager/quote-display";
 
 /** A page's main button: on a phone it sits above the bottom bar, within reach of a thumb. */
 export const BOTTOM_ACTION =
@@ -36,6 +36,9 @@ export function formatWhen(iso: string): string {
   });
 }
 
+/** The words on a list row's chip. */
+const SHORT_STATUS: Partial<Record<InquiryStatus, string>> = { quoted: "Quoted", agreed: "Booked" };
+
 /** Every status has its own icon and its label: it is never shown by colour alone. */
 const TONE: Record<InquiryStatus, { cls: string; Icon: LucideIcon }> = {
   new: { cls: "bg-teal-deep text-white border-teal-deep", Icon: CircleDot },
@@ -46,14 +49,14 @@ const TONE: Record<InquiryStatus, { cls: string; Icon: LucideIcon }> = {
   closed: { cls: "bg-transparent text-muted-ink border-dashed border-input", Icon: XCircle },
 };
 
-export function StatusBadge({ status }: { status: InquiryStatus }) {
+export function StatusBadge({ status, short }: { status: InquiryStatus; short?: boolean }) {
   const { cls, Icon } = TONE[status];
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${cls}`}
     >
       <Icon className="size-3.5" aria-hidden="true" />
-      {STATUS_LABELS[status]}
+      {(short && SHORT_STATUS[status]) || STATUS_LABELS[status]}
     </span>
   );
 }
@@ -150,83 +153,110 @@ export function inquirySubtitle(i: Inquiry) {
   return [i.propertyType, i.location].filter(Boolean).join(" · ");
 }
 
-/** Concise list preview of a quote request: vehicle, service, location, the estimate sentence, "another vehicle". */
-function QuotePreview({ i }: { i: Extract<Inquiry, { kind: "quote" }> }) {
-  const p = listPreview(i);
-  const veh = [i.makeModel || i.vehicle, i.makeModel && i.vehicle ? `(${i.vehicle})` : ""]
-    .filter(Boolean)
-    .join(" ");
+const SHORT_DAY = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  month: "short",
+  day: "numeric",
+});
+
+/** The amount on a row: what was charged once recorded, else the website estimate (marked as one). */
+function RowPrice({ i }: { i: Inquiry }) {
+  const charged = i.completion?.amountCents;
+  if (charged !== null && charged !== undefined)
+    return <span className="font-bold text-ink">{money(charged)}</span>;
+  if (i.kind !== "quote") return null;
+  const v = estimateText(i.pricing);
+  if (!v) return null;
   return (
-    <>
-      <span data-testid="row-what" className="block truncate text-sm text-ink">
-        {[veh, p.service].filter(Boolean).join(" · ")}
-      </span>
-      {(p.location || p.estimate) && (
-        <span className="block text-sm text-slate">
-          {p.location}
-          {p.location && p.estimate ? " · " : ""}
-          {p.estimate && (
-            <span data-testid="row-estimate" className="font-semibold text-ink">
-              {p.estimate}
-            </span>
-          )}
-        </span>
+    <span data-testid="row-estimate" className="font-bold text-ink">
+      {v === TO_CONFIRM ? (
+        <span className="text-sm">Price TBC</span>
+      ) : (
+        <>
+          <span className="text-xs font-normal text-muted-ink">est. </span>
+          {v}
+          {isSubtotal(i.pricing) && "+"}
+        </>
       )}
-      {p.another && (
-        <span data-testid="row-another" className="block truncate text-sm text-muted-ink">
-          Also interested in another vehicle
-        </span>
-      )}
-    </>
+    </span>
   );
 }
 
+/** Name; one line of what; price and date on the right; a short chip. The rest is on the record. */
 export function InquiryRow({ i }: { i: Inquiry }) {
-  const pref =
-    i.kind === "quote"
-      ? [i.preferredDate, i.preferredTime.split(" — ")[0]].filter(Boolean).join(", ")
-      : i.timeframe;
   // Left accent separates the two kinds at a glance (teal = customer quote, magenta = partnership).
-  // "Website" is the default source, so only the exception ("Added by you") and partnerships get a tag.
-  const className = `card-press relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-line-light bg-white py-3.5 pr-3 pl-5 transition-colors duration-(--motion-fast) hover:border-ink/40`;
   const stripe = i.kind === "quote" ? "bg-teal" : "bg-pink";
-  const body = (
-    <>
-      <span aria-hidden="true" className={`absolute inset-y-4 left-2 w-1 rounded-full ${stripe}`} />
-      <span className="min-w-0">
-        <span className="flex items-start justify-between gap-2">
-          <span className="min-w-0 truncate font-display text-[1.3rem] leading-tight font-bold text-ink">
-            {inquiryTitle(i)}
-          </span>
-          <StatusBadge status={i.status} />
+  const what =
+    i.kind === "quote"
+      ? [i.makeModel || i.vehicle, i.service || i.concern].filter(Boolean).join(" · ")
+      : inquirySubtitle(i);
+  const received = new Date(i.receivedAt);
+  return (
+    <InquiryLink
+      id={i.id}
+      className="card-press relative block rounded-md border border-line-light bg-white py-3 pr-3 pl-5 transition-colors duration-(--motion-fast) hover:border-ink/40"
+    >
+      <span aria-hidden="true" className={`absolute inset-y-3 left-2 w-1 rounded-full ${stripe}`} />
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="min-w-0 truncate font-display text-[1.35rem] leading-tight font-bold text-ink">
+          {inquiryTitle(i)}
         </span>
-        {i.kind === "quote" ? (
-          <QuotePreview i={i} />
-        ) : (
-          <span className="block truncate text-sm text-slate">{inquirySubtitle(i)}</span>
-        )}
-        {pref && (
-          <span className="block truncate text-sm text-muted-ink">
-            {i.kind === "quote" ? "Prefers" : "Timeframe"}: {pref}
-          </span>
-        )}
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-ink">
-          {i.kind === "partnership" && <KindTag kind={i.kind} />}
-          {i.kind === "partnership" && <StageBadge i={i} />}
-          {i.addedBy === "manual" && <OriginChip i={i} />}
-          <span>Received {formatWhen(i.receivedAt)}</span>
-          {reminderLive(i.status, i.followUpDate, i.completion?.completedOn) && (
-            <FollowUpTag i={i} />
-          )}
+        <span className="shrink-0 text-right">
+          <RowPrice i={i} />
         </span>
       </span>
-      <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />
-    </>
-  );
-  return (
-    <InquiryLink id={i.id} className={className}>
-      {body}
+      <span data-testid="row-what" className="block truncate text-sm text-slate">
+        {what}
+      </span>
+      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <StatusBadge status={i.status} short />
+        {i.kind === "partnership" && (
+          <Briefcase className="size-4 text-pink-deep" role="img" aria-label="Partnership" />
+        )}
+        {i.addedBy === "manual" && <OriginChip i={i} />}
+        {i.kind === "quote" && i.additionalVehicle && (
+          <span data-testid="row-another" className="text-xs text-muted-ink">
+            +1 vehicle
+          </span>
+        )}
+        <FollowUpTag i={i} />
+        {!Number.isNaN(received.getTime()) && (
+          <span className="ml-auto text-sm text-muted-ink">
+            <span className="sr-only">Received </span>
+            {SHORT_DAY.format(received)}
+          </span>
+        )}
+      </span>
     </InquiryLink>
+  );
+}
+
+/** A closed-by-default block under a short heading, with how much is inside. */
+export function Fold({
+  title,
+  count,
+  testId,
+  open,
+  children,
+}: {
+  title: string;
+  count?: number;
+  testId?: string;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details
+      data-testid={testId}
+      open={open}
+      className="rounded-lg border border-line-light bg-white"
+    >
+      <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold text-ink">
+        <span>{title}</span>
+        {count !== undefined && <span className="text-sm text-muted-ink">{count}</span>}
+      </summary>
+      <div className="space-y-4 border-t border-line-light p-3">{children}</div>
+    </details>
   );
 }
 

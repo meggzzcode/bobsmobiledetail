@@ -26,8 +26,8 @@ export function PromotionalContactControl({ inquiryId }: { inquiryId: string }) 
       </h2>
       <p className="text-sm text-slate">
         {r.restricted
-          ? "This customer is not suggested in Customer opportunities. Their record, schedule and history are unchanged."
-          : "This customer can appear in Customer opportunities."}
+          ? "Not suggested in Customer opportunities."
+          : "Can appear in Customer opportunities."}
       </p>
       <button
         type="button"

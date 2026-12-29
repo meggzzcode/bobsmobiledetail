@@ -8,6 +8,7 @@ import {
   KIND_FILTERS,
   ORIGIN_FILTERS,
   type InquiryFilter,
+  type InquiryStatus,
   type KindFilter,
   type OriginFilter,
 } from "@/features/manager/types";
@@ -37,18 +38,25 @@ export const Route = createFileRoute("/manager/inquiries/")({
 });
 
 const EMPTY: Record<InquiryFilter, string> = {
-  all: "No inquiries yet. When a customer or business contacts you through the website, it shows up here. You can also add your own with the Add button.",
-  new: "No new inquiries right now. You're all caught up.",
-  open: "Nothing is waiting on you. New and ongoing inquiries show up here.",
-  "follow-up": "No open inquiries are at the contacted or quote provided stage right now.",
-  due: "No follow-ups are due today. Nothing is overdue.",
-  arranged: "No appointments are agreed right now. Use Arrange appointment on any customer.",
-  completed: "No completed inquiries yet. When you mark a job Completed it is listed here.",
-  closed:
-    "No closed inquiries. Closed means an inquiry ended without a completed service, such as a customer who declined or never replied.",
-  finished: "Nothing has been completed or closed yet.",
-  dated: "No follow-ups are scheduled. Open any record and pick a follow-up date.",
+  all: "No inquiries yet.",
+  new: "No new inquiries right now.",
+  open: "Nothing is waiting on you.",
+  "follow-up": "Nobody to hear back from.",
+  due: "No follow-ups are due today.",
+  arranged: "No appointments agreed.",
+  completed: "No completed inquiries yet.",
+  closed: "No closed inquiries.",
+  finished: "Nothing finished yet.",
+  dated: "No follow-ups scheduled.",
 };
+
+/** The list in buckets; each count is the same one the matching filter would show. */
+const GROUPS: { label: string; count: InquiryFilter; statuses: InquiryStatus[] }[] = [
+  { label: "New", count: "new", statuses: ["new"] },
+  { label: "Waiting", count: "follow-up", statuses: ["contacted", "quoted"] },
+  { label: "Booked", count: "arranged", statuses: ["agreed"] },
+  { label: "Done", count: "finished", statuses: ["completed", "closed"] },
+];
 
 /** Search text waits for a short pause in typing before it is used. */
 function useDebounced<T>(value: T, ms: number): T {
@@ -184,19 +192,33 @@ function InquiriesPage() {
           </Link>
         </p>
       )}
-      <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate">
+      <p role="status" aria-live="polite" className={searching ? "text-sm text-slate" : "sr-only"}>
         {source.state === "ready" && !settling ? resultLine : ""}
       </p>
       <LoadGate list={source}>
         {source.inquiries.length ? (
           <>
-            <ul className="stagger space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
-              {source.inquiries.map((i) => (
-                <li key={i.id}>
-                  <InquiryRow i={i} />
-                </li>
-              ))}
-            </ul>
+            {GROUPS.map((g) => {
+              const rows = source.inquiries.filter((i) => g.statuses.includes(i.status));
+              if (!rows.length) return null;
+              return (
+                <section key={g.label} aria-label={g.label} className="space-y-2">
+                  <h2 className="flex items-baseline gap-2 font-display text-xl font-bold text-ink">
+                    {g.label}
+                    <span className="text-base text-muted-ink">
+                      {searching ? rows.length : source.counts[g.count]}
+                    </span>
+                  </h2>
+                  <ul className="stagger space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+                    {rows.map((i) => (
+                      <li key={i.id}>
+                        <InquiryRow i={i} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
             {source.hasMore && (
               <button
                 type="button"
@@ -214,9 +236,9 @@ function InquiriesPage() {
           <div className="space-y-4 rounded-lg border border-dashed border-line-light bg-white p-8 text-center text-slate">
             <p>
               {searching
-                ? "No inquiries match that search. Try part of a name, a phone number, an email or a reference starting with Q- or P-."
+                ? "No inquiries match that search."
                 : kind !== "all" || origin !== "all"
-                  ? "Nothing here yet for these filters."
+                  ? "Nothing matches these filters."
                   : EMPTY[filter]}
             </p>
             {searching ? (

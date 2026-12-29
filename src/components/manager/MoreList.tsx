@@ -13,7 +13,7 @@ type MoreItem = {
 const MORE_ITEMS: MoreItem[] = [
   {
     label: "Help & Support",
-    note: "Short answers for running your business and website",
+    note: "Short answers",
     icon: LifeBuoy,
     to: "/manager/help",
     testId: "help-link",

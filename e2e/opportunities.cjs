@@ -756,7 +756,7 @@ const sheet = (page) => page.getByTestId("sheet");
     const promo = p.getByTestId("promo-contact");
     await promo.waitFor();
     ok(
-      /not suggested in Customer opportunities/.test(await promo.innerText()),
+      /not suggested in Customer opportunities/i.test(await promo.innerText()),
       "E  the record shows the setting plainly",
     );
     // Turning it off again (on the record) brings the customer back.

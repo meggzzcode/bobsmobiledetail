@@ -3,6 +3,7 @@ import { useState } from "react";
 import { DEMO_MODE } from "@/config/demo";
 import { API_BASE } from "@/config/runtime";
 import { photoSrc } from "@/features/photos/client";
+import { Fold } from "./ui";
 
 async function load(id: string): Promise<{ id: string; data: string }[]> {
   const res = await fetch(`${API_BASE}/api/owner/inquiries/${encodeURIComponent(id)}/photos`, {
@@ -35,10 +36,7 @@ export function RequestPhotos({ inquiryId }: { inquiryId: string }) {
     );
   if (!q.data?.length) return null;
   return (
-    <section aria-labelledby="photos-h" data-testid="request-photos" className="space-y-2">
-      <h2 id="photos-h" className="font-display text-[1.25rem] font-bold text-ink">
-        Customer photos
-      </h2>
+    <Fold title="Customer photos" count={q.data.length} testId="request-photos">
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {q.data.map((p, i) => (
           <li key={p.id} className={open === p.id ? "col-span-full" : ""}>
@@ -58,6 +56,6 @@ export function RequestPhotos({ inquiryId }: { inquiryId: string }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Fold>
   );
 }

@@ -24,6 +24,7 @@ import { DEMO_MODE } from "@/config/demo";
 import { STATUS_LABELS, STATUS_ORDER, type Inquiry } from "@/features/manager/types";
 import { statusRule } from "@/features/manager/status-rule";
 import {
+  Fold,
   InquiryLink,
   KindTag,
   LoadGate,
@@ -39,6 +40,7 @@ import {
   PartnerPanel,
   ReferredBy,
 } from "@/components/manager/outbound";
+import { partnerLink } from "@/features/manager/links";
 import { leadSourceText } from "@/shared/csv";
 import { btn } from "@/components/site/btn";
 import { todayInGeorgia } from "@/shared/inquiry";
@@ -165,9 +167,6 @@ function CompletionSection({
           }
         }}
       >
-        <p className="text-sm text-muted-ink">
-          Confirm the work you completed. Add the amount charged or notes if you'd like.
-        </p>
         <div className="space-y-1">
           <label htmlFor="c-service" className="text-sm font-medium text-slate">
             Service actually performed
@@ -283,21 +282,19 @@ function History({ i, all }: { i: Inquiry; all: Inquiry[] }) {
   const h = useHistory(i, all);
   if (h.state !== "ready" || h.matches.length === 0) return null;
   return (
-    <section aria-labelledby="history-h" className="space-y-3">
-      <h2 id="history-h" className="font-display text-[1.5rem] font-bold text-ink">
-        {i.kind === "partnership" ? "Possible matches" : "Possible returning customer"}
-      </h2>
+    <Fold
+      title={i.kind === "partnership" ? "Possible matches" : "Possible returning customer"}
+      count={h.matches.length}
+    >
       <p className="text-sm text-muted-ink">
-        {i.kind === "partnership"
-          ? "Same phone, email or organization name. It may be the same group or just a similar name, so nothing is merged."
-          : "Same phone or email, so this may be the same customer. A matching number or email doesn't prove it, so check before treating them as one."}
+        {i.kind === "partnership" ? "Nothing is merged." : "Check it is the same person."}
       </p>
       <ul className="space-y-2">
         {h.matches.map((m) => (
           <HistoryItem key={m.inquiry.id} m={m} />
         ))}
       </ul>
-    </section>
+    </Fold>
   );
 }
 
@@ -401,9 +398,7 @@ export function InquiryDetail({ id }: { id: string }) {
             Private notes
           </label>
           <p id="note-hint" className="text-sm text-muted-ink">
-            {DEMO_MODE
-              ? "Only you see these. In this demo they last until the page is reloaded."
-              : "Only you see these. Saved when you tap outside the box."}
+            {DEMO_MODE ? "Only you see these." : "Only you see these. Saves by itself."}
           </p>
           <textarea
             id="note"
@@ -447,9 +442,13 @@ export function InquiryDetail({ id }: { id: string }) {
       )}
       {i.kind !== "quote" && (
         <>
-          <FollowUpEditor i={i} compact />
-          <PartnerPanel i={i} />
-          {notesBlock}
+          <Fold title="Follow-up and notes" open={followUpOverdue}>
+            <FollowUpEditor i={i} compact />
+            {notesBlock}
+          </Fold>
+          <Fold title="Partnership tracking">
+            <PartnerPanel i={i} inWorkspace />
+          </Fold>
         </>
       )}
       {i.kind === "quote" && <RequestPhotos inquiryId={i.id} />}
@@ -554,8 +553,7 @@ export function InquiryDetail({ id }: { id: string }) {
           </div>
         ) : upcoming.length > 0 ? (
           <p className="text-sm text-slate" data-testid="delete-blocked">
-            This customer has an upcoming appointment. Complete or cancel it before deleting the
-            record, so it does not disappear from your schedule.
+            Complete or cancel the appointment before deleting.
           </p>
         ) : (
           <button
@@ -589,9 +587,7 @@ export function InquiryDetail({ id }: { id: string }) {
         >
           <p className="font-semibold text-ink">
             Follow-up was due {prettyDate(i.followUpDate ?? "")}.
-            <span className="block text-sm font-normal text-slate">
-              A reminder for you. Nothing is sent to {i.name || "the customer"}.
-            </span>
+            <span className="sr-only"> Nothing is sent to {i.name || "the customer"}.</span>
           </p>
           <button
             type="button"
@@ -626,7 +622,7 @@ export function InquiryDetail({ id }: { id: string }) {
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <KindTag kind={i.kind} />
-              <OriginChip i={i} />
+              {i.addedBy === "manual" && <OriginChip i={i} />}
               <StatusBadge status={i.status} />
               <StageBadge i={i} />
               <button
@@ -643,21 +639,12 @@ export function InquiryDetail({ id }: { id: string }) {
             </h1>
             <p className="mt-2 text-sm text-muted-ink">
               {i.addedBy === "manual" ? "Added by you" : "Received"} {formatWhen(i.receivedAt)}
-              {i.origin === "website-demo" &&
-                " · sent from the website demo with fictional contact details"}
+              {i.origin === "website-demo" && " · demo details"}
             </p>
           </div>
 
           {(i.phone || i.email) && (
             <div>
-              <p className="text-sm text-muted-ink">
-                {[i.phone, i.email].filter(Boolean).map((v, n) => (
-                  <span key={v} className="break-all">
-                    {n > 0 && " · "}
-                    {v}
-                  </span>
-                ))}
-              </p>
               <div
                 className={`mt-2 grid gap-2 ${i.phone && i.email ? "grid-cols-3" : "grid-cols-2"}`}
               >
@@ -694,26 +681,35 @@ export function InquiryDetail({ id }: { id: string }) {
               </div>
             </div>
           )}
+          <Link
+            {...partnerLink(i.id)}
+            className={btn({ variant: "primary", size: "md", className: "w-full" })}
+            data-testid="open-workspace"
+          >
+            Open partnership workspace
+          </Link>
         </>
       )}
 
       {i.kind === "partnership" && (
         <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
-          <div className="min-w-0 space-y-6">
-            <dl className="divide-y divide-line-light rounded-lg border border-line-light bg-white">
-              {rows(i).map(([l, v]) => (
-                <div
-                  key={l}
-                  className="grid gap-0.5 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"
-                >
-                  <dt className="text-sm font-medium text-muted-ink">{l}</dt>
-                  <dd className="min-w-0 break-words text-ink">{v}</dd>
-                </div>
-              ))}
-            </dl>
+          <div className="min-w-0 space-y-3">
+            <Fold title="Details" count={rows(i).length}>
+              <dl className="divide-y divide-line-light">
+                {rows(i).map(([l, v]) => (
+                  <div
+                    key={l}
+                    className="grid gap-0.5 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"
+                  >
+                    <dt className="text-sm font-medium text-muted-ink">{l}</dt>
+                    <dd className="min-w-0 break-words text-ink">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Fold>
             <History i={i} all={src.all} />
           </div>
-          <div className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-3">
             {lower}
             {manage}
           </div>

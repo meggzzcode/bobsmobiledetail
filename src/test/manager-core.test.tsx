@@ -100,13 +100,13 @@ describe("Home", () => {
   it("shows the sections in the agreed order with the greeting and Georgia date", async () => {
     renderManager("/manager");
     expect(await screen.findByRole("heading", { name: "Good morning, Bob." })).toBeInTheDocument();
-    expect(screen.getByText("Tuesday, December 8, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Tue, Dec 8")).toBeInTheDocument();
     await screen.findByText("Jamie Sample");
     const ids = [
       "home-greeting",
-      "home-attention", // only what needs the owner: no permanent count tiles
-      "home-quick", // Add appointment / Add customer sit right under the attention list
+      "home-attention", // the four counts, then anything needing a decision
       "home-today",
+      "home-quick", // one Add button, under the next job
       "home-search",
     ];
     const els = ids.map((id) => screen.getByTestId(id));
@@ -116,7 +116,7 @@ describe("Home", () => {
       );
     expect(screen.queryByTestId("home-counts")).toBeNull();
     expect(screen.queryByTestId("counts-note")).toBeNull();
-    // Today's work: ONE next job in full (marker, Call, Text, Directions); the rest are one-line rows.
+    // Today's work: ONE next job
     const today = within(screen.getByTestId("home-today"));
     const cards = today.getAllByRole("article");
     expect(cards).toHaveLength(1);
@@ -130,33 +130,29 @@ describe("Home", () => {
       /^9:00 AM .*Jamie Sample.*View appointment$/,
     );
     expect(within(cards[0]!).getByRole("button", { name: /Complete job/ })).toBeInTheDocument();
-    // Taylor (1:30 PM, upcoming) is a compact row: View only, no Call/Text/Directions/Complete on the row.
-    const later = within(today.getByRole("region", { name: "Later today" }));
-    expect(
-      later.getByRole("button", { name: /^1:30 PM .*Taylor Sample.*View appointment$/ }),
-    ).toBeVisible();
-    expect(later.queryByText("Call")).toBeNull();
-    expect(later.queryByRole("button", { name: /Complete job/ })).toBeNull();
+    // Later jobs are not repeated on Home: the Today count includes them and opens the schedule.
+    expect(today.queryByText(/Taylor Sample/)).toBeNull();
+    expect(screen.getByTestId("today-count")).toHaveTextContent("2");
+    expect(screen.getByTestId("attn-today")).toHaveAttribute("href", "/manager/schedule");
     // The decision on a proposed visit is raised in the attention list. Grow is hidden.
     expect(
       within(screen.getByTestId("home-attention")).getByText(/requests waiting/),
     ).toBeVisible();
     expect(screen.queryByTestId("home-growth")).toBeNull();
-    expect(screen.getByRole("button", { name: "Add appointment" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Add customer" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByRole("button", { name: "Appointment" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Customer" })).toBeInTheDocument();
   });
 
   it("has one calm empty state when nothing is scheduled today", async () => {
     for (const a of (await getOwnerScheduling().getSchedule(TODAY, TODAY)).appointments)
       await getOwnerScheduling().cancelAppointment(a.id);
     renderManager("/manager");
-    expect(
-      await screen.findByText("Nothing booked today. Use Add appointment if a customer calls."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Nothing booked today.")).toBeInTheDocument();
     expect(screen.getByTestId("today-empty")).toBeInTheDocument();
-    // Add appointment is a quick action, not a second button inside the empty state.
+    // Adding is the one Add button, not a second button inside the empty state.
     expect(
-      within(screen.getByTestId("home-quick")).getByRole("button", { name: "Add appointment" }),
+      within(screen.getByTestId("home-quick")).getByRole("button", { name: "Add" }),
     ).toBeInTheDocument();
     // Nothing today: the next appointment on a later day is shown WITH its date.
     // It is under its own "Tomorrow" heading, never under a NEXT marker beside "Nothing left today".
@@ -330,18 +326,15 @@ describe("completing a job", () => {
     expect(await screen.findByTestId("rebook-set")).toHaveTextContent(/Nothing is sent/);
     expect(inquirySource.get(done.inquiryId!)!.followUpDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    // Jamie's job is done: it moves to "Earlier today" as a one-line row marked Completed, with no Complete job.
-    const earlier = within(await screen.findByRole("region", { name: "Earlier today" }));
-    expect(
-      earlier.getByRole("button", { name: /Jamie Sample.*Completed.*View appointment/ }),
-    ).toBeVisible();
+    // Jamie's job is done: it leaves Home's next-job spot, with no Complete job.
+    await waitFor(() => expect(screen.getByTestId("home-next")).toHaveTextContent("Taylor Sample"));
     expect(screen.queryByRole("button", { name: /Complete job/ })).not.toBeInTheDocument();
   });
 });
 
 describe("completing an upcoming job early", () => {
   it("needs the detail and an explicit confirmation; nothing completes by accident", async () => {
-    renderManager("/manager");
+    renderManager("/manager/schedule");
     fireEvent.click(
       await screen.findByRole("button", { name: /^1:30 PM .*Taylor Sample.*View appointment$/ }),
     );
@@ -370,7 +363,7 @@ describe("completing an upcoming job early", () => {
 
 describe("canceling", () => {
   it("asks first, keeps the customer, and can be undone", async () => {
-    renderManager("/manager");
+    renderManager("/manager/schedule");
     fireEvent.click(
       await screen.findByRole("button", { name: /^1:30 PM .*Taylor Sample.*View appointment$/ }),
     );
@@ -434,7 +427,8 @@ describe("owner-facing wording", () => {
   it("does not use the words on the rendered Home, Schedule and sheets", async () => {
     renderManager("/manager");
     await screen.findByText("Jamie Sample");
-    fireEvent.click(screen.getAllByRole("button", { name: "Add appointment" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(screen.getByRole("button", { name: "Appointment" }));
     await screen.findByRole("dialog");
     expect(document.body.textContent).not.toMatch(FORBIDDEN);
   });

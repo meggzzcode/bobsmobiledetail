@@ -177,10 +177,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
         <ArrowLeft className="size-4" aria-hidden="true" /> All inquiries
       </Link>
       <h1 className="page-title">Add a {kind === "quote" ? "customer" : "partnership"}</h1>
-      <p className="text-sm text-muted-ink">
-        For someone you met or talked to outside the website. Only you see this.
-        {DEMO_MODE && " In this demo it lasts until the page is reloaded."}
-      </p>
+      {DEMO_MODE && <p className="text-sm text-muted-ink">Demo: lasts until reload.</p>}
 
       {/* Partnerships belong to Grow, which is hidden: the choice shows only when it is on. */}
       {(SHOW_GROWTH || initialKind === "partnership") && (
@@ -242,12 +239,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
         {normalizePhone(f.phone).length === 10 && <PhoneMatch phone={f.phone} />}
       </Row>
       {kind === "quote" && (
-        <Row
-          id="add-vehicle"
-          label="Vehicle (optional)"
-          error={errors["vehicle"]}
-          hint="Make, model, year."
-        >
+        <Row id="add-vehicle" label="Vehicle (optional)" error={errors["vehicle"]}>
           <input
             id="add-vehicle"
             className={field}
@@ -287,7 +279,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
                 : "Organization (optional)"
             }
             error={errors["org"]}
-            hint="A name or an organization is needed. The other can stay blank."
+            hint="Name or organization is required."
           >
             <input
               id="add-org"
@@ -383,12 +375,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
             </Row>
           )}
 
-          <Row
-            id="add-followUpDate"
-            label="Follow up on (optional)"
-            error={errors["followUpDate"]}
-            hint="Shows on your Home screen on that day. Nothing is sent."
-          >
+          <Row id="add-followUpDate" label="Follow up on (optional)" error={errors["followUpDate"]}>
             <input
               id="add-followUpDate"
               type="date"

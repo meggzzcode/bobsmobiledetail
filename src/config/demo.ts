@@ -30,5 +30,5 @@ export const DEMO_NOTICE =
   "Private website demonstration — illustrative content and functionality.";
 export const STAGING_NOTICE =
   "Private staging site — restricted testers only. Use fictional details; nothing here is a real customer request.";
-export const SAMPLE_LABEL = "Sample imagery for website demonstration";
+export const SAMPLE_LABEL = "Sample";
 export const ILLUSTRATIVE_LABEL = "Illustrative photo";
