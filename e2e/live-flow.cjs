@@ -54,6 +54,12 @@ async function setStatus(page, status) {
   await page.locator(`#status-${status}`).click();
   await page.waitForTimeout(200);
 }
+/** Completing a job asks for its price first (the customer's receipt always shows one). */
+async function markComplete(page) {
+  await setStatus(page, "completed");
+  await page.getByLabel("Price, in dollars").fill("100");
+  await page.getByRole("button", { name: "Mark complete" }).click();
+}
 /** Private notes and referral are shown on request ("Add private note", "Add referral" / "Change"). */
 /** Follow-up, referral and notes sit in one disclosure on a customer record; open it if it is closed. */
 async function openAdmin(page) {
@@ -299,7 +305,7 @@ async function openReferral(page) {
       (await page.getByText("Possible match: same phone number, same email address").count()) === 1,
     "possible returning customer shown with cautious wording",
   );
-  await setStatus(page, "completed");
+  await markComplete(page);
   await page.locator("#c-amount").waitFor();
   await page.fill("#c-service", "Full interior detail");
   await page.fill("#c-amount", "125.5");
@@ -544,7 +550,7 @@ async function openReferral(page) {
   await page.getByRole("heading", { name: "Pat Partnerlink" }).waitFor();
   await page.getByTestId("referral-summary").getByText("Maple Court Apartments").first().waitFor();
   ok(true, "customer from the partner link shows Referred by Maple Court Apartments");
-  await setStatus(page, "completed");
+  await markComplete(page);
   await page.locator("#c-amount").waitFor();
   await page.fill("#c-amount", "200");
   await page.getByRole("button", { name: "Save details" }).click();

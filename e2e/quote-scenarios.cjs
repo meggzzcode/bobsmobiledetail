@@ -202,7 +202,7 @@ async function scenarioA(page) {
   // The acknowledgment greets by first name and says the request was received, with the reference.
   const successText = await page.getByTestId("quote-success").textContent();
   ok(
-    /Thanks.{0,40}Your booking request has been received\./.test(successText) &&
+    /Booking request sent,/.test(successText) &&
       (await page.getByTestId("success-reference").isVisible()) &&
       /\S/.test(await page.getByTestId("success-reference").textContent()),
     "A: success",
@@ -332,8 +332,8 @@ async function scenarioE(page) {
   await stepTo(r, "Service");
   await r.choose(radio(page, /Help me choose/));
   ok(
-    /personalized/i.test(await page.getByTestId("estimate-panel").first().textContent()),
-    "E: personalized quote, no price",
+    /text you a price/i.test(await page.getByTestId("estimate-panel").first().textContent()),
+    "E: no estimate, price by text",
   );
   await toDetails(r);
   await finish(r);

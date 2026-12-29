@@ -514,7 +514,7 @@ const sheet = (page) => page.getByTestId("sheet");
     await cy.waitFor();
     const t = (await cy.innerText()).replace(/\s+/g, " ");
     ok(
-      /Quote/.test(t) && /Quote given 9 days ago/.test(t),
+      /Price/.test(t) && /Price given 9 days ago/.test(t),
       `B  quote reason with its age: ${t.slice(0, 90)}`,
     );
     ok(/\$190(\.00)?\b/.test(t), "B  the owner's communicated price ($190) is shown");
@@ -524,7 +524,7 @@ const sheet = (page) => page.getByTestId("sheet");
         `B  the website estimate ($${(websiteTotal / 100).toFixed(0)}) is not shown on the card`,
       );
     ok(
-      /Quote/.test(await p.getByTestId("opportunity-list").locator("li").first().innerText()),
+      /Price given/.test(await p.getByTestId("opportunity-list").locator("li").first().innerText()),
       "B  quotes come first (highest priority)",
     );
     await shot(p, "B-quote-390");

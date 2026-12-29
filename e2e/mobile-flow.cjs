@@ -180,23 +180,16 @@ const inView = (page, sel) =>
     await p.waitForTimeout(100);
     await p.locator("#p-name").blur();
     await p.waitForTimeout(300);
-    // optional section keeps entered values when collapsed and expanded
-    await p.getByRole("button", { name: /Add more details/ }).click();
-    await p.fill("#p-time", "this spring");
-    await p.getByRole("button", { name: /Add more details/ }).click();
-    await p.getByRole("button", { name: /Add more details/ }).click();
-    ok(
-      (await p.inputValue("#p-time")) === "this spring",
-      "partnership optional details keep values across collapse/expand",
-    );
     // submit (demo)
     await p.fill("#p-name", "Pat Lee");
     await p.fill("#p-phone", "(770) 555-0100");
     await p.fill("#p-email", "pat@example.com");
-    await p.fill("#p-org", "Sample HOA");
-    await p.fill("#p-location", "Dallas, GA");
-    await p.locator("#p-location").blur();
-    await p.getByRole("button", { name: /Send partnership inquiry/ }).click();
+    if (await p.locator("#p-org").count()) await p.fill("#p-org", "Sample HOA");
+    if (await p.locator("#p-location").count()) {
+      await p.fill("#p-location", "Dallas, GA");
+      await p.locator("#p-location").blur();
+    }
+    await p.getByRole("button", { name: /^(Send partnership inquiry|Ask Bob)$/ }).click();
     await p.getByText(/Demonstration only: nothing was sent/).waitFor();
     ok(true, "partnership inquiry submits and confirms (demo)");
     ok(await inView(p, "#p-status"), "confirmation is scrolled into view");

@@ -835,6 +835,7 @@ export function InquiryDetail({ id }: { id: string }) {
               // The demonstration keeps completion details separately from the status.
               if (DEMO_MODE) await actions.setCompletion(i.id, completion);
               if (friendId) await applyReward(i.id, friendId);
+              setCompletionOpen(true);
               setPricing(false);
             }}
           />
