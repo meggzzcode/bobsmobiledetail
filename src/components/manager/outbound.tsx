@@ -24,7 +24,7 @@ import {
 import { todayInGeorgia } from "@/shared/inquiry";
 import { btn } from "@/components/site/btn";
 import { FollowUpTag, InquiryLink, formatDay, formatWhen } from "@/components/manager/ui";
-import { remindersPaused } from "@/shared/inquiry-filters";
+import { reminderLive, remindersPaused } from "@/shared/inquiry-filters";
 
 const field =
   "block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base text-ink focus:border-teal-deep";
@@ -124,7 +124,7 @@ export function FollowUpEditor({ i, compact = false }: { i: Inquiry; compact?: b
             Add follow-up
           </button>
         )}
-        {i.followUpDate && (i.status === "completed" || i.status === "closed") && (
+        {i.followUpDate && !reminderLive(i.status, i.followUpDate, i.completion?.completedOn) && (
           <p className="text-sm text-muted-ink">
             This record is finished, so it no longer shows in your follow-ups.
           </p>
@@ -169,7 +169,7 @@ export function FollowUpEditor({ i, compact = false }: { i: Inquiry; compact?: b
       </div>
       <FollowUpTag i={i} />
       <PausedNote i={i} />
-      {i.followUpDate && (i.status === "completed" || i.status === "closed") && (
+      {i.followUpDate && !reminderLive(i.status, i.followUpDate, i.completion?.completedOn) && (
         <p className="text-sm text-muted-ink">
           This record is finished, so it no longer shows in your follow-ups.
         </p>

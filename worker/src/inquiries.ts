@@ -398,8 +398,11 @@ export interface SearchResult {
   };
 }
 
-/** Records with a follow-up date that are not finished (completed/closed records never nag). */
-const DATED_SQL = `follow_up_date IS NOT NULL AND status NOT IN (${FINISHED_STATUSES.map((x) => `'${x}'`).join(",")})`;
+/**
+ * Records whose follow-up date is a live reminder (SQL twin of `reminderLive`): open ones, plus completed ones
+ * dated on or after the job ("next wash"). Closed records never nag.
+ */
+const DATED_SQL = `follow_up_date IS NOT NULL AND (status NOT IN (${FINISHED_STATUSES.map((x) => `'${x}'`).join(",")}) OR (status = 'completed' AND completed_on IS NOT NULL AND follow_up_date >= completed_on))`;
 
 /** Due = dated, date reached, and not paused by an agreed appointment (remindersPaused in shared filters). */
 const DUE_SQL = `${DATED_SQL} AND follow_up_date <= ? AND NOT (kind = 'quote' AND status = 'agreed')`;

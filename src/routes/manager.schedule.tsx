@@ -2,15 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import {
+  describeSchedulingError,
   formatLocalDateLong,
   formatLocalDateShort,
   shiftWeek,
   todayLocal,
+  useCancelAppointment,
   useSchedule,
   weekDays,
 } from "@/features/scheduling";
 import { managerHead } from "@/components/manager/head";
 import { AgendaList } from "@/components/manager/schedule/AgendaList";
+import { BlockTimeForm } from "@/components/manager/schedule/BlockTimeForm";
+import { Sheet } from "@/components/manager/schedule/Sheet";
 import { buildAgenda } from "@/components/manager/schedule/agenda";
 import { useAppointmentFlow } from "@/components/manager/schedule/flow";
 import { btn } from "@/components/site/btn";
@@ -96,6 +100,8 @@ function Body({
   const [showEarlier, setShowEarlier] = useState(false);
   const earlier = thisWeek ? days.filter((d) => d < today) : [];
   const listDays = thisWeek && !showEarlier ? days.filter((d) => d >= today) : days;
+  const [blocking, setBlocking] = useState(false);
+  const removeBlock = useCancelAppointment();
   const range = `${formatLocalDateShort(first)} – ${formatLocalDateShort(last)}`;
 
   const seg = (v: View, label: string) => (
@@ -111,7 +117,12 @@ function Body({
   const dayList = (d: string) => {
     const items = onDay(d);
     return items.length ? (
-      <AgendaList items={items} onView={flow.openView} onComplete={flow.openComplete} />
+      <AgendaList
+        items={items}
+        onView={flow.openView}
+        onComplete={flow.openComplete}
+        onRemoveBlock={(a) => removeBlock.mutate(a.id)}
+      />
     ) : (
       <p className="rounded-lg border border-dashed border-line-light bg-white p-4 text-center text-slate">
         No appointments scheduled.
@@ -208,6 +219,30 @@ function Body({
           </button>
         )}
       </div>
+
+      <button
+        type="button"
+        onClick={() => setBlocking(true)}
+        className={btn({ variant: "outlineLight", size: "sm", className: "w-full sm:w-auto" })}
+      >
+        Block time off
+      </button>
+      {removeBlock.isError && (
+        <p role="alert" className="font-semibold text-destructive">
+          {describeSchedulingError(removeBlock.error)}
+        </p>
+      )}
+      <Sheet open={blocking} onClose={() => setBlocking(false)} title="Block time off">
+        <BlockTimeForm
+          date={selected >= today ? selected : today}
+          today={today}
+          onSaved={(d) => {
+            setBlocking(false);
+            setSelected(d);
+            setView("day");
+          }}
+        />
+      </Sheet>
 
       {q.isError ? (
         <div

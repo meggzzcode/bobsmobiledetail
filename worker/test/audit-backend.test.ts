@@ -104,7 +104,13 @@ async function addQuote(over: Record<string, unknown> = {}, when?: string) {
 describe("inquiry filters: one definition for the list, the counts and Home", () => {
   const STATUSES = ["new", "contacted", "quoted", "agreed", "completed", "closed"] as const;
   const FOLLOW = ["2026-12-01", "2026-12-20", ""] as const; // due, dated-not-due, none
-  const seeded: { id: string; kind: string; status: string; followUpDate: string }[] = [];
+  const seeded: {
+    id: string;
+    kind: string;
+    status: string;
+    followUpDate: string;
+    completedOn?: string;
+  }[] = [];
 
   beforeEach(async () => {
     seeded.length = 0;
@@ -117,6 +123,18 @@ describe("inquiry filters: one definition for the list, the counts and Home", ()
         );
         seeded.push({ id, kind: "quote", status, followUpDate: fu });
       }
+    // "Next wash" reminders: a finished job with a date on or after it counts; an older date does not.
+    for (const [status, completedOn] of [
+      ["completed", "2026-11-15"],
+      ["completed", "2026-12-05"],
+      ["closed", "2026-11-15"],
+    ] as const) {
+      const id = await addQuote({}, `2026-11-${String(10 + n++).padStart(2, "0")}T12:00:00.000Z`);
+      raw().exec(
+        `update inquiries set status='${status}', follow_up_date='2026-12-01', completed_on='${completedOn}' where id='${id}'`,
+      );
+      seeded.push({ id, kind: "quote", status, followUpDate: "2026-12-01", completedOn });
+    }
   });
 
   const expected = (f: (typeof INQUIRY_FILTER_IDS)[number]) =>

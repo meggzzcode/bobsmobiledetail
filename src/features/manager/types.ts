@@ -3,7 +3,7 @@
  * demo submissions; production replaces `inquirySource` with protected, server-backed data.
  */
 export type InquiryStatus = "new" | "contacted" | "quoted" | "agreed" | "completed" | "closed";
-import { FILTER_STATUSES, remindersPaused } from "@/shared/inquiry-filters";
+import { FILTER_STATUSES, reminderLive, remindersPaused } from "@/shared/inquiry-filters";
 import type { PricingSnapshot } from "@/shared/pricing";
 import type { LogEntry, PartnerStageId, ServiceDay } from "@/shared/outbound";
 
@@ -86,24 +86,22 @@ export interface Completion {
 }
 
 /**
- * Full filter test: "dated" = still open and has a follow-up date; "due" = dated and the date is `today`
+ * Full filter test: "dated" = has a live follow-up date (see `reminderLive`); "due" = dated and the date is `today`
  * or earlier and not paused by an agreed appointment (`today` is YYYY-MM-DD in Georgia; callers without a date never match "due").
  */
 export function matchesInquiryFilter(
-  i: { status: InquiryStatus; kind?: string; followUpDate?: string },
+  i: {
+    status: InquiryStatus;
+    kind?: string;
+    followUpDate?: string;
+    completion?: Completion | null;
+  },
   f: InquiryFilter,
   today = "",
 ): boolean {
-  if (f === "due")
-    return (
-      !!i.followUpDate &&
-      !!today &&
-      i.followUpDate <= today &&
-      i.status !== "completed" &&
-      i.status !== "closed" &&
-      !remindersPaused(i)
-    );
-  if (f === "dated") return !!i.followUpDate && i.status !== "completed" && i.status !== "closed";
+  const live = reminderLive(i.status, i.followUpDate, i.completion?.completedOn);
+  if (f === "due") return live && !!today && i.followUpDate! <= today && !remindersPaused(i);
+  if (f === "dated") return live;
   return matchesFilter(i.status, f);
 }
 

@@ -182,12 +182,28 @@ export function AppointmentCard({
 }
 
 /** Blocked time (supplies run, lunch). Plain, not tappable. */
-export function BlockRow({ appt }: { appt: Appointment }) {
+export function BlockRow({
+  appt,
+  onRemove,
+}: {
+  appt: Appointment;
+  onRemove?: ((a: Appointment) => void) | undefined;
+}) {
   return (
     <div className="flex items-center gap-3 rounded-lg border border-dashed border-input bg-white px-3.5 py-3 text-sm text-slate">
       <Ban className="size-4 shrink-0 text-muted-ink" aria-hidden="true" />
       <span className="font-semibold text-ink">{formatTimeRange(appt.startAt, appt.endAt)}</span>
-      <span className="min-w-0 truncate">Blocked{appt.notes ? `: ${appt.notes}` : ""}</span>
+      <span className="min-w-0 flex-1 truncate">Blocked{appt.notes ? `: ${appt.notes}` : ""}</span>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={() => onRemove(appt)}
+          aria-label={`Remove time off, ${formatTimeRange(appt.startAt, appt.endAt)}`}
+          className="min-h-11 shrink-0 font-semibold text-ink underline underline-offset-4"
+        >
+          Remove
+        </button>
+      )}
     </div>
   );
 }

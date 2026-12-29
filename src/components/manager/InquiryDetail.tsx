@@ -48,7 +48,7 @@ import {
 } from "@/components/manager/schedule/CustomerAppointments";
 import { prefillFromInquiry } from "@/components/manager/schedule/agenda";
 import { useAppointmentFlow } from "@/components/manager/schedule/flow";
-import { remindersPaused } from "@/shared/inquiry-filters";
+import { reminderLive, remindersPaused } from "@/shared/inquiry-filters";
 
 function rows(i: Inquiry): [string, string][] {
   const base: [string, string][] =
@@ -377,7 +377,9 @@ export function InquiryDetail({ id }: { id: string }) {
   }
   const hasNote = !!i.note.trim() || noteOpen || draft !== null;
   const followUpOverdue =
-    !!i.followUpDate && i.followUpDate <= todayInGeorgia() && !remindersPaused(i);
+    reminderLive(i.status, i.followUpDate, i.completion?.completedOn) &&
+    i.followUpDate! <= todayInGeorgia() &&
+    !remindersPaused(i);
   // Follow-up, referral and private notes are one quiet disclosure (open when there is something in it).
   const adminHint = [
     i.followUpDate ? `Follow-up ${prettyDate(i.followUpDate)}` : "",
@@ -575,10 +577,9 @@ export function InquiryDetail({ id }: { id: string }) {
   );
   const action =
     "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg bg-ink text-sm font-semibold text-white hover:bg-surface";
-  const openRecord = i.status !== "completed" && i.status !== "closed";
   return (
     <div className="space-y-6">
-      {followUpOverdue && openRecord && (
+      {followUpOverdue && (
         <section
           aria-label="Follow-up due"
           data-testid="followup-banner"

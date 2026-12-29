@@ -15,9 +15,9 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { STATUS_LABELS, type Inquiry, type InquiryStatus } from "@/features/manager/types";
-import { effectiveStage, followUpBucket, isOpenStatus, stageLabel } from "@/shared/outbound";
+import { effectiveStage, followUpBucket, stageLabel } from "@/shared/outbound";
 import { todayInGeorgia } from "@/shared/inquiry";
-import { remindersPaused } from "@/shared/inquiry-filters";
+import { reminderLive, remindersPaused } from "@/shared/inquiry-filters";
 import { listPreview } from "@/features/manager/quote-display";
 
 /** A page's main button: on a phone it sits above the bottom bar, within reach of a thumb. */
@@ -108,9 +108,14 @@ export function formatDay(ymd: string): string {
   return Number.isNaN(d.getTime()) ? ymd : DAY.format(d);
 }
 
-/** "Follow up Dec 5", "Follow up today" or "Overdue since Dec 1". Finished records show nothing, and neither does a due date paused by an agreed appointment. */
-export function FollowUpTag({ i }: { i: Pick<Inquiry, "followUpDate" | "status" | "kind"> }) {
-  if (!i.followUpDate || !isOpenStatus(i.status)) return null;
+/** "Follow up Dec 5", "Follow up today" or "Overdue since Dec 1". Finished records show nothing (except a "next wash" date on a completed job), and neither does a due date paused by an agreed appointment. */
+export function FollowUpTag({
+  i,
+}: {
+  i: Pick<Inquiry, "followUpDate" | "status" | "kind" | "completion">;
+}) {
+  if (!i.followUpDate || !reminderLive(i.status, i.followUpDate, i.completion?.completedOn))
+    return null;
   const b = followUpBucket(i.followUpDate, todayInGeorgia());
   if (b !== "upcoming" && remindersPaused(i)) return null;
   const tone =
@@ -208,7 +213,9 @@ export function InquiryRow({ i }: { i: Inquiry }) {
           {i.kind === "partnership" && <StageBadge i={i} />}
           {i.addedBy === "manual" && <OriginChip i={i} />}
           <span>Received {formatWhen(i.receivedAt)}</span>
-          {i.followUpDate && isOpenStatus(i.status) && <FollowUpTag i={i} />}
+          {reminderLive(i.status, i.followUpDate, i.completion?.completedOn) && (
+            <FollowUpTag i={i} />
+          )}
         </span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-ink" aria-hidden="true" />

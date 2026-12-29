@@ -7,10 +7,12 @@ export function AgendaList({
   items,
   onView,
   onComplete,
+  onRemoveBlock,
 }: {
   items: AgendaItem[];
   onView: (a: Appointment) => void;
   onComplete: (a: Appointment) => void;
+  onRemoveBlock?: (a: Appointment) => void;
 }) {
   return (
     <ul className="space-y-3">
@@ -19,7 +21,7 @@ export function AgendaList({
           {it.kind === "visit" ? (
             <VisitCard visit={it.visit} />
           ) : it.kind === "block" ? (
-            <BlockRow appt={it.appt} />
+            <BlockRow appt={it.appt} onRemove={onRemoveBlock} />
           ) : (
             <AppointmentCard appt={it.appt} onView={onView} onComplete={onComplete} />
           )}
