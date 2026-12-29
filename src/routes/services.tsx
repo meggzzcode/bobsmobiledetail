@@ -15,7 +15,7 @@ export const Route = createFileRoute("/services")({
   head: () =>
     pageHead(
       `Car Detailing Services, ${SEARCH_TOWN} GA`,
-      `${services.map((s) => s.name).join(", ")} — mobile detailing services with personalized quotes in ${business.serviceAreaPhrase}, GA.`,
+      `${services.map((s) => s.name).join(", ")} — book mobile detailing in ${business.serviceAreaPhrase}, GA.`,
       "/services",
     ),
   component: ServicesPage,
@@ -81,7 +81,7 @@ function ServicesPage() {
               Examples of available detailing work
             </h2>
             <p className="text-lead mt-3 text-muted-ink">
-              Bob will tell you which services and inclusions are appropriate for your vehicle.
+              Bob will tell you which services suit your vehicle.
             </p>
           </Reveal>
           <ul className="grid gap-x-10 border-t border-line-light sm:grid-cols-2">

@@ -1243,21 +1243,17 @@ describe("completion and partnership revenue", () => {
   const revenue = async () =>
     (await owner("GET", `/api/owner/inquiries/${PARTNER}/partner`)).json.activity;
 
-  it("completion without an amount keeps the amount unknown (NULL, never 0 or the price)", async () => {
+  it("completion without a price is refused and changes nothing", async () => {
     const { id } = await confirmed();
-    const r = await owner("POST", `/api/owner/appointments/${id}/complete`, {
-      idempotencyKey: uid(),
-    });
-    expect(r.status).toBe(200);
-    expect(r.json.appointment.status).toBe("completed");
-    expect(r.json.appointment.amountCents).toBeNull();
-    expect(r.json.appointment.priceCents).toBe(6500);
-    const cust = one("SELECT * FROM inquiries WHERE kind='quote'");
-    expect(cust.status).toBe("completed");
-    expect(cust.completed_amount_cents).toBeNull();
-    expect(cust.completed_on).toBe("2026-12-07"); // not in the future
-    expect((await revenue()).revenueCents).toBe(0);
-    expect((await revenue()).completedCount).toBe(1);
+    for (const body of [{}, { amountCents: null }]) {
+      const r = await owner("POST", `/api/owner/appointments/${id}/complete`, {
+        ...body,
+        idempotencyKey: uid(),
+      });
+      expect(r.status).toBe(422);
+    }
+    expect(one("SELECT status FROM appointments").status).toBe("confirmed");
+    expect((await revenue()).completedCount).toBe(0);
   });
 
   it("revenue is the sum of ACTUAL amounts of completed rows only; requested/confirmed/canceled never count", async () => {
@@ -1276,15 +1272,18 @@ describe("completion and partnership revenue", () => {
       amountCents: 0,
       idempotencyKey: uid(),
     });
-    await owner("POST", `/api/owner/appointments/${ids[2]}/complete`, { idempotencyKey: uid() });
+    await owner("POST", `/api/owner/appointments/${ids[2]}/complete`, {
+      amountCents: 100,
+      idempotencyKey: uid(),
+    });
     const a = await revenue();
-    expect(a.revenueCents).toBe(5500);
+    expect(a.revenueCents).toBe(5600);
     expect(a.completedCount).toBe(3);
     expect(a.associatedCount).toBe(4);
     const completed = rows(
       "SELECT completed_amount_cents c FROM inquiries WHERE kind='quote' AND status='completed' ORDER BY id",
     );
-    expect(completed.map((r) => r.c).sort()).toEqual([0, 5500, null].sort());
+    expect(completed.map((r) => r.c).sort()).toEqual([0, 100, 5500].sort());
   });
 
   it("a repeated tap or retry never creates a duplicate completion row", async () => {

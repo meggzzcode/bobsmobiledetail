@@ -71,7 +71,8 @@ const pages = [...walk(OUT)]
 const isCommunityPage = (p) => p.startsWith("/community");
 // /my-plan/ is opened from a customer's private link: noindex, never in the sitemap.
 // /add-photos/ is opened from the QR code on the booking form: noindex, never in the sitemap.
-const isPrivateLink = (p) => p === "/my-plan/" || p === "/add-photos/";
+// /my-visit/ is a customer's visit receipt: the same rule.
+const isPrivateLink = (p) => p === "/my-plan/" || p === "/my-visit/" || p === "/add-photos/";
 const publicPages = pages.filter(
   (p) => !p.startsWith("/manager") && !isCommunityPage(p) && !isPrivateLink(p),
 );
@@ -86,9 +87,10 @@ if (process.env.DEFER_HYDRATION !== "0") {
   // scripts start is lost, and a customer who is filling a form matters more than the paint of a page
   // that has no hero photograph (e2e/quote-server-errors.cjs caught this on the merged build).
   const interactive = (x) =>
-    x.startsWith("/request-quote") ||
+    x.startsWith("/book") ||
     x.startsWith("/returning-customer") ||
     x.startsWith("/my-plan") ||
+    x.startsWith("/my-visit") ||
     x.startsWith("/add-photos") ||
     x.startsWith("/partnerships") ||
     isCommunityPage(x);
@@ -149,7 +151,7 @@ a.primary{background:#16cbcd;color:#172125}a.second{border:1px solid #bcc5c2;col
 a:focus-visible{outline:3px solid #16cbcd;outline-offset:3px}@media (max-width:420px){a.btn{width:100%}}</style></head>
 <body>${notice ? `<aside aria-label="Site notice">${notice}</aside>` : ""}<main><div>${logo}<p class="eyebrow">Page not found</p>
 <h1>Looks like we missed a spot.</h1><p>The page you're looking for isn't here.</p>
-<div class="actions"><a class="btn primary" href="/">Return home</a><a class="btn second" href="/request-quote/">Book your detail</a></div></div></main></body></html>\n`,
+<div class="actions"><a class="btn primary" href="/">Return home</a><a class="btn second" href="/book/">Book your detail</a></div></div></main></body></html>\n`,
   );
 }
 
@@ -188,8 +190,8 @@ appendFileSync(join(OUT, "_headers"), headers.join("\n"));
 
 // ---- _redirects: dynamic community URLs are served by the one prerendered shell page ----
 const redirects = redirectLines(pages);
-if (redirects.length) writeFileSync(join(OUT, "_redirects"), redirects.join("\n") + "\n");
-else if (PROD)
+writeFileSync(join(OUT, "_redirects"), redirects.join("\n") + "\n");
+if (!pages.includes(COMMUNITY_SHELL_PAGE) && PROD)
   console.warn(
     `[finalize] warning: no prerendered ${COMMUNITY_SHELL_PAGE} shell page, so /community/* links will 404 (add it to vite.config.ts pages).`,
   );
@@ -237,7 +239,7 @@ const required = [
   "/about/",
   "/areas/",
   "/partnerships/",
-  "/request-quote/",
+  "/book/",
   "/questions/",
   "/privacy/",
   "/manager/",

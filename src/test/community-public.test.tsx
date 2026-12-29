@@ -88,9 +88,9 @@ describe("path parsing", () => {
   });
 
   it("keeps attribution in the existing ?ref= shape only for well-formed partner codes", () => {
-    expect(privateQuoteHref("ABCDEFGHJK")).toBe("/request-quote?ref=ABCDEFGHJK");
-    expect(privateQuoteHref(CID)).toBe("/request-quote");
-    expect(privateQuoteHref()).toBe("/request-quote");
+    expect(privateQuoteHref("ABCDEFGHJK")).toBe("/book?ref=ABCDEFGHJK");
+    expect(privateQuoteHref(CID)).toBe("/book");
+    expect(privateQuoteHref()).toBe("/book");
   });
 
   it("formats the decision deadline in Georgia time", () => {
@@ -210,7 +210,7 @@ describe("community page", () => {
     expect(box).toHaveTextContent("Need your vehicle detailed sooner? Request a private detail.");
     expect(within(box).getByRole("link", { name: "Request a private detail" })).toHaveAttribute(
       "href",
-      "/request-quote",
+      "/book",
     );
     expect(document.querySelector("form, input[type=email], input[type=tel]")).toBeNull();
     expect(text()).not.toMatch(/notify|waiting list|waitlist|subscribe/i);
@@ -279,7 +279,7 @@ describe("visit page", () => {
     );
     expect(within(box).getByRole("link", { name: "Request a private detail" })).toHaveAttribute(
       "href",
-      "/request-quote",
+      "/book",
     );
     expect(document.querySelector("form")).toBeNull();
   });
@@ -384,7 +384,7 @@ describe("request form", () => {
     expect(text()).not.toMatch(/password|apartment|street address|card number/i);
     expect(screen.getAllByRole("link", { name: "Request a private detail" })[0]).toHaveAttribute(
       "href",
-      "/request-quote",
+      "/book",
     );
   });
 

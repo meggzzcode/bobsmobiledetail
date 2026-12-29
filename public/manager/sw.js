@@ -61,7 +61,7 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("push", (event) => {
   event.waitUntil(
-    self.registration.showNotification("New detailing quote request", {
+    self.registration.showNotification("New booking request", {
       body: "A new customer inquiry is waiting. Tap to review the details.",
       icon: "/manager/icons/icon-192.png",
       badge: "/manager/icons/icon-192.png",

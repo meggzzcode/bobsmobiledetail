@@ -322,8 +322,8 @@ export function evaluateOpportunities(input: EngineInput): EngineResult {
             "quote",
             r,
             r.quoteCommunicatedOn,
-            `Quote given ${ago(n)}`,
-            "Ask whether they have questions about the quote",
+            `Price given ${ago(n)}`,
+            "Ask whether they have questions about the price",
             { followUp: true, appt: true, extra: { quoteAmountCents: r.quoteAmountCents ?? null } },
           );
         }

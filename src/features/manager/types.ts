@@ -26,7 +26,7 @@ export type InquiryFilter =
 export const STATUS_LABELS: Record<InquiryStatus, string> = {
   new: "New",
   contacted: "Contacted",
-  quoted: "Quote provided",
+  quoted: "Price given",
   agreed: "Appointment agreed",
   completed: "Completed",
   closed: "Closed",
@@ -50,7 +50,7 @@ export const FILTERS: { id: InquiryFilter; label: string }[] = [
 
 /** Valid in the page address (Home's follow-ups row, old links); a chip appears only while one is showing. */
 export const HIDDEN_FILTERS: { id: InquiryFilter; label: string }[] = [
-  { id: "follow-up", label: "Contacted or quoted" },
+  { id: "follow-up", label: "Contacted or priced" },
   { id: "due", label: "Follow-ups due" },
   { id: "arranged", label: "Appointment agreed" },
   { id: "completed", label: "Completed" },

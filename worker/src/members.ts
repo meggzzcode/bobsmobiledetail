@@ -18,6 +18,7 @@ import {
 } from "../../src/shared/plans";
 import { fail, json, readJson } from "./http";
 import { storeInquiry } from "./inquiries";
+import { hashToken } from "./photos";
 import type { Env } from "./types";
 import { buildSnapshot, computeEstimate } from "../../src/shared/pricing";
 import { canonicalPricing } from "./pricing";
@@ -33,13 +34,13 @@ interface MemberRow {
 const SAME_PERSON = `SELECT id FROM inquiries WHERE id = ?1
   OR (phone_norm <> '' AND phone_norm = (SELECT phone_norm FROM inquiries WHERE id = ?1))`;
 
-async function memberRow(env: Env, inquiryId: string): Promise<MemberRow | null> {
+export async function memberRow(env: Env, inquiryId: string): Promise<MemberRow | null> {
   return env.DB.prepare(`SELECT * FROM memberships WHERE inquiry_id IN (${SAME_PERSON}) LIMIT 1`)
     .bind(inquiryId)
     .first<MemberRow>();
 }
 
-async function status(env: Env, m: MemberRow, now: Date): Promise<PlanStatusDto> {
+export async function planStatus(env: Env, m: MemberRow, now: Date): Promise<PlanStatusDto> {
   const plan = planById(m.plan_id);
   const today = todayInGeorgia(now);
   const used = await env.DB.prepare(
@@ -103,7 +104,7 @@ export async function ownerMembers(
   const reply = async () => {
     const m = await memberRow(env, id);
     const member: MemberDto | null = m
-      ? { ...(await status(env, m, now)), planId: m.plan_id, token: m.token }
+      ? { ...(await planStatus(env, m, now)), planId: m.plan_id, token: m.token }
       : null;
     return json({ ok: true, member });
   };
@@ -166,7 +167,7 @@ export async function publicPlan(env: Env, token: string, now: Date): Promise<Re
   return json({
     ok: true,
     plan: {
-      ...(await status(env, m, now)),
+      ...(await planStatus(env, m, now)),
       firstName: (who?.name ?? "").split(" ")[0] ?? "",
       last: last
         ? { service: last.service, date: last.local_date, ...(await addOns(env, last.inquiry_id)) }
@@ -176,7 +177,7 @@ export async function publicPlan(env: Env, token: string, now: Date): Promise<Re
 }
 
 /** What was added to that visit. Bob's quote, when there is one, beats what was first requested. */
-async function addOns(env: Env, inquiryId: string) {
+export async function addOns(env: Env, inquiryId: string) {
   const row = await env.DB.prepare(
     `SELECT i.details, q.extras_json, q.additional_label
      FROM inquiries i LEFT JOIN quotes q ON q.inquiry_id = i.id WHERE i.id = ?`,
@@ -201,10 +202,17 @@ async function addOns(env: Env, inquiryId: string) {
 
 /** Name and phone behind a private link, so a member does not retype them. Never sent to the browser. */
 export async function memberContact(env: Env, token: string) {
-  return env.DB.prepare(
+  const member = await env.DB.prepare(
     "SELECT i.name, i.phone FROM memberships m JOIN inquiries i ON i.id = m.inquiry_id WHERE m.token = ?",
   )
     .bind(token)
+    .first<{ name: string; phone: string }>();
+  if (member) return member;
+  // "Book again" from a visit receipt. Those keys are stored hashed.
+  return env.DB.prepare(
+    "SELECT i.name, i.phone FROM receipt_links r JOIN inquiries i ON i.id = r.inquiry_id WHERE r.token_hash = ?",
+  )
+    .bind(await hashToken(token))
     .first<{ name: string; phone: string }>();
 }
 

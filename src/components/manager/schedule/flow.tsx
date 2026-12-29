@@ -29,7 +29,7 @@ const OPEN_META = {
   edit: { title: "Change appointment", description: "Update the details, then save." },
   complete: {
     title: "Complete job",
-    description: "Confirm the work you completed. Add the amount charged or notes if you'd like.",
+    description: "Check the work and the price. Notes are optional.",
   },
 } as const;
 

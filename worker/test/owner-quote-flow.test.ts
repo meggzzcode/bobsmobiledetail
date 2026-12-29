@@ -476,14 +476,23 @@ describe("arrange appointment and completion through the live clients", () => {
     const o = sched();
     const a = await o.createPrivate(appt(id) as any);
     expect(a.priceCents).toBe(17000);
-    const done = await o.completeAppointment(a.id, { idempotencyKey: "complete-key-0001" } as any);
+    await expect(
+      o.completeAppointment(a.id, { idempotencyKey: "complete-key-0000" } as any),
+    ).rejects.toThrow(); // no price, no completion: never silently the quote, never 0
+    const done = await o.completeAppointment(a.id, {
+      amountCents: 17000,
+      idempotencyKey: "complete-key-0001",
+    } as any);
     expect(done.status).toBe("completed");
     const i = await inquiry(id);
     expect(i.status).toBe("completed");
-    expect(i.completion?.amountCents ?? null).toBeNull(); // blank stays null, never the quote, never 0
+    expect(i.completion?.amountCents).toBe(17000);
     expect(i.kind === "quote" && i.pricing?.totalCents).toBe(17000 - 17000 + 14500 + 2500);
     // again with the same key: no duplicate completion
-    await o.completeAppointment(a.id, { idempotencyKey: "complete-key-0001" } as any);
+    await o.completeAppointment(a.id, {
+      amountCents: 17000,
+      idempotencyKey: "complete-key-0001",
+    } as any);
     // a second job with an actual amount
     const id2 = await submit({});
     const b = await o.createPrivate(appt(id2, { localDate: "2026-12-14" }) as any);
@@ -643,12 +652,13 @@ describe("status changes and deletion never contradict appointments", () => {
     expect((await inquiry(id)).status).toBe("agreed");
     expect((await ownerWrite("DELETE", `/api/owner/inquiries/${id}`)).status).toBe(409);
     expect(raw().prepare("SELECT COUNT(*) n FROM appointments").get().n).toBe(1);
-    // completing the JOB completes the customer: one record, amount unknown (null), no duplicate on retry
-    await o.completeAppointment(a.id, { idempotencyKey: "audit-complete-01" } as any);
-    await o.completeAppointment(a.id, { idempotencyKey: "audit-complete-01" } as any);
+    // completing the JOB completes the customer: one record with its price, no duplicate on retry
+    const paid = { amountCents: 15000, idempotencyKey: "audit-complete-01" } as any;
+    await o.completeAppointment(a.id, paid);
+    await o.completeAppointment(a.id, paid);
     const done = await inquiry(id);
     expect(done.status).toBe("completed");
-    expect(done.completion?.amountCents ?? null).toBeNull();
+    expect(done.completion?.amountCents).toBe(15000);
     expect(raw().prepare("SELECT COUNT(*) n FROM inquiries WHERE status='completed'").get().n).toBe(
       1,
     );
@@ -703,13 +713,13 @@ describe("status changes and deletion never contradict appointments", () => {
       status: "completed",
       completion: {
         service: "Interior Refresh",
-        amount: null,
+        amount: 150,
         completedOn: "2026-12-06",
         notes: "",
       },
     });
     expect(done.status).toBe(200);
-    expect((await inquiry(walkIn)).completion?.amountCents ?? null).toBeNull();
+    expect((await inquiry(walkIn)).completion?.amountCents).toBe(15000);
     // canceling the ONLY appointment takes "agreed" back to a status that is true (no communicated quote: Contacted)
     await o.cancelAppointment(a.id);
     expect((await inquiry(id)).status).toBe("contacted");
@@ -760,7 +770,10 @@ describe("status changes and deletion never contradict appointments", () => {
     const o = sched();
     const job = await o.createPrivate(apptBody(a) as any);
     await o.createPrivate(apptBody(other, { localDate: "2026-12-11" }) as any);
-    await o.completeAppointment(job.id, { idempotencyKey: "audit-complete-02" } as any);
+    await o.completeAppointment(job.id, {
+      amountCents: 15000,
+      idempotencyKey: "audit-complete-02",
+    } as any);
     expect((await ownerWrite("DELETE", `/api/owner/inquiries/${a}`)).status).toBe(200);
     // the finished job's history goes with the record (the app's confirmation says so)
     const cnt = (id: string) =>

@@ -616,13 +616,28 @@ export async function patchInquiry(
   id: string,
   raw: unknown,
   now: Date = new Date(),
-): Promise<OwnerInquiryDto | null | "invalid" | "blocked" | "needs_appointment" | "needs_quote"> {
+): Promise<
+  | OwnerInquiryDto
+  | null
+  | "invalid"
+  | "blocked"
+  | "needs_appointment"
+  | "needs_quote"
+  | "needs_price"
+> {
   const p = ownerPatchSchema.safeParse(raw);
   if (!p.success) return "invalid";
   const d = p.data;
-  const cur = await env.DB.prepare("SELECT kind, status, partner_log FROM inquiries WHERE id = ?")
+  const cur = await env.DB.prepare(
+    "SELECT kind, status, partner_log, completed_amount_cents FROM inquiries WHERE id = ?",
+  )
     .bind(id)
-    .first<{ kind: "quote" | "partnership"; status: InquiryStatusId; partner_log: string }>();
+    .first<{
+      kind: "quote" | "partnership";
+      status: InquiryStatusId;
+      partner_log: string;
+      completed_amount_cents: number | null;
+    }>();
   if (!cur) return null;
   const isPartner = cur.kind === "partnership";
   // Partnership-only and customer-only fields are refused on the wrong kind of record.
@@ -648,7 +663,7 @@ export async function patchInquiry(
     if (d.status === "agreed") {
       if (!(await hasConfirmedAppointment(env, id))) return "needs_appointment";
     } else if (d.status === "quoted" && cur.status !== "agreed") {
-      // "Quote provided" never sits beside "No quote yet": the price the customer was given must be recorded.
+      // "Price given" never sits beside "No price yet": the price the customer was given must be recorded.
       const q = await env.DB.prepare(
         "SELECT 1 AS ok FROM quotes WHERE inquiry_id = ? AND status = 'communicated' LIMIT 1",
       )
@@ -672,6 +687,14 @@ export async function patchInquiry(
   // A newly chosen stage moves the status along (see statusForStage) unless a status is also given.
   const status =
     d.status ?? (d.partnerStage ? statusForStage(d.partnerStage, cur.status) : undefined);
+  // A completed customer job always has a price: it is what their receipt shows.
+  if (!isPartner) {
+    if (d.completion !== undefined && (status ?? cur.status) === "completed") {
+      if (d.completion?.amount == null) return "needs_price";
+    } else if (status === "completed" && cur.status !== "completed") {
+      if (cur.completed_amount_cents === null) return "needs_price";
+    }
+  }
   if (status !== undefined) set("status", status);
   if (d.note !== undefined) set("owner_note", d.note);
   if (d.completion !== undefined) {
@@ -914,6 +937,10 @@ export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
     env.DB.prepare("DELETE FROM opportunity_state WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("DELETE FROM opportunity_restriction WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("DELETE FROM memberships WHERE inquiry_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM receipt_links WHERE inquiry_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM referral_codes WHERE inquiry_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM referrals WHERE friend_id = ?1 OR referrer_id = ?1").bind(id),
+    env.DB.prepare("DELETE FROM text_nudges WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?").bind(id),
     env.DB.prepare("DELETE FROM inquiry_photos WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("DELETE FROM notification_log WHERE inquiry_id = ?").bind(id),
@@ -931,6 +958,13 @@ export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
       .run()
       .catch(noSchedulingTables);
     await cleanupOpportunities(env, id).catch(noSchedulingTables);
+    for (const sql of [
+      "DELETE FROM receipt_links WHERE inquiry_id = ?1",
+      "DELETE FROM referral_codes WHERE inquiry_id = ?1",
+      "DELETE FROM referrals WHERE friend_id = ?1 OR referrer_id = ?1",
+      "DELETE FROM text_nudges WHERE inquiry_id = ?1",
+    ])
+      await env.DB.prepare(sql).bind(id).run().catch(noSchedulingTables);
     await env.DB.prepare("DELETE FROM inquiry_photos WHERE inquiry_id = ?")
       .bind(id)
       .run()

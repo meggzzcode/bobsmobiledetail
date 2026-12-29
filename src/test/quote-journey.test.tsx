@@ -195,12 +195,10 @@ describe("quote journey: acknowledgment (demo)", () => {
     fireEvent.submit(document.getElementById("quote-form")!);
     const ok = await screen.findByTestId("quote-success");
     expect(screen.getByRole("heading", { level: 2 }).textContent).toMatch(
-      /^Thanks, .+! Your booking request has been received\.$/,
+      /^Booking request sent, .+\.$/,
     );
     expect(ok).toHaveTextContent("Demonstration · nothing was sent");
-    expect(ok).toHaveTextContent(
-      "He contacts you about the details, the final price and a time that suits you.",
-    );
+    expect(ok).toHaveTextContent("He texts you to lock in your time and go over the price.");
     expect(ok.textContent).not.toMatch(/within \d|hours|minutes|has received your photos/i);
   });
 });

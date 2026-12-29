@@ -103,6 +103,33 @@ function PrivacyPage() {
               those, so keep it private. Ask Bob to replace it or switch it off at any time.
             </p>
           </div>
+          <div id="visit-receipts">
+            <h2>Visit receipts</h2>
+            <p className="mt-3">
+              After a job, Bob may text you a private link. It shows your first name, the date,
+              service, vehicle and price, and your plan and next visit if you have one. It does not
+              show your last name, address, phone number or email. Anyone who has the link can see
+              that page and use it to request a visit in your name, so keep it private. Ask Bob to
+              replace it or switch it off at any time. The page is not listed in search engines.
+            </p>
+          </div>
+          <div id="texts">
+            <h2>Texts from Bob</h2>
+            <p className="mt-3">
+              Bob may text you about your booking and, if it has been a while since your last
+              detail, send an occasional follow-up (no more than two until you book again). He sends
+              each text himself. Reply STOP to end them.
+            </p>
+          </div>
+          <div id="friend-referrals">
+            <h2>Sending a friend</h2>
+            <p className="mt-3">
+              The "Share with a friend" link carries a random code and nothing about you. If your
+              friend books through it, you each get a discount once: they on their first detail, you
+              on your next one after theirs. Bob sees that you sent them, and each of your first
+              names next to the discount.
+            </p>
+          </div>
           <div id="community-requests">
             <h2>Community appointment requests</h2>
             <p className="mt-3">

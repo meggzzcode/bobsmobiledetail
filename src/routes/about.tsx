@@ -63,7 +63,7 @@ function AboutPage() {
             </div>
             <div className="mt-5 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:items-center sm:gap-6">
               <Link
-                to="/request-quote/"
+                to="/book/"
                 className={btn({ variant: "teal", size: "lg", className: "sm:w-auto" })}
               >
                 Book your detail <Arrow />

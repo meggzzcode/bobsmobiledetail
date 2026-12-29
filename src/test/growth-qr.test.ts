@@ -137,7 +137,7 @@ describe("QR encoder", () => {
     for (const url of [
       "https://www.example.org/community/c4k9m2x7qa/",
       "https://www.example.org/community/c4k9m2x7qa/visit/vh8d3n5t2z/",
-      "https://www.example.org/request-quote/?ref=PM-ABCD2345",
+      "https://www.example.org/book/?ref=PM-ABCD2345",
     ])
       expect(decode(qrMatrix(url)).text).toBe(url);
   });

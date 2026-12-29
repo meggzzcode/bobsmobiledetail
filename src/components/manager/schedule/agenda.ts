@@ -1,3 +1,4 @@
+import { SHOW_VISITS } from "@/config/manager";
 import type { Schedule } from "@/features/scheduling";
 import { extraName } from "@/content";
 import { TZ } from "@/shared/scheduling";
@@ -38,13 +39,15 @@ export function buildAgenda(s: Schedule | undefined, date?: string): AgendaItem[
         kind: a.kind === "block" ? ("block" as const) : ("private" as const),
         appt: a,
       })),
-    ...s.visits.filter(visitIsWork).map((v) => ({
-      key: v.id,
-      startAt: v.startAt,
-      localDate: v.localDate,
-      kind: "visit" as const,
-      visit: v,
-    })),
+    ...s.visits
+      .filter((v) => SHOW_VISITS && visitIsWork(v))
+      .map((v) => ({
+        key: v.id,
+        startAt: v.startAt,
+        localDate: v.localDate,
+        kind: "visit" as const,
+        visit: v,
+      })),
   ];
   return items
     .filter((i) => !date || i.localDate === date)

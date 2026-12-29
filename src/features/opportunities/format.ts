@@ -9,7 +9,7 @@ import {
 export const FILTER_LABELS: Record<OpportunityFilter, string> = {
   all: "All",
   returning: "Returning customers",
-  quote: "Quotes",
+  quote: "Prices given",
   maintenance: "Maintenance",
   other: "Other opportunities",
 };
@@ -38,8 +38,8 @@ export function quoteLine(c: OpportunityCard): string {
   const since = c.primary.category === "quote" ? c.primary.sinceDate : "";
   const when = since ? ` on ${formatLocalDateShort(since)}` : "";
   return c.quoteAmountCents === null
-    ? `You gave a quote${when}`
-    : `Your quote${when}: ${formatMoney(c.quoteAmountCents)}`;
+    ? `You gave a price${when}`
+    : `Your price${when}: ${formatMoney(c.quoteAmountCents)}`;
 }
 
 export function secondaryLine(c: OpportunityCard): string {

@@ -117,7 +117,7 @@ export function healthRows(h: HealthReport): HealthRow[] {
       value: c.submissionsEnabled ? "Open" : "Closed",
       tone: c.submissionsEnabled ? "good" : "warn",
       help: c.submissionsEnabled
-        ? "Quote and partnership forms are accepting requests."
+        ? "Booking and partnership forms are accepting requests."
         : "Forms tell visitors to call or text instead. Opening them needs the owner's written go-ahead.",
     },
     {

@@ -71,7 +71,7 @@ describe("quote summary and email", () => {
     );
     expect(e.to).toBe("bobsmobiledetailservice@gmail.com");
     expect(e.replyTo).toBe("jamie@example.com");
-    expect(e.subject).toBe("New detailing quote request — Jamie | SUV / Crossover");
+    expect(e.subject).toBe("New booking request — Jamie | SUV / Crossover");
     expect(e.body).toContain("Preferred date: Saturday, December 5, 2026");
     expect(e.body).toContain("Preferred time: Morning — 8 AM to 12 PM");
     expect(e.body).toContain("Preferred service: Interior Refresh");
@@ -103,7 +103,7 @@ describe("services content", () => {
     expect(out.map((s) => s.id)).toEqual(["b"]);
   });
   it("never shows a placeholder price", () => {
-    expect(priceLabel({ priceMode: "starting", price: "" })).toBe("Request a personalized quote");
+    expect(priceLabel({ priceMode: "starting", price: "" })).toBe("Ask for a price");
     expect(priceLabel({ priceMode: "starting", price: "$120" })).toBe("Starting at $120");
     expect(priceLabel({ priceMode: "fixed", price: "$90" })).toBe("$90");
   });

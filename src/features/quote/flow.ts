@@ -136,7 +136,7 @@ export function serviceAvailability(
 
 /**
  * The price text for a service card. Before a vehicle is chosen only the DERIVED starting price may show;
- * after, the vehicle-specific price, "Price to be confirmed" when unpriced, "Personalized quote" for
+ * after, the vehicle-specific price, "Price to be confirmed" when unpriced, "Price on request" for
  * "other" vehicles or when prices are not shown. Never a made-up number.
  */
 export function servicePriceText(
@@ -145,7 +145,7 @@ export function servicePriceText(
   vehicle: string,
 ): string {
   if (!vehicle) return startingPriceFor(config, service).text;
-  if (!config.showPrices) return "Personalized quote";
+  if (!config.showPrices) return "Price on request";
   const p = priceFor(service, vehicle, { showPrices: config.showPrices });
   switch (p.state) {
     case "priced":
@@ -153,7 +153,7 @@ export function servicePriceText(
     case "unavailable":
       return "Not offered for this vehicle";
     case "personalized":
-      return "Personalized quote";
+      return "Price on request";
     default:
       return "Price to be confirmed";
   }
@@ -256,7 +256,7 @@ export function estimateDisplay(
           l.cents !== null
             ? formatCents(l.cents)
             : personalized
-              ? "Personalized quote"
+              ? "Price on request"
               : "Price to be confirmed",
       });
     } else if (l.kind === "extra") {
@@ -314,13 +314,13 @@ export function estimateDisplay(
         ? onlyTravelUnknown
           ? "This is an estimate. Travel and your final price come from Bob."
           : "This is an estimate. Travel, the remaining charges and your final price come from Bob."
-        : "Bob will prepare a personalized quote. No price is estimated here.";
+        : "No estimate yet. Bob will text you a price.";
   const announcement =
     totalKind === "total"
       ? `Estimated total ${formatCents(estimate.totalCents ?? 0)}.`
       : totalKind === "subtotal"
         ? `Estimated subtotal ${formatCents(estimate.subtotalCents)}. Some items are to be confirmed.`
-        : "Personalized quote. Bob will give you the price.";
+        : "No estimate yet. Bob will text you a price.";
   return { rows, priced: anyPriced, announcement, totalKind, note };
 }
 

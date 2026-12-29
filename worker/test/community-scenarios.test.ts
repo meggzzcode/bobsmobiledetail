@@ -220,7 +220,7 @@ describe("the sixteen community scenarios, with the resident-visible status at e
     });
     expect(doneA.json.appointment.status).toBe("completed");
     await owner("POST", `/api/owner/appointments/${byRef(b.json.ref).id}/complete`, {
-      amountCents: null,
+      amountCents: 5000,
       idempotencyKey: uid(),
     });
     expect(visibleStatus(await status(a.json.statusToken))).toBe("completed/confirmed");
@@ -229,7 +229,7 @@ describe("the sixteen community scenarios, with the resident-visible status at e
       PARTNER,
     );
     expect(rev.n).toBe(2);
-    expect(rev.s).toBe(6500); // unknown amount is not zero and not the listed price
+    expect(rev.s).toBe(11500); // the prices entered, not the listed price
     // 16. the private-detail alternative: no upcoming visit left, the page keeps the private quote route
     for (const r of [byRef(race.find((x) => x.status === 201)!.json.ref), byRef(d.json.ref)])
       await owner("POST", `/api/owner/appointments/${r.id}/complete`, {

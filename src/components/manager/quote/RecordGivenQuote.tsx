@@ -11,7 +11,7 @@ import { QuoteApiError } from "@/features/quote/owner-quote";
 import { initialForm, toDraft } from "./PrepareQuote";
 
 /**
- * "Quote provided" for a customer you already gave a price to (by phone, in person, or in a message you wrote
+ * "Price given" for a customer you already gave a price to (by phone, in person, or in a message you wrote
  * yourself). The owner types the price they actually gave; nothing is guessed, filled in from the website
  * estimate, or sent. It is saved and recorded as provided in one step, through the same two server calls as
  * "I gave the customer this price" (save, then communicate), so the status change is the Worker's own.
@@ -35,7 +35,7 @@ export function RecordGivenQuote({ i, onDone }: { i: QuoteInquiry; onDone: () =>
   if (!view)
     return (
       <div role="alert" className="space-y-3">
-        <p className="font-semibold text-destructive">We couldn't open the quote.</p>
+        <p className="font-semibold text-destructive">We couldn't open the price.</p>
         <button
           type="button"
           onClick={oq.reload}
@@ -64,7 +64,7 @@ export function RecordGivenQuote({ i, onDone }: { i: QuoteInquiry; onDone: () =>
     } catch (err) {
       setError(
         err instanceof QuoteApiError && err.code === "conflict"
-          ? "This quote was changed somewhere else. Close this and open it again."
+          ? "This price was changed somewhere else. Close this and open it again."
           : "That was not recorded. Check your connection and try again.",
       );
     } finally {

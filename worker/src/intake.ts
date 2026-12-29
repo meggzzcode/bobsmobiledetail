@@ -115,6 +115,7 @@ export function describeField(field: string, seed = intakeSeed()) {
   }
   if (kind === "caption" && new RegExp(`^${UUID}$`).test(id))
     return { label: `Caption for photo ${id.slice(0, 8)}`, base: "" };
+  if (field === "check:google") return { label: "Added me to his Google profile", base: "" };
   if (field === "check:prices") return { label: "He checked the prices", base: "" };
   if (field === "check:permission") return { label: "Permission to use the photos", base: "" };
   return null;
@@ -375,6 +376,7 @@ export async function intakeFetch(
       ).all<{ id: string }>();
       return ok({
         seed: intakeSeed(),
+        googleEmail: (env.GOOGLE_INVITE_EMAIL ?? "").trim(),
         fields: Object.fromEntries((await fieldRows(env)).map((f) => [f.field, f.value])),
         doneRound: await stateNumber(env, "done_round"),
         photos: (photos.results ?? []).map((p) => p.id),
@@ -427,6 +429,10 @@ export async function reviewFetch(req: Request, env: Env): Promise<Response> {
         history,
         seq: history.at(-1)?.seq ?? 0,
         doneAt: (await stateNumber(env, "done_at")) || null,
+        google: {
+          email: (env.GOOGLE_INVITE_EMAIL ?? "").trim(),
+          done: fields.some((f) => f.field === "check:google" && f.value === "yes"),
+        },
       });
     }
     if (path === "/intake-review/reviewed" && method === "POST") {

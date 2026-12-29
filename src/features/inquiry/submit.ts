@@ -200,7 +200,7 @@ const timeOrBlank = (t: string) => t as QuoteInquiryInput["time"];
 export { cleanPartnerRef };
 
 /**
- * `partnerRef` is the optional partner quote-link code from /request-quote?ref=CODE. It is held only
+ * `partnerRef` is the optional partner quote-link code from /book?ref=CODE. It is held only
  * in the page address and this submission: never in browser storage, never echoed back on screen.
  */
 export function toQuoteInput(

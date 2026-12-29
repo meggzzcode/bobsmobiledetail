@@ -112,7 +112,7 @@ function renderPage(route: { options: { component?: unknown } }, path: string) {
   const page = createRoute({ getParentRoute: () => root, path, component: Page });
   const quote = createRoute({
     getParentRoute: () => root,
-    path: "/request-quote",
+    path: "/book",
     component: () => <p>quote</p>,
   });
   const router = createRouter({
@@ -136,11 +136,11 @@ afterEach(cleanup);
 const quoteLinks = () =>
   screen
     .getAllByRole("link")
-    .filter((a) => (a.getAttribute("href") ?? "").startsWith("/request-quote"))
+    .filter((a) => (a.getAttribute("href") ?? "").startsWith("/book"))
     .map((a) => a.getAttribute("href") ?? "");
 
 describe("Services page", () => {
-  it("renders each service with its anchor and a quote link carrying its id", async () => {
+  it("renders each service with its anchor and a booking link carrying its id", async () => {
     renderPage(ServicesRoute, "/services");
     await screen.findByRole("heading", { level: 1 });
     expect(document.getElementById("a")).toBeTruthy();

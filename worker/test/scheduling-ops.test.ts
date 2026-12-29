@@ -12,6 +12,7 @@ import {
   redirectLines,
   COMMUNITY_REDIRECT,
   COMMUNITY_RULES,
+  MOVED_RULES,
 } from "../../scripts/lib/redirects.mjs";
 import { REQUIRED_SCHEMA } from "../src/schema";
 import { hmacHex } from "../src/staging-auth";
@@ -241,8 +242,11 @@ describe("production _redirects", () => {
     // Shapes, not a splat: a missing /community/*.png must never match (docs/COMMUNITY-LINKS.md).
     expect(COMMUNITY_RULES.some((r) => /\*/.test(r))).toBe(false);
     expect(COMMUNITY_RULES.every((r) => /^\/community\/\S*(\/|status) \//.test(r))).toBe(true);
-    expect(redirectLines(["/", "/community/", "/manager/"])).toEqual(COMMUNITY_RULES);
-    expect(redirectLines(["/", "/services/"])).toEqual([]);
+    expect(redirectLines(["/", "/community/", "/manager/"])).toEqual([
+      ...MOVED_RULES,
+      ...COMMUNITY_RULES,
+    ]);
+    expect(redirectLines(["/", "/services/"])).toEqual(MOVED_RULES);
   });
 
   it("finalize-static writes it, keeps the shell noindex and out of the sitemap", () => {

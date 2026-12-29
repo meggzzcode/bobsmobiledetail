@@ -2,7 +2,7 @@
  *   /community/{communityId}/                  permanent link
  *   /community/{communityId}/visit/{visitId}/  event link (with and without trailing slash)
  *   /community/status/#token                   private status link (token in the fragment only)
- *   /request-quote/?ref=CODE                   partner quote link
+ *   /book/?ref=CODE                   partner quote link
  *
  *   pages:   node e2e/pages-server.mjs 4893 <demo build>/.output/public          (Pages `_redirects` emulation)
  *            node e2e/community-links.cjs http://localhost:4893 pages
@@ -133,8 +133,8 @@ const SUFFIX = " — Bob's Mobile Detail";
     .catch(() => {});
   ok((await page.title()) === `Community detailing${SUFFIX}`, "/community/ index view");
 
-  // Quote link: a normal prerendered page, the ref stays in the address (and is not shown on screen)
-  const q = await page.goto(`/request-quote/?ref=${CODE}`);
+  // Booking link: a normal prerendered page, the ref stays in the address (and is not shown on screen)
+  const q = await page.goto(`/book/?ref=${CODE}`);
   ok(q && q.status() === 200, "request-quote ?ref=CODE: 200");
   ok(
     new URL(page.url()).searchParams.get("ref") === CODE,
@@ -240,9 +240,9 @@ const SUFFIX = " — Bob's Mobile Detail";
     // Contextual quote URL (query) survives the bounce too
     await bctx.clearCookies();
     const qp = await bctx.newPage();
-    await qp.goto("/request-quote/?ref=ABCDEFGHJK");
+    await qp.goto("/book/?ref=ABCDEFGHJK");
     await qp.fill("#k", process.env.E2E_REVIEWER_KEY ?? "");
-    await Promise.all([qp.waitForURL(/request-quote/), qp.click("button[type=submit]")]);
+    await Promise.all([qp.waitForURL(/book/), qp.click("button[type=submit]")]);
     ok(
       new URL(qp.url()).searchParams.get("ref") === "ABCDEFGHJK",
       "bounce: ?ref= of a contextual quote link survives sign-in",

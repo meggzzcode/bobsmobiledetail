@@ -37,7 +37,7 @@ function SizePrices({ id }: { id: string }) {
         <div key={c} className="flex items-baseline justify-between gap-3 py-1.5">
           <dt className="text-sm text-muted-ink">{vehicleName(c)}</dt>
           <dd className="shrink-0 font-semibold text-ink">
-            {p.state === "priced" ? formatCents(p.cents) : "Bob quotes"}
+            {p.state === "priced" ? formatCents(p.cents) : "Ask Bob"}
           </dd>
         </div>
       ))}
@@ -86,7 +86,7 @@ export function ServiceMenuEntry({ s }: { s: Service }) {
           </p>
         ) : (
           <Link
-            to="/request-quote/"
+            to="/book/"
             search={quoteSearch(s)}
             className={btn({
               variant: "primary",

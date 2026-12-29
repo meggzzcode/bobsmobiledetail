@@ -140,7 +140,7 @@ export function PartnerPromo({
       )}
       {!community && !linkCode && (
         <p className="text-sm text-slate">
-          No links yet. Turn on the community page, or create a quote link, to get something to
+          No links yet. Turn on the community page, or create a booking link, to get something to
           share.
         </p>
       )}

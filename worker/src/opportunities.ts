@@ -84,12 +84,12 @@ function normalizeSettings(s: OpportunitySettings): OpportunitySettings {
  * The review destination is the one the Promote Your Business review-request tool uses
  * (`business.reviewUrl` in the toolkit pack). Empty or not an https link => not configured.
  */
-export function reviewLinkConfigured(): boolean {
-  const u = String(
-    (toolkitPack as { business?: { reviewUrl?: string } }).business?.reviewUrl ?? "",
-  ).trim();
-  return /^https:\/\/[^\s]+$/i.test(u);
+export function reviewUrl(): string {
+  const url = (toolkitPack as { business?: { reviewUrl?: string } }).business?.reviewUrl ?? "";
+  return /^https:\/\/[^\s]+$/i.test(url.trim()) ? url.trim() : "";
 }
+
+export const reviewLinkConfigured = (): boolean => !!reviewUrl();
 
 /* ------------------------------------------------------------------ queries */
 

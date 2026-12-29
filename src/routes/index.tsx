@@ -134,7 +134,7 @@ function Home() {
           </div>
           <div className="mt-5 flex flex-col gap-4 max-[359px]:mt-3 sm:mt-8 sm:flex-row sm:items-center sm:gap-8">
             <Link
-              to="/request-quote/"
+              to="/book/"
               data-hero-cta
               className={btn({
                 variant: "teal",

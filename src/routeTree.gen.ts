@@ -13,13 +13,14 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AddPhotosRouteImport } from './routes/add-photos'
 import { Route as AreasRouteImport } from './routes/areas'
+import { Route as BookRouteImport } from './routes/book'
 import { Route as ManagerRouteImport } from './routes/manager'
 import { Route as MyPlanRouteImport } from './routes/my-plan'
+import { Route as MyVisitRouteImport } from './routes/my-visit'
 import { Route as OurWorkRouteImport } from './routes/our-work'
 import { Route as PartnershipsRouteImport } from './routes/partnerships'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuestionsRouteImport } from './routes/questions'
-import { Route as RequestQuoteRouteImport } from './routes/request-quote'
 import { Route as ReturningCustomerRouteImport } from './routes/returning-customer'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as CommunitySplatRouteImport } from './routes/community.$'
@@ -58,6 +59,11 @@ const AreasRoute = AreasRouteImport.update({
   path: '/areas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BookRoute = BookRouteImport.update({
+  id: '/book',
+  path: '/book',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ManagerRoute = ManagerRouteImport.update({
   id: '/manager',
   path: '/manager',
@@ -66,6 +72,11 @@ const ManagerRoute = ManagerRouteImport.update({
 const MyPlanRoute = MyPlanRouteImport.update({
   id: '/my-plan',
   path: '/my-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyVisitRoute = MyVisitRouteImport.update({
+  id: '/my-visit',
+  path: '/my-visit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OurWorkRoute = OurWorkRouteImport.update({
@@ -86,11 +97,6 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const QuestionsRoute = QuestionsRouteImport.update({
   id: '/questions',
   path: '/questions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RequestQuoteRoute = RequestQuoteRouteImport.update({
-  id: '/request-quote',
-  path: '/request-quote',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReturningCustomerRoute = ReturningCustomerRouteImport.update({
@@ -184,13 +190,14 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/add-photos': typeof AddPhotosRoute
   '/areas': typeof AreasRoute
+  '/book': typeof BookRoute
   '/manager': typeof ManagerRouteWithChildren
   '/my-plan': typeof MyPlanRoute
+  '/my-visit': typeof MyVisitRoute
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
   '/questions': typeof QuestionsRoute
-  '/request-quote': typeof RequestQuoteRoute
   '/returning-customer': typeof ReturningCustomerRoute
   '/services': typeof ServicesRoute
   '/community/$': typeof CommunitySplatRoute
@@ -214,12 +221,13 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/add-photos': typeof AddPhotosRoute
   '/areas': typeof AreasRoute
+  '/book': typeof BookRoute
   '/my-plan': typeof MyPlanRoute
+  '/my-visit': typeof MyVisitRoute
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
   '/questions': typeof QuestionsRoute
-  '/request-quote': typeof RequestQuoteRoute
   '/returning-customer': typeof ReturningCustomerRoute
   '/services': typeof ServicesRoute
   '/community/$': typeof CommunitySplatRoute
@@ -244,13 +252,14 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/add-photos': typeof AddPhotosRoute
   '/areas': typeof AreasRoute
+  '/book': typeof BookRoute
   '/manager': typeof ManagerRouteWithChildren
   '/my-plan': typeof MyPlanRoute
+  '/my-visit': typeof MyVisitRoute
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
   '/privacy': typeof PrivacyRoute
   '/questions': typeof QuestionsRoute
-  '/request-quote': typeof RequestQuoteRoute
   '/returning-customer': typeof ReturningCustomerRoute
   '/services': typeof ServicesRoute
   '/community/$': typeof CommunitySplatRoute
@@ -276,13 +285,14 @@ export interface FileRouteTypes {
     | '/about'
     | '/add-photos'
     | '/areas'
+    | '/book'
     | '/manager'
     | '/my-plan'
+    | '/my-visit'
     | '/our-work'
     | '/partnerships'
     | '/privacy'
     | '/questions'
-    | '/request-quote'
     | '/returning-customer'
     | '/services'
     | '/community/$'
@@ -306,12 +316,13 @@ export interface FileRouteTypes {
     | '/about'
     | '/add-photos'
     | '/areas'
+    | '/book'
     | '/my-plan'
+    | '/my-visit'
     | '/our-work'
     | '/partnerships'
     | '/privacy'
     | '/questions'
-    | '/request-quote'
     | '/returning-customer'
     | '/services'
     | '/community/$'
@@ -335,13 +346,14 @@ export interface FileRouteTypes {
     | '/about'
     | '/add-photos'
     | '/areas'
+    | '/book'
     | '/manager'
     | '/my-plan'
+    | '/my-visit'
     | '/our-work'
     | '/partnerships'
     | '/privacy'
     | '/questions'
-    | '/request-quote'
     | '/returning-customer'
     | '/services'
     | '/community/$'
@@ -366,13 +378,14 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AddPhotosRoute: typeof AddPhotosRoute
   AreasRoute: typeof AreasRoute
+  BookRoute: typeof BookRoute
   ManagerRoute: typeof ManagerRouteWithChildren
   MyPlanRoute: typeof MyPlanRoute
+  MyVisitRoute: typeof MyVisitRoute
   OurWorkRoute: typeof OurWorkRoute
   PartnershipsRoute: typeof PartnershipsRoute
   PrivacyRoute: typeof PrivacyRoute
   QuestionsRoute: typeof QuestionsRoute
-  RequestQuoteRoute: typeof RequestQuoteRoute
   ReturningCustomerRoute: typeof ReturningCustomerRoute
   ServicesRoute: typeof ServicesRoute
   CommunitySplatRoute: typeof CommunitySplatRoute
@@ -408,6 +421,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AreasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/book': {
+      id: '/book'
+      path: '/book'
+      fullPath: '/book'
+      preLoaderRoute: typeof BookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/manager': {
       id: '/manager'
       path: '/manager'
@@ -420,6 +440,13 @@ declare module '@tanstack/react-router' {
       path: '/my-plan'
       fullPath: '/my-plan'
       preLoaderRoute: typeof MyPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-visit': {
+      id: '/my-visit'
+      path: '/my-visit'
+      fullPath: '/my-visit'
+      preLoaderRoute: typeof MyVisitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/our-work': {
@@ -448,13 +475,6 @@ declare module '@tanstack/react-router' {
       path: '/questions'
       fullPath: '/questions'
       preLoaderRoute: typeof QuestionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/request-quote': {
-      id: '/request-quote'
-      path: '/request-quote'
-      fullPath: '/request-quote'
-      preLoaderRoute: typeof RequestQuoteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/returning-customer': {
@@ -621,13 +641,14 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AddPhotosRoute: AddPhotosRoute,
   AreasRoute: AreasRoute,
+  BookRoute: BookRoute,
   ManagerRoute: ManagerRouteWithChildren,
   MyPlanRoute: MyPlanRoute,
+  MyVisitRoute: MyVisitRoute,
   OurWorkRoute: OurWorkRoute,
   PartnershipsRoute: PartnershipsRoute,
   PrivacyRoute: PrivacyRoute,
   QuestionsRoute: QuestionsRoute,
-  RequestQuoteRoute: RequestQuoteRoute,
   ReturningCustomerRoute: ReturningCustomerRoute,
   ServicesRoute: ServicesRoute,
   CommunitySplatRoute: CommunitySplatRoute,

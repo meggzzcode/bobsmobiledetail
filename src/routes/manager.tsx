@@ -236,8 +236,8 @@ function ManagerLayout() {
                 to="/manager/inquiries/new"
                 className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold text-slate transition-colors duration-(--motion-fast) hover:bg-stone"
               >
-                <Plus className="size-4 text-teal-deep" aria-hidden="true" /> Add a customer or
-                partner
+                <Plus className="size-4 text-teal-deep" aria-hidden="true" />{" "}
+                {SHOW_GROWTH ? "Add a customer or partner" : "Add a customer"}
               </Link>
             </li>
             {SHOW_GROWTH && (

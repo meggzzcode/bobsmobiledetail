@@ -309,7 +309,7 @@ function WorkPage() {
                   </button>
                   {svc && !svc.unavailable && (
                     <Link
-                      to="/request-quote/"
+                      to="/book/"
                       search={{ service: svc.id }}
                       className={btn({
                         variant: "teal",
@@ -352,7 +352,7 @@ function WorkPage() {
 
       <FinalCTA
         title="Want this kind of attention for your vehicle?"
-        body="Send a request and Bob gets back to you about price and time."
+        body="Book your detail. Bob texts you to lock in your time."
       />
     </>
   );

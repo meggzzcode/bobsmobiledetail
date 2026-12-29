@@ -148,7 +148,7 @@ export function Unavailable({
       <Body>
         <div className="space-y-5 text-lg text-slate">{children}</div>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <a href="/request-quote" className={btn({ variant: "primary" })}>
+          <a href="/book" className={btn({ variant: "primary" })}>
             Request a private detail
           </a>
           <CallBob />

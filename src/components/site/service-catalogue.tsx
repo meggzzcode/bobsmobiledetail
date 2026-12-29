@@ -69,7 +69,7 @@ export function ServiceEntry({ s }: { s: Service }) {
         <PriceLine s={s} className="mt-2 font-display text-2xl font-bold text-ink" />
         <div className="mt-2 flex flex-wrap items-center gap-x-6">
           <Link
-            to="/request-quote/"
+            to="/book/"
             search={quoteSearch(s)}
             className="group inline-flex min-h-12 items-center gap-2 border-b-2 border-teal-deep font-semibold text-teal-deep hover:text-ink"
           >

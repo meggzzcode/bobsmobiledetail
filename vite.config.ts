@@ -35,11 +35,12 @@ export default defineConfig({
       { path: "/about" },
       { path: "/areas" },
       { path: "/partnerships" },
-      { path: "/request-quote" },
+      { path: "/book" },
       { path: "/add-photos" },
       { path: "/questions" },
       { path: "/returning-customer" },
       { path: "/my-plan" },
+      { path: "/my-visit" },
       { path: "/privacy" },
       // ONE shell for every public community page (/community/{id}, /community/{id}/visit/{id},
       // /community/status/). The host rewrites /community/* to /community/ (status 200); the client routes.

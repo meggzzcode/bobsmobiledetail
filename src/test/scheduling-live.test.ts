@@ -64,11 +64,11 @@ describe("live owner client", () => {
     c = await run({ ok: true, appointment: {} }, (s) => s.cancelAppointment("a1"));
     expect([c.url, c.method]).toEqual(["https://x.test/api/owner/appointments/a1/cancel", "POST"]);
     c = await run({ ok: true, appointment: {} }, (s) =>
-      s.completeAppointment("a1", { amountCents: null, idempotencyKey: "k" }),
+      s.completeAppointment("a1", { amountCents: 100, idempotencyKey: "k" }),
     );
     expect([c.url, c.body]).toEqual([
       "https://x.test/api/owner/appointments/a1/complete",
-      { amountCents: null, idempotencyKey: "k" },
+      { amountCents: 100, idempotencyKey: "k" },
     ]);
     c = await run({ ok: true, appointment: {} }, (s) => s.moveAppointment("a1", 2));
     expect([c.url, c.body]).toEqual([

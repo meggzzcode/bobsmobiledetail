@@ -3,11 +3,12 @@ import { btn } from "@/components/site/btn";
 import { describeSchedulingError, useCompleteAppointment } from "@/features/scheduling";
 import { priceToCents } from "@/features/toolkit/visit-plan";
 import type { Appointment } from "@/shared/scheduling-types";
+import { centsToDollars } from "@/components/manager/schedule/time";
 import { Field, Notice, area, field } from "./kit";
 
 /**
  * Small "Complete job" sheet. Replaceable: it only needs an appointment and an `onDone` callback.
- * The amount is optional; leaving it empty keeps the amount unknown (never $0, never the listed price).
+ * A price is required, starting from the price agreed for the visit.
  */
 export function CompleteSheet({
   appointment,
@@ -19,7 +20,7 @@ export function CompleteSheet({
   onCancel: () => void;
 }) {
   const complete = useCompleteAppointment();
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(centsToDollars(appointment.priceCents));
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   async function submit(e: React.FormEvent) {
@@ -27,8 +28,8 @@ export function CompleteSheet({
     setError("");
     const t = amount.trim();
     const cents = t === "" ? null : priceToCents(t);
-    if (t !== "" && cents === null) {
-      setError("Enter the amount you were paid, for example 65, or leave it empty.");
+    if (cents === null) {
+      setError("Enter the price for this job, for example 65.");
       return;
     }
     try {
@@ -50,8 +51,8 @@ export function CompleteSheet({
     >
       <Field
         id={`amt-${appointment.id}`}
-        label="Amount you were paid ($, optional)"
-        hint="Only what you actually received. Leave empty if you do not know yet."
+        label="Price ($)"
+        hint="The customer's receipt shows this."
       >
         <input
           id={`amt-${appointment.id}`}

@@ -125,7 +125,7 @@ export const QuoteMessage = forwardRef<
         {hasEmail(i) && (
           <ContactAction
             kind="email"
-            subject="Your detailing quote"
+            subject="Your detailing price"
             target={{ name: who, value: i.email }}
             className={pref === "email" ? preferredAction : action}
           >
@@ -191,7 +191,7 @@ export const QuoteMessage = forwardRef<
               <ContactAction
                 kind="email"
                 body={text}
-                subject="Your detailing quote"
+                subject="Your detailing price"
                 target={{ name: who, value: i.email }}
                 className={action}
               >

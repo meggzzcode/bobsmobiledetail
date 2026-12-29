@@ -15,7 +15,7 @@ type NumKey = keyof typeof SETTING_CHOICES;
 const CHOICES: { key: NumKey; label: string; unit: "days" | "jobs" }[] = [
   { key: "returningDays", label: "Returning customers: days since their last job", unit: "days" },
   { key: "maintenanceDays", label: "Maintenance: days since their last job", unit: "days" },
-  { key: "quoteDays", label: "Quotes: days after you gave the quote", unit: "days" },
+  { key: "quoteDays", label: "Prices: days after you gave the price", unit: "days" },
   { key: "partnerDays", label: "Previous partners: days since the last visit", unit: "days" },
   { key: "reviewWindowDays", label: "Reviews: days after a finished job", unit: "days" },
   { key: "referralMinJobs", label: "Referrals: completed jobs needed", unit: "jobs" },
@@ -24,7 +24,7 @@ const CHOICES: { key: NumKey; label: string; unit: "days" | "jobs" }[] = [
 const SWITCH_LABEL: Record<OpportunityCategory, string> = {
   returning: "Returning customers",
   maintenance: "Maintenance",
-  quote: "Quotes",
+  quote: "Prices given",
   vehicle: "Another vehicle",
   partner: "Previous partners",
   review: "Reviews",

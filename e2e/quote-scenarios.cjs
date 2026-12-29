@@ -114,7 +114,7 @@ async function stepTo(r, n) {
 
 async function startAt(r, vehicle) {
   const p = r.page;
-  await p.goto("/request-quote/");
+  await p.goto("/book/");
   await p.getByTestId("quote-flow").waitFor();
   // The answers stay off until the page's script is running.
   await p.locator("#quote-form fieldset.step-in:enabled").waitFor();

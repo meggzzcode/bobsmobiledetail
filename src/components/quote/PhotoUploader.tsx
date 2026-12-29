@@ -31,7 +31,7 @@ export function PhotoUploader({ state, desktop }: { state: PhotoState; desktop: 
         <Tag kind="Optional" />
       </h3>
       <p className="text-sm text-muted-ink">
-        Up to {MAX_PHOTOS}. They help Bob quote accurately. Location data is removed.
+        Up to {MAX_PHOTOS}. They help Bob price it accurately. Location data is removed.
       </p>
       {photos.length > 0 && (
         <ul className="grid grid-cols-4 gap-2">

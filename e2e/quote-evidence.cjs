@@ -104,7 +104,7 @@ async function address(page, zip = "30141") {
 async function customerFlow(page, w, { shots, pace }) {
   const snap = makeSnap(page, w, shots);
   const pause = (ms = pace) => (pace ? page.waitForTimeout(ms) : Promise.resolve());
-  await page.goto("/request-quote/");
+  await page.goto("/book/");
   await page.getByTestId("quote-flow").waitFor();
   await pause(900);
   await snap("01-entry", "page");
@@ -176,7 +176,7 @@ async function customerFlow(page, w, { shots, pace }) {
 async function errorRecovery(page, w, { shots, pace }) {
   const snap = makeSnap(page, w, shots);
   const pause = (ms = pace) => (pace ? page.waitForTimeout(ms) : Promise.resolve());
-  await page.goto("/request-quote/");
+  await page.goto("/book/");
   await address(page);
   await pick(radio(page, "SUV / Crossover"));
   await cont(page);

@@ -34,7 +34,7 @@ function Empty() {
         No customer opportunities right now.
       </p>
       <p className="text-slate">
-        As you complete jobs and send quotes, relevant opportunities will appear here.
+        As you complete jobs and give prices, relevant opportunities will appear here.
       </p>
       <div className="flex flex-wrap gap-x-5">
         <Link to="/manager/inquiries/new" className={LINK}>

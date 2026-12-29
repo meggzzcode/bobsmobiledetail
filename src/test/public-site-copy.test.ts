@@ -28,7 +28,9 @@ describe("public site copy (package P)", () => {
   });
 
   it("the partnership page states the roles and the four steps", () => {
-    expect(partnerships.hero.heading).toBe("Bring convenient mobile detailing to your community.");
+    expect(partnerships.hero.heading).toBe(
+      "Want a detailing day at your apartments or workplace? Ask Bob.",
+    );
     expect(partnerships.process.steps.map((s) => s.title)).toEqual([
       "Discuss your needs",
       "Agree on a visit",

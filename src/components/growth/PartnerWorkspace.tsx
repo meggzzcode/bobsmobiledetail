@@ -185,11 +185,11 @@ function Workspace({ p }: { p: PartnerInquiry }) {
                   .catch((e) => setLinkErr(describeSchedulingError(e)));
               }}
             >
-              Create a quote link
+              Create a booking link
             </button>
             <p className="text-sm text-slate">
-              For partners who simply send you customers: anyone who requests a quote through it is
-              tagged with this partnership.
+              For partners who simply send you customers: anyone who books through it is tagged with
+              this partnership.
             </p>
             {linkErr && <Notice tone="warn">{linkErr}</Notice>}
           </div>

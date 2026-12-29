@@ -44,7 +44,7 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
       (PRIVATE_PREVIEW
         ? "Thanks for trusting me with your vehicle. I will be in touch to go over the details."
         : "");
-    const notBooked = `Not booked yet. Bob ${NOT_BOOKED[data.contact]} you to agree a time.`;
+    const notBooked = `Not booked yet. Bob ${NOT_BOOKED[data.contact]} you to lock in your time.`;
     return (
       <div className="mx-auto max-w-2xl" data-testid="quote-success">
         {/* The ticket: what was sent, and that nothing is booked yet. */}
@@ -154,7 +154,8 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
               ))}
           </ol>
           <p className="mt-3 text-sm font-semibold text-ink">
-            This is a request, not a booking yet. You're booked once you and Bob agree a time.
+            This is a booking request, not a booking yet. You're booked once you and Bob agree a
+            time.
           </p>
           <Link
             to="/questions/"

@@ -8,7 +8,7 @@ import { DEMO_MODE } from "@/config/demo";
 import { pricingConfig } from "@/content";
 import { getTurnstileToken } from "@/features/scheduling/turnstile";
 import { formatLocalDateLong } from "@/features/scheduling";
-import { getPublicPlan, lookupReturning, sendReturning } from "@/features/members";
+import { getPublicPlan, getPublicVisit, lookupReturning, sendReturning } from "@/features/members";
 import type { LookupMatchDto, PublicPlanDto } from "@/shared/plans";
 import {
   applicableExtras,
@@ -117,7 +117,25 @@ function ReturningPage() {
           if (p.last) setVehicle(p.last.vehicle);
           setLink("none");
         },
-        () => setLink("bad"),
+        // Not a plan link: it may be the link on a visit receipt.
+        () =>
+          getPublicVisit(k).then(
+            (v) => {
+              setMember({
+                firstName: v.firstName,
+                plan: "",
+                visitsPerMonth: 0,
+                visitsLeft: 0,
+                next: null,
+                paused: false,
+                last: { service: v.service, date: v.date, ...v.again },
+              });
+              setToken(k);
+              setVehicle(v.again.vehicle);
+              setLink("none");
+            },
+            () => setLink("bad"),
+          ),
       );
     }
   }, []);
@@ -544,6 +562,10 @@ function ReturningPage() {
                       />
                       {problem(errors, "phone")}
                     </label>
+                    <p className="text-sm text-muted-ink">
+                      Bob may text about your booking and an occasional follow-up. Reply STOP to
+                      end.
+                    </p>
                   </>
                 )}
                 <label className={label}>
@@ -580,7 +602,7 @@ function ReturningPage() {
               </button>
               <p className="text-center text-sm text-muted-ink">{travelRuleText(pricingConfig)}</p>
               <p className="text-center text-sm text-muted-ink">
-                <Link to="/request-quote/" className="font-semibold underline underline-offset-4">
+                <Link to="/book/" className="font-semibold underline underline-offset-4">
                   New here? Book your detail
                 </Link>
               </p>

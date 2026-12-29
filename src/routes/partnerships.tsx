@@ -15,6 +15,7 @@ import {
 import { Turnstile } from "@/components/site/Turnstile";
 import { recordPartnerDemo } from "@/features/manager/from-website";
 import { DEMO_MODE } from "@/config/demo";
+import { SHOW_GROWTH } from "@/config/manager";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
@@ -151,13 +152,15 @@ function PartnershipsPage() {
       <section className="on-dark under-header ink-glow text-white">
         <div className="wrap grid gap-8 pt-8 pb-10 sm:pt-14 sm:pb-14 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16 lg:py-20">
           <div className="min-w-0">
-            <p className="eyebrow text-teal">{partnerships.hero.eyebrow}</p>
+            {SHOW_GROWTH && <p className="eyebrow text-teal">{partnerships.hero.eyebrow}</p>}
             <h1 className="h-display mt-3 text-[clamp(2.25rem,1.1rem+3.6vw,4.5rem)]">
               {partnerships.hero.heading}
             </h1>
-            <p className="text-lead mt-4 max-w-xl text-mist sm:mt-6">
-              {partnerships.hero.supporting}
-            </p>
+            {SHOW_GROWTH && (
+              <p className="text-lead mt-4 max-w-xl text-mist sm:mt-6">
+                {partnerships.hero.supporting}
+              </p>
+            )}
             <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
               <ContactAction
                 kind="call"
@@ -182,21 +185,23 @@ function PartnershipsPage() {
               </a>
             </p>
           </div>
-          <HeroSettle className="rounded-3xl shadow-lift">
-            <Photo
-              src={business.partnershipImage}
-              alt="A residential community with homes, driveways and attached garages"
-              ratio=""
-              priority
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="aspect-[16/10] w-full"
-              tagClassName="top-3 right-3"
-            />
-          </HeroSettle>
+          {SHOW_GROWTH && (
+            <HeroSettle className="rounded-3xl shadow-lift">
+              <Photo
+                src={business.partnershipImage}
+                alt="A residential community with homes, driveways and attached garages"
+                ratio=""
+                priority
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="aspect-[16/10] w-full"
+                tagClassName="top-3 right-3"
+              />
+            </HeroSettle>
+          )}
         </div>
       </section>
 
-      {partnerships.serviceDay.heading && (
+      {SHOW_GROWTH && partnerships.serviceDay.heading && (
         <section className="bg-stone section-y" aria-labelledby="day-h">
           <div className="wrap grid gap-6 lg:grid-cols-[6fr_5fr] lg:gap-20">
             <Reveal>
@@ -225,47 +230,51 @@ function PartnershipsPage() {
         </section>
       )}
 
-      <section className="bg-paper section-y" aria-labelledby="trial-h">
-        <div className="wrap">
-          <SectionHead
-            id="trial-h"
-            eyebrow={partnerships.process.eyebrow}
-            title={partnerships.process.heading}
-          />
-          <ol className="mt-6 grid gap-0 sm:mt-10 sm:grid-cols-2 sm:gap-x-10 sm:gap-y-8 lg:grid-cols-4 lg:gap-8">
-            {partnerships.process.steps.map((s, i) => (
-              <li
-                key={s.title}
-                className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 border-t border-ink py-4 sm:block sm:pb-0"
-              >
-                <span className="font-display text-3xl leading-none font-bold text-teal-deep sm:text-4xl">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <div>
-                  <h3 className="font-display text-[1.4rem] leading-tight font-bold text-ink sm:mt-3 sm:text-[1.6rem]">
-                    {s.title}
-                  </h3>
-                  <p className="mt-1 text-muted-ink">{s.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-6 max-w-2xl text-base text-ink sm:mt-8">
-            {partnerships.process.closing}
-          </p>
-        </div>
-      </section>
+      {SHOW_GROWTH && (
+        <>
+          <section className="bg-paper section-y" aria-labelledby="trial-h">
+            <div className="wrap">
+              <SectionHead
+                id="trial-h"
+                eyebrow={partnerships.process.eyebrow}
+                title={partnerships.process.heading}
+              />
+              <ol className="mt-6 grid gap-0 sm:mt-10 sm:grid-cols-2 sm:gap-x-10 sm:gap-y-8 lg:grid-cols-4 lg:gap-8">
+                {partnerships.process.steps.map((s, i) => (
+                  <li
+                    key={s.title}
+                    className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 border-t border-ink py-4 sm:block sm:pb-0"
+                  >
+                    <span className="font-display text-3xl leading-none font-bold text-teal-deep sm:text-4xl">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <div>
+                      <h3 className="font-display text-[1.4rem] leading-tight font-bold text-ink sm:mt-3 sm:text-[1.6rem]">
+                        {s.title}
+                      </h3>
+                      <p className="mt-1 text-muted-ink">{s.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-6 max-w-2xl text-base text-ink sm:mt-8">
+                {partnerships.process.closing}
+              </p>
+            </div>
+          </section>
 
-      <section className="bg-stone section-y" aria-labelledby="cfaq-h">
-        <div className="wrap grid gap-5 sm:gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-          <SectionHead
-            id="cfaq-h"
-            eyebrow={partnerships.faq.eyebrow}
-            title={partnerships.faq.heading}
-          />
-          <FAQList items={partnerships.faq.items} />
-        </div>
-      </section>
+          <section className="bg-stone section-y" aria-labelledby="cfaq-h">
+            <div className="wrap grid gap-5 sm:gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+              <SectionHead
+                id="cfaq-h"
+                eyebrow={partnerships.faq.eyebrow}
+                title={partnerships.faq.heading}
+              />
+              <FAQList items={partnerships.faq.items} />
+            </div>
+          </section>
+        </>
+      )}
 
       <section
         id="inquiry"
@@ -480,84 +489,103 @@ function PartnershipsPage() {
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setMoreOpen((v) => !v)}
-                  aria-expanded={moreOpen}
-                  aria-controls="p-more"
-                  className="inline-flex min-h-12 items-center justify-between rounded-md border border-line-dark px-4 font-semibold text-white sm:hidden"
-                >
-                  <span>
-                    Add more details <span className="font-normal text-mist">(optional)</span>
-                  </span>
-                  <ChevronDown
-                    className={`size-5 text-teal transition-transform ${moreOpen ? "rotate-180" : ""}`}
-                    aria-hidden="true"
-                  />
-                </button>
-                <div id="p-more" className={`grid gap-5 ${moreOpen ? "" : "max-sm:hidden"}`}>
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="p-type" className="font-semibold">
-                        Type of property <span className="font-normal text-mist">(optional)</span>
-                      </label>
-                      <select id="p-type" value={p.type} onChange={set("type")} className={field}>
-                        <option value="">Choose one</option>
-                        {partnerships.propertyTypes.map((t) => (
-                          <option key={t}>{t}</option>
-                        ))}
-                      </select>
+                {SHOW_GROWTH && (
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen((v) => !v)}
+                    aria-expanded={moreOpen}
+                    aria-controls="p-more"
+                    className="inline-flex min-h-12 items-center justify-between rounded-md border border-line-dark px-4 font-semibold text-white sm:hidden"
+                  >
+                    <span>
+                      Add more details <span className="font-normal text-mist">(optional)</span>
+                    </span>
+                    <ChevronDown
+                      className={`size-5 text-teal transition-transform ${moreOpen ? "rotate-180" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                )}
+                {SHOW_GROWTH && (
+                  <div id="p-more" className={`grid gap-5 ${moreOpen ? "" : "max-sm:hidden"}`}>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="p-type" className="font-semibold">
+                          Type of property <span className="font-normal text-mist">(optional)</span>
+                        </label>
+                        <select id="p-type" value={p.type} onChange={set("type")} className={field}>
+                          <option value="">Choose one</option>
+                          {partnerships.propertyTypes.map((t) => (
+                            <option key={t}>{t}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="p-arr" className="font-semibold">
+                          Preferred arrangement{" "}
+                          <span className="font-normal text-mist">(optional)</span>
+                        </label>
+                        <select
+                          id="p-arr"
+                          value={p.arrangement}
+                          onChange={set("arrangement")}
+                          className={field}
+                        >
+                          <option value="">Choose one</option>
+                          {partnerships.arrangements.map((t) => (
+                            <option key={t}>{t}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="p-time" className="font-semibold">
+                          Preferred timeframe{" "}
+                          <span className="font-normal text-mist">(optional)</span>
+                        </label>
+                        <input
+                          id="p-time"
+                          value={p.timeframe}
+                          onChange={set("timeframe")}
+                          placeholder="e.g. this spring"
+                          maxLength={80}
+                          className={field}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="p-interest" className="font-semibold">
+                          Estimated interest{" "}
+                          <span className="font-normal text-mist">(optional)</span>
+                        </label>
+                        <input
+                          id="p-interest"
+                          value={p.interest}
+                          onChange={set("interest")}
+                          placeholder="e.g. about 20 residents"
+                          maxLength={80}
+                          className={field}
+                        />
+                      </div>
                     </div>
                     <div>
-                      <label htmlFor="p-arr" className="font-semibold">
-                        Preferred arrangement{" "}
-                        <span className="font-normal text-mist">(optional)</span>
+                      <label htmlFor="p-notes" className="font-semibold">
+                        Notes <span className="font-normal text-mist">(optional)</span>
                       </label>
-                      <select
-                        id="p-arr"
-                        value={p.arrangement}
-                        onChange={set("arrangement")}
-                        className={field}
-                      >
-                        <option value="">Choose one</option>
-                        {partnerships.arrangements.map((t) => (
-                          <option key={t}>{t}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="p-time" className="font-semibold">
-                        Preferred timeframe{" "}
-                        <span className="font-normal text-mist">(optional)</span>
-                      </label>
-                      <input
-                        id="p-time"
-                        value={p.timeframe}
-                        onChange={set("timeframe")}
-                        placeholder="e.g. this spring"
-                        maxLength={80}
-                        className={field}
+                      <textarea
+                        id="p-notes"
+                        value={p.notes}
+                        onChange={set("notes")}
+                        rows={3}
+                        className={`${field} py-3`}
                       />
                     </div>
-                    <div>
-                      <label htmlFor="p-interest" className="font-semibold">
-                        Estimated interest <span className="font-normal text-mist">(optional)</span>
-                      </label>
-                      <input
-                        id="p-interest"
-                        value={p.interest}
-                        onChange={set("interest")}
-                        placeholder="e.g. about 20 residents"
-                        maxLength={80}
-                        className={field}
-                      />
-                    </div>
                   </div>
+                )}
+                {!SHOW_GROWTH && (
                   <div>
                     <label htmlFor="p-notes" className="font-semibold">
-                      Notes <span className="font-normal text-mist">(optional)</span>
+                      Anything else? <span className="font-normal text-mist">(optional)</span>
                     </label>
                     <textarea
                       id="p-notes"
@@ -567,7 +595,7 @@ function PartnershipsPage() {
                       className={`${field} py-3`}
                     />
                   </div>
-                </div>
+                )}
                 {status === "failed" && failure?.error === "conflict" && (
                   <EarlierRequest
                     tone="dark"
@@ -605,7 +633,7 @@ function PartnershipsPage() {
                       ? `Try again in ${wait}s`
                       : status === "failed"
                         ? "Try again"
-                        : "Send partnership inquiry"}{" "}
+                        : "Ask Bob"}{" "}
                   {status !== "sending" && wait === 0 && <Arrow />}
                 </button>
                 <TroubleSending tone="dark" />

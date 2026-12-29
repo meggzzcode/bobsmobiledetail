@@ -29,7 +29,10 @@ export const COMMUNITY_RULES = [
 /** Kept for callers that only need "the community rule is present". */
 export const COMMUNITY_REDIRECT = COMMUNITY_RULES[1];
 
-/** `_redirects` lines for the pages the build produced (empty when the shell page does not exist yet). */
+/** Pages that moved. Old links (texts, printed cards) keep working; query and fragment are kept. */
+export const MOVED_RULES = ["/request-quote /book/ 301", "/request-quote/ /book/ 301"];
+
+/** `_redirects` lines: moved pages, plus the community rules once the shell page exists. */
 export function redirectLines(pages) {
-  return pages.includes(COMMUNITY_SHELL_PAGE) ? [...COMMUNITY_RULES] : [];
+  return [...MOVED_RULES, ...(pages.includes(COMMUNITY_SHELL_PAGE) ? COMMUNITY_RULES : [])];
 }

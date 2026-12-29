@@ -12,7 +12,7 @@ export type StatusRule =
  *    scheduled (nothing is forced through the other stages);
  *  - Quote provided needs the price the customer was given: with no recorded quote, choosing it opens a short
  *    "what price did you give?" step (covers a quote given by phone or in person), and the status changes when
- *    that is recorded. The label is never changed on its own, so "Quote provided" never sits beside "No quote yet";
+ *    that is recorded. The label is never changed on its own, so "Price given" never sits beside "No price yet";
  *  - Completed / Closed cannot be chosen while an appointment is still open, and an agreed record is not moved
  *    back to New / Contacted / Quote provided while its appointment exists: finish or cancel it first.
  */

@@ -7,7 +7,7 @@
  *  - Money is INTEGER CENTS everywhere. No floats, no rounding of money, no multiplication of prices.
  *  - A missing, invalid or unpriced value is UNKNOWN. It is never 0, never a neighbour's price, never a
  *    "starting at" value standing in for a vehicle price, and never multiplied for a bigger vehicle.
- *  - "other" vehicles never get an invented price: "Personalized quote".
+ *  - "other" vehicles never get an invented price: "Price on request".
  *  - A subtotal is not a total. `totalCents` is null until every component is known.
  *  - Travel defaults to "confirm" (never assumed free, never assumed charged).
  */
@@ -21,7 +21,7 @@ export type VehicleKey = PriceCategory | "other";
 
 /** `serviceId` the customer sends when they have not chosen a package. */
 export const HELP_ME_CHOOSE = "help-me-choose";
-export const QUOTE_LABEL = "Request a personalized quote";
+export const QUOTE_LABEL = "Ask for a price";
 
 export type PriceStatus = "priced" | "unpriced" | "unavailable";
 export interface CategoryPrice {
@@ -245,7 +245,7 @@ export function priceFor(
 
 /**
  * Lowest valid published price over the categories this service is offered in (excludes unavailable,
- * unpriced and invalid). Null → "Request a personalized quote". This is the ONLY source of a
+ * unpriced and invalid). Null → "Ask for a price". This is the ONLY source of a
  * "Starting at" amount; there is no separately typed starting price.
  */
 export function deriveStartingPrice(

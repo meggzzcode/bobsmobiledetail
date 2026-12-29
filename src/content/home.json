@@ -48,7 +48,7 @@
         "body": "Bob comes to you, so your time stays yours."
       }
     ],
-    "notice": "Sending a request doesn't book anything. You're booked once you and Bob agree a time.",
+    "notice": "Sending a booking request doesn't book anything. You're booked once you and Bob agree a time.",
     "cta": "Book your detail"
   },
   "meet": {
@@ -58,9 +58,9 @@
   },
   "partnershipTeaser": {
     "eyebrow": "For communities & local businesses",
-    "heading": "Bring convenient mobile detailing to your community.",
-    "body": "Offer residents or employees a convenient way to care for their vehicles, right where they live or work. Explore starting with one on-site detailing day.",
-    "cta": "Community partnerships"
+    "heading": "Want a detailing day at your apartments or workplace?",
+    "body": "Bob brings the detailing to you.",
+    "cta": "Ask Bob"
   },
   "finalCta": {
     "heading": "Your car deserves a fresh start.",

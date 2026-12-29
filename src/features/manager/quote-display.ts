@@ -190,8 +190,8 @@ export const hasEmail = (i: Pick<Inquiry, "email">) => i.email.trim() !== "";
 
 /** Words for a quote's state in the owner's UI. */
 export function quoteStateLabel(q: OwnerQuoteDto | null): string {
-  if (!q) return "No quote yet";
-  if (q.status === "communicated") return "Quote provided";
+  if (!q) return "No price yet";
+  if (q.status === "communicated") return "Price given";
   return "Draft";
 }
 

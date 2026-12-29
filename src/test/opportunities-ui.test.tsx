@@ -22,7 +22,7 @@ async function openDetail(name: string) {
 }
 
 // Grow is hidden from the owner for now; these check the kept feature still works when shown.
-vi.mock("@/config/manager", () => ({ SHOW_GROWTH: true }));
+vi.mock("@/config/manager", () => ({ SHOW_GROWTH: true, SHOW_VISITS: true }));
 
 describe("Customer opportunities page", () => {
   it("shows the heading, description, only meaningful chips and the sample customers", async () => {
@@ -171,7 +171,7 @@ describe("Customer opportunities page", () => {
     const empty = await screen.findByTestId("opportunities-empty");
     expect(empty).toHaveTextContent("No customer opportunities right now.");
     expect(empty).toHaveTextContent(
-      "As you complete jobs and send quotes, relevant opportunities will appear here.",
+      "As you complete jobs and give prices, relevant opportunities will appear here.",
     );
     for (const l of ["Add customer", "View inquiries", "Find new partners"])
       expect(within(empty).getByRole("link", { name: l })).toBeInTheDocument();

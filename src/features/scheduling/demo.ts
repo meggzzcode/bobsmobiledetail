@@ -681,7 +681,8 @@ export const demoOwnerScheduling: OwnerSchedulingClient = {
     if (a.status !== "confirmed")
       return fail("bad_state", "Only a confirmed appointment can be marked complete.");
     const amount = checkAmount(input.amountCents);
-    a.amountCents = amount; // unknown stays null: never the price, never 0
+    if (amount === null) return fail("invalid", "Enter the price for this job.");
+    a.amountCents = amount;
     if (input.service?.trim()) a.service = text(input.service, 120, "Service");
     a.completedAt = nowIso();
     touch(a, "completed");

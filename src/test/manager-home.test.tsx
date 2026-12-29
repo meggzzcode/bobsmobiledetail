@@ -94,7 +94,7 @@ describe("Home: Needs your attention (counts match their lists)", () => {
       );
     // Plain tile names, no overlap note
     const page = document.body.textContent ?? "";
-    expect(page).not.toMatch(/Contacted or quoted/);
+    expect(page).not.toMatch(/Contacted or priced/);
     expect(page).not.toMatch(/Needs a response/);
     expect(page).not.toMatch(/Counts can overlap/);
     expect(screen.queryByTestId("home-counts")).toBeNull();

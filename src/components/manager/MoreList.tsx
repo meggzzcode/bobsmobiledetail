@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, LifeBuoy, TrendingUp, type LucideIcon } from "lucide-react";
+import { ChevronRight, LifeBuoy, Star, TrendingUp, type LucideIcon } from "lucide-react";
 import { SHOW_GROWTH } from "@/config/manager";
 
 type MoreItem = {
@@ -28,7 +28,15 @@ const MORE_ITEMS: MoreItem[] = [
           testId: "growth-link",
         },
       ]
-    : []),
+    : [
+        {
+          label: "Reviews and referrals",
+          note: "Short messages you can send",
+          icon: Star,
+          to: "/manager/growth" as const,
+          testId: "reviews-link",
+        },
+      ]),
 ];
 
 /** More: every occasional destination, in plain words. */

@@ -27,14 +27,12 @@ export const statusHref = (token: string, origin = "") => `${origin}${statusPath
 
 /**
  * Normal quote form with the partnership attribution preserved. Attribution is the partnership's public
- * quote-link code (`/request-quote?ref=CODE`, see PARTNER_CODE_RE); the Worker puts it on the public community,
- * visit and status payloads as `quoteRef` (null when the owner has not created a quote link, in which case
+ * quote-link code (`/book?ref=CODE`, see PARTNER_CODE_RE); the Worker puts it on the public community,
+ * visit and status payloads as `quoteRef` (null when the owner has not created a booking link, in which case
  * this is the plain quote form). A community's own public id is NOT a quote code and is never used here.
  */
 export function privateQuoteHref(attribution?: string): string {
-  return attribution && PARTNER_CODE_RE.test(attribution)
-    ? `/request-quote?ref=${attribution}`
-    : "/request-quote";
+  return attribution && PARTNER_CODE_RE.test(attribution) ? `/book?ref=${attribution}` : "/book";
 }
 
 /** True when a query failed because the community, visit or reservation does not exist. */

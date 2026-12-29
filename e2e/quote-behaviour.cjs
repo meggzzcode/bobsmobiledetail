@@ -72,7 +72,7 @@ async function address(page, zip = "30141") {
   await page.getByRole("button", { name: /Continue/ }).click();
 }
 async function toStep3(page) {
-  await page.goto("/request-quote/");
+  await page.goto("/book/");
   await address(page);
   await radio(page, "SUV / Crossover").check({ force: true });
   await page.getByRole("button", { name: /Continue/ }).click();
@@ -97,7 +97,7 @@ const ready = (p) =>
   /* ---- navigation: no animation, focus on the heading, viewport at the step's start, answers kept */
   {
     const { ctx, page } = await open(browser, base);
-    await page.goto("/request-quote/");
+    await page.goto("/book/");
     ok(
       (await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)) ===
         "auto",

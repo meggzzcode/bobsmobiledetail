@@ -62,8 +62,8 @@ export type PrivateAppointmentPatch = Partial<
 
 export interface CompleteInput {
   service?: string;
-  /** undefined/null => amount stays unknown (never 0, never the listed price). */
-  amountCents?: number | null;
+  /** The price of the job: required. */
+  amountCents: number;
   notes?: string;
   idempotencyKey: string;
 }
