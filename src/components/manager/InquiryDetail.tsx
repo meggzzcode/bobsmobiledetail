@@ -831,9 +831,10 @@ export function InquiryDetail({ id }: { id: string }) {
                 completedOn: i.completion?.completedOn || todayInGeorgia(),
                 notes: i.completion?.notes ?? "",
               };
-              await actions.update(i.id, { status: "completed", completion });
-              // The demonstration keeps completion details separately from the status.
+              // The demonstration keeps completion details separately from the status. They are saved first, so
+              // the "Completed service" section opens already filled in.
               if (DEMO_MODE) await actions.setCompletion(i.id, completion);
+              await actions.update(i.id, { status: "completed", completion });
               if (friendId) await applyReward(i.id, friendId);
               setCompletionOpen(true);
               setPricing(false);

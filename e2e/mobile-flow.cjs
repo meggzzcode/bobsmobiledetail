@@ -10,6 +10,9 @@ const ok = (c, m) => {
 const errors = [];
 const skip = (m) => console.log(`SKIP  ${m}`);
 /** Status lives behind one compact "Change status" control (a sheet), not six buttons on the page. */
+/** The browser-test builds turn the hidden partner tools on (VITE_SHOW_GROWTH), so the two "hidden" checks flip. */
+const GROWTH = process.env.VITE_SHOW_GROWTH === "true";
+
 async function setStatus(page, status) {
   await page.getByTestId("change-status").click();
   await page.locator(`#status-${status}`).click();
@@ -521,7 +524,10 @@ const inView = (page, sel) =>
       "demo: customer added with a partner referral",
     );
     await setStatus(m, "completed");
-    await m.fill("#c-amount", "150");
+    // Completing a job asks for its price first (the customer's receipt always shows one).
+    await m.getByLabel("Price, in dollars").fill("150");
+    await m.getByRole("button", { name: "Mark complete" }).click();
+    await m.locator("#c-amount").waitFor();
     await m.getByRole("button", { name: "Save details" }).click();
     await m.getByText("Saved.", { exact: true }).waitFor();
     await m.getByRole("link", { name: /^Open (Maple Court Apartments|the partnership)/ }).click();
@@ -600,9 +606,9 @@ const inView = (page, sel) =>
     await m.getByTestId("more-list").waitFor();
     ok(
       (await m.locator("#notifications").count()) === 1 &&
-        (await m.getByTestId("growth-link").count()) === 0 &&
+        (await m.getByTestId("growth-link").count()) === (GROWTH ? 1 : 0) &&
         (await tab("Website").count()) === 1,
-      "settings: Notifications block is there, Grow is hidden, Website is in the bottom bar",
+      "settings: Notifications block is there, Grow follows its switch, Website is in the bottom bar",
     );
     ok((await m.getByText("Coming later").count()) === 0, "more: no 'Coming later' placeholder");
     ok(
@@ -692,8 +698,8 @@ const inView = (page, sel) =>
     await m.goto("/manager/more/");
     await tab("Home").click();
     ok(
-      (await m.getByRole("link", { name: "Grow My Business" }).count()) === 0,
-      "home: no Grow My Business shortcut",
+      GROWTH || (await m.getByRole("link", { name: "Grow My Business" }).count()) === 0,
+      "home: no Grow My Business shortcut while it is hidden",
     );
     await m.context().close();
   }
@@ -865,10 +871,11 @@ const inView = (page, sel) =>
       if (w === 1440) {
         await d.goto("/manager/inquiries/");
         const r = d.locator("main ul li a[href*='/manager/inquiries/']:not([href*='/new'])");
-        const a = await r.nth(0).boundingBox();
+        await d.waitForTimeout(900); // the rows slide in one after another
+        const a2 = await r.nth(0).boundingBox();
         const b = await r.nth(1).boundingBox();
         ok(
-          Math.abs(a.y - b.y) < 4 && b.x > a.x + a.width - 2,
+          Math.abs(a2.y - b.y) < 4 && b.x > a2.x + a2.width - 2,
           "1440px: inquiry rows sit in two columns",
         );
         await d.goto("/manager/inquiries/q-1042/");
