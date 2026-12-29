@@ -113,7 +113,7 @@ export interface PublicCommunity {
   communityId: string;
   name: string;
   workArea: string;
-  /** The partnership's public quote-link code (`/request-quote/?ref=`), when it has one. Public by design. */
+  /** The partnership's public quote-link code (`/book/?ref=`), when it has one. Public by design. */
   quoteRef?: string | null;
   visits: PublicVisit[]; // proposed/confirmed upcoming, chronological; empty => inactive state
   contactPhone: string; // Bob's public phone (business.json)

@@ -9,7 +9,7 @@ import type { HelpCategory } from "./help-types";
 export const HELP_CATEGORIES: HelpCategory[] = [
   {
     id: "customers",
-    title: "Customers & quotes",
+    title: "Customers & prices",
     blurb: "New inquiries, your price, follow-ups",
     icon: "users",
     topics: [
@@ -36,26 +36,26 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         body: [
           "The “Website estimate” is what the customer saw on the website. It never changes. Your own price is separate, and it is the one you tell the customer.",
         ],
-        keywords: "quote estimate final price",
+        keywords: "quote estimate final price booking",
       },
       {
         id: "prepare-quote",
         q: "How do I set my price and send it?",
         steps: [
-          "Open the customer and tap “Prepare quote”.",
+          "Open the customer and tap “Prepare price”.",
           "Type “Your total price, in dollars”. You can break it down if you like, but you do not have to.",
           "Tap “Save price”. A message for the customer appears below.",
           "Change the words if you want, then tap “Open text message” or “Open email”. “Copy message” also works.",
           "After you really have sent it, come back and tap “I gave the customer this price”.",
         ],
-        note: "Opening your messages does not record anything. The app only knows you quoted once you tap “I gave the customer this price”.",
+        note: "Opening your messages does not record anything. The app only knows you gave a price once you tap “I gave the customer this price”.",
         keywords: "price message template copy",
       },
       {
         id: "status",
         q: "How do I mark that I contacted someone?",
         body: [
-          "Contacted is never set automatically. Open the customer, tap “Change status” and choose it. “Quote provided” is set for you after you tap “I gave the customer this price”.",
+          "Contacted is never set automatically. Open the customer, tap “Change status” and choose it. “Price given” is set for you after you tap “I gave the customer this price”.",
         ],
         keywords: "status contacted closed reopen",
       },
@@ -213,7 +213,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
           "Open the service. Under “Prices by vehicle”, set the price for Car / Sedan, SUV / Crossover, Truck / Van and Large SUV / 3-row.",
           "Tick “I have confirmed these prices” when they are right, then save.",
         ],
-        note: "Until “I have confirmed these prices” is ticked, customers see “Request a personalized quote” instead of any price. A price you leave empty is never shown as zero dollars.",
+        note: "Until “I have confirmed these prices” is ticked, customers see “Ask for a price” instead of any price. A price you leave empty is never shown as zero dollars.",
         links: [{ label: "See the website’s prices", to: "website" }],
         keywords: "cost vehicle sedan suv truck confirm",
       },
@@ -311,8 +311,8 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "opportunities",
         q: "What are customer opportunities?",
         body: [
-          "Open Grow My Business, then “Customer opportunities”. It lists people and businesses that already know you, each with one plain reason to get in touch, such as a past customer who has not booked in a while or a quote you gave that is still waiting. The app only suggests; nothing is sent to anyone.",
-          "Use the buttons under the list, such as “Quotes” or “Maintenance”, to look at one kind at a time.",
+          "Open Grow My Business, then “Customer opportunities”. It lists people and businesses that already know you, each with one plain reason to get in touch, such as a past customer who has not booked in a while or a price you gave that is still waiting. The app only suggests; nothing is sent to anyone.",
+          "Use the buttons under the list, such as “Prices given” or “Maintenance”, to look at one kind at a time.",
         ],
         links: [{ label: "Open Grow My Business", to: "growth" }],
         keywords: "past customer returning follow up quote maintenance suggestion",
@@ -417,11 +417,21 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "reviews",
         q: "How do I ask for a review or a referral?",
         body: [
-          "“Promote your business” has a short review message. It has blanks for the customer’s name and your own review link, marked “Fill in before you send”. Add them, then send it yourself. Ask once, a day or two after the job, and never offer anything in return. The app does not send or track review requests.",
-          "The referral message is a thank-you you can send to any happy customer. To share a partner’s quote link instead (so requests that come through it are tagged with that partner), choose the partnership and open “Share a community link”.",
+          "“Text receipt” after a job sends the customer their visit page. It has a Google review button once your review link is set up.",
+          "“Request a review” has a short message with blanks for the customer’s name and your review link, marked “Fill in before you send”. Add them, then send it yourself. Ask once, a day or two after the job, and never offer anything in return.",
+          "The referral message is a thank-you you can send to any happy customer.",
         ],
-        links: [{ label: "Promote your business", to: "growth-promote" }],
+        links: [{ label: "Reviews and referrals", to: "growth-promote" }],
         keywords: "google review referral thank you",
+      },
+      {
+        id: "due-for-text",
+        q: "Who should I text to come back, and what is the friend discount?",
+        body: [
+          "“Due for a text” on Home lists past customers with nothing booked: once at 90 days and a last time at 180. Tapping “Text” opens your messages and counts it. If you did not send it, tap “Undo”. “Don't text” removes someone, for example when they reply STOP.",
+          "When a friend discount is waiting, a box appears on the customer and when you complete the job. You choose whether to take it off the price.",
+        ],
+        keywords: "follow up return discount friend stop",
       },
     ],
   },

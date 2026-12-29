@@ -28,10 +28,11 @@ SELECT
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'memberships') AS has_0009,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'inquiry_photos') AS has_0010,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'intake_fields') AS has_0011,
+  (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'receipt_links') AS has_0012,
   (SELECT count(*) FROM inquiries) AS inquiry_rows;
 ```
 
-`has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007`, `has_0008`, `has_0009`, `has_0010`, `has_0011` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
+`has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007`, `has_0008`, `has_0009`, `has_0010`, `has_0011`, `has_0012` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
 
 ## How to apply (preferred: Wrangler's migration runner; console paste is a fallback)
 
@@ -627,9 +628,58 @@ After deploying to staging:
 3. To ask for something new, add it to `worker/src/intake-items.ts` with the next round number and publish staging.
 4. To switch the link off: `npx wrangler@4.170.0 secret delete INTAKE_TOKEN_HASH -c worker/wrangler.staging.toml`.
 
+## Migration 0012: receipt links, friend referrals, follow-up texts
+
+SQL (the exact contents of `worker/migrations/0012_receipts_followups.sql`):
+
+```sql
+-- Visit receipt links, friend referrals and Bob's "due for a text" count.
+-- ADDITIVE and backward compatible: four new tables, nothing existing is changed.
+-- Apply (only with the owner's go-ahead): wrangler d1 migrations apply <database> --remote
+-- Rollback: worker/migrations/rollback/0012_down.sql
+
+-- One row per receipt link Bob has texted. Only the SHA-256 of its key is stored. The page reads the job from
+-- `inquiries`, so there is no copy of the price or visit to keep in step. Switching a link off deletes its row.
+CREATE TABLE receipt_links (
+  token_hash  TEXT PRIMARY KEY,
+  inquiry_id  TEXT NOT NULL,              -- the completed job the link shows
+  created_at  TEXT NOT NULL
+);
+CREATE INDEX receipt_links_inquiry ON receipt_links (inquiry_id);
+
+-- The random code behind "Send a friend". Meant to be shared: it names nobody.
+CREATE TABLE referral_codes (
+  code        TEXT PRIMARY KEY,
+  inquiry_id  TEXT NOT NULL UNIQUE        -- the referrer's record
+);
+
+-- A friend who booked through a code. Both get the discount once: `friend_used_on` is the friend's first job,
+-- `used_on` the referrer's next one (each NULL until Bob applies it).
+CREATE TABLE referrals (
+  friend_id    TEXT PRIMARY KEY,
+  referrer_id  TEXT NOT NULL,
+  created_at   TEXT NOT NULL,
+  used_on      TEXT,
+  friend_used_on TEXT
+);
+
+-- Each follow-up text Bob opened to a customer. Counted per person, and only those after their last job.
+CREATE TABLE text_nudges (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  inquiry_id  TEXT NOT NULL,
+  sent_at     TEXT NOT NULL
+);
+
+UPDATE schema_meta SET version = 12 WHERE id = 1;
+```
+
+Rollback: `worker/migrations/rollback/0012_down.sql` (receipt and friend links stop working). Deploy a Worker built for schema 11 BEFORE rolling the database back.
+
+Optional Worker setting for Bob's private drop-off page: `npx wrangler@4.170.0 secret put GOOGLE_INVITE_EMAIL -c worker/wrangler.staging.toml` (the address he invites to his Google profile; unset, the page says "the email I'll text you").
+
 ## Pre-deployment schema gate (Workers Builds) — FAILS CLOSED
 
-`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts` (currently 11). It runs as the first build step and again right before `wrangler deploy`, so a failure stops the release and **the previous Worker stays live** instead of a new Worker being activated against a database it cannot use. (The Worker's own runtime guard, rule 4, is only the backstop for unsupported routes.)
+`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts` (currently 12). It runs as the first build step and again right before `wrangler deploy`, so a failure stops the release and **the previous Worker stays live** instead of a new Worker being activated against a database it cannot use. (The Worker's own runtime guard, rule 4, is only the backstop for unsupported routes.)
 
 **Strict is the default.** The gate fails (never skips, never warns-and-continues) on: missing credentials, a target it cannot identify (placeholder or malformed `database_id`), an environment that names a different database/account than the Wrangler file, an unreachable or refusing API, a version it cannot establish, an incompatible (older) schema, and a leftover `GATE_SOFT_FAIL`. The single opt-out, `GATE_ALLOW_UNVERIFIED=true` / `--allow-unverified`, is for LOCAL builds without credentials only, prints a loud banner and is refused whenever `CI` or `WORKERS_CI` is set. The previous "missing credentials = warning and exit 0 unless `GATE_STRICT`" behaviour no longer exists. The complete table of conditions and exit codes, the exact commands and the supported Workers Builds configuration are in `docs/HOSTED-ACCEPTANCE.md` section 3 (the one checklist).
 

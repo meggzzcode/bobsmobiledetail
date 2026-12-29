@@ -490,7 +490,7 @@ export function AppointmentForm({
               {!editing &&
               prefill?.agreedCents != null &&
               price === centsToDollars(prefill.agreedCents)
-                ? `${prefill.agreedNote ?? "From the quote you gave the customer."} `
+                ? `${prefill.agreedNote ?? "From the price you gave the customer."} `
                 : ""}
               This is the amount you agreed with the customer. It is not counted as revenue until
               you complete the job and record what was charged.
@@ -505,7 +505,7 @@ export function AppointmentForm({
                   onClick={() => setPrice(centsToDollars(prefill.draftQuoteCents))}
                   className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
                 >
-                  Use my draft quote amount (${centsToDollars(prefill.draftQuoteCents)})
+                  Use my draft price (${centsToDollars(prefill.draftQuoteCents)})
                 </button>
               )}
           </div>

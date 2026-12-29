@@ -48,7 +48,7 @@ describe("pages with forms keep immediate hydration", () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync("scripts/finalize-static.mjs", "utf8");
     expect(src).toMatch(
-      /interactive\s*=\s*\(x\)\s*=>\s*x\.startsWith\("\/request-quote"\)\s*\|\|\s*x\.startsWith\("\/returning-customer"\)\s*\|\|\s*x\.startsWith\("\/my-plan"\)\s*\|\|\s*x\.startsWith\("\/add-photos"\)\s*\|\|\s*x\.startsWith\("\/partnerships"\)\s*\|\|\s*isCommunityPage\(x\)/,
+      /interactive\s*=\s*\(x\)\s*=>\s*x\.startsWith\("\/book"\)\s*\|\|\s*x\.startsWith\("\/returning-customer"\)\s*\|\|\s*x\.startsWith\("\/my-plan"\)\s*\|\|\s*x\.startsWith\("\/my-visit"\)\s*\|\|\s*x\.startsWith\("\/add-photos"\)\s*\|\|\s*x\.startsWith\("\/partnerships"\)\s*\|\|\s*isCommunityPage\(x\)/,
     );
     expect(src).toContain("!interactive(x)");
   });

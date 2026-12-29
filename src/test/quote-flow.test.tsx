@@ -93,7 +93,7 @@ describe("pricing display (pure)", () => {
     for (const v of VEHICLES) {
       for (const s of services) {
         const t = servicePriceText(base.config, s, v.id);
-        if (v.id === "other") expect(t).toBe("Personalized quote");
+        if (v.id === "other") expect(t).toBe("Price on request");
         else {
           const cents = SAMPLE_PRICES[s.id]?.[v.id as "car"];
           // A size Bob has not priced yet shows no amount at all.
@@ -147,7 +147,7 @@ describe("pricing display (pure)", () => {
       "Travel",
     ]);
     expect(out.d.rows[1]).toMatchObject({ label: "Estimated subtotal", value: "$75" });
-    expect(out.d.note).toBe("This is an estimate. Bob confirms travel and your final price.");
+    expect(out.d.note).toBe("This is an estimate. Travel and your final price can change it.");
     const mile = run(SAMPLE_TRAVEL.mileage, "30141");
     expect(mile.e.totalCents).toBeNull();
     expect(mile.e.travel.status).toBe("to-confirm");
@@ -162,7 +162,7 @@ describe("pricing display (pure)", () => {
     });
     const d = estimateDisplay(e, { vehicle: "suv", serviceName: "Help me choose", extraNames: {} });
     expect(d.totalKind).toBe("none");
-    expect(d.rows.find((r) => r.label === "Service")?.value).toBe("Personalized quote");
+    expect(d.rows.find((r) => r.label === "Service")?.value).toBe("Price on request");
     const o = computeEstimate(base.config, {
       vehicle: "other",
       serviceId: "exterior-shine",
@@ -280,12 +280,12 @@ describe("quote flow", () => {
   it("Other vehicles and Help me choose get a personalized quote and no total", () => {
     toStep2("Other / Not sure");
     click(radio(/Interior Refresh/));
-    expect(screen.getByTestId("price-interior-refresh")).toHaveTextContent("Personalized quote");
+    expect(screen.getByTestId("price-interior-refresh")).toHaveTextContent("Price on request");
     expect(screen.queryByText(/Estimated total/)).toBeNull();
     click(radio(/Help me choose/));
     expect(screen.queryByText(/Estimated (total|subtotal)/)).toBeNull();
     expect(screen.getByTestId("estimate-note")).toHaveTextContent(
-      "Bob will prepare a personalized quote. No price is estimated here.",
+      "No estimate yet. Bob will text you a price.",
     );
   });
 
@@ -419,7 +419,7 @@ describe("quote flow", () => {
     toStep3();
     expect(screen.getByTestId("est-total")).toHaveTextContent("$170");
     expect(screen.getByTestId("estimate-note")).toHaveTextContent(
-      "This is an estimate. Bob confirms travel and your final price.",
+      "This is an estimate. Travel and your final price can change it.",
     );
     expect(document.body.textContent).not.toMatch(/miles (from|away)/i);
     expect(screen.queryByTestId("travel-rule")).toBeNull();
@@ -644,7 +644,9 @@ describe("quote flow", () => {
     expect(est).not.toHaveTextContent("Estimated total");
     expect(est).toHaveTextContent("Travel");
     expect(est).toHaveTextContent("Confirmed with your price");
-    expect(est).toHaveTextContent("This is an estimate. Bob confirms travel and your final price.");
+    expect(est).toHaveTextContent(
+      "This is an estimate. Travel and your final price can change it.",
+    );
     expect(est).not.toHaveTextContent("Not a final total");
   });
 
@@ -1050,11 +1052,9 @@ describe("quote flow", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
       /^Thanks, .+! Your booking request has been received\.$/,
     );
+    expect(ok).toHaveTextContent("He texts you to lock in your time and go over the price.");
     expect(ok).toHaveTextContent(
-      "He contacts you to confirm the details, the final price and a time that suits you.",
-    );
-    expect(ok).toHaveTextContent(
-      "This is a booking request. It is not booked until Bob confirms it.",
+      "This is a booking request. It is not booked until Bob gives you the time.",
     );
     expect(ok).toHaveTextContent("Q-ABCD2345");
     expect(ok).toHaveTextContent("SUV / Crossover");

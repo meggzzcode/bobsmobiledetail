@@ -37,7 +37,7 @@ export function formatWhen(iso: string): string {
 }
 
 /** The words on a list row's chip. */
-const SHORT_STATUS: Partial<Record<InquiryStatus, string>> = { quoted: "Quoted", agreed: "Booked" };
+const SHORT_STATUS: Partial<Record<InquiryStatus, string>> = { quoted: "Priced", agreed: "Booked" };
 
 /** Every status has its own icon and its label: it is never shown by colour alone. */
 const TONE: Record<InquiryStatus, { cls: string; Icon: LucideIcon }> = {

@@ -4,7 +4,7 @@
  *   /community/{communityId}/                   permanent community link
  *   /community/{communityId}/visit/{publicId}/  event link for one visit
  *   /community/status/#{token}                  private status link (token ONLY in the fragment)
- *   /request-quote/?ref=CODE                    partner quote link (CODE: PARTNER_CODE_RE)
+ *   /book/?ref=CODE                    partner quote link (CODE: PARTNER_CODE_RE)
  *
  * The Growth promo material (links, QR codes, flyers) builds these; the prerendered `/community/` shell
  * parses them (`parseCommunityPath`). Trailing slashes are optional when parsing. The static host answers
@@ -59,4 +59,4 @@ export const visitPath = (communityId: string, visitPublicId: string): string =>
 export const statusPath = (token: string): string => `/community/status/#${token}`;
 /** Partner quote link; an invalid code yields the plain quote form (the form would drop it anyway). */
 export const quotePath = (code?: string): string =>
-  code && PARTNER_CODE_RE.test(code) ? `/request-quote/?ref=${code}` : "/request-quote/";
+  code && PARTNER_CODE_RE.test(code) ? `/book/?ref=${code}` : "/book/";

@@ -570,7 +570,7 @@ const record = (who, step, text) => {
   ok(
     (
       await box.getByRole("link", { name: "Request a private detail" }).getAttribute("href")
-    ).startsWith("/request-quote"),
+    ).startsWith("/book"),
     "16 'Request a private detail' leads to the private quote",
   );
   await shot(alt, "resident-community-no-visit");

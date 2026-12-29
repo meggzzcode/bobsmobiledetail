@@ -118,7 +118,7 @@ async function openReferral(page) {
   // request" -> "Request my quote"). It runs only while that form is present; otherwise the same inquiry is
   // stored through the public API so every later owner-side check still runs. Rewrite for the 3-step form
   // and delete the fallback.
-  await page.goto("/request-quote/");
+  await page.goto("/book/");
   const legacyQuote =
     !process.env.E2E_SKIP_QUOTE_UI &&
     (await page.locator("#q-first").count()) === 1 &&
@@ -437,19 +437,19 @@ async function openReferral(page) {
 
   // partner quote link: create, copy, the link carries only a random code
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: "Create quote link" }).click();
+  await page.getByRole("button", { name: "Create booking link" }).click();
   await page.locator("#qlink").waitFor();
   const linkValue = await page.locator("#qlink").inputValue();
   const code = linkValue.match(
-    /^https:\/\/example\.test\/request-quote\/\?ref=([A-HJ-KM-NP-Z2-9]{10})$/,
+    /^https:\/\/example\.test\/book\/\?ref=([A-HJ-KM-NP-Z2-9]{10})$/,
   )?.[1];
   ok(!!code, `quote link is absolute (site address) and carries a 10-character code: ${linkValue}`);
   ok(!/Maple|Casey|PM-/i.test(linkValue), "the link carries no partner name, contact or reference");
-  await page.getByRole("button", { name: "Copy quote link" }).click();
+  await page.getByRole("button", { name: "Copy booking link" }).click();
   await page.getByText(/^Copied\./).waitFor();
   ok(
     (await page.evaluate(() => navigator.clipboard.readText())) === linkValue,
-    "Copy quote link puts the link on the clipboard",
+    "Copy booking link puts the link on the clipboard",
   );
 
   // public customer arrives through the partner link (Turnstile still required)
@@ -511,7 +511,7 @@ async function openReferral(page) {
     return { body: JSON.parse(req.postData()), reply: await resp.json() };
   };
   const viaLink = await submitQuote(
-    `/request-quote/?ref=${code}`,
+    `/book/?ref=${code}`,
     "Pat Partnerlink",
     "pat.link@example.com",
   );
@@ -524,17 +524,9 @@ async function openReferral(page) {
   );
   const stor = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
   ok(!stor.includes(code), "the code is not kept in browser storage");
-  const plain = await submitQuote(
-    "/request-quote/?ref=ABCDEFGHJK",
-    "Una Unknown",
-    "una@example.com",
-  );
+  const plain = await submitQuote("/book/?ref=ABCDEFGHJK", "Una Unknown", "una@example.com");
   ok(plain.reply.ok === true, "an unknown code is accepted silently (no error, no link)");
-  const noRef = await submitQuote(
-    "/request-quote/?ref=not-a-code!",
-    "Ned Noref",
-    "ned@example.com",
-  );
+  const noRef = await submitQuote("/book/?ref=not-a-code!", "Ned Noref", "ned@example.com");
   ok(noRef.body.inquiry.partnerRef === undefined, "a malformed code is dropped before sending");
 
   // attribution shown both ways, revenue only from completed actual amounts
@@ -590,12 +582,8 @@ async function openReferral(page) {
   // revoke: the old link stops tagging
   await page.getByRole("button", { name: "Turn off" }).click();
   await page.getByRole("button", { name: "Yes", exact: true }).click();
-  await page.getByRole("button", { name: "Create quote link" }).waitFor();
-  const revoked = await submitQuote(
-    `/request-quote/?ref=${code}`,
-    "Ravi Revoked",
-    "ravi@example.com",
-  );
+  await page.getByRole("button", { name: "Create booking link" }).waitFor();
+  const revoked = await submitQuote(`/book/?ref=${code}`, "Ravi Revoked", "ravi@example.com");
   ok(revoked.reply.ok === true, "a revoked link still lets the customer send a quote");
   await page.goto(partnerUrl);
   await openPartner(page);
@@ -737,7 +725,7 @@ async function openReferral(page) {
       await ep.fill("#email", "mock@example.com");
       await ep.locator("#email").blur();
     };
-    await ep.goto("/request-quote/");
+    await ep.goto("/book/");
     await hydrated(ep, "#street");
     await fillQuote();
     const send = () => ep.getByRole("button", { name: /Book Your Detail|Try again/ });

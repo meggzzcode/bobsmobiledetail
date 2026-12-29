@@ -13,9 +13,13 @@ import { btn } from "@/components/site/btn";
 import { areaField, field, labelCls } from "./Sheet";
 import { money } from "@/features/manager/quote-display";
 import { useInquiryActions } from "@/features/manager/source";
-import { dollarsToCents } from "./time";
+import { centsToDollars, dollarsToCents } from "./time";
+import { useOwnerQuote } from "@/features/manager/use-owner-quote";
+import { ReceiptActions } from "@/components/manager/ReceiptActions";
+import { ReferralReward, useReward } from "@/components/manager/ReferralReward";
+import { applyReward } from "@/features/followups";
+import { afterReferralDiscount } from "@/shared/referral";
 
-/** Short "job done" sheet. Amount left empty means unknown: never $0, never the listed price. */
 /**
  * After a job: pick when to ask this customer about the next wash. It only sets the follow-up date Bob already
  * has (shown on Home when due). Nothing is sent to the customer, and there is no reward, balance or account.
@@ -83,6 +87,7 @@ function RebookReminder({ inquiryId, name }: { inquiryId: string; name: string }
   );
 }
 
+/** Short "job done" sheet. A price is required: the customer's receipt always shows one. */
 export function CompleteForm({
   appt,
   onClose,
@@ -95,12 +100,25 @@ export function CompleteForm({
   const complete = useCompleteAppointment();
   const busy = useRef(false);
   const [service, setService] = useState(appt.service);
-  const [amount, setAmount] = useState("");
+  // Starts from the agreed price, else the quote or website estimate. Bob can change it.
+  const quote = useOwnerQuote(appt.inquiryId ?? "", appt.priceCents == null && !!appt.inquiryId);
+  const expected =
+    appt.priceCents ?? quote.view?.quote?.finalCents ?? quote.view?.website?.totalCents ?? null;
+  const [typed, setTyped] = useState<string | null>(null);
+  const full = typed ?? (expected === null ? "" : centsToDollars(expected));
+  const reward = useReward(appt.id);
+  const [discount, setDiscount] = useState(false);
+  const fullCents = dollarsToCents(full);
+  const amount =
+    discount && typeof fullCents === "number"
+      ? centsToDollars(afterReferralDiscount(fullCents))
+      : full;
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  /** What was saved, echoed back: the amount in dollars, or null when none was recorded. */
-  const [recorded, setRecorded] = useState<number | null>(null);
+  const [discountUnsaved, setDiscountUnsaved] = useState(false);
+  /** What was saved, echoed back. */
+  const [recorded, setRecorded] = useState(0);
   // An appointment that has not started yet can still be completed early (the work may really be done),
   // but only after an explicit confirmation.
   const early = Date.parse(appt.startAt) > Date.now();
@@ -120,15 +138,21 @@ export function CompleteForm({
           It's now in {appt.customerName || "the customer"}'s history and off your upcoming list.
         </p>
         <p className="font-semibold text-ink" data-testid="complete-recorded">
-          {recorded !== null ? `Recorded ${money(recorded)}.` : "No amount recorded."}
+          Price: {money(recorded)}.
         </p>
+        {discountUnsaved && (
+          <p role="alert" className="font-semibold text-destructive">
+            The price is saved, but the discount was not marked as used.
+          </p>
+        )}
+        <ReceiptActions jobRef={appt.id} name={appt.customerName} phone={appt.phone} />
         {appt.inquiryId && (
           <RebookReminder inquiryId={appt.inquiryId} name={appt.customerName || "the customer"} />
         )}
         <button
           type="button"
           onClick={onClose}
-          className={btn({ variant: "primary", size: "lg", className: "w-full" })}
+          className={btn({ variant: "outlineLight", size: "lg", className: "w-full" })}
         >
           Done
         </button>
@@ -140,7 +164,8 @@ export function CompleteForm({
     if (busy.current || complete.isPending) return;
     if (early && !confirmed) return setError("Tick the box to confirm the work is done.");
     const cents = dollarsToCents(amount);
-    if (cents === "bad") return setError("Enter the amount as dollars, like 125 or 125.50.");
+    if (cents === "bad") return setError("Enter the price as dollars, like 125 or 125.50.");
+    if (cents === null) return setError("Enter the price for this job.");
     setError("");
     busy.current = true;
     try {
@@ -148,12 +173,14 @@ export function CompleteForm({
         id: appt.id,
         input: {
           ...(service.trim() && service.trim() !== appt.service ? { service: service.trim() } : {}),
-          ...(cents !== null ? { amountCents: cents } : {}),
+          amountCents: cents,
           ...(notes.trim() ? { notes: notes.trim() } : {}),
         },
       });
       setRecorded(cents);
       setDone(true);
+      if (discount && reward)
+        await applyReward(appt.id, reward.friendId).catch(() => setDiscountUnsaved(true));
       onSaved?.();
     } catch (err) {
       setError(describeSchedulingError(err));
@@ -215,9 +242,10 @@ export function CompleteForm({
           onChange={(e) => setService(e.target.value)}
         />
       </div>
+      <ReferralReward reward={reward} applied={discount} onToggle={() => setDiscount((v) => !v)} />
       <div className="space-y-1">
         <label htmlFor="cj-amount" className={labelCls}>
-          Amount charged, in dollars <span className="font-normal text-muted-ink">(optional)</span>
+          Price, in dollars
         </label>
         <input
           id="cj-amount"
@@ -226,9 +254,18 @@ export function CompleteForm({
           autoComplete="off"
           maxLength={10}
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          required
+          onChange={(e) => {
+            // Typing takes over: the box holds exactly what is saved.
+            setTyped(e.target.value);
+            setDiscount(false);
+          }}
         />
-        <p className="text-xs text-muted-ink">Leave it empty if you don't know yet.</p>
+        <p className="text-xs text-muted-ink">
+          {discount && typeof fullCents === "number"
+            ? `Was ${money(fullCents)}, with the friend discount taken off.`
+            : "The customer's receipt shows this."}
+        </p>
       </div>
       <div className="space-y-1">
         <label htmlFor="cj-notes" className={labelCls}>

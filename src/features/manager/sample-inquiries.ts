@@ -431,7 +431,7 @@ export const SAMPLE_NOTIFICATIONS: OwnerNotification[] = [
   {
     id: "n-1",
     inquiryId: "q-1042",
-    title: "New detailing quote request",
+    title: "New booking request",
     body: "A new customer inquiry is waiting. Tap to review the details.",
     at: "2026-12-02T14:12:00-05:00",
     read: false,
@@ -439,7 +439,7 @@ export const SAMPLE_NOTIFICATIONS: OwnerNotification[] = [
   {
     id: "n-2",
     inquiryId: "q-1041",
-    title: "New detailing quote request",
+    title: "New booking request",
     body: "A new customer inquiry is waiting. Tap to review the details.",
     at: "2026-12-01T18:40:00-05:00",
     read: true,

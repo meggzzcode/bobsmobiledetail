@@ -17,7 +17,7 @@ import type { ContactMethod, OpportunityCategory } from "@/features/opportunitie
 export const CATEGORY_META: Record<OpportunityCategory, { label: string; Icon: LucideIcon }> = {
   returning: { label: "Returning customer", Icon: RotateCcw },
   maintenance: { label: "Maintenance", Icon: Sparkles },
-  quote: { label: "Quote", Icon: FileText },
+  quote: { label: "Price", Icon: FileText },
   vehicle: { label: "Another vehicle", Icon: Car },
   partner: { label: "Previous partner", Icon: Handshake },
   review: { label: "Review", Icon: Star },

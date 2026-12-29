@@ -311,28 +311,34 @@ describe("community requests", () => {
 });
 
 describe("completion", () => {
-  it("unknown amount stays null, writes customer history and partner attribution, repeat is idempotent", async () => {
+  it("writes the price, customer history and partner attribution; a repeat is idempotent", async () => {
     const fx = (await owner.listVisits()).find((v) => v.status === "confirmed")!;
     const appt = fx.appointments[0]!;
-    const done = await owner.completeAppointment(appt.id, { idempotencyKey: key() });
+    const done = await owner.completeAppointment(appt.id, {
+      amountCents: 6500,
+      idempotencyKey: key(),
+    });
     expect(done.status).toBe("completed");
-    expect(done.amountCents).toBeNull();
+    expect(done.amountCents).toBe(6500);
     const cust = inquirySource.get(appt.inquiryId!)!;
     expect(cust.status).toBe("completed");
-    expect(cust.completion?.amountCents).toBeNull();
+    expect(cust.completion?.amountCents).toBe(6500);
     expect(cust.partnerId).toBe("p-207");
     const again = await owner.completeAppointment(appt.id, {
       amountCents: 9999,
       idempotencyKey: key(),
     });
-    expect(again.amountCents).toBeNull();
+    expect(again.amountCents).toBe(6500);
     expect(again.completedAt).toBe(done.completedAt);
   });
   it("records a stated amount; requested appointments cannot be completed", async () => {
     const proposed = (await owner.listVisits()).find((v) => v.status === "proposed")!;
     expect(
       await code(
-        owner.completeAppointment(proposed.appointments[0]!.id, { idempotencyKey: key() }),
+        owner.completeAppointment(proposed.appointments[0]!.id, {
+          amountCents: 6500,
+          idempotencyKey: key(),
+        }),
       ),
     ).toBe("bad_state");
     const a = await owner.createPrivate({

@@ -75,6 +75,8 @@ export interface QuoteFlowProps {
   initialService?: string | undefined;
   /** Partner quote-link code from the address (?ref=...): sent with the request, never shown. */
   partnerRef?: string | undefined;
+  /** "Send a friend" code from the address (?fr=...): sent with the request, never shown. */
+  friendCode?: string | undefined;
   /** Injection points for tests. Defaults are the real build-time pricing and submitter. */
   pricing?: PublicPricing;
   submitter?: InquirySubmitter;
@@ -216,6 +218,7 @@ function initialForm(config: PricingConfig, service?: string): QuoteForm {
 export function QuoteFlow({
   initialService,
   partnerRef,
+  friendCode,
   pricing: pricingProp,
   submitter = inquirySubmitter,
   fetchLive = fetchLivePricing,
@@ -569,6 +572,7 @@ export function QuoteFlow({
         // A malformed code is dropped here, never sent (the Worker would reject the whole request).
         partnerRef: cleanPartnerRef(partnerRef),
       }),
+      ...(friendCode ? { friendCode } : {}),
       ...(exact ? { travel: { miles: exact.miles, sig: exact.sig } } : {}),
       ...(PHOTO_TOKEN_RE.test(photos.token) ? { photoToken: photos.token } : {}),
     };
@@ -640,8 +644,7 @@ export function QuoteFlow({
       vehicle2: form.additionalVehicle
         ? [vehicleLabel(form.vehicle2), form.makeModel2.trim()].filter(Boolean).join(" · ")
         : "",
-      service:
-        form.serviceId === HELP_ME_CHOOSE ? "Help me choose (personalized quote)" : serviceName,
+      service: form.serviceId === HELP_ME_CHOOSE ? "Help me choose" : serviceName,
       location: `${form.street.trim()}, ${form.city.trim()} ${form.zip.trim()}`,
       extras: form.extraIds.map((id) => extraNames[id] ?? id),
       travelStatus:
@@ -1022,7 +1025,7 @@ export function QuoteFlow({
           </div>
           {step === 5 && (
             <p className="mt-3 text-sm text-muted-ink">
-              No payment now. Bob confirms the time; your cleaning is not booked until he does.
+              No payment now. This is a booking request until Bob gives you the time.
             </p>
           )}
           {step === 5 && (

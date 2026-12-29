@@ -186,7 +186,7 @@ export function buildQuoteEmail(q: QuoteState, to: string, windows: TimeWindow[]
   return {
     to,
     replyTo: q.email.trim(),
-    subject: `New detailing quote request — ${q.firstName.trim()} | ${vehicle}`,
+    subject: `New booking request — ${q.firstName.trim()} | ${vehicle}`,
     body: lines.join("\n"),
   };
 }

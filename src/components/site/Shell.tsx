@@ -139,7 +139,7 @@ export function Header() {
             {business.phoneDisplay}
           </ContactAction>
           <Link
-            to="/request-quote/"
+            to="/book/"
             className={btn({ variant: "teal", size: "sm", className: "hidden sm:inline-flex" })}
           >
             Book your detail <Arrow />
@@ -196,7 +196,7 @@ export function Header() {
               </ul>
               <div className="pt-4">
                 <Link
-                  to="/request-quote/"
+                  to="/book/"
                   onClick={() => closeMenu(false)}
                   className={btn({ variant: "teal", size: "lg", className: "w-full" })}
                 >
@@ -254,7 +254,9 @@ export function MobileBar() {
   const heroCtaVisible = useHeroCtaVisible(path === "/");
   // Pages with a form of their own (quote, partnership inquiry, community request) never get the bar,
   // so it can not sit over an input, a validation message or a submit button.
-  if (/^\/(request-quote|returning-customer|my-plan|partnerships|community)(\/|$)/.test(path))
+  if (
+    /^\/(request-quote|returning-customer|my-plan|my-visit|partnerships|community)(\/|$)/.test(path)
+  )
     return null;
   return (
     <aside
@@ -280,7 +282,7 @@ export function MobileBar() {
           <MessageSquare className="size-[1.15rem] text-teal-deep" aria-hidden="true" /> Text
         </ContactAction>
         <Link
-          to="/request-quote/"
+          to="/book/"
           className={btn({
             variant: "primary",
             size: "lg",
@@ -357,17 +359,15 @@ export function Footer({ compact = false }: { compact?: boolean }) {
         </div>
         <nav aria-label="Footer">
           <ul className="grid grid-cols-2 gap-x-4 md:block">
-            {[
-              ...NAV,
-              { to: "/request-quote/", label: "Book your detail" } as const,
-              ...MORE_NAV,
-            ].map((n) => (
-              <li key={n.to}>
-                <Link to={n.to} className={link}>
-                  {n.label}
-                </Link>
-              </li>
-            ))}
+            {[...NAV, { to: "/book/", label: "Book your detail" } as const, ...MORE_NAV].map(
+              (n) => (
+                <li key={n.to}>
+                  <Link to={n.to} className={link}>
+                    {n.label}
+                  </Link>
+                </li>
+              ),
+            )}
           </ul>
         </nav>
         <ul>

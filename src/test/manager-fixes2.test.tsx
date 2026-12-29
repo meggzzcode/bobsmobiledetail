@@ -438,7 +438,7 @@ describe("N-14 estimate and travel are said once", () => {
     expect(estimateSentence(q.pricing)).toBe("Estimate $265.00 (includes $25.00 travel)");
   });
 
-  it("Prepare quote shows it without the separate '· Travel $25.00'", async () => {
+  it("Prepare price shows it without the separate '· Travel $25.00'", async () => {
     renderDetail("q-1042");
     fireEvent.click(await screen.findByTestId("prepare-quote-open"));
     const est = await screen.findByTestId("website-estimate");

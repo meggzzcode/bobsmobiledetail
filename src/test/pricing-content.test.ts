@@ -303,7 +303,7 @@ describe("site pricing (real module)", () => {
     const prod = await load("production");
     expect(prod.pricingConfig.sample).toBe(false);
     expect(prod.pricingConfig.showPrices).toBe(false);
-    expect(prod.priceLabel(prod.services[0]!)).toBe("Request a personalized quote");
+    expect(prod.priceLabel(prod.services[0]!)).toBe("Ask for a price");
     expect(prod.pricingConfig.services.every((s) => Object.keys(s.prices).length === 0)).toBe(true);
   });
   it("production with owner approval and no per-vehicle prices still shows the legacy text, not sample prices", async () => {

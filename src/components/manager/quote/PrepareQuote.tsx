@@ -145,9 +145,9 @@ export function toDraft(f: QuoteForm, expectedRevision: number, mileagePolicy: b
   const explicit = f.finalTouched;
   if (explicit) {
     const c = cents(f.finalText);
-    if (c === "bad") return bad("Quote amount");
+    if (c === "bad") return bad("Price");
     if (c === null)
-      return { ok: false, error: "Enter the quote amount, or clear it to use the itemized total." };
+      return { ok: false, error: "Enter the price, or clear it to use the itemized total." };
     finalCents = c;
   }
   const draft = {
@@ -190,13 +190,13 @@ export function PrepareQuote({
   if (oq.state === "loading")
     return (
       <p role="status" className="text-slate">
-        Loading the quote…
+        Loading the price…
       </p>
     );
   if (oq.state === "error" || !oq.view)
     return (
       <div role="alert" className="space-y-3">
-        <p className="font-semibold text-destructive">We couldn't open the quote.</p>
+        <p className="font-semibold text-destructive">We couldn't open the price.</p>
         <button
           type="button"
           onClick={oq.reload}
@@ -313,7 +313,7 @@ function Editor({
     } catch (err) {
       setError(
         err instanceof QuoteApiError && err.code === "conflict"
-          ? "This quote was changed somewhere else. Close this and open it again to see the latest."
+          ? "This price was changed somewhere else. Close this and open it again to see the latest."
           : "That was not saved. Check your connection and try again.",
       );
     }
@@ -399,7 +399,7 @@ function Editor({
             {view.defaults.serviceId === "" && !saved && (
               <div className="space-y-1">
                 <label htmlFor="pq-service-pick" className={labelCls}>
-                  Service you are quoting
+                  Service you are pricing
                 </label>
                 <select
                   id="pq-service-pick"

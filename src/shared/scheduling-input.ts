@@ -81,9 +81,8 @@ export type PrivatePatchBody = z.infer<typeof privatePatchSchema>;
 export const completeSchema = z
   .object({
     service: line(120).optional(),
-    amountCents: cents(MAX_AMOUNT_DOLLARS * 100)
-      .nullable()
-      .optional(),
+    /** The price of the job. Required: the customer's receipt always shows one. */
+    amountCents: cents(MAX_AMOUNT_DOLLARS * 100),
     notes: para(1000).optional(),
     idempotencyKey: idempotencyKeySchema,
   })

@@ -1,5 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { MemberCard } from "./MemberCard";
+import { SHOW_GROWTH } from "@/config/manager";
+import { ReceiptActions } from "./ReceiptActions";
+import { ReferralReward, useReward } from "./ReferralReward";
+import { applyReward } from "@/features/followups";
+import { afterReferralDiscount } from "@/shared/referral";
+import { centsToDollars, dollarsToCents } from "./schedule/time";
 import { RequestPhotos } from "./RequestPhotos";
 import { PromotionalContactControl } from "@/components/opportunities/PromotionalContactControl";
 import { useEffect, useState } from "react";
@@ -105,7 +111,82 @@ function prettyDate(ymd: string): string {
       });
 }
 
-/** Optional "what was actually done" record, shown only once an inquiry is Completed. */
+/** The price of a job being marked complete that was never scheduled. */
+function PriceStep({
+  expected,
+  onSave,
+  jobRef,
+}: {
+  expected: number | null;
+  onSave: (dollars: number, friendId: string | null) => Promise<void>;
+  jobRef: string;
+}) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const reward = useReward(jobRef);
+  const [discount, setDiscount] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const full = typed ?? centsToDollars(expected);
+  const fullCents = dollarsToCents(full);
+  const value =
+    discount && typeof fullCents === "number"
+      ? centsToDollars(afterReferralDiscount(fullCents))
+      : full;
+  return (
+    <form
+      noValidate
+      className="space-y-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const cents = dollarsToCents(value);
+        if (cents === null || cents === "bad")
+          return setError("Enter the price as dollars, like 125 or 125.50.");
+        setError("");
+        setBusy(true);
+        try {
+          await onSave(cents / 100, discount && reward ? reward.friendId : null);
+        } catch {
+          setBusy(false);
+          setError("That was not saved. Check your connection and try again.");
+        }
+      }}
+    >
+      <ReferralReward reward={reward} applied={discount} onToggle={() => setDiscount((v) => !v)} />
+      <label className="block text-sm font-semibold text-ink">
+        Price, in dollars
+        <input
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={10}
+          value={value}
+          onChange={(e) => {
+            setTyped(e.target.value);
+            setDiscount(false);
+          }}
+          className="mt-1.5 block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base font-normal"
+        />
+      </label>
+      {error && (
+        <p role="alert" className="font-semibold text-destructive">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={busy}
+        className={btn({ variant: "primary", size: "lg", className: "w-full" })}
+      >
+        Mark complete
+      </button>
+    </form>
+  );
+}
+
+function RewardNote({ jobRef }: { jobRef: string }) {
+  return <ReferralReward reward={useReward(jobRef)} />;
+}
+
+/** "What was actually done" record, shown only once an inquiry is Completed. */
 function CompletionSection({
   i,
   open,
@@ -158,6 +239,8 @@ function CompletionSection({
           e.preventDefault();
           const r = parseCompletionForm(form);
           if (!r.ok) return setError(r.error);
+          if (i.kind === "quote" && r.value?.amount == null)
+            return setError("Enter the price for this job.");
           setError("");
           try {
             await save(r);
@@ -182,7 +265,7 @@ function CompletionSection({
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <label htmlFor="c-amount" className="text-sm font-medium text-slate">
-              Amount charged ($)
+              Price ($)
             </label>
             <input
               id="c-amount"
@@ -314,6 +397,7 @@ export function InquiryDetail({ id }: { id: string }) {
   const [preparing, setPreparing] = useState(false);
   const [recording, setRecording] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
+  const [pricing, setPricing] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState<boolean | null>(null);
   const sched = useCustomerSchedule(i?.kind === "quote" ? id : undefined);
@@ -366,7 +450,7 @@ export function InquiryDetail({ id }: { id: string }) {
       ...(told !== null
         ? {
             agreedCents: told,
-            agreedNote: `From the quote you gave the customer (${quoteMoney(told)}).`,
+            agreedNote: `From the price you gave the customer (${quoteMoney(told)}).`,
           }
         : q && q.finalCents !== null
           ? { draftQuoteCents: q.finalCents }
@@ -431,6 +515,15 @@ export function InquiryDetail({ id }: { id: string }) {
   );
   const lower = (
     <div className="space-y-5">
+      {i.kind === "quote" && <RewardNote key={`reward-${i.id}`} jobRef={i.id} />}
+      {i.status === "completed" && i.kind === "quote" && (
+        <ReceiptActions
+          key={`receipt-${i.id}-${i.completion?.amountCents ?? ""}`}
+          jobRef={i.id}
+          name={i.name}
+          phone={i.phone}
+        />
+      )}
       {i.status === "completed" && (
         <CompletionSection
           key={i.id}
@@ -446,9 +539,11 @@ export function InquiryDetail({ id }: { id: string }) {
             <FollowUpEditor i={i} compact />
             {notesBlock}
           </Fold>
-          <Fold title="Partnership tracking">
-            <PartnerPanel i={i} inWorkspace />
-          </Fold>
+          {SHOW_GROWTH && (
+            <Fold title="Partnership tracking">
+              <PartnerPanel i={i} inWorkspace />
+            </Fold>
+          )}
         </>
       )}
       {i.kind === "quote" && <RequestPhotos inquiryId={i.id} />}
@@ -509,7 +604,7 @@ export function InquiryDetail({ id }: { id: string }) {
               {i.kind === "quote" ? (
                 <>
                   <li>
-                    Deleted with it: {who}'s details, notes, quote and every appointment on this
+                    Deleted with it: {who}'s details, notes, price and every appointment on this
                     record, including finished jobs in the customer's history.
                   </li>
                   <li>Kept: any partner that referred them, and other customers.</li>
@@ -624,7 +719,7 @@ export function InquiryDetail({ id }: { id: string }) {
               <KindTag kind={i.kind} />
               {i.addedBy === "manual" && <OriginChip i={i} />}
               <StatusBadge status={i.status} />
-              <StageBadge i={i} />
+              {SHOW_GROWTH && <StageBadge i={i} />}
               <button
                 type="button"
                 data-testid="change-status"
@@ -681,13 +776,15 @@ export function InquiryDetail({ id }: { id: string }) {
               </div>
             </div>
           )}
-          <Link
-            {...partnerLink(i.id)}
-            className={btn({ variant: "primary", size: "md", className: "w-full" })}
-            data-testid="open-workspace"
-          >
-            Open partnership workspace
-          </Link>
+          {SHOW_GROWTH && (
+            <Link
+              {...partnerLink(i.id)}
+              className={btn({ variant: "primary", size: "md", className: "w-full" })}
+              data-testid="open-workspace"
+            >
+              Open partnership workspace
+            </Link>
+          )}
         </>
       )}
 
@@ -715,6 +812,32 @@ export function InquiryDetail({ id }: { id: string }) {
           </div>
         </div>
       )}
+      <Sheet
+        open={pricing}
+        onClose={() => setPricing(false)}
+        title="Mark complete"
+        description="Nothing is sent to the customer."
+      >
+        {pricing && i.kind === "quote" && (
+          <PriceStep
+            jobRef={i.id}
+            expected={oq.view?.quote?.finalCents ?? oq.view?.website?.totalCents ?? null}
+            onSave={async (amount, friendId) => {
+              const completion = {
+                service: i.completion?.service || i.service || "",
+                amount,
+                completedOn: i.completion?.completedOn || todayInGeorgia(),
+                notes: i.completion?.notes ?? "",
+              };
+              await actions.update(i.id, { status: "completed", completion });
+              // The demonstration keeps completion details separately from the status.
+              if (DEMO_MODE) await actions.setCompletion(i.id, completion);
+              if (friendId) await applyReward(i.id, friendId);
+              setPricing(false);
+            }}
+          />
+        )}
+      </Sheet>
       <Sheet
         open={statusOpen}
         onClose={() => setStatusOpen(false)}
@@ -745,6 +868,9 @@ export function InquiryDetail({ id }: { id: string }) {
                     if (rule.kind === "record-quote") return setRecording(true);
                     if (rule.kind === "complete" && upcoming[0])
                       return flow.openComplete(upcoming[0]);
+                    // A completed customer job needs its price first.
+                    if (st === "completed" && isQuote && i.completion?.amountCents == null)
+                      return setPricing(true);
                     actions.setStatus(i.id, st);
                     if (st === "completed") setCompletionOpen(true);
                   }}
@@ -776,7 +902,7 @@ export function InquiryDetail({ id }: { id: string }) {
           open={recording}
           onClose={() => setRecording(false)}
           title="Record the price you gave"
-          description="Marks this customer Quote provided. Nothing is sent."
+          description="Marks this customer Price given. Nothing is sent."
         >
           <RecordGivenQuote i={i} onDone={() => setRecording(false)} />
         </Sheet>

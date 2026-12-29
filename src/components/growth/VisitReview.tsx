@@ -40,6 +40,7 @@ import type {
   VisitWithAppointments,
 } from "@/shared/scheduling-types";
 import { CompleteSheet } from "./CompleteSheet";
+import { ReceiptActions } from "@/components/manager/ReceiptActions";
 import { PartnerPromo } from "./PartnerPromo";
 import { VisitForm } from "./VisitForm";
 import { ActionRow, Field, Notice, OwnerOnly, Section, card, field, area, small } from "./kit";
@@ -297,6 +298,9 @@ function SlotRow({
               </>
             )}
           </div>
+          {a.status === "completed" && (
+            <ReceiptActions jobRef={a.id} name={a.customerName} phone={a.phone} />
+          )}
           {mode === "complete" && (
             <CompleteSheet
               appointment={a}

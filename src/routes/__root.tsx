@@ -33,7 +33,7 @@ function NotFoundComponent() {
           <Link to="/" className={btn({ variant: "teal" })}>
             Return home
           </Link>
-          <Link to="/request-quote/" className={btn({ variant: "outlineDark" })}>
+          <Link to="/book/" className={btn({ variant: "outlineDark" })}>
             Book your detail
           </Link>
         </div>
@@ -155,19 +155,19 @@ function RootComponent() {
   const isManager = useRouterState({ select: (s) => s.location.pathname.startsWith("/manager") });
   const isQuote = useRouterState({
     select: (s) =>
-      /^\/(request-quote|returning-customer|my-plan|partnerships|community)(\/|$)/.test(
+      /^\/(request-quote|returning-customer|my-plan|my-visit|partnerships|community)(\/|$)/.test(
         s.location.pathname,
       ),
   });
 
   // Private status pages (a resident's or member's own link) keep sentence-case headings.
   const isStatus = useRouterState({
-    select: (s) => /^\/(community|my-plan|add-photos)(\/|$)/.test(s.location.pathname),
+    select: (s) => /^\/(community|my-plan|my-visit|add-photos)(\/|$)/.test(s.location.pathname),
   });
 
   // The private quote route gets a compact, task-focused footer instead of the full marketing footer.
   const isQuoteRoute = useRouterState({
-    select: (s) => /^\/request-quote(\/|$)/.test(s.location.pathname),
+    select: (s) => /^\/book(\/|$)/.test(s.location.pathname),
   });
 
   if (isManager) {

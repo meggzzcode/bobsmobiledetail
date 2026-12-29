@@ -122,7 +122,7 @@ export function addInquiry(inq: NewInquiry, now: Date = new Date()): Inquiry {
   const n: OwnerNotification = {
     id: `n-demo-${seq}`,
     inquiryId: id,
-    title: inq.kind === "quote" ? "New detailing quote request" : "New partnership inquiry",
+    title: inq.kind === "quote" ? "New booking request" : "New partnership inquiry",
     body:
       inq.kind === "quote"
         ? "A new customer inquiry is waiting. Tap to review the details."

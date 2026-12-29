@@ -4,6 +4,7 @@
  * Schemas are strict: unknown fields are rejected, lengths are capped.
  */
 import { z } from "zod";
+import { REFERRAL_CODE_RE } from "./referral";
 import { MAX_AMOUNT_DOLLARS, MIN_COMPLETION_DATE } from "./normalize";
 import { GEORGIA_TZ, todayInGeorgia } from "./georgia-date";
 import { PARTNER_CODE_RE } from "./partner-code";
@@ -158,6 +159,8 @@ export const quoteSchema = z
     photoToken: z.string().regex(PHOTO_TOKEN_RE).optional(),
     /** Optional partner quote-link code (public form only; resolved server-side, never stored as text). */
     partnerRef: z.string().regex(PARTNER_CODE_RE, "Invalid code").optional(),
+    /** "Send a friend" code (public form only; used once to note who sent them, never stored as text). */
+    friendCode: z.string().regex(REFERRAL_CODE_RE).optional(),
   })
   .strict()
   // Only an old form (no serviceId) has to say what needs attention; "help-me-choose" is enough by itself.

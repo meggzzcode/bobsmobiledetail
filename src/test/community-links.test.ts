@@ -71,16 +71,16 @@ describe("community link shapes: what the Growth builders emit is what the shell
     expect(visitUrl(FINAL, COMMUNITY, VISIT)).toBe(
       `https://bobsdetail.example/community/${COMMUNITY}/visit/${VISIT}/`,
     );
-    expect(referralUrl(FINAL, CODE)).toBe(`https://bobsdetail.example/request-quote/?ref=${CODE}`);
+    expect(referralUrl(FINAL, CODE)).toBe(`https://bobsdetail.example/book/?ref=${CODE}`);
     for (const u of [communityUrl(FINAL, COMMUNITY), visitUrl(FINAL, COMMUNITY, VISIT)])
       expect(parseCommunityPath(new URL(u).pathname).kind).toMatch(/^(community|visit)$/);
   });
 
   it("the referral link's ref is accepted by the quote page's own validator", () => {
     const u = new URL(referralUrl(FINAL, CODE));
-    expect(u.pathname).toBe("/request-quote/");
+    expect(u.pathname).toBe("/book/");
     expect(cleanPartnerRef(u.searchParams.get("ref"))).toBe(CODE);
-    expect(quotePath("not-a-code")).toBe("/request-quote/"); // never a ?ref= the form would drop
+    expect(quotePath("not-a-code")).toBe("/book/"); // never a ?ref= the form would drop
   });
 
   it("the private status link keeps the token in the fragment only", () => {
@@ -118,7 +118,7 @@ describe("community link shapes: what the Growth builders emit is what the shell
 const redirects = redirectLines(["/community/"]).join("\n") + "\n";
 const SYNTH = new Set([
   "/community/index.html",
-  "/request-quote/index.html",
+  "/book/index.html",
   "/index.html",
   "/404.html",
   "/assets/app.js",
@@ -151,7 +151,7 @@ describe("Pages-style _redirects emulation (synthetic output)", () => {
     expect(shell("/communityx/").status).toBe(404);
     expect(shell("/assets/app.js")).toEqual({ status: 200, file: "/assets/app.js" });
     expect(shell("/assets/missing.js").status).toBe(404);
-    expect(shell("/request-quote/")).toEqual({ status: 200, file: "/request-quote/index.html" });
+    expect(shell("/book/")).toEqual({ status: 200, file: "/book/index.html" });
     expect(shell("/manager/partner/").status).toBe(404); // manager has its own prerendered pages
   });
 
@@ -234,6 +234,6 @@ describe.runIf(built)("Pages emulation over the real build output", () => {
   });
 
   it("the promo QR destinations are distinct pages that exist", () => {
-    expect(resolvePagesRequest("/request-quote/", site).file).toBe("/request-quote/index.html");
+    expect(resolvePagesRequest("/book/", site).file).toBe("/book/index.html");
   });
 });

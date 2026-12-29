@@ -34,7 +34,7 @@ function QuestionsPage() {
           </div>
           <TravelNote className="mt-4" />
           <Link
-            to="/request-quote/"
+            to="/book/"
             className={btn({ variant: "primary", size: "lg", className: "mt-6 w-full sm:w-auto" })}
           >
             Book your detail <Arrow />

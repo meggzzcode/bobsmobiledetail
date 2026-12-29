@@ -663,7 +663,7 @@ describe("customer attribution to a partnership", () => {
     await create(); // not attributed: never counts
     await complete(done1, 125);
     await complete(done2, 80.5);
-    await complete(doneNoAmount, null);
+    await complete(doneNoAmount, null); // refused: no price
     // an estimate / quoted price must never count, however the record is staged
     await setStatus(quoted, "quoted");
     await send("PATCH", `/api/owner/inquiries/${quoted}`, { note: "quoted $999 estimate" });

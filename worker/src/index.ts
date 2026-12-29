@@ -50,6 +50,9 @@ import {
   returningSchema,
   storeReturning,
 } from "./members";
+import { ownerReceipts, publicVisitReceipt } from "./receipts";
+import { ownerReferrals, recordReferral } from "./referrals";
+import { ownerNudges } from "./nudges";
 import { normalizePhone } from "../../src/shared/normalize";
 import { publicPricingConfig } from "../../src/shared/pricing";
 import { notifyOwnerDevices, notifyOwnerEmail } from "./push";
@@ -112,6 +115,17 @@ export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<R
       return (
         blocked ??
         (await publicPlan(env, req.headers.get("x-plan-key") ?? "", deps.now?.() ?? new Date()))
+      );
+    }
+    if (path === "/api/public/visit" && req.method === "GET") {
+      const blocked = await schemaGuard(env);
+      return (
+        blocked ??
+        (await publicVisitReceipt(
+          env,
+          req.headers.get("x-visit-key") ?? "",
+          deps.now?.() ?? new Date(),
+        ))
       );
     }
     const photo = /^\/api\/photos(?:\/(session|list|remove))?$/.exec(path);
@@ -448,6 +462,14 @@ async function submitInner(req: Request, env: Env, deps: Deps): Promise<Response
       logClass("photos_not_attached");
     }
   }
+  const friendCode = parsed.value.kind === "quote" ? parsed.value.friendCode : undefined;
+  if (friendCode && !stored.duplicate) {
+    try {
+      await recordReferral(env, friendCode, stored.id, (deps.now?.() ?? new Date()).toISOString());
+    } catch {
+      logClass("referral_not_recorded"); // the booking itself is stored
+    }
+  }
   if (!stored.duplicate) {
     // Alerts are best-effort and cannot undo the stored inquiry (notify* never throw; allSettled as belt and braces).
     const work = Promise.allSettled([
@@ -603,7 +625,7 @@ async function owner(
     }
     if (sub[2] === "link-code" && (method === "POST" || method === "DELETE")) {
       const r = await setLinkCode(env, id, method === "POST" ? "generate" : "revoke");
-      if (r === "invalid") return fail(400, "invalid", "Only partnerships have a quote link.");
+      if (r === "invalid") return fail(400, "invalid", "Only partnerships have a booking link.");
       return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
     }
   }
@@ -630,11 +652,13 @@ async function owner(
           "needs_appointment",
           "There is no appointment on the schedule for this customer yet. Arrange one first.",
         );
+      if (r === "needs_price")
+        return fail(409, "needs_price", "Enter the price to mark this job complete.");
       if (r === "needs_quote")
         return fail(
           409,
           "needs_quote",
-          "Record the price you gave this customer first. Quote provided needs a recorded price.",
+          "Record the price you gave this customer first. Price given needs a recorded price.",
         );
       return r ? json({ ok: true, inquiry: r }) : fail(404, "not_found", "Not found.");
     }
@@ -697,6 +721,12 @@ async function owner(
   }
   const member = await ownerMembers(req, env, path, deps.now?.() ?? new Date());
   if (member) return member;
+  const receipt = await ownerReceipts(req, env, path, deps.now?.() ?? new Date());
+  if (receipt) return receipt;
+  const referral = await ownerReferrals(req, env, path);
+  if (referral) return referral;
+  const nudge = await ownerNudges(req, env, path, deps.now?.() ?? new Date());
+  if (nudge) return nudge;
   const q = await ownerQuotes(req, env, deps, path);
   if (q) return q;
   const sched = await ownerScheduling(req, env, deps, path, url);

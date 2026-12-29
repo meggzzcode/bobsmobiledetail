@@ -46,7 +46,7 @@ async function address(page, zip = "30141") {
 async function summaryFor(browser, zip, label) {
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, baseURL: base });
   const page = await ctx.newPage();
-  await page.goto("/request-quote/");
+  await page.goto("/book/");
   await page.getByTestId("quote-flow").waitFor();
   await address(page, zip);
   await page.getByRole("radio", { name: "SUV / Crossover" }).check({ force: true });

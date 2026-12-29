@@ -12,7 +12,7 @@
       },
       {
         "title": "By appointment",
-        "text": "Bob confirms the time with you"
+        "text": "Bob texts you to set the time"
       },
       {
         "title": "Locally owned",
@@ -48,7 +48,7 @@
         "body": "Bob comes to you, so your time stays yours."
       }
     ],
-    "notice": "Nothing is booked until Bob confirms it.",
+    "notice": "Nothing is booked until Bob gives you a time.",
     "cta": "Book your detail"
   },
   "meet": {
@@ -58,9 +58,9 @@
   },
   "partnershipTeaser": {
     "eyebrow": "For communities & local businesses",
-    "heading": "Bring convenient mobile detailing to your community.",
-    "body": "Offer residents or employees a convenient way to care for their vehicles, right where they live or work. Explore starting with one on-site detailing day.",
-    "cta": "Community partnerships"
+    "heading": "Want a detailing day at your apartments or workplace?",
+    "body": "Bob brings the detailing to you.",
+    "cta": "Ask Bob"
   },
   "finalCta": {
     "heading": "Your car deserves a fresh start.",

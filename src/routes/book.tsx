@@ -2,13 +2,14 @@ import { useCallback, useState } from "react";
 import { business } from "@/content";
 import { createFileRoute } from "@tanstack/react-router";
 import { cleanPartnerRef } from "@/shared/partner-code";
+import { REFERRAL_CODE_RE, REFERRAL_PERCENT } from "@/shared/referral";
 import { pageHead } from "@/components/site/seo";
 import { QuoteFlow } from "@/components/quote/QuoteFlow";
 import { SEARCH_TOWN } from "@/content/search-town";
 
-type Search = { service?: string; concern?: string; focus?: string; ref?: string };
+type Search = { service?: string; concern?: string; focus?: string; ref?: string; fr?: string };
 
-export const Route = createFileRoute("/request-quote")({
+export const Route = createFileRoute("/book")({
   validateSearch: (s: Record<string, unknown>): Search => {
     const out: Search = {};
     if (typeof s["service"] === "string") out.service = s["service"];
@@ -17,13 +18,15 @@ export const Route = createFileRoute("/request-quote")({
     // Partner quote-link code: kept only if well-formed; anything else is silently dropped.
     const ref = cleanPartnerRef(s["ref"]);
     if (ref) out.ref = ref;
+    const fr = s["fr"];
+    if (typeof fr === "string" && REFERRAL_CODE_RE.test(fr)) out.fr = fr;
     return out;
   },
   head: () =>
     pageHead(
       `Book a Mobile Detail in ${SEARCH_TOWN}`,
       "Tell Bob about your vehicle and what you need. He'll help you find the right detail and follow up with pricing.",
-      "/request-quote",
+      "/book",
     ),
   component: QuotePage,
 });
@@ -52,9 +55,18 @@ function QuotePage() {
                 <p className="eyebrow text-teal">Book your detail</p>
                 <h1 className="h-display mt-2 max-sm:text-[2.4rem] sm:mt-3">Book your detail.</h1>
                 <p className="text-lead mx-auto mt-3 hidden max-w-xl text-mist sm:block">
-                  Tell Bob about your vehicle and where it is. Nothing is booked until he confirms.
+                  Tell Bob about your vehicle and where it is. Bob texts you to lock in your time.
                 </p>
               </>
+            )}
+            {search.fr && (
+              <p
+                className="mx-auto mt-3 max-w-xl rounded-md bg-white px-3 py-2 font-semibold text-ink"
+                data-testid="friend-offer"
+              >
+                A friend sent you: {REFERRAL_PERCENT}% off your first detail. Bob takes it off your
+                price.
+              </p>
             )}
           </div>
         </div>
@@ -64,6 +76,7 @@ function QuotePage() {
           <QuoteFlow
             initialService={search.service}
             partnerRef={search.ref}
+            friendCode={search.fr}
             onStepChange={onStepChange}
           />
         </div>

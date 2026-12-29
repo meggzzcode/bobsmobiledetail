@@ -48,15 +48,11 @@ describe("price safety", () => {
   it("shows provisional prices only in demo or after the owner confirms them", () => {
     expect(priceLabel(s, pricesVisible("demo", false))).toBe("Starting at $75");
     expect(priceLabel(s, pricesVisible("production", true))).toBe("Starting at $75");
-    expect(priceLabel(s, pricesVisible("production", false))).toBe("Request a personalized quote");
+    expect(priceLabel(s, pricesVisible("production", false))).toBe("Ask for a price");
   });
   it("falls back to quote wording for blank or quote-mode prices", () => {
-    expect(priceLabel({ priceMode: "starting", price: " " }, true)).toBe(
-      "Request a personalized quote",
-    );
-    expect(priceLabel({ priceMode: "quote", price: "$1" }, true)).toBe(
-      "Request a personalized quote",
-    );
+    expect(priceLabel({ priceMode: "starting", price: " " }, true)).toBe("Ask for a price");
+    expect(priceLabel({ priceMode: "quote", price: "$1" }, true)).toBe("Ask for a price");
   });
   it("ships prices NOT owner-approved for production; staging shows them via its own flag", async () => {
     const mod = await import("@/content");

@@ -268,7 +268,7 @@ export async function ownerQuotes(
       const r = await saveQuoteDraft(env, id, await readJson(req, 8 * 1024), now);
       if (!r.ok)
         return r.code === "conflict"
-          ? fail(409, "conflict", "This quote was changed elsewhere. Reload and try again.")
+          ? fail(409, "conflict", "This price was changed elsewhere. Reload and try again.")
           : json(
               {
                 ok: false,
@@ -288,11 +288,11 @@ export async function ownerQuotes(
     const r = await communicateQuote(env, id, now);
     if (!r.ok)
       return r.code === "not_found"
-        ? fail(404, "not_found", "Save the quote before recording it as communicated.")
+        ? fail(404, "not_found", "Save the price before recording it as given.")
         : fail(
             422,
             "incomplete_quote",
-            "Some parts of this quote are not priced yet. Fill them in, or enter your final all-inclusive amount.",
+            "Some parts of this price are not filled in yet. Fill them in, or enter your final all-inclusive amount.",
           );
     const fresh = await inquiryInfo(env, id);
     return json({ ok: true, ...view(fresh ?? inq, r.row) });

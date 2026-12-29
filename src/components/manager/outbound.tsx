@@ -260,13 +260,13 @@ function QuoteLink({ i, ex }: { i: PartnerInquiry; ex: NonNullable<PartnerInquir
   return (
     <Section
       id="qlink-h"
-      title="Quote link for this partner"
+      title="Booking link for this partner"
       hint="Requests from this link are tagged to this partner."
     >
       {code ? (
         <>
           <label htmlFor="qlink" className={label}>
-            Quote link
+            Booking link
           </label>
           <input
             id="qlink"
@@ -289,7 +289,7 @@ function QuoteLink({ i, ex }: { i: PartnerInquiry; ex: NonNullable<PartnerInquir
                 }
               }}
             >
-              <Copy className="size-4" aria-hidden="true" /> Copy quote link
+              <Copy className="size-4" aria-hidden="true" /> Copy booking link
             </button>
             <button type="button" className={small} onClick={() => setConfirm("replace")}>
               Make a new link
@@ -335,7 +335,7 @@ function QuoteLink({ i, ex }: { i: PartnerInquiry; ex: NonNullable<PartnerInquir
           className={btn({ variant: "primary", size: "sm" })}
           onClick={() => void s.run(() => actions.linkCode(i.id, "generate"))}
         >
-          Create quote link
+          Create booking link
         </button>
       )}
       {DEMO_MODE && (

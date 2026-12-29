@@ -177,6 +177,11 @@ export async function stagingFetch(req: Request, env: Env, deps: Deps = {}): Pro
   if (isReviewPath(path))
     return role === "owner" ? reviewFetch(req, env) : text(403, "Owner access required.");
   if (req.method !== "GET" && req.method !== "HEAD") return text(405, "Method not allowed.");
+  // The booking page moved (same rule as the Pages `_redirects`).
+  if (path === "/request-quote" || path === "/request-quote/")
+    return withHeaders(
+      new Response(null, { status: 301, headers: { location: `/book/${url.search}` } }),
+    );
   if (isCommunityShellPath(path))
     return withHeaders(await serveCommunityShell(req, env.ASSETS, url));
   return withHeaders(await env.ASSETS.fetch(req));

@@ -238,6 +238,23 @@ export const INTAKE_SCRIPT =
     });
   }
 
+  function googleBlock(email) {
+    var head = el("h2", {}, [el("span", { class: "badge", text: "New" })]);
+    head.appendChild(document.createTextNode("Add me to your Google profile"));
+    var steps = el("ol", {}, [
+      el("li", { text: "Signed in to Google, search your business name and open your Business Profile." }),
+      el("li", { text: "Tap Settings, then People and access, then Add." }),
+      el("li", { text: "Enter " + (email || "the email I'll text you") + ", pick Manager and send it." })
+    ]);
+    return el("section", { class: "news" }, [
+      head,
+      el("p", { text: "So I can add your booking link, keep your hours and details right and add photos." }),
+      el("p", { class: "hint", text: "You stay the owner and can remove me any time. It costs nothing. I will never ask for your password." }),
+      steps,
+      tick("Done", "check:google", "")
+    ]);
+  }
+
   function render(state) {
     var seed = state.seed;
     values = state.fields;
@@ -245,6 +262,7 @@ export const INTAKE_SCRIPT =
     maxPhotos = state.maxPhotos;
     photos = state.photos.slice();
     app.textContent = "";
+    if (values["check:google"] !== "yes") app.appendChild(googleBlock(state.googleEmail));
     var priced = seed.services.concat(seed.extras);
     var fresh = priced.filter(isNew).map(function (i) { return priceBlock(seed, i); })
       .concat(seed.services.filter(isNew).map(includeBlock))
@@ -266,6 +284,7 @@ export const INTAKE_SCRIPT =
       photoList
     ]));
     photos.forEach(function (id) { photoCard(id); });
+    if (values["check:google"] === "yes") app.appendChild(googleBlock(state.googleEmail));
     count();
     doneButton.hidden = false;
     say(doneRound ? "You can change anything, any time." : "Saves as you go.");
@@ -328,6 +347,11 @@ export const REVIEW_SCRIPT =
     var total = data.fields.concat(data.photos).filter(function (x) { return x.status !== "same"; }).length;
     app.textContent = "";
     app.appendChild(el("p", { class: "hint", text: total + " change(s) since last reviewed. " + (data.doneAt ? "He last tapped Done " + when(data.doneAt) + "." : "He has not tapped Done yet.") }));
+    var g = data.google;
+    app.appendChild(section("Google profile", "", [
+      el("p", { text: g.done ? "He marked it done." : "Not done yet." }),
+      el("p", { class: "hint", text: "Invite email shown to him: " + (g.email || "none set, so it says you will text it") })
+    ]));
     app.appendChild(section("Answers", fields.length ? "" : "Nothing to show.", fields.map(fieldRow)));
     app.appendChild(section("Photos", photos.length ? "" : "Nothing to show.", photos.map(photoRow)));
   }

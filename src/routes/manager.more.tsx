@@ -223,7 +223,7 @@ function MorePage() {
                 <div className="m-4 flex gap-3 rounded-xl bg-ink p-4 text-white">
                   <BellRing className="mt-0.5 size-5 shrink-0 text-teal" aria-hidden="true" />
                   <div>
-                    <p className="font-semibold">New detailing quote request</p>
+                    <p className="font-semibold">New booking request</p>
                     <p className="text-sm text-mist">
                       A new customer inquiry is waiting. Tap to review the details.
                     </p>

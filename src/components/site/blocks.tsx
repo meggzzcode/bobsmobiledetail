@@ -41,7 +41,7 @@ export function FinalCTA({
             <p className="text-lead max-w-lg text-white/90">{body}</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
-                to="/request-quote/"
+                to="/book/"
                 search={search ?? {}}
                 className={btn({ variant: "light", size: "lg", className: "w-full sm:w-auto" })}
               >
@@ -201,7 +201,7 @@ export function ServicePanel({ s }: { s: Service }) {
             </p>
           ) : (
             <Link
-              to="/request-quote/"
+              to="/book/"
               search={{ service: s.id }}
               className={btn({
                 variant: "primary",

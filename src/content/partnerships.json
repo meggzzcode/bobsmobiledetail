@@ -1,7 +1,7 @@
 {
   "hero": {
     "eyebrow": "For property managers and communities",
-    "heading": "Bring convenient mobile detailing to your community.",
+    "heading": "Want a detailing day at your apartments or workplace? Ask Bob.",
     "supporting": "Residents get professional car care where they live, at an appointment time they choose. Bob does the work and manages the arrangements, so there is no booking for your team to run."
   },
   "process": {
@@ -67,7 +67,7 @@
   },
   "inquiry": {
     "eyebrow": "Partnership inquiry",
-    "heading": "Tell Bob about your property.",
+    "heading": "Ask about a detailing day.",
     "body": "A short message is enough to start. There is no commitment.",
     "nextTitle": "What happens next",
     "nextSteps": [
@@ -100,6 +100,6 @@
     "call": "Call Bob",
     "email": "Email Bob",
     "noForm": "No form required.",
-    "formLink": "Or send a short inquiry"
+    "formLink": "Or send a short message"
   }
 }

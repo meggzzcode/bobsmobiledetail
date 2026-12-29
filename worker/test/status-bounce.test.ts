@@ -73,9 +73,9 @@ describe("status link through the staging sign-in bounce", () => {
     expect(r.headers.get("location")).toBe("/staging/login?next=%2Fcommunity%2Fstatus%2F");
     expect(r.headers.get("cache-control")).toBe("private, no-store");
     // A browser sends no fragment, so even a request that LOOKS like it carries one is not echoed anywhere.
-    const q = await req("/request-quote/?ref=ABCDEFGHJK&service=svc-abc123");
+    const q = await req("/book/?ref=ABCDEFGHJK&service=svc-abc123");
     expect(q.headers.get("location")).toBe(
-      `/staging/login?next=${encodeURIComponent("/request-quote/?ref=ABCDEFGHJK&service=svc-abc123")}`,
+      `/staging/login?next=${encodeURIComponent("/book/?ref=ABCDEFGHJK&service=svc-abc123")}`,
     );
   });
 
@@ -158,11 +158,7 @@ describe("status link through the staging sign-in bounce", () => {
       const page = await req(`/staging/login?next=${encodeURIComponent(bad)}`);
       expect(await page.text()).toContain('name="next" value="/"');
     }
-    for (const good of [
-      "/community/status/",
-      "/request-quote/?ref=ABCDEFGHJK",
-      "/community/ab/visit/cd/",
-    ])
+    for (const good of ["/community/status/", "/book/?ref=ABCDEFGHJK", "/community/ab/visit/cd/"])
       expect(safeNext(good)).toBe(good);
   });
 

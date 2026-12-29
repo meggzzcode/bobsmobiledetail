@@ -35,7 +35,7 @@ import type { Appointment } from "@/shared/scheduling-types";
  * concerns, timing, their notes, how they like to be contacted), then ONE action bar (contact buttons with the
  * preferred method first, and the principal action for THIS status). The bar sits directly after the summary
  * and, on a short phone, stays just above the bottom navigation until the page reaches its natural place, so
- * the principal contact and "Prepare quote" are reachable even for a long request. Supporting records (full
+ * the principal contact and "Prepare price" are reachable even for a long request. Supporting records (full
  * request, history, notes and follow-up, appointments) follow. A row with nothing in it is not rendered.
  */
 
@@ -141,9 +141,9 @@ export function QuoteSections({
   // A quote state is only ever stated from the saved quote, never from the status label alone.
   const quoted =
     quote?.status === "communicated"
-      ? `Quote provided: ${money(quote.finalCents)}`
+      ? `Price given: ${money(quote.finalCents)}`
       : quote
-        ? `Draft quote${quote.finalCents !== null ? `: ${money(quote.finalCents)}` : ""}`
+        ? `Draft price${quote.finalCents !== null ? `: ${money(quote.finalCents)}` : ""}`
         : "";
   const priceMissing = status === "quoted" && !quote;
   const primary = "h-auto min-h-12 w-full whitespace-normal px-3 py-2 text-center";
@@ -164,7 +164,7 @@ export function QuoteSections({
       })}
     >
       <FileText className="size-5 shrink-0" aria-hidden="true" />
-      {quote ? (status === "quoted" ? "Review quote" : "Open quote") : "Prepare quote"}
+      {quote ? (status === "quoted" ? "Review price" : "Open price") : "Prepare price"}
     </button>
   );
   const arrangeButton = (principal: boolean, label = "Arrange appointment") => (

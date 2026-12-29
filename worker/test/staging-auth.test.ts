@@ -111,7 +111,7 @@ describe("protected static routes", () => {
       "/",
       "/services/",
       "/our-work/",
-      "/request-quote/",
+      "/book/",
       "/manager/",
       "/manager/inquiries/",
       "/manager/help/",

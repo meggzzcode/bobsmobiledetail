@@ -20,6 +20,7 @@ import { FindPartners } from "./FindPartners";
 import { MyPartnerships } from "./MyPartnerships";
 import { partnershipSummary } from "./summary";
 import { PromoteView } from "./PromoteView";
+import { SHOW_GROWTH } from "@/config/manager";
 import { ErrorBox, Loading, Notice } from "./kit";
 
 const TITLES: Record<GrowthSection, string> = {
@@ -174,7 +175,8 @@ export function GrowthHome({ search = {} }: { search?: GrowthSearch }) {
     () => list.inquiries.filter((i): i is PartnerInquiry => i.kind === "partnership"),
     [list.inquiries],
   );
-  const section = search.section;
+  // With the partner tools hidden, only the review and referral messages remain.
+  const section = SHOW_GROWTH ? search.section : "promote";
   const prospects = pack.state === "ready" ? pack.pack.prospects.length : null;
 
   let body: ReactNode;
@@ -237,7 +239,7 @@ export function GrowthHome({ search = {} }: { search?: GrowthSearch }) {
   return (
     <div className="space-y-6 lg:max-w-3xl">
       <div className="space-y-1">
-        {section ? (
+        {section && SHOW_GROWTH ? (
           <Link {...growthLink()} className={BACK}>
             ← Grow My Business
           </Link>
@@ -251,7 +253,9 @@ export function GrowthHome({ search = {} }: { search?: GrowthSearch }) {
             ← Home
           </Link>
         )}
-        <h1 className="page-title">{section ? TITLES[section] : "Grow My Business"}</h1>
+        <h1 className="page-title">
+          {!SHOW_GROWTH ? "Reviews and referrals" : section ? TITLES[section] : "Grow My Business"}
+        </h1>
         {!section && (
           <p className="pt-1 text-slate">
             Start with customers who may want to hear from you, then work with partners. You decide

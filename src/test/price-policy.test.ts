@@ -82,11 +82,11 @@ describe("site pricing per build environment (real module, real content)", () =>
   });
   it("staging with its display flag off requests quotes", async () => {
     const m = await load({ VITE_APP_ENV: "staging", VITE_STAGING_SHOW_PRICES: "false" });
-    expect(Object.values(labels(m)).every((l) => l === "Request a personalized quote")).toBe(true);
+    expect(Object.values(labels(m)).every((l) => l === "Ask for a price")).toBe(true);
   });
   it("production without owner approval never shows a price, whatever the staging flag says", async () => {
     const m = await load({ VITE_DEMO_MODE: "false", VITE_STAGING_SHOW_PRICES: "true" });
-    expect(Object.values(labels(m)).every((l) => l === "Request a personalized quote")).toBe(true);
+    expect(Object.values(labels(m)).every((l) => l === "Ask for a price")).toBe(true);
     expect(m.priceNote).toBe("");
   });
   it("production with owner approval shows prices, still no provisional wording", async () => {
@@ -108,10 +108,7 @@ describe("site pricing per build environment (real module, real content)", () =>
     };
     for (const env of [{ VITE_APP_ENV: "staging" }, { VITE_DEMO_MODE: "false" }, {}]) {
       const m = await load(env, true, quoteOnly);
-      expect(Object.values(labels(m))).toEqual([
-        "Request a personalized quote",
-        "Request a personalized quote",
-      ]);
+      expect(Object.values(labels(m))).toEqual(["Ask for a price", "Ask for a price"]);
     }
   });
 });

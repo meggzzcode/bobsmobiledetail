@@ -78,7 +78,7 @@ const inView = (page, sel) =>
       "/about/",
       "/areas/",
       "/partnerships/",
-      "/request-quote/",
+      "/book/",
       "/questions/",
       "/privacy/",
       "/manager/",
@@ -206,7 +206,7 @@ const inView = (page, sel) =>
   // ---- 5. Quote: groups, sticky action, calendar sheet, values preserved, submit
   {
     const p = await newPage(browser);
-    await p.goto("/request-quote/");
+    await p.goto("/book/");
     // TODO(quote-3-step): the quote form is being rebuilt as three steps (Your vehicle -> Your detail ->
     // Your details). This block asserts the OLD single-page form (sections sec-a..sec-f, "Review my request"
     // -> "Request my quote" -> confirmation). It runs only while that form is present and is skipped, loudly,
@@ -495,10 +495,10 @@ const inView = (page, sel) =>
         (await m.getByText("Appointment agreed", { exact: true }).first().isVisible()),
       "demo: choosing Service day agreed also sets status Appointment agreed",
     );
-    await m.getByRole("button", { name: "Create quote link" }).click();
+    await m.getByRole("button", { name: "Create booking link" }).click();
     const link = await m.locator("#qlink").inputValue();
     ok(
-      /\/request-quote\/\?ref=[A-HJ-KM-NP-Z2-9]{10}$/.test(link) &&
+      /\/book\/\?ref=[A-HJ-KM-NP-Z2-9]{10}$/.test(link) &&
         (await m.getByText(/Demo only: this link is made up/).isVisible()),
       "demo: quote link generated and clearly marked as not connected",
     );

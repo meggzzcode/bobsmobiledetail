@@ -136,11 +136,11 @@ export function StepDetail({
               <span className="min-w-0">
                 <span className="block text-base font-semibold text-ink">Help me choose</span>
                 <span className="mt-0.5 block text-sm font-normal text-slate">
-                  Bob recommends the right detail and sends a personalized quote.
+                  Bob recommends the right detail and texts you a price.
                 </span>
               </span>
               <span className="shrink-0 text-right text-[0.95rem] leading-tight font-semibold text-ink max-sm:w-24">
-                Personalized quote
+                Price on request
               </span>
             </span>
           </Tile>

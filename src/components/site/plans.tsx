@@ -38,7 +38,7 @@ export function MaintenancePlans() {
                         <div key={c} className="flex justify-between gap-2">
                           <dt className="text-sm text-muted-ink">{vehicleName(c)}</dt>
                           <dd className="font-semibold text-ink">
-                            {cents === null ? "Bob quotes" : formatCents(cents)}
+                            {cents === null ? "Ask Bob" : formatCents(cents)}
                           </dd>
                         </div>
                       );

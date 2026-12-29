@@ -331,7 +331,7 @@ describe("service completion details", () => {
 
   it("accepts partial details (all fields optional) and can clear them", async () => {
     const id = await addQuote();
-    await patch(id, { status: "completed" });
+    await patch(id, { status: "completed", completion: { amount: 1 } });
     expect((await patch(id, { completion: { amount: 0 } })).status).toBe(200);
     expect((await getJson(`/api/owner/inquiries/${id}`)).inquiry.completion).toEqual({
       service: "",
@@ -361,7 +361,8 @@ describe("service completion details", () => {
     ["unknown field", { sneaky: true }],
   ])("rejects %s", async (_n, completion) => {
     const id = await addQuote();
-    await patch(id, { status: "completed" });
+    // Set directly: the app itself now asks for a price when it completes a job.
+    raw().exec(`update inquiries set status='completed' where id='${id}'`);
     expect((await patch(id, { completion })).status).toBe(400);
     expect((await getJson(`/api/owner/inquiries/${id}`)).inquiry.completion).toBeNull();
   });
@@ -373,8 +374,11 @@ describe("service completion details", () => {
       400,
     );
     expect((await patch(id, { status: "completed", completion: { service: "x" } })).status).toBe(
-      200,
+      409, // no price
     );
+    expect(
+      (await patch(id, { status: "completed", completion: { service: "x", amount: 5 } })).status,
+    ).toBe(200);
     expect((await patch("Q-ZZZZZZZZ", { completion: { service: "x" } })).status).toBe(404);
   });
 });

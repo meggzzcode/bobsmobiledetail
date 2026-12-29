@@ -15,6 +15,7 @@ import { managerHead } from "@/components/manager/head";
 import { LoadGate } from "@/components/manager/ui";
 import { FindCustomer } from "@/components/manager/FindCustomer";
 import { HomeToday } from "@/components/manager/HomeToday";
+import { DueForText } from "@/components/manager/DueForText";
 import { HomeAppPrompt } from "@/components/manager/InstallApp";
 import { buildAgenda, greeting, visitCounts } from "@/components/manager/schedule/agenda";
 import { visitLink } from "@/features/manager/links";
@@ -32,7 +33,7 @@ import {
 } from "@/features/scheduling";
 import { splitToday } from "@/features/manager/home";
 import { managerBrand } from "@/config/brand";
-import { SHOW_GROWTH } from "@/config/manager";
+import { SHOW_GROWTH, SHOW_VISITS } from "@/config/manager";
 import { btn } from "@/components/site/btn";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { utcToLocal } from "@/shared/scheduling";
@@ -216,7 +217,7 @@ function ManagerHome() {
               />
             </div>
           </LoadGate>
-          {visitsQ.isError && (
+          {SHOW_VISITS && visitsQ.isError && (
             <div
               role="alert"
               className="flex flex-wrap items-center justify-between gap-2 rounded-md border-2 border-destructive bg-white p-3"
@@ -231,7 +232,7 @@ function ManagerHome() {
               </button>
             </div>
           )}
-          {decide.length + contact.length > 0 && (
+          {SHOW_VISITS && decide.length + contact.length > 0 && (
             <ul className="space-y-2">
               {decide.map((v) => {
                 const n = visitCounts(v).requested;
@@ -277,6 +278,8 @@ function ManagerHome() {
             </ul>
           )}
         </section>
+
+        <DueForText />
 
         {/* the next job, plus anything still to complete */}
         <section

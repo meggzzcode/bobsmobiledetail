@@ -23,12 +23,12 @@
     }
   ],
   "timeWindowsNote": "These are preference windows only, not confirmed business hours or available appointment times.",
-  "appointmentNotice": "These are your preferred appointment details, not a confirmed booking. Bob will contact you directly to confirm pricing, availability and your appointment.",
+  "appointmentNotice": "These are your preferred appointment details, not a confirmed booking. Bob will text you to lock in your time and price.",
   "photoFollowUp": "Bob may ask for a few photos like these when he follows up with you.",
   "demoHeading": "Your booking request is ready.",
   "demoBody": "This is a website demonstration. Your request has not been sent.",
-  "successHeading": "Thanks, {firstName}! Your booking request has been received.",
-  "successBody": "Bob will contact you using the information provided to confirm your price and time. Your appointment is not confirmed until you hear directly from Bob.",
+  "successHeading": "Booking request sent, {firstName}.",
+  "successBody": "Bob will text you to lock in your time. It is not booked until he does.",
   "failureMessage": "We couldn't send your request. Nothing was received. Please try again, or call or text Bob directly.",
   "photoHint": "",
   "nextSteps": [
@@ -36,7 +36,7 @@
       "text": "Bob reads your request and the details you gave."
     },
     {
-      "text": "He contacts you to confirm the details, the final price and a time that suits you."
+      "text": "He texts you to lock in your time and go over the price."
     }
   ],
   "bobNote": ""

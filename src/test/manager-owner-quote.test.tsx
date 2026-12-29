@@ -115,7 +115,7 @@ describe("inquiry detail layout", () => {
     for (const t of ["Text", "Call", "Email"])
       expect(screen.getByRole("button", { name: new RegExp(`^${t}`) })).toBeInTheDocument();
     // main actions
-    expect(screen.getByTestId("prepare-quote-open")).toHaveTextContent("Prepare quote");
+    expect(screen.getByTestId("prepare-quote-open")).toHaveTextContent("Prepare price");
     expect(screen.getByTestId("arrange-appointment")).toHaveTextContent("Arrange appointment");
   });
 
@@ -246,11 +246,11 @@ describe("inquiry detail is organised around the next action for its status", ()
     renderAt("/manager/inquiries/detail", id);
     await screen.findByTestId("qd-actions");
   };
-  it("NEW: contact, Prepare quote is the principal action, Arrange appointment follows; no six status buttons", async () => {
+  it("NEW: contact, Prepare price is the principal action, Arrange appointment follows; no six status buttons", async () => {
     await detail("q-1042");
     const actions = within(screen.getByTestId("qd-actions"));
     expect(actions.getAllByRole("button").map((b) => b.textContent?.trim())).toEqual([
-      "Prepare quote",
+      "Prepare price",
       "Arrange appointment",
     ]);
     expect(screen.getByTestId("change-status")).toBeInTheDocument();
@@ -270,16 +270,16 @@ describe("inquiry detail is organised around the next action for its status", ()
     const names = within(screen.getByTestId("qd-actions"))
       .getAllByRole("button")
       .map((b) => b.textContent?.trim());
-    expect(names).toEqual(["Arrange appointment", "Prepare quote"]); // no saved quote in the demo yet
-    // the badge never sits beside "No quote yet": it says the price is not recorded and offers to record it
+    expect(names).toEqual(["Arrange appointment", "Prepare price"]); // no saved quote in the demo yet
+    // the badge never sits beside "No price yet": it says the price is not recorded and offers to record it
     expect(screen.queryByText(/No quote yet/)).toBeNull();
     expect(screen.getByTestId("record-given-open")).toHaveTextContent(/Price not recorded/);
   });
 
-  it("COMPLETED does not look new: no Prepare quote, shows the completed service, offers another appointment", async () => {
+  it("COMPLETED does not look new: no Prepare price, shows the completed service, offers another appointment", async () => {
     await detail("q-1033");
     const actions = within(screen.getByTestId("qd-actions"));
-    expect(actions.queryByText(/Prepare quote/)).toBeNull();
+    expect(actions.queryByText(/Prepare price/)).toBeNull();
     expect(
       actions.getByRole("button", { name: /Arrange another appointment/ }),
     ).toBeInTheDocument();
@@ -291,7 +291,7 @@ describe("inquiry detail is organised around the next action for its status", ()
     setStatus("q-1042", "closed");
     await detail("q-1042");
     const actions = within(screen.getByTestId("qd-actions"));
-    expect(actions.queryByText(/Prepare quote/)).toBeNull();
+    expect(actions.queryByText(/Prepare price/)).toBeNull();
     fireEvent.click(actions.getByTestId("reopen"));
     expect(inquirySource.get("q-1042")!.status).toBe("closed"); // not yet
     fireEvent.click(screen.getByTestId("reopen-confirm"));
@@ -305,14 +305,14 @@ describe("inquiry detail is organised around the next action for its status", ()
     expect(group.getAllByRole("button").map((b) => b.textContent?.replace("Current", ""))).toEqual([
       "New",
       "Contacted",
-      "Quote provided",
+      "Price given",
       "Appointment agreed",
       "Completed",
       "Closed",
     ]);
-    // skipping steps is fine, but "Quote provided" asks for the price that was given: nothing is guessed
+    // skipping steps is fine, but "Price given" asks for the price that was given: nothing is guessed
     expect(screen.getByTestId("status-hint-quoted")).toHaveTextContent(/price you gave/i);
-    fireEvent.click(group.getByRole("button", { name: "Quote provided" }));
+    fireEvent.click(group.getByRole("button", { name: "Price given" }));
     expect(await screen.findByRole("dialog", { name: "Record the price you gave" })).toBeVisible();
     expect(inquirySource.get("q-1042")!.status).toBe("new"); // unchanged until a price is recorded
   });
@@ -320,7 +320,7 @@ describe("inquiry detail is organised around the next action for its status", ()
   it("recording a quote given by phone saves the typed price, marks it provided, and invents nothing", async () => {
     await detail("q-1042");
     fireEvent.click(screen.getByTestId("change-status"));
-    fireEvent.click(await screen.findByRole("button", { name: "Quote provided" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Price given" }));
     const field = (await screen.findByLabelText(/Price you gave the customer/)) as HTMLInputElement;
     expect(field.value).toBe(""); // not taken from the $265 website estimate
     fireEvent.click(screen.getByTestId("record-given-submit"));
@@ -336,7 +336,7 @@ describe("inquiry detail is organised around the next action for its status", ()
     // the original website estimate is untouched
     expect((await getOwnerQuotes().get("q-1042")).website?.totalCents).toBe(26500);
     await waitFor(() =>
-      expect(screen.getByTestId("quote-state")).toHaveTextContent("Quote provided: $240.00"),
+      expect(screen.getByTestId("quote-state")).toHaveTextContent("Price given: $240.00"),
     );
     expect(screen.queryByTestId("record-given-open")).toBeNull();
   });

@@ -108,6 +108,9 @@ export function StepDetails({ form, set, errors }: StepProps) {
               />
             )}
           </Field>
+          <p className="text-sm text-muted-ink">
+            Bob may text about your booking and an occasional follow-up. Reply STOP to end.
+          </p>
         </div>
         <fieldset
           data-field="contactPreference"

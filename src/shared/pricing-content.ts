@@ -103,7 +103,8 @@ export function normalizeServices(
     if (!s.id)
       issues.push({
         where: `services.${s.name}`,
-        message: "No permanent id yet (or a duplicate): not offered for quotes until one is saved.",
+        message:
+          "No permanent id yet (or a duplicate): not offered for booking until one is saved.",
       });
   return resolved
     .filter((s) => s.id)

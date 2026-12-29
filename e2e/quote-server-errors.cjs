@@ -170,7 +170,7 @@ const retype = async (loc, v) => {
 const onStep = (p, n) => heading(p).filter({ hasText: HEADINGS[n] }).waitFor();
 
 async function fillAll(page, o = {}) {
-  await page.goto("/request-quote/");
+  await page.goto("/book/");
   await page.getByTestId("quote-flow").waitFor();
   // The answers stay off until the page's script is running.
   await page.locator("#quote-form fieldset.step-in:enabled").waitFor();

@@ -1,6 +1,7 @@
 /** Browser calls for memberships. Live Worker only (the static demonstration stores nothing). */
 import { API_BASE } from "@/config/runtime";
 import type { LookupMatchDto, MemberDto, PublicPlanDto } from "@/shared/plans";
+import type { ReceiptStatusDto, VisitReceiptDto } from "@/shared/receipt";
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -51,3 +52,33 @@ export const lookupReturning = async (body: Record<string, string>) =>
       body: JSON.stringify(body),
     })
   ).match;
+
+export const getPublicVisit = async (token: string) =>
+  (
+    await call<{ visit: VisitReceiptDto }>("/api/public/visit", {
+      headers: { "x-visit-key": token },
+    })
+  ).visit;
+
+/** `ref` is a record id, or the appointment that was just completed. */
+export const getReceipt = async (ref: string) =>
+  (await call<{ receipt: ReceiptStatusDto }>(`/api/owner/receipts/${ref}`)).receipt;
+
+/** keepalive: the save must finish even as the phone switches to the texting app. */
+export const saveReceiptLink = async (ref: string, token: string, replace = false) =>
+  (
+    await call<{ receipt: ReceiptStatusDto }>(`/api/owner/receipts/${ref}`, {
+      method: "PUT",
+      headers: ownerHeaders,
+      body: JSON.stringify({ token, replace }),
+      keepalive: true,
+    })
+  ).receipt;
+
+export const switchOffReceipt = async (ref: string) =>
+  (
+    await call<{ receipt: ReceiptStatusDto }>(`/api/owner/receipts/${ref}`, {
+      method: "DELETE",
+      headers: ownerHeaders,
+    })
+  ).receipt;

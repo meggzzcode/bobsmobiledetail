@@ -146,7 +146,7 @@ export default function CommunityPage({ communityId }: { communityId: string }) 
               {c.visits.some((v) => v.status === "proposed") && (
                 <li>
                   <strong className="text-ink">Proposed:</strong> a time you request is provisional
-                  until Bob confirms the visit by its decision date.
+                  until Bob sets the visit by its decision date.
                 </li>
               )}
               {c.visits.some((v) => v.status === "confirmed") && (

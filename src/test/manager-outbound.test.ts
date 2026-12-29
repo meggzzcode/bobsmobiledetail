@@ -155,7 +155,7 @@ describe("public quote link code in the form payload", () => {
     expect(cleanPartnerRef(42)).toBeUndefined();
   });
   it("builds the owner's copyable link from the site address (relative when unset)", () => {
-    expect(quoteLink("ABCDEFGHJK")).toMatch(/\/request-quote\/\?ref=ABCDEFGHJK$/);
+    expect(quoteLink("ABCDEFGHJK")).toMatch(/\/book\/\?ref=ABCDEFGHJK$/);
   });
 });
 

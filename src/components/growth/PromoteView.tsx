@@ -28,6 +28,7 @@ import { communityFlyer, visitFlyer } from "./PartnerPromo";
 import { FlyerCard, LinkBlock, MessageBlock, PreviewNotice, QrBlock } from "./PromoPanel";
 import { ResourceCard } from "./StageTemplates";
 import { Loading, Notice, card, field, labelCls } from "./kit";
+import { SHOW_GROWTH } from "@/config/manager";
 
 const noYear = (d: string) => formatLocalDateLong(d).replace(/,\s*\d{4}$/, "");
 
@@ -284,7 +285,7 @@ function IntentPanel({
         {!code && (
           <div className="space-y-2">
             <p className="text-sm text-slate">
-              {org} does not have a quote link yet. It tags anyone who requests a quote through it.
+              {org} does not have a booking link yet. It tags anyone who books through it.
             </p>
             <button
               type="button"
@@ -296,7 +297,7 @@ function IntentPanel({
                   .catch((e) => setLinkErr(describeSchedulingError(e)));
               }}
             >
-              Create a quote link
+              Create a booking link
             </button>
             {linkErr && <Notice tone="warn">{linkErr}</Notice>}
           </div>
@@ -497,7 +498,7 @@ export function PromoteView({
 
   return (
     <div className="space-y-6 lg:max-w-3xl" data-testid="promote-intents">
-      {GROUPS.map((g) => (
+      {GROUPS.filter((g) => SHOW_GROWTH || !g.community).map((g) => (
         <section key={g.id} aria-labelledby={`pg-${g.id}`} className="space-y-2">
           <h2 id={`pg-${g.id}`} className="font-display text-[1.4rem] font-bold text-ink">
             {g.title}

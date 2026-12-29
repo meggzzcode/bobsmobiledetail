@@ -323,7 +323,7 @@ describe("site loaders on CMS-saved content", () => {
     expect(m.services.at(-1)?.name).toBe("Ceramic Coating Prep");
     expect(m.services.at(-1)?.id).toBe("");
     expect(m.services.at(-1)?.price).toBe("");
-    expect(m.priceLabel(m.services.at(-1)!, true)).toBe("Request a personalized quote");
+    expect(m.priceLabel(m.services.at(-1)!, true)).toBe("Ask for a price");
   });
 
   it("a gallery photo or comparison pointing at a removed/hidden service stays without a link", async () => {

@@ -7,7 +7,7 @@ import { DEMO_MODE } from "@/config/demo";
 import { pricingConfig } from "@/content";
 import { getTurnstileToken } from "@/features/scheduling/turnstile";
 import { formatLocalDateLong } from "@/features/scheduling";
-import { getPublicPlan, lookupReturning, sendReturning } from "@/features/members";
+import { getPublicPlan, getPublicVisit, lookupReturning, sendReturning } from "@/features/members";
 import type { LookupMatchDto, PublicPlanDto } from "@/shared/plans";
 import {
   applicableExtras,
@@ -72,7 +72,7 @@ const services = pricingConfig.services
 function priceText(s: PricingService, vehicle: string) {
   const p = priceFor(s, vehicle, { showPrices: pricingConfig.showPrices });
   if (p.state === "priced") return formatCents(p.cents);
-  return p.state === "unavailable" ? "Not for this vehicle" : "Bob confirms price";
+  return p.state === "unavailable" ? "Not for this vehicle" : "Price on request";
 }
 
 function totalFor(s: PricingService, extras: PricingExtra[], vehicle: string) {
@@ -116,7 +116,25 @@ function ReturningPage() {
           if (p.last) setVehicle(p.last.vehicle);
           setLink("none");
         },
-        () => setLink("bad"),
+        // Not a plan link: it may be the link on a visit receipt.
+        () =>
+          getPublicVisit(k).then(
+            (v) => {
+              setMember({
+                firstName: v.firstName,
+                plan: "",
+                visitsPerMonth: 0,
+                visitsLeft: 0,
+                next: null,
+                paused: false,
+                last: { service: v.service, date: v.date, ...v.again },
+              });
+              setToken(k);
+              setVehicle(v.again.vehicle);
+              setLink("none");
+            },
+            () => setLink("bad"),
+          ),
       );
     }
   }, []);
@@ -305,7 +323,9 @@ function ReturningPage() {
               <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line-light pt-3">
                 <span className="text-sm text-muted-ink">Today’s price</span>
                 <span className="text-2xl font-bold">
-                  {lastToday === null || unlisted.length ? "Bob confirms" : formatCents(lastToday)}
+                  {lastToday === null || unlisted.length
+                    ? "Price on request"
+                    : formatCents(lastToday)}
                 </span>
               </p>
               <button type="button" onClick={again} className={`${btn()} mt-3 w-full`}>
@@ -406,7 +426,7 @@ function ReturningPage() {
                     <span className="flex-1 font-semibold text-ink">
                       Same as last time: {lastName}
                     </span>
-                    <span className="text-right text-ink">Bob confirms price</span>
+                    <span className="text-right text-ink">Price on request</span>
                   </label>
                 )}
                 {services.map((s) => (
@@ -447,7 +467,7 @@ function ReturningPage() {
                         />
                         <span className="flex-1 text-ink">{x.name}</span>
                         <span className="shrink-0 text-ink">
-                          {cents === null ? "Bob confirms" : `+ ${formatCents(cents)}`}
+                          {cents === null ? "Price on request" : `+ ${formatCents(cents)}`}
                         </span>
                       </label>
                     );
@@ -473,7 +493,7 @@ function ReturningPage() {
                         }
                       />
                       <span className="min-w-0 flex-1 text-ink">{text}</span>
-                      <span className="text-ink">Bob confirms</span>
+                      <span className="text-ink">Price on request</span>
                     </label>
                   ))}
                 </fieldset>
@@ -540,6 +560,10 @@ function ReturningPage() {
                       />
                       {problem(errors, "phone")}
                     </label>
+                    <p className="text-sm text-muted-ink">
+                      Bob may text about your booking and an occasional follow-up. Reply STOP to
+                      end.
+                    </p>
                   </>
                 )}
                 <label className={label}>
@@ -576,7 +600,7 @@ function ReturningPage() {
               </button>
               <p className="text-center text-sm text-muted-ink">{travelRuleText(pricingConfig)}</p>
               <p className="text-center text-sm text-muted-ink">
-                <Link to="/request-quote/" className="font-semibold underline underline-offset-4">
+                <Link to="/book/" className="font-semibold underline underline-offset-4">
                   New here? Book your detail
                 </Link>
               </p>

@@ -24,7 +24,7 @@ const SHELL =
   '<!doctype html><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>shell</title>SHELL-MARKER';
 const SYNTH: Record<string, string> = {
   "/community/index.html": SHELL,
-  "/request-quote/index.html": "<title>quote</title>QUOTE-PAGE",
+  "/book/index.html": "<title>quote</title>QUOTE-PAGE",
   "/manager/index.html": "<title>manager</title>MANAGER-PAGE",
   "/assets/app.js": "console.log(1)",
   "/404.html": "<title>nf</title>NOT-FOUND-PAGE",
@@ -187,11 +187,11 @@ describe(`staging Worker: resident community links (${REAL ? "real build output"
     expect((await get("/does-not-exist/", reviewer)).status).toBe(404);
   });
 
-  it("/request-quote/?ref=CODE is the normal quote page (not the shell), query kept", async () => {
+  it("/book/?ref=CODE is the normal quote page (not the shell), query kept", async () => {
     const r = await get(quotePath("ABCDEFGHJK"), reviewer);
     expect(r.status).toBe(200);
     expect(await r.text()).not.toContain("SHELL-MARKER");
-    expect(seen.at(-1)).toMatch(/^\/request-quote\/?(\?|$)/);
+    expect(seen.at(-1)).toMatch(/^\/book\/?(\?|$)/);
   });
 
   it.runIf(REAL)("the real shell page is noindex + no-referrer", async () => {
@@ -203,7 +203,7 @@ describe(`staging Worker: resident community links (${REAL ? "real build output"
 
 describe("staging Worker: Content-Security-Policy is guaranteed on HTML responses", () => {
   it("adds the CSP itself to every HTML page, whatever the assets layer did", async () => {
-    for (const p of ["/community/", "/request-quote/", "/manager/"]) {
+    for (const p of ["/community/", "/book/", "/manager/"]) {
       const r = await get(p, owner);
       expect(r.status, p).toBe(200);
       const csp = r.headers.get("content-security-policy") ?? "";

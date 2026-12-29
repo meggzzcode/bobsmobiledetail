@@ -39,8 +39,7 @@ export function FinalSummary({
   const when = [formatPreferredDate(form.date), timeText(form.time, quoteContent.timeWindows)]
     .filter(Boolean)
     .join(" · ");
-  const service =
-    form.serviceId === HELP_ME_CHOOSE ? "Help me choose (personalized quote)" : serviceName;
+  const service = form.serviceId === HELP_ME_CHOOSE ? "Help me choose" : serviceName;
   const rows: (Row | null)[] = [
     {
       label: "Vehicle",
@@ -89,7 +88,7 @@ export function FinalSummary({
         className="rounded-2xl border-2 border-teal-deep bg-white p-3.5 sm:p-4"
       >
         <p className="font-semibold text-ink">
-          {display.rows.some((r) => r.total) ? "Website estimate" : "Bob will quote this"}
+          {display.rows.some((r) => r.total) ? "Website estimate" : "Price on request"}
         </p>
         <EstimateLines display={display} />
       </div>

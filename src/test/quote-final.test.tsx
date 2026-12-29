@@ -135,7 +135,7 @@ describe("estimate wording follows the real calculation state", () => {
       "Estimated subtotal: $145",
       "Travel: To be confirmed",
     ]);
-    expect(d.note).toBe("This is an estimate. Bob confirms travel and your final price.");
+    expect(d.note).toBe("This is an estimate. Travel and your final price can change it.");
     expect(d.rows.some((r) => r.label === "Estimated total")).toBe(false);
   });
   it("travel configured as included is not unknown: a complete total, no 'to be confirmed' travel", () => {
@@ -143,7 +143,7 @@ describe("estimate wording follows the real calculation state", () => {
     expect(d.totalKind).toBe("total");
     expect(d.rows.find((r) => r.key === "travel")?.value).toBe("Included");
     expect(d.rows.at(-1)).toMatchObject({ label: "Estimated total", value: "$145" });
-    expect(d.note).toBe("This is an estimate. Bob confirms travel and your final price.");
+    expect(d.note).toBe("This is an estimate. Travel and your final price can change it.");
   });
   it("a flat travel fee is part of the total, never unknown", () => {
     const d = show({ kind: "flat", cents: 2500 });
@@ -179,7 +179,7 @@ describe("estimate wording follows the real calculation state", () => {
     expect(d.totalKind).toBe("subtotal");
     expect(d.rows.find((r) => r.key === "extra:sample-pet-hair")?.value).toBe("To be confirmed");
     expect(d.note).toBe(
-      "This is an estimate. Bob confirms travel, the remaining charges and your final price.",
+      "This is an estimate. Travel, other charges and your final price can change it.",
     );
   });
   it("nothing priced: a personalized quote with no figure at all", () => {

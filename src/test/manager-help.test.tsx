@@ -74,7 +74,7 @@ function renderHelp(hash = "") {
 describe("Help & Support content", () => {
   it("has the six requested categories, unique ids, and real content", () => {
     expect(HELP_CATEGORIES.map((c) => c.title)).toEqual([
-      "Customers & quotes",
+      "Customers & prices",
       "Appointments & scheduling",
       "Updating your website",
       "Growing your business",
@@ -131,7 +131,7 @@ describe("Help & Support content", () => {
       "Contacted",
       "Starting at",
       "Website estimate",
-      "Quote provided",
+      "Price given",
       "New",
       "Not offered",
       "Provisional",
@@ -141,7 +141,7 @@ describe("Help & Support content", () => {
       "Starting at”",
       "Fill in before you send",
       "Prices by vehicle",
-      "Request a personalized quote",
+      "Ask for a price",
       "Photos that need attention",
     ]);
     const missing = [...quoted]

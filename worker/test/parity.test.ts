@@ -107,8 +107,12 @@ describe("demo store parity with the Worker", () => {
     });
     setStatus(d1, "completed");
     setCompletion(d1, { service: "x", amountCents: 12550, completedOn: "2026-03-01", notes: "" });
-    await call("PATCH", `/api/owner/inquiries/${w2}`, { status: "completed" });
+    await call("PATCH", `/api/owner/inquiries/${w2}`, {
+      status: "completed",
+      completion: { service: "", amount: 10, completedOn: "", notes: "" },
+    });
     setStatus(d2, "completed");
+    setCompletion(d2, { service: "", amountCents: 1000, completedOn: "", notes: "" });
     await call("PATCH", `/api/owner/inquiries/${w3}`, { status: "quoted" });
     setStatus(d3, "quoted");
 

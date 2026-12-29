@@ -22,6 +22,7 @@ describe("docs/MIGRATION-HANDOFF.md", () => {
       "0009_memberships.sql",
       "0010_request_photos.sql",
       "0011_intake.sql",
+      "0012_receipts_followups.sql",
     ])
       expect(blocks, f).toContain(readFileSync(`worker/migrations/${f}`, "utf8").trimEnd());
   });
@@ -37,8 +38,9 @@ describe("docs/MIGRATION-HANDOFF.md", () => {
     expect(at("0008")).toBeLessThan(at("0009"));
     expect(at("0009")).toBeLessThan(at("0010"));
     expect(at("0010")).toBeLessThan(at("0011"));
+    expect(at("0011")).toBeLessThan(at("0012"));
     const files = readdirSync("worker/migrations").filter((f) => f.endsWith(".sql"));
-    expect(files.at(-1)).toBe("0011_intake.sql"); // add a section here when a new migration lands
+    expect(files.at(-1)).toBe("0012_receipts_followups.sql"); // add a section here when a new migration lands
   });
 
   it("its 'where am I' and verification queries run, and give the documented answers", () => {
@@ -69,11 +71,12 @@ describe("docs/MIGRATION-HANDOFF.md", () => {
         has_0009: 1,
         has_0010: 1,
         has_0011: 1,
+        has_0012: 1,
         inquiry_rows: 1,
       },
     ]);
     const flat = JSON.stringify(rows);
-    expect(flat).toContain('"version":11');
+    expect(flat).toContain('"version":12');
     expect(flat).toContain('"snapshot_cols":2');
     expect(flat).toContain('"audit7_ok":1');
     expect(flat).toContain('"community_cols":10');
@@ -104,10 +107,10 @@ describe("docs/NOTIFICATIONS.md", () => {
       sw.indexOf('addEventListener("push"'),
       sw.indexOf('addEventListener("notificationclick"'),
     );
-    expect(push).toContain("New detailing quote request");
+    expect(push).toContain("New booking request");
     expect(push).toContain("A new customer inquiry is waiting. Tap to review the details.");
     expect(push).not.toMatch(/event\.data|\.json\(\)|\.text\(\)/); // no payload is ever shown
-    expect(md).toContain("New detailing quote request");
+    expect(md).toContain("New booking request");
   });
 });
 

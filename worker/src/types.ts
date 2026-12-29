@@ -29,6 +29,8 @@ export interface Env {
   /** Staging intake page: SHA-256 hex of the link token, and its last valid day (YYYY-MM-DD). */
   INTAKE_TOKEN_HASH?: string;
   INTAKE_EXPIRES?: string;
+  /** The address Bob invites to his Google profile (a Worker setting, never in the repo). */
+  GOOGLE_INVITE_EMAIL?: string;
   /** Mirror of VITE_STAGING_SHOW_PRICES for the staging Worker ("false" hides prices). Ignored in production. */
   STAGING_SHOW_PRICES?: string;
   /** Workers Static Assets binding (staging). */

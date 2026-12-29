@@ -987,8 +987,7 @@ describe("appointments: price types stay apart", () => {
       amountCents: null,
       idempotencyKey: crypto.randomUUID(),
     });
-    expect(done.status).toBe(200);
-    expect(done.json.appointment.amountCents).toBeNull(); // never defaulted to the agreed or quoted price
+    expect(done.status).toBe(422); // a price must be entered: never silently the agreed or quoted one
   });
 });
 

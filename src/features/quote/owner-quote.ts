@@ -139,7 +139,7 @@ export function createDemoOwnerQuotes(): OwnerQuoteClient & { reset: () => void 
         ]);
       const cur = store.get(id);
       if (p.data.expectedRevision !== undefined && p.data.expectedRevision !== (cur?.revision ?? 0))
-        throw new QuoteApiError("conflict", "This quote was changed elsewhere.");
+        throw new QuoteApiError("conflict", "This price was changed elsewhere.");
       const r = prepareQuote(pricingConfig, p.data, null);
       if (!r.ok) throw new QuoteApiError("invalid", "", r.fields);
       const x = r.prepared;
@@ -171,7 +171,7 @@ export function createDemoOwnerQuotes(): OwnerQuoteClient & { reset: () => void 
     },
     async communicate(id) {
       const cur = store.get(id);
-      if (!cur) throw new QuoteApiError("not_found", "Save the quote first.");
+      if (!cur) throw new QuoteApiError("not_found", "Save the price first.");
       if (cur.status === "communicated") return view(id);
       if (cur.finalCents === null) throw new QuoteApiError("incomplete_quote", "");
       const at = now();

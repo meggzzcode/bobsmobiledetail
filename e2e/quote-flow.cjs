@@ -89,7 +89,7 @@ async function address(page, zip = "30141") {
 /** The whole customer workflow, including changing vehicle, service, extras and ZIP and taking an upgrade. */
 async function fullFlow(page, vp) {
   const w = vp.width;
-  await page.goto("/request-quote/");
+  await page.goto("/book/");
   await page.getByTestId("quote-flow").waitFor();
   await pause(page, 700);
   await shot(page, `01-entry-${w}`, "page");
@@ -364,14 +364,14 @@ async function fullFlow(page, vp) {
       maxRedirects: 0,
     });
   const p = await ctx.newPage();
-  await p.goto("/request-quote/?service=exterior-shine&ref=ABCDEFGHJK");
+  await p.goto("/book/?service=exterior-shine&ref=ABCDEFGHJK");
   await address(p);
   await radio(p, "Car / Sedan / Coupe").check({ force: true });
   await cont(p);
   ok(await radio(p, /Exterior Shine/).isChecked(), "?service=<id> preselects the service");
   await radio(p, /Interior Refresh/).check({ force: true });
   ok(await radio(p, /Interior Refresh/).isChecked(), "preselected service can be changed");
-  await p.goto("/request-quote/?service=bogus");
+  await p.goto("/book/?service=bogus");
   await address(p);
   await radio(p, "SUV / Crossover").check({ force: true });
   await cont(p);

@@ -242,7 +242,7 @@ const sheet = (page) => page.getByTestId("sheet");
     const t = (await empty.innerText()).replace(/\s+/g, " ").trim();
     ok(
       t ===
-        "No customer opportunities right now. As you complete jobs and send quotes, relevant opportunities will appear here. Add customer View inquiries Find new partners",
+        "No customer opportunities right now. As you complete jobs and give prices, relevant opportunities will appear here. Add customer View inquiries Find new partners",
       `F  exact empty state: "${t}"`,
     );
     ok(
