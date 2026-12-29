@@ -85,7 +85,7 @@
       "category": "interiors",
       "service": "interior-refresh",
       "featured": false,
-      "visible": true,
+      "visible": false,
       "illustrative": false,
       "video": ""
     },
