@@ -157,7 +157,7 @@ async function openReferral(page) {
       }
       return route.continue();
     });
-    const send = page.getByRole("button", { name: /Send my booking request|Try again/ });
+    const send = page.getByRole("button", { name: /Book Your Detail|Try again/ });
     await send.waitFor();
     await page.waitForFunction(
       () =>
@@ -451,7 +451,11 @@ async function openReferral(page) {
   const submitQuote = async (path, first, email) => {
     await page.goto(path);
     // Three steps: your vehicle, your detail, your details.
-    await hydrated(page, "input[name=vehicle]");
+    await hydrated(page, "#street");
+    await page.fill("#street", "12 Sample St");
+    await page.fill("#city", "Dallas");
+    await page.fill("#zip", "30132");
+    await page.getByRole("button", { name: "Continue" }).click();
     await page.locator("input[name=vehicle]").first().check({ force: true });
     await page.getByRole("button", { name: "Continue" }).click();
     await page
@@ -462,25 +466,26 @@ async function openReferral(page) {
     await page.getByRole("button", { name: "Continue" }).click();
     await page
       .getByTestId("step-heading")
-      .filter({ hasText: /^Contact$/ })
+      .filter({ hasText: /^Day and time$/ })
       .waitFor();
-    await page.fill("#city", "Dallas");
-    await page.fill("#zip", "30132");
-    await page.getByRole("button", { name: /When works for you/ }).click();
     await page.locator("input[name=time]").first().check({ force: true });
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page
+      .getByTestId("step-heading")
+      .filter({ hasText: /^Your details$/ })
+      .waitFor();
     await page.fill("#firstName", first);
     await page.fill("#lastName", "Fictional");
-    await page.fill("#street", "12 Sample St");
     await page.fill("#phone", "(770) 555-0166");
     // The email field appears when Email is the preferred way to reach the customer.
     await page.getByRole("radio", { name: /^Email/ }).check({ force: true });
     await page.fill("#email", email);
     await page.locator("#email").blur();
-    const send2 = page.getByRole("button", { name: /Send my booking request/ });
+    const send2 = page.getByRole("button", { name: /Book Your Detail/ });
     await send2.waitFor();
     await page.waitForFunction(() =>
       [...document.querySelectorAll("button")].some(
-        (b) => /Send my booking request/.test(b.textContent) && !b.disabled,
+        (b) => /Book Your Detail/.test(b.textContent) && !b.disabled,
       ),
     );
     const [req, resp] = await Promise.all([
@@ -682,9 +687,13 @@ async function openReferral(page) {
       headers,
       body: JSON.stringify({ ok: false, error: { code, message: "x", ...extra } }),
     });
-    // Three-step quote form: fill every step and stop at "Send my booking request".
+    // Three-step quote form: fill every step and stop at "Book Your Detail".
     const fillQuote = async () => {
-      await hydrated(ep, "input[name=vehicle]");
+      await hydrated(ep, "#street");
+      await ep.fill("#street", "12 Sample St");
+      await ep.fill("#city", "Dallas");
+      await ep.fill("#zip", "30132");
+      await ep.getByRole("button", { name: "Continue" }).click();
       await ep.locator("input[name=vehicle]").first().check({ force: true });
       await ep.getByRole("button", { name: "Continue" }).click();
       await ep
@@ -695,28 +704,29 @@ async function openReferral(page) {
       await ep.getByRole("button", { name: "Continue" }).click();
       await ep
         .getByTestId("step-heading")
-        .filter({ hasText: /^Contact$/ })
+        .filter({ hasText: /^Day and time$/ })
         .waitFor();
-      await ep.fill("#city", "Dallas");
-      await ep.fill("#zip", "30132");
-      await ep.getByRole("button", { name: /When works for you/ }).click();
       await ep.locator("input[name=time]").first().check({ force: true });
+      await ep.getByRole("button", { name: "Continue" }).click();
+      await ep
+        .getByTestId("step-heading")
+        .filter({ hasText: /^Your details$/ })
+        .waitFor();
       await ep.fill("#firstName", "Mock");
       await ep.fill("#lastName", "Fictional");
-      await ep.fill("#street", "12 Sample St");
       await ep.fill("#phone", "(770) 555-0111");
       await ep.getByRole("radio", { name: /^Email/ }).check({ force: true });
       await ep.fill("#email", "mock@example.com");
       await ep.locator("#email").blur();
     };
     await ep.goto("/request-quote/");
-    await hydrated(ep, "input[name=vehicle]");
+    await hydrated(ep, "#street");
     await fillQuote();
-    const send = () => ep.getByRole("button", { name: /Send my booking request|Try again/ });
+    const send = () => ep.getByRole("button", { name: /Book Your Detail|Try again/ });
     const ready = () =>
       ep.waitForFunction(() =>
         [...document.querySelectorAll("button")].some(
-          (b) => /Send my booking request|^Try again$/.test(b.textContent.trim()) && !b.disabled,
+          (b) => /Book Your Detail|^Try again$/.test(b.textContent.trim()) && !b.disabled,
         ),
       );
     const expectAlert = async (code, re, label) => {
@@ -755,7 +765,7 @@ async function openReferral(page) {
       await ep.getByRole("button", { name: /Try again in \ds/ }).isDisabled(),
       "quote error: retry is paused during the wait",
     );
-    await ep.getByRole("button", { name: /^Send my booking request$/ }).waitFor({ timeout: 6000 });
+    await ep.getByRole("button", { name: /^Book Your Detail$/ }).waitFor({ timeout: 6000 });
     ok(true, "quote error: retry returns after Retry-After");
     replies.push(err(503, "submissions_disabled"));
     await send().click();
@@ -770,7 +780,7 @@ async function openReferral(page) {
       "quote error: disabled offers E.164 call and text links",
     );
     ok(
-      await ep.getByRole("button", { name: /Send my booking request/ }).isDisabled(),
+      await ep.getByRole("button", { name: /Book Your Detail/ }).isDisabled(),
       "quote error: no pointless retry while the form is closed",
     );
     // Back to the review screen state: a fresh page state is simplest for the remaining replies.

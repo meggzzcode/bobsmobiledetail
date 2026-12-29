@@ -67,8 +67,10 @@ const pages = [...walk(OUT)]
 // /community/ is the shell for private per-community links: noindex, never in the sitemap.
 const isCommunityPage = (p) => p.startsWith("/community");
 // /my-plan/ is opened from a customer's private link: noindex, never in the sitemap.
+// /add-photos/ is opened from the QR code on the booking form: noindex, never in the sitemap.
+const isPrivateLink = (p) => p === "/my-plan/" || p === "/add-photos/";
 const publicPages = pages.filter(
-  (p) => !p.startsWith("/manager") && !isCommunityPage(p) && p !== "/my-plan/",
+  (p) => !p.startsWith("/manager") && !isCommunityPage(p) && !isPrivateLink(p),
 );
 const managerPages = pages.filter((p) => p.startsWith("/manager"));
 
@@ -84,6 +86,7 @@ if (process.env.DEFER_HYDRATION !== "0") {
     x.startsWith("/request-quote") ||
     x.startsWith("/returning-customer") ||
     x.startsWith("/my-plan") ||
+    x.startsWith("/add-photos") ||
     x.startsWith("/partnerships") ||
     isCommunityPage(x);
   for (const p of pages.filter((x) => !x.startsWith("/manager") && !interactive(x))) {
@@ -249,7 +252,7 @@ const noindex = /<meta[^>]+name="robots"[^>]+noindex/i;
 for (const p of pages) {
   const html = readFileSync(join(OUT, p, "index.html"), "utf8");
   const isManager = p.startsWith("/manager");
-  const isCommunity = isCommunityPage(p) || p === "/my-plan/"; // private-link pages
+  const isCommunity = isCommunityPage(p) || isPrivateLink(p); // private-link pages
   if ((PREVIEW || isManager || isCommunity) && !noindex.test(html)) fail(`${p} must be noindex`);
   if (PROD && !isManager && !isCommunity && noindex.test(html))
     fail(`${p} is noindex in a production build`);

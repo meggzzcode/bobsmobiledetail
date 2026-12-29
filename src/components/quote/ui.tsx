@@ -122,7 +122,7 @@ export function Tile({
 }) {
   return (
     <label
-      className={`relative flex min-h-14 gap-3 rounded-md border px-3.5 py-3 text-[0.95rem] leading-snug transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${
+      className={`pick relative flex min-h-14 gap-3 rounded-md border px-3.5 py-3 text-[0.95rem] leading-snug transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${
         disabled
           ? "cursor-not-allowed border-line-light bg-stone text-muted-ink"
           : checked

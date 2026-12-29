@@ -92,6 +92,14 @@ function makeSnap(page, w, enabled) {
   };
 }
 
+/** Step 1 of the booking form: where the car is. */
+async function address(page, zip = "30141") {
+  await page.getByLabel(/^Street address/).fill("12 Sample St");
+  await page.getByLabel(/^City/).fill("Hiram");
+  await page.getByLabel(/^ZIP code/).fill(zip);
+  await cont(page);
+}
+
 /** Full customer flow. `snaps` are taken on the page that is passed (demo/zip); video runs pass snap=false. */
 async function customerFlow(page, w, { shots, pace }) {
   const snap = makeSnap(page, w, shots);
@@ -100,6 +108,22 @@ async function customerFlow(page, w, { shots, pace }) {
   await page.getByTestId("quote-flow").waitFor();
   await pause(900);
   await snap("01-entry", "page");
+  const zip = page.getByLabel(/^ZIP code/);
+  await page.getByLabel(/^Street address/).fill("12 Sample St");
+  await page.getByLabel(/^City/).fill("Hiram");
+  for (const [z, name] of [
+    ["30", "08a-location-incomplete"],
+    ["30141", "08b-location-zone-a"],
+    ["30134", "08c-location-zone-b"],
+    ["99501", "08d-location-outside"],
+  ]) {
+    await zip.fill(z);
+    await pause(1100);
+    await snap(name);
+  }
+  await zip.fill("30134");
+  await cont(page);
+  await onStep(page, "Vehicle");
   await pick(radio(page, "SUV / Crossover"));
   await page.getByLabel(/^Make and model/).fill("Ford Escape");
   await pause();
@@ -133,24 +157,11 @@ async function customerFlow(page, w, { shots, pace }) {
   await page.getByTestId("estimate-panel").scrollIntoViewIfNeeded();
   await pause(1200);
   await cont(page);
-  await onStep(page, "Contact");
-  await page.getByLabel(/^City/).fill("Hiram");
-  const zip = page.getByLabel(/^ZIP code/);
-  await zip.fill("30");
-  await snap("08a-location-incomplete", "#where-h >> xpath=..");
-  await zip.fill("30141");
-  await pause(1100);
-  await snap("08b-location-zone-a", "#where-h >> xpath=..");
-  await zip.fill("30134");
-  await pause(1100);
-  await snap("08c-location-zone-b", "#where-h >> xpath=..");
-  await zip.fill("99501");
-  await pause(1100);
-  await snap("08d-location-outside", "#where-h >> xpath=..");
-  await zip.fill("30134");
+  await onStep(page, "Day and time");
+  await cont(page);
+  await onStep(page, "Your details");
   await page.getByLabel(/^First name/).fill("Sam");
   await page.getByLabel(/^Last name/).fill("Lee");
-  await page.getByLabel(/^Street address/).fill("12 Sample St");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0100");
   await pick(radio(page, "Text"));
   await pause();
@@ -158,7 +169,7 @@ async function customerFlow(page, w, { shots, pace }) {
   await page.getByTestId("final-summary").scrollIntoViewIfNeeded();
   await pause(1500);
   await snap("10-final-summary", '[data-testid="final-summary"]');
-  await snap("10b-step3-full");
+  await snap("10b-details-full");
   return snap;
 }
 
@@ -166,17 +177,17 @@ async function errorRecovery(page, w, { shots, pace }) {
   const snap = makeSnap(page, w, shots);
   const pause = (ms = pace) => (pace ? page.waitForTimeout(ms) : Promise.resolve());
   await page.goto("/request-quote/");
+  await address(page);
   await pick(radio(page, "SUV / Crossover"));
   await cont(page);
   await onStep(page, "Service");
   await pick(radio(page, /Interior Refresh/));
   await cont(page);
-  await onStep(page, "Contact");
-  await page.getByLabel(/^City/).fill("Hiram");
-  await page.getByLabel(/^ZIP code/).fill("30141");
+  await onStep(page, "Day and time");
+  await cont(page);
+  await onStep(page, "Your details");
   await page.getByLabel(/^First name/).fill("Sam");
   await page.getByLabel(/^Last name/).fill("Lee");
-  await page.getByLabel(/^Street address/).fill("12 Sample St");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0100");
   await pick(radio(page, "Text"));
   await pause(900);
@@ -192,14 +203,14 @@ async function errorRecovery(page, w, { shots, pace }) {
     return rt.fallback();
   });
   await page.waitForFunction(() => !document.querySelector("button[type=submit]:disabled"));
-  await page.getByRole("button", { name: "Send my booking request" }).click();
+  await page.getByRole("button", { name: "Book Your Detail" }).click();
   await page.getByTestId("quote-error-summary").waitFor();
   await pause(1500);
   await snap("11-error-recovery");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0123");
   await pause(900);
   await page.waitForFunction(() => !document.querySelector("button[type=submit]:disabled"));
-  await page.getByRole("button", { name: "Send my booking request" }).click();
+  await page.getByRole("button", { name: "Book Your Detail" }).click();
   await page.getByTestId("quote-success").waitFor();
   await pause(1500);
   await snap("12-success");

@@ -1,17 +1,11 @@
-import { forwardRef, useState } from "react";
+import { forwardRef } from "react";
 import { Link } from "@tanstack/react-router";
-import { Camera, Copy } from "lucide-react";
 import { PRIVATE_PREVIEW, STAGING } from "@/config/demo";
 import { quoteContent } from "@/content";
 import { btn } from "@/components/site/btn";
-import { TravelNote } from "@/components/site/travel-note";
 import { Arrow } from "@/components/site/Arrow";
 import { ContactAction } from "@/components/site/contact";
-import { qrMatrix } from "@/features/toolkit/promo/qr";
-import { QrCode } from "@/components/site/qr-code";
-import { hrefFor } from "@/components/site/contact";
-import { DEMO_MODE } from "@/config/demo";
-import { CONTACT_LABELS, photoMessage, type EstimateDisplay } from "@/features/quote/flow";
+import { CONTACT_LABELS, type EstimateDisplay } from "@/features/quote/flow";
 import type { ContactPreference } from "@/shared/inquiry";
 import { EstimateLines } from "./Estimate";
 
@@ -30,6 +24,8 @@ export interface SuccessData {
   contact: ContactPreference;
   display: EstimateDisplay;
   inquiryId?: string | null;
+  /** Photos sent with the request. */
+  photos?: number;
 }
 
 /** How Bob gets in touch, matching the contact choice the customer made. */
@@ -41,11 +37,6 @@ const NOT_BOOKED: Record<ContactPreference, string> = {
 
 export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew: () => void }>(
   function Success({ data, onNew }, headingRef) {
-    const [copied, setCopied] = useState<"idle" | "yes" | "no">("idle");
-    const message = photoMessage(data.reference, {
-      firstName: data.firstName,
-      vehicle: data.vehicle,
-    });
     const heading = quoteContent.successHeading.replace("{firstName}", data.firstName.trim());
     // Bob's own words once supplied; a plain sample line in a private preview only, until then.
     const bobLine =
@@ -53,27 +44,7 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
       (PRIVATE_PREVIEW
         ? "Thanks for trusting me with your vehicle. I will be in touch to go over the details."
         : "");
-    async function copy() {
-      try {
-        await navigator.clipboard.writeText(message);
-        setCopied("yes");
-      } catch {
-        setCopied("no");
-      }
-    }
-    const [showMsg, setShowMsg] = useState(false);
-    // The same filled-in text as the button, as a code a phone can scan (shown on large screens only).
-    // Built from state on this page; nothing is stored or put in a URL. Too long a message simply shows no code.
-    const textUri = (() => {
-      try {
-        const u = hrefFor("text", message);
-        qrMatrix(u);
-        return u;
-      } catch {
-        return null;
-      }
-    })();
-    const notBooked = `Not booked until Bob ${NOT_BOOKED[data.contact]} you.`;
+    const notBooked = `Not booked until Bob ${NOT_BOOKED[data.contact]} you to confirm the time.`;
     return (
       <div className="mx-auto max-w-2xl" data-testid="quote-success">
         {/* The ticket: what was sent, and that nothing is booked yet. */}
@@ -142,7 +113,11 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
               <div className="mt-3 border-t border-dashed border-input pt-2">
                 <EstimateLines display={data.display} />
               </div>
-              <TravelNote className="mt-2" />
+              {!!data.photos && (
+                <p className="mt-2 text-sm text-slate" data-testid="success-photos">
+                  {data.photos} {data.photos === 1 ? "photo" : "photos"} sent with your request.
+                </p>
+              )}
             </section>
           </div>
         </div>
@@ -158,79 +133,6 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
             Text Bob
           </ContactAction>
         </p>
-
-        <section
-          aria-labelledby="photos-h"
-          className="mt-6 rounded-xl border-2 border-teal-deep bg-white p-4 sm:p-5"
-        >
-          <h3 id="photos-h" className="flex items-center gap-2 font-semibold text-ink">
-            <Camera className="size-5 text-teal-deep" aria-hidden="true" /> Send Bob photos
-            (optional)
-          </h3>
-          <p className="mt-1 text-sm text-slate">
-            Photos help Bob quote accurately. The message is filled in with your name and reference,
-            so he knows exactly which request they belong to.
-          </p>
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <ContactAction
-              kind="text"
-              body={message}
-              className={btn({ variant: "primary", size: "lg" })}
-              ariaLabel="Text Bob photos"
-            >
-              Text Bob photos
-            </ContactAction>
-            <button
-              type="button"
-              onClick={copy}
-              className={btn({ variant: "outlineLight", size: "lg" })}
-            >
-              <Copy className="size-4" aria-hidden="true" /> Copy message
-            </button>
-          </div>
-          {textUri && (
-            <div
-              className="mt-3 hidden items-center gap-4 rounded-md border border-line-light bg-white p-3 lg:flex"
-              data-testid="text-qr"
-            >
-              <QrCode
-                url={textUri}
-                label="QR code: scan with your phone to open a text to Bob with this message filled in"
-                className="size-32"
-              />
-              <p className="text-sm text-slate">
-                On a computer? Scan this with your phone's camera to open a text to Bob with the
-                message already filled in. Add your photos there and send.
-                {DEMO_MODE && " (Demo: this code uses the sample phone number.)"}
-              </p>
-            </div>
-          )}
-          <button
-            type="button"
-            aria-expanded={showMsg}
-            aria-controls="photo-msg"
-            onClick={() => setShowMsg((v) => !v)}
-            className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
-          >
-            {showMsg ? "Hide message" : "Show message"}
-          </button>
-          {showMsg && (
-            <p
-              id="photo-msg"
-              className="rounded border border-line-light bg-white p-3 text-sm text-ink"
-              data-testid="photo-message"
-            >
-              {message}
-            </p>
-          )}
-          <p className="min-h-5 text-sm text-slate" role="status">
-            {copied === "yes"
-              ? "Message copied."
-              : copied === "no"
-                ? "Copying isn't available here. Show the message, select it and copy it."
-                : ""}
-          </p>
-        </section>
 
         <section aria-labelledby="next-h" className="mt-8">
           <h3 id="next-h" className="font-display text-xl font-bold text-ink">

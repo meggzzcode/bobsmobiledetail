@@ -54,6 +54,7 @@ import {
   statusesFor,
 } from "../../src/shared/inquiry-filters";
 import { effectiveRetention, envRetention } from "./settings";
+import { purgePhotos } from "./photos";
 import type { Env } from "./types";
 
 /** Website records: Q-/P-XXXXXXXX. Owner-added records: QM-/PM-XXXXXXXX (see REF_RE). */
@@ -910,6 +911,7 @@ export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
     env.DB.prepare("DELETE FROM opportunity_restriction WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("DELETE FROM memberships WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM inquiry_photos WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("DELETE FROM notification_log WHERE inquiry_id = ?").bind(id),
     env.DB.prepare("DELETE FROM inquiries WHERE id = ?").bind(id),
   ];
@@ -925,6 +927,10 @@ export async function deleteInquiry(env: Env, id: string): Promise<boolean> {
       .run()
       .catch(noSchedulingTables);
     await cleanupOpportunities(env, id).catch(noSchedulingTables);
+    await env.DB.prepare("DELETE FROM inquiry_photos WHERE inquiry_id = ?")
+      .bind(id)
+      .run()
+      .catch(noSchedulingTables);
     await env.DB.prepare("UPDATE inquiries SET partner_id = NULL WHERE partner_id = ?")
       .bind(id)
       .run();
@@ -1035,6 +1041,7 @@ export async function purgeExpired(env: Env, now: Date = new Date()): Promise<vo
   }
   await sweepOpportunityOrphans(env).catch(noSchedulingTables);
   const sec = Math.floor(now.getTime() / 1000);
+  await purgePhotos(env, sec).catch(noSchedulingTables);
   await env.DB.prepare("DELETE FROM rate_events WHERE at < ?")
     .bind(sec - 86_400)
     .run();

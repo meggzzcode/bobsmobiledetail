@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   business,
   comparisons,
-  featuredPhotos,
   gallery,
   galleryIntro,
   home,
@@ -12,12 +11,11 @@ import {
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { BeforeAfter, canShowComparison } from "@/components/site/BeforeAfter";
-import { ContactAction } from "@/components/site/contact";
-import { QUOTE_TEXT } from "@/features/quote/message";
 import { HeroSettle } from "@/components/site/motion";
 import { Photo, imageSrcSet } from "@/components/site/Photo";
 import { SectionHead } from "@/components/site/Section";
-import { FinalCTA, Reviews, ServicePanel } from "@/components/site/blocks";
+import { FinalCTA, RatingBadge, Reviews, ServicePanel } from "@/components/site/blocks";
+import { RecentWork } from "@/components/site/RecentWork";
 import { localBusinessJsonLd, pageHead } from "@/components/site/seo";
 import { PRIVATE_PREVIEW } from "@/config/demo";
 
@@ -28,7 +26,7 @@ const SAMPLE_MEET = {
   body: "I love cleaning cars, and I bring that care to you: your driveway, your workplace or your apartment community. Tell me what bugs you about the vehicle, whether that's dog hair, spills or a dull finish, and I'll tell you plainly what I can do and what it will cost.",
 };
 
-const HERO_SIZES = "(min-width: 1024px) 55vw, 100vw";
+const HERO_SIZES = "100vw";
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -67,8 +65,11 @@ function splitTagline(t: string): [string, string] {
 }
 
 function Home() {
-  const featured = featuredPhotos(gallery);
-  const [lead] = featured;
+  // Real work only: sample pictures never appear in a row that says it is Bob's.
+  // The photos Bob marked "Show on homepage" come first.
+  const recent = gallery
+    .filter((g) => g.visible !== false && !g.illustrative && isApprovedImage(g.image))
+    .sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
   const [h1a, h1b] = splitTagline(business.tagline);
   const meet = business.meetBob;
   const meetShown = meet.show && meet.body.trim();
@@ -79,80 +80,50 @@ function Home() {
   const r = business.rating;
   return (
     <>
-      {/* A. Hero: editorial split on the neutral canvas. Phones: headline and action first, photograph directly beneath. */}
-      <section className="bg-paper">
-        <div className="grid [--gutter:clamp(1rem,5vw,4rem)] max-lg:px-(--gutter) lg:grid-cols-[45fr_55fr]">
-          <div className="min-w-0 pt-5 pb-6 sm:pt-10 sm:pb-8 lg:flex lg:flex-col lg:justify-center lg:py-20 lg:pr-8 xl:pr-12 lg:pl-[max(var(--gutter),calc((100vw-1240px)/2+var(--gutter)))]">
-            <p className="eyebrow text-teal-deep">{home.hero.eyebrow}</p>
-            <h1 className="h-display mt-3 text-ink">
-              {h1a}
-              {h1b && (
-                <>
-                  {" "}
-                  <span className="block text-teal-deep">{h1b}</span>
-                </>
-              )}
-            </h1>
-            <p className="text-lead mt-4 max-w-md text-muted-ink">{home.hero.lead}</p>
-            <p className="mt-2 text-base text-ink">Serving {business.serviceAreaPhrase}, GA.</p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3 lg:mt-7">
-              <Link
-                to="/request-quote"
-                data-hero-cta
-                className={btn({ variant: "primary", size: "lg", className: "w-full sm:w-auto" })}
-              >
-                {home.hero.primaryCta} <Arrow />
-              </Link>
-              <Link
-                to="/services"
-                className={btn({
-                  variant: "outlineLight",
-                  size: "lg",
-                  className: "hidden lg:inline-flex",
-                })}
-              >
-                {home.hero.secondaryCta}
-              </Link>
-            </div>
-            {r.show && r.value && (
-              <p className="mt-3 text-sm text-ink lg:hidden">
-                <strong className="font-semibold">
-                  {r.value} / 5 on {r.source}, {r.count} reviews.
-                </strong>{" "}
-                {r.note && <span className="text-muted-ink">{r.note}</span>}
-              </p>
+      {/* A. Hero: one full-width photograph, a short headline, one action and the real rating. */}
+      <section className="on-dark relative isolate flex min-h-[30rem] items-end overflow-hidden bg-ink text-white sm:min-h-[34rem] lg:min-h-[40rem]">
+        <HeroSettle className="absolute inset-0 -z-10">
+          <Photo
+            src={business.heroImage}
+            alt={business.heroImageAlt}
+            priority
+            ratio=""
+            sizes={HERO_SIZES}
+            className="size-full"
+            imgClassName="object-[50%_40%]"
+            tagClassName="top-3 right-3"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/60 to-ink/10"
+          />
+        </HeroSettle>
+        <div className="wrap w-full pt-24 pb-8 sm:pb-14">
+          <p className="eyebrow text-teal">{home.hero.eyebrow}</p>
+          <h1 className="h-display mt-3 max-w-3xl">
+            {h1a}
+            {h1b && (
+              <>
+                {" "}
+                <span className="block text-teal">{h1b}</span>
+              </>
             )}
-            <p className="mt-2 flex flex-wrap items-center gap-x-1 text-base text-muted-ink">
-              Prefer to call or text Bob?
-              <ContactAction
-                kind="call"
-                className="inline-flex min-h-11 items-center px-1.5 font-semibold text-ink underline decoration-teal-deep/50 underline-offset-4 hover:decoration-teal-deep"
-              >
-                Call
-              </ContactAction>
-              <span aria-hidden="true">·</span>
-              <ContactAction
-                kind="text"
-                body={QUOTE_TEXT}
-                ariaLabel="Text Bob a photo of your vehicle"
-                className="inline-flex min-h-11 items-center px-1.5 font-semibold text-ink underline decoration-teal-deep/50 underline-offset-4 hover:decoration-teal-deep"
-              >
-                Text a photo
-              </ContactAction>
-            </p>
-          </div>
-          <HeroSettle className="-mx-(--gutter) sm:mx-0 lg:min-h-[36rem]">
-            <Photo
-              src={business.heroImage}
-              alt={business.heroImageAlt}
-              priority
-              ratio=""
-              sizes={HERO_SIZES}
-              className="aspect-[5/4] sm:aspect-[16/9] sm:rounded-sm lg:aspect-auto lg:h-full lg:rounded-none"
-              imgClassName="object-[50%_30%] lg:object-center"
-              tagClassName="top-3 right-3 lg:top-auto lg:right-auto lg:bottom-3 lg:left-3"
-            />
-          </HeroSettle>
+          </h1>
+          <p className="text-lead mt-3 max-w-md">{home.hero.lead}</p>
+          <p className="mt-1 text-base">Serving {business.serviceAreaPhrase}, GA.</p>
+          <Link
+            to="/request-quote"
+            data-hero-cta
+            className={btn({ variant: "primary", size: "lg", className: "mt-5 w-full sm:w-auto" })}
+          >
+            {home.hero.primaryCta} <Arrow />
+          </Link>
+          {r.show && r.value && (
+            <div className="mt-4">
+              <RatingBadge />
+              {r.note && <p className="mt-1 text-sm text-mist">{r.note}</p>}
+            </div>
+          )}
         </div>
       </section>
 
@@ -233,57 +204,30 @@ function Home() {
         </section>
       )}
 
-      {/* E. Workmanship (charcoal). Photo-forward: the heading sits above one aligned row of the owner's
-          photographs, each shown at its own proportions (never cropped, never blown past its pixels). */}
-      <section className="on-dark bg-ink section-y text-white" aria-labelledby="gal-h">
-        <div className="wrap-wide xl:grid xl:grid-cols-[minmax(0,1fr)_53rem] xl:items-center xl:gap-16">
-          <div className="flex flex-col items-start gap-5">
-            <SectionHead
-              id="gal-h"
-              eyebrow={home.workmanship.eyebrow}
-              title={home.workmanship.heading}
-              tone="dark"
-            >
-              {lead && galleryIntro && <p>{galleryIntro}</p>}
-            </SectionHead>
-            <Link
-              to="/our-work"
-              className="group inline-flex min-h-11 items-center gap-2 font-semibold text-teal underline decoration-teal/40 underline-offset-4 hover:decoration-teal"
-            >
-              {home.workmanship.cta} <Arrow />
-            </Link>
-          </div>
-          {lead && (
-            // One even row: every photo gets the same frame (the subject stays centred), so the tops and bottoms line up.
-            <div
-              className={`mt-8 grid gap-x-4 gap-y-5 sm:mt-10 lg:gap-x-6 xl:mt-0 ${
-                featured.length >= 3
-                  ? "grid-cols-2 sm:grid-cols-3"
-                  : featured.length === 2
-                    ? "grid-cols-2"
-                    : "grid-cols-1"
-              }`}
-            >
-              {featured.map((g, i) => (
-                <div
-                  key={g.image}
-                  className={`min-w-0 ${featured.length === 3 && i === 0 ? "max-sm:col-span-2" : ""}`}
-                >
-                  <Photo
-                    src={g.image}
-                    alt={g.alt}
-                    sample={g.illustrative || undefined}
-                    ratio=""
-                    sizes="(min-width: 1280px) 280px, (min-width: 640px) 30vw, 50vw"
-                    className="photo-lift aspect-[4/3] w-full rounded-lg shadow-lift"
-                  />
-                  {g.caption && <p className="mt-2 text-sm text-mist">{g.caption}</p>}
-                </div>
-              ))}
+      {/* E. Recent work (charcoal): one swipeable row of Bob's own photographs. */}
+      {recent.length > 0 && (
+        <section className="on-dark bg-ink section-y text-white" aria-labelledby="gal-h">
+          <div className="wrap">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <SectionHead
+                id="gal-h"
+                eyebrow={home.workmanship.eyebrow}
+                title={home.workmanship.heading}
+                tone="dark"
+              >
+                {galleryIntro && <p>{galleryIntro}</p>}
+              </SectionHead>
+              <Link
+                to="/our-work"
+                className="group inline-flex min-h-11 items-center gap-2 self-start font-semibold text-teal underline decoration-teal/40 underline-offset-4 hover:decoration-teal lg:self-auto"
+              >
+                {home.workmanship.cta} <Arrow />
+              </Link>
             </div>
-          )}
-        </div>
-      </section>
+            <RecentWork items={recent} />
+          </div>
+        </section>
+      )}
 
       {/* F. How it works */}
       <section className="bg-stone section-y" aria-labelledby="how-h">

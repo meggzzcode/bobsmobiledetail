@@ -35,20 +35,27 @@ const ok = (c, m) => {
   if (!c) failures++;
 };
 
+/** Step 1 of the booking form: where the car is. */
+async function address(page, zip = "30141") {
+  await page.getByLabel(/^Street address/).fill("12 Sample St");
+  await page.getByLabel(/^City/).fill("Hiram");
+  await page.getByLabel(/^ZIP code/).fill(zip);
+  await page.getByRole("button", { name: /Continue/ }).click();
+}
+
 async function summaryFor(browser, zip, label) {
   const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, baseURL: base });
   const page = await ctx.newPage();
   await page.goto("/request-quote/");
   await page.getByTestId("quote-flow").waitFor();
+  await address(page, zip);
   await page.getByRole("radio", { name: "SUV / Crossover" }).check({ force: true });
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByRole("radio", { name: /Interior Refresh/ }).check({ force: true });
   await page.getByRole("button", { name: /Continue/ }).click();
-  await page.getByLabel(/^City/).fill("Hiram");
-  await page.getByLabel(/^ZIP code/).fill(zip);
+  await page.getByRole("button", { name: /Continue/ }).click(); // day and time are optional
   await page.getByLabel(/^First name/).fill("Sam");
   await page.getByLabel(/^Last name/).fill("Lee");
-  await page.getByLabel(/^Street address/).fill("12 Sample St");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0100");
   await page.getByRole("radio", { name: "Text" }).check({ force: true });
   const text = await page.getByTestId("summary-estimate").innerText();
@@ -70,8 +77,8 @@ async function summaryFor(browser, zip, label) {
     ok(/Estimated total \$145/.test(t), "included: a complete total");
     ok(!/to be confirmed/i.test(t), "included: nothing is 'to be confirmed'");
     ok(
-      /Bob will confirm your final price before your appointment/.test(t) && !/travel and/.test(t),
-      "included: the note does not mention travel",
+      /This is an estimate\. Bob confirms travel and your final price/.test(t),
+      "included: the disclaimer",
     );
   } else if (POLICY === "flat") {
     const t = await summaryFor(browser, "30141", "any-zip");
@@ -95,7 +102,7 @@ async function summaryFor(browser, zip, label) {
     );
     ok(!/Estimated total/.test(out), "outside every zone: never called a total, never $0");
     ok(
-      /Bob will confirm travel and your final price before your appointment/.test(out),
+      /Bob confirms travel and your final price/.test(out),
       "outside every zone: Bob confirms travel and the final price",
     );
   }

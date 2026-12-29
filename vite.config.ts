@@ -30,6 +30,7 @@ export default defineConfig({
       { path: "/about" },
       { path: "/partnerships" },
       { path: "/request-quote" },
+      { path: "/add-photos" },
       { path: "/questions" },
       { path: "/returning-customer" },
       { path: "/my-plan" },

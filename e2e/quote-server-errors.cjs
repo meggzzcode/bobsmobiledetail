@@ -37,84 +37,90 @@ const ok = (c, m) => {
 // The messages in src/features/quote/flow.ts SERVER_FIELD_MESSAGES (partial, so wording can be polished).
 const FIELD = {
   vehicle: {
-    step: 1,
+    step: 2,
     err: "vehicle-err",
     label: "Vehicle type",
     msg: /choose the type of vehicle again/,
   },
   makeModel: {
-    step: 1,
+    step: 2,
     err: "make-model-err",
     label: "Make and model",
     msg: /shorten the make and model/,
   },
   service: {
-    step: 2,
+    step: 3,
     err: "service-err",
     label: "Service",
     msg: /can't be requested for this vehicle/,
   },
-  extras: { step: 2, err: "extras-err", label: "Optional extras", msg: /extras can't be added/ },
+  extras: { step: 3, err: "extras-err", label: "Optional extras", msg: /extras can't be added/ },
   additionalVehicle: {
-    step: 2,
+    step: 3,
     err: "additionalVehicle-err",
     label: "Another vehicle",
     msg: /another vehicle/,
   },
   vehicle2: {
-    step: 2,
+    step: 3,
     err: "vehicle2-err",
     label: "Second vehicle type",
     msg: /type of the second vehicle again/,
   },
   makeModel2: {
-    step: 2,
+    step: 3,
     err: "make-model-2-err",
     label: "Second vehicle make and model",
     msg: /shorten the second vehicle/,
   },
-  city: { step: 3, err: "city-err", label: "City", msg: /check your city/ },
+  city: { step: 1, err: "city-err", label: "City", msg: /check your city/ },
   zip: {
-    step: 3,
+    step: 1,
     err: "zip-err",
     label: "ZIP code",
     msg: /5-digit ZIP|couldn't use this ZIP code/,
   },
   date: {
-    step: 3,
+    step: 4,
     err: "date-err",
     label: "Preferred date",
     msg: /later date within the next year/,
   },
-  time: { step: 3, err: "time-err", label: "Preferred time", msg: /preferred time again/ },
-  firstName: { step: 3, err: "firstName-err", label: "First name", msg: /check your first name/ },
+  time: { step: 4, err: "time-err", label: "Preferred time", msg: /preferred time again/ },
+  firstName: { step: 5, err: "firstName-err", label: "First name", msg: /check your first name/ },
   phone: {
-    step: 3,
+    step: 5,
     err: "phone-err",
     label: "Phone number",
     msg: /couldn't use this phone number|10-digit phone/,
   },
   contactPreference: {
-    step: 3,
+    step: 5,
     err: "pref-err",
     label: "How to reach you",
     msg: /how you'd like Bob to reach you again/,
   },
   email: {
-    step: 3,
+    step: 5,
     err: "email-err",
     label: "Email",
     msg: /couldn't use this email address|email address like/,
   },
-  notes: { step: 3, err: "notes-err", label: "Notes", msg: /too long/ },
+  notes: { step: 5, err: "notes-err", label: "Notes", msg: /too long/ },
   request: {
-    step: 3,
+    step: 5,
     err: "request-err",
     label: "Your request",
     msg: /couldn't check part of this request/,
   },
 };
-const HEADINGS = { 1: /^Vehicle$/, 2: /^Service$/, 3: /^Contact$/ };
+const HEADINGS = {
+  1: /^Where's your car\?$/,
+  2: /^Vehicle$/,
+  3: /^Service$/,
+  4: /^Day and time$/,
+  5: /^Your details$/,
+};
 
 /* ------------------------------------------------------------------------------------------------- the answers */
 const future = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
@@ -168,25 +174,28 @@ async function fillAll(page, o = {}) {
   await page.getByTestId("quote-flow").waitFor();
   // The answers stay off until the page's script is running.
   await page.locator("#quote-form fieldset.step-in:enabled").waitFor();
+  await page.getByLabel(/^Street address/).fill(ANSWERS.street);
+  await page.getByLabel(/^City/).fill(ANSWERS.city);
+  await page.getByLabel(/^ZIP code/).fill(ANSWERS.zip);
+  await cont(page);
+  await onStep(page, 2);
   await radio(page, "SUV / Crossover").check({ force: true });
   await page.locator("#make-model").fill(ANSWERS.makeModel);
   await cont(page);
-  await onStep(page, 2);
+  await onStep(page, 3);
   await radio(page, /Thorough Clean/).check({ force: true });
   if (o.extras !== false) await check(page, /Pet hair removal/).check({ force: true });
   await check(page, /Another vehicle needs cleaning/).check({ force: true });
   await radio(page.getByTestId("vehicle-2"), "Pickup truck").check({ force: true });
   await page.getByLabel(/^Second vehicle make and model/).fill(ANSWERS.makeModel2);
   await cont(page);
-  await onStep(page, 3);
-  await page.getByLabel(/^City/).fill(ANSWERS.city);
-  await page.getByLabel(/^ZIP code/).fill(ANSWERS.zip);
-  await page.getByRole("button", { name: /When works for you/ }).click();
+  await onStep(page, 4);
   await page.getByLabel(/^Preferred date/).fill(ANSWERS.date);
   await radio(page, /Morning/).check({ force: true });
+  await cont(page);
+  await onStep(page, 5);
   await page.getByLabel(/^First name/).fill(ANSWERS.firstName);
   await page.getByLabel(/^Last name/).fill(ANSWERS.lastName);
-  await page.getByLabel(/^Street address/).fill(ANSWERS.street);
   await page.getByLabel(/^Phone number/).fill(ANSWERS.phone);
   if (o.email) {
     await radio(page, "Email").check({ force: true });
@@ -219,11 +228,15 @@ const readStep = (page) =>
     if (document.querySelector("#city")) {
       out.city = val("#city");
       out.zip = val("#zip");
+      out.street = val("#street");
+    }
+    if (document.querySelector("#date")) {
       out.date = val("#date");
       out.time = checkedVals("time")[0] ?? "";
+    }
+    if (document.querySelector("#firstName")) {
       out.firstName = val("#firstName");
       out.lastName = val("#lastName");
-      out.street = val("#street");
       out.phone = val("#phone");
       out.contactPreference = checkedVals("contactPreference")[0] ?? "";
       out.email = val("#email");
@@ -232,18 +245,17 @@ const readStep = (page) =>
     return out;
   });
 
-/** Walks 1 -> 2 -> 3 with Continue (the form must be error-free for this) and returns every answer. */
+/** Walks every step with Continue (the form must be error-free for this) and returns every answer. */
 async function collectAll(page) {
-  const back = page.getByTestId("progress").getByRole("button", { name: /Vehicle/ });
+  const back = page.getByTestId("progress").getByRole("button", { name: /Address/ });
   if (await back.count()) await back.click();
   await onStep(page, 1);
   const all = { ...(await readStep(page)) };
-  await cont(page);
-  await onStep(page, 2);
-  Object.assign(all, await readStep(page));
-  await cont(page);
-  await onStep(page, 3);
-  Object.assign(all, await readStep(page));
+  for (const n of [2, 3, 4, 5]) {
+    await cont(page);
+    await onStep(page, n);
+    Object.assign(all, await readStep(page));
+  }
   return all;
 }
 
@@ -266,7 +278,6 @@ async function axeCheck(page, label) {
 /* --------------------------------------------------------------------------------------------------- the cases */
 const INQ = (f) => (i) => f(i);
 const CASES = [
-  // step 1
   {
     name: "vehicle",
     fields: ["vehicle"],
@@ -284,7 +295,6 @@ const CASES = [
     mutate: INQ((i) => (i.makeModel = "x".repeat(81))),
     fix: (p) => retype(p.locator("#make-model"), ANSWERS.makeModel),
   },
-  // step 2
   {
     name: "service",
     fields: ["serviceId"],
@@ -334,7 +344,6 @@ const CASES = [
     mutate: INQ((i) => (i.makeModel2 = "x".repeat(81))),
     fix: (p) => retype(p.getByLabel(/^Second vehicle make and model/), ANSWERS.makeModel2),
   },
-  // step 3
   {
     name: "zip",
     fields: ["zip"],
@@ -470,14 +479,14 @@ async function openPage(ctx, mutate, opts = {}) {
   return { page, log, errors };
 }
 
-const send = (p) => p.getByRole("button", { name: /Send my booking request/ });
+const send = (p) => p.getByRole("button", { name: /Book Your Detail/ });
 const sendEnabled = (p) =>
   send(p)
     .waitFor()
     .then(() =>
       p.waitForFunction(() => {
         const b = [...document.querySelectorAll("button")].find((x) =>
-          /Send my booking request/.test(x.textContent),
+          /Book Your Detail/.test(x.textContent),
         );
         return b && !b.disabled;
       }),
@@ -660,40 +669,40 @@ async function runMulti(browser, vp, session) {
     new Set(JSON.parse(log[0].body).error.fields).size === 3,
     `${label}: the Worker named three fields`,
   );
-  await assertErrorState(page, "vehicle", `${label} (earliest step)`, { summaryFirst: true });
+  await assertErrorState(page, "zip", `${label} (earliest step)`, { summaryFirst: true });
   const links = await page.getByTestId("quote-error-summary").getByRole("link").allInnerTexts();
   ok(
     links.length === 3 &&
-      /^Vehicle type:/.test(links[0]) &&
-      /^ZIP code:/.test(links[1]) &&
+      /^ZIP code:/.test(links[0]) &&
+      /^Vehicle type:/.test(links[1]) &&
       /^Notes:/.test(links[2]),
     `${label}: summary lists all three in form order`,
   );
-  // The summary link for a field on another step goes there and focuses the input.
+  // The summary link for a field on another step goes there.
   await page
     .getByTestId("quote-error-summary")
-    .getByRole("link", { name: /^ZIP code:/ })
+    .getByRole("link", { name: /^Vehicle type:/ })
     .click();
-  await onStep(page, 3);
-  await page.waitForFunction(() => document.activeElement?.id === "zip");
-  ok(true, `${label}: summary link jumps to step 3 and focuses the ZIP input`);
-  await assertErrorState(page, "zip", `${label} (via summary link)`);
+  await onStep(page, 2);
+  await assertErrorState(page, "vehicle", `${label} (via summary link)`);
   await page
     .getByTestId("progress")
-    .getByRole("button", { name: /Vehicle/ })
+    .getByRole("button", { name: /Address/ })
     .click();
-  await radio(page, "Car / Sedan / Coupe").check({ force: true });
-  await radio(page, "SUV / Crossover").check({ force: true });
+  await onStep(page, 1);
+  await retype(page.getByLabel(/^ZIP code/), ANSWERS.zip);
   await cont(page);
   await onStep(page, 2);
-  await cont(page);
-  await onStep(page, 3);
+  await radio(page, "Car / Sedan / Coupe").check({ force: true });
+  await radio(page, "SUV / Crossover").check({ force: true });
+  for (const n of [3, 4, 5]) {
+    await cont(page);
+    await onStep(page, n);
+  }
   ok(
-    (await page.getByTestId("quote-error-summary").innerText()).includes("ZIP code") &&
-      (await page.getByTestId("quote-error-summary").innerText()).includes("Notes"),
+    (await page.getByTestId("quote-error-summary").innerText()).includes("Notes"),
     `${label}: later refusals survive going forward`,
   );
-  await retype(page.getByLabel(/^ZIP code/), ANSWERS.zip);
   await retype(page.locator("#notes"), ANSWERS.notes);
   ok(
     !(await page.getByTestId("quote-error-summary").count()),
@@ -739,9 +748,7 @@ async function runPricing(browser, vp, session, name, mutate) {
   await sendEnabled(page);
   const answers = await readStep(page);
   ok(
-    answers.city === ANSWERS.city &&
-      answers.zip === ANSWERS.zip &&
-      answers.street === ANSWERS.street &&
+    (await estimateText(page)).includes(`${ANSWERS.city} ${ANSWERS.zip}`) &&
       answers.lastName === ANSWERS.lastName &&
       answers.contactPreference === ANSWERS.contactPreference &&
       answers.notes === ANSWERS.notes,

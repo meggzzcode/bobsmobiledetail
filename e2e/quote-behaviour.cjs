@@ -64,24 +64,30 @@ async function open(browser, url, { device, viewport } = {}) {
 const radio = (p, n) => p.getByRole("radio", { name: n });
 const check = (p, n) => p.getByRole("checkbox", { name: n });
 
+/** Step 1 of the booking form: where the car is. */
+async function address(page, zip = "30141") {
+  await page.getByLabel(/^Street address/).fill("12 Sample St");
+  await page.getByLabel(/^City/).fill("Hiram");
+  await page.getByLabel(/^ZIP code/).fill(zip);
+  await page.getByRole("button", { name: /Continue/ }).click();
+}
 async function toStep3(page) {
   await page.goto("/request-quote/");
+  await address(page);
   await radio(page, "SUV / Crossover").check({ force: true });
   await page.getByRole("button", { name: /Continue/ }).click();
   await radio(page, /Interior Refresh/).check({ force: true });
   await page.getByRole("button", { name: /Continue/ }).click();
-  await page.getByTestId("step-heading").filter({ hasText: "Contact" }).waitFor();
+  await page.getByRole("button", { name: /Continue/ }).click(); // day and time are optional
+  await page.getByTestId("step-heading").filter({ hasText: "Your details" }).waitFor();
 }
 async function fill3(page) {
-  await page.getByLabel(/^City/).fill("Hiram");
-  await page.getByLabel(/^ZIP code/).fill("30141");
   await page.getByLabel(/^First name/).fill("Sam");
   await page.getByLabel(/^Last name/).fill("Lee");
-  await page.getByLabel(/^Street address/).fill("12 Sample St");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0100");
   await radio(page, "Text").check({ force: true });
 }
-const sendBtn = (p) => p.getByRole("button", { name: /Send my booking request|Sending|Try again/ });
+const sendBtn = (p) => p.getByRole("button", { name: /Book Your Detail|Sending|Try again/ });
 const ready = (p) =>
   p.waitForFunction(() => !document.querySelector("button[type=submit]:disabled"));
 
@@ -97,6 +103,7 @@ const ready = (p) =>
         "auto",
       "no smooth scrolling: step changes jump instantly",
     );
+    await address(page);
     await radio(page, "SUV / Crossover").check({ force: true });
     await page.getByRole("button", { name: /Continue/ }).click();
     await page.getByTestId("step-heading").filter({ hasText: "Service" }).waitFor();
@@ -112,11 +119,13 @@ const ready = (p) =>
     });
     ok(
       pos.headingVisible && pos.focus === "step-heading",
-      `step 2: heading visible and focused (${JSON.stringify(pos)})`,
+      `service step: heading visible and focused (${JSON.stringify(pos)})`,
     );
     ok(pos.flowTop >= 0 && pos.flowTop < 200, "step 2: the form starts at the top of the viewport");
     await page.getByRole("button", { name: /Back/ }).click();
     await page.getByTestId("step-heading").filter({ hasText: "Vehicle" }).waitFor();
+    await page.getByRole("button", { name: /Back/ }).click();
+    await page.getByTestId("step-heading").filter({ hasText: "Where's your car?" }).waitFor();
     const back = await page.evaluate(() => {
       const f = document.querySelector('[data-testid="quote-flow"]').getBoundingClientRect();
       return {
@@ -129,7 +138,7 @@ const ready = (p) =>
       `back to step 1: viewport starts at the form (${back.flowTop}px)`,
     );
     ok(back.full, "step 1 shows the full heading and supporting copy again");
-    ok(await radio(page, "SUV / Crossover").isChecked(), "answers kept when moving back");
+    ok((await page.getByLabel(/^City/).inputValue()) === "Hiram", "answers kept when moving back");
     await ctx.close();
   }
 
@@ -145,13 +154,12 @@ const ready = (p) =>
       return r.top >= 0 && r.bottom <= innerHeight;
     });
     ok(vis, "keyboard open (380px viewport): the focused phone field stays in view");
-    await page.getByLabel(/^City/).focus();
+    await page.getByLabel(/^Last name/).focus();
     const vis2 = await page.evaluate(() => {
       const r = document.activeElement.getBoundingClientRect();
       return r.top >= 0 && r.bottom <= innerHeight;
     });
-    ok(vis2, "keyboard open: the focused city field stays in view");
-    await page.getByRole("button", { name: /When works for you/ }).click();
+    ok(vis2, "keyboard open: the focused last name field stays in view");
     const sticky = await page.evaluate(() => {
       const el = document.querySelector("[data-mobilebar]");
       return !!el;
@@ -180,7 +188,7 @@ const ready = (p) =>
     });
     await sendBtn(page).click();
     await page.getByTestId("submit-error").waitFor();
-    ok((await page.getByLabel(/^City/).inputValue()) === "Hiram", "failed send: answers kept");
+    ok((await page.getByLabel(/^Last name/).inputValue()) === "Lee", "failed send: answers kept");
     ok(
       (await page.evaluate(() => window.__ts.resets)) >= 1,
       "failed send: Turnstile challenge reset (single-use token)",
@@ -242,7 +250,7 @@ const ready = (p) =>
       "submissions disabled: call/text fallback offered",
     );
     ok(
-      (await page.getByLabel(/^City/).inputValue()) === "Hiram",
+      (await page.getByLabel(/^Last name/).inputValue()) === "Lee",
       "submissions disabled: answers kept",
     );
     ok(errors.length === 0, "no page errors (closed)");

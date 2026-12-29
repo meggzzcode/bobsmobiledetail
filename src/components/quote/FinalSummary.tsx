@@ -9,7 +9,6 @@ import {
   type StepId,
 } from "@/features/quote/flow";
 import { quoteContent } from "@/content";
-import { TravelNote } from "@/components/site/travel-note";
 import { HELP_ME_CHOOSE } from "@/shared/pricing";
 import { EstimateLines } from "./Estimate";
 
@@ -21,7 +20,7 @@ interface Row {
 }
 
 /**
- * The final request summary inside step 3 (there is no separate review step). The estimate leads; the
+ * The final request summary inside the last step (there is no separate review step). The estimate leads; the
  * details follow compactly.
  */
 export function FinalSummary({
@@ -46,39 +45,39 @@ export function FinalSummary({
     {
       label: "Vehicle",
       value: [vehicleLabel(form.vehicle), form.makeModel.trim()].filter(Boolean).join(" · "),
-      step: 1,
+      step: 2,
       field: "vehicle",
     },
     form.additionalVehicle
       ? {
           label: "Vehicle 2",
           value: `${[vehicleLabel(form.vehicle2), form.makeModel2.trim()].filter(Boolean).join(" · ")} (not in this estimate)`,
-          step: 2,
+          step: 3,
           field: "vehicle2",
         }
       : null,
-    { label: "Service", value: service, step: 2, field: "service" },
+    { label: "Service", value: service, step: 3, field: "service" },
     extraNames.length
-      ? { label: "Extras", value: extraNames.join(", "), step: 2, field: "service" }
+      ? { label: "Extras", value: extraNames.join(", "), step: 3, field: "service" }
       : null,
     {
       label: "Location",
       value: [form.street.trim(), `${form.city.trim()} ${form.zip.trim()}`.trim()]
         .filter(Boolean)
         .join(", "),
-      step: 3,
+      step: 1,
       field: "city",
     },
-    { label: "Timing", value: when || "Flexible", step: 3, field: "date" },
+    { label: "Timing", value: when || "Flexible", step: 4, field: "date" },
     form.contactPreference
       ? {
           label: "Contact by",
           value: CONTACT_LABELS[form.contactPreference],
-          step: 3,
+          step: 5,
           field: "phone",
         }
       : null,
-    form.notes.trim() ? { label: "Note", value: form.notes.trim(), step: 3, field: "notes" } : null,
+    form.notes.trim() ? { label: "Note", value: form.notes.trim(), step: 5, field: "notes" } : null,
   ];
   return (
     <section aria-labelledby="summary-h" data-testid="final-summary" className="space-y-3">
@@ -117,7 +116,6 @@ export function FinalSummary({
             </div>
           ))}
       </dl>
-      <TravelNote />
     </section>
   );
 }

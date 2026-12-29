@@ -191,7 +191,7 @@ export const SHAPES = {
     failureMessage: "",
   },
   home: {
-    hero: { eyebrow: "", lead: "", primaryCta: "", secondaryCta: "" },
+    hero: { eyebrow: "", lead: "", primaryCta: "" },
     trust: { items: list({ title: "", text: "" }) },
     servicesIntro: { eyebrow: "", heading: "", body: "", cta: "" },
     workmanship: { eyebrow: "", heading: "", cta: "" },

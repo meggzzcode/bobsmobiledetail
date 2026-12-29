@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { quoteContent, services as contentServices } from "@/content";
+import { services as contentServices } from "@/content";
 import { VEHICLES } from "@/features/quote/options";
 import {
   serviceAvailability,
@@ -34,7 +34,7 @@ interface Props extends StepProps {
 const meta = (id: string) => contentServices.find((s) => s.id === id);
 
 /**
- * Step 2, in the order a customer decides: what to clean (services with this vehicle's prices), compatible
+ * Step 3, in the order a customer decides: what to clean (services with this vehicle's prices), compatible
  * extras, a second vehicle if there is one, and the estimate last.
  */
 export function StepDetail({
@@ -293,11 +293,6 @@ export function StepDetail({
       </div>
 
       {chosen ? estimateSlot : null}
-      {chosen && quoteContent.photoHint.trim() && (
-        <p className="text-sm text-muted-ink" data-testid="photo-hint">
-          {quoteContent.photoHint}
-        </p>
-      )}
     </div>
   );
 }

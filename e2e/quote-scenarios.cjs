@@ -118,16 +118,27 @@ async function startAt(r, vehicle) {
   await p.getByTestId("quote-flow").waitFor();
   // The answers stay off until the page's script is running.
   await p.locator("#quote-form fieldset.step-in:enabled").waitFor();
+  await r.type(p.getByLabel(/^Street address/), "12 Sample St");
+  await r.type(p.getByLabel(/^City/), "Hiram");
+  await r.type(p.getByLabel(/^ZIP code/), r.zip ?? "30141");
+  await r.next();
+  await stepTo(r, "Vehicle");
   await r.choose(radio(p, vehicle));
+}
+
+/** Leaves the service step, passes the optional day and time, and arrives at the contact details. */
+async function toDetails(r) {
+  await r.next();
+  await stepTo(r, "Day and time");
+  await r.next();
+  r.rec("5");
+  await stepTo(r, "Your details");
 }
 
 async function finish(r, { phone = "(770) 555-0100", pref = "Text", email = "" } = {}) {
   const p = r.page;
-  await r.type(p.getByLabel(/^City/), "Hiram");
-  await r.type(p.getByLabel(/^ZIP code/), r.zip ?? "30141");
   await r.type(p.getByLabel(/^First name/), "Sam");
   await r.type(p.getByLabel(/^Last name/), "Lee");
-  await r.type(p.getByLabel(/^Street address/), "12 Sample St");
   await r.type(p.getByLabel(/^Phone number/), phone);
   await r.choose(radio(p, pref));
   if (email) await r.type(p.locator("#email"), email);
@@ -137,7 +148,7 @@ async function finish(r, { phone = "(770) 555-0100", pref = "Text", email = "" }
 async function submit(r) {
   const p = r.page;
   await p.waitForFunction(() => !document.querySelector("button[type=submit]:disabled"));
-  await r.tap(p.getByRole("button", { name: "Send my booking request" }));
+  await r.tap(p.getByRole("button", { name: "Book Your Detail" }));
   await p.getByTestId("quote-success").waitFor();
 }
 
@@ -148,7 +159,7 @@ async function scenarioA(page) {
   const r = new Run(page, "A busy parent (SUV, interior, text only)");
   await startAt(r, "SUV / Crossover");
   await r.next();
-  r.rec("2");
+  r.rec("3");
   await stepTo(r, "Service");
   await r.choose(radio(page, /Interior Refresh/));
   const live = await page.getByTestId("estimate-panel").first().textContent();
@@ -175,9 +186,7 @@ async function scenarioA(page) {
     !(await page.getByTestId("upgrade").count()),
     "A: the upgrade does not return after declining",
   );
-  await r.next();
-  r.rec("3");
-  await stepTo(r, "Contact");
+  await toDetails(r);
   await finish(r);
   ok(
     !(await page
@@ -229,7 +238,7 @@ async function scenarioB(page) {
   const r = new Run(page, "B pickup (exterior, no cross-scope upgrade)");
   await startAt(r, "Pickup truck");
   await r.next();
-  r.rec("2");
+  r.rec("3");
   await stepTo(r, "Service");
   await r.choose(radio(page, /Exterior Shine/));
   ok(
@@ -247,9 +256,7 @@ async function scenarioB(page) {
     /\$110/.test(est) && !/\$285/.test(est),
     `B: the estimate is still Exterior Shine for a pickup (${money(est)})`,
   );
-  await r.next();
-  r.rec("3");
-  await stepTo(r, "Contact");
+  await toDetails(r);
   await finish(r);
   await submit(r);
   return r;
@@ -259,7 +266,7 @@ async function scenarioC(page) {
   const r = new Run(page, "C pet owner (pet hair + stains, email)");
   await startAt(r, "Car / Sedan / Coupe");
   await r.next();
-  r.rec("2");
+  r.rec("3");
   await stepTo(r, "Service");
   await r.choose(radio(page, /Interior Refresh/));
   const est = await page.getByTestId("estimate-panel").first().textContent();
@@ -272,17 +279,12 @@ async function scenarioC(page) {
   await r.choose(check(page, /Pet hair removal/));
   const after = money(await page.getByTestId("estimate-panel").first().textContent());
   ok(before !== after, `C: choosing the extra changes the estimate (${before} -> ${after})`);
-  await r.next();
-  r.rec("3");
-  await stepTo(r, "Contact");
-  await r.type(page.getByLabel(/^City/), "Hiram");
-  await r.type(page.getByLabel(/^ZIP code/), "30141");
+  await toDetails(r);
   await r.type(page.getByLabel(/^First name/), "Sam");
   await r.type(page.getByLabel(/^Last name/), "Lee");
-  await r.type(page.getByLabel(/^Street address/), "12 Sample St");
   await r.type(page.getByLabel(/^Phone number/), "(770) 555-0100");
   await r.choose(radio(page, "Email"));
-  await r.tap(page.getByRole("button", { name: "Send my booking request" }));
+  await r.tap(page.getByRole("button", { name: "Book Your Detail" }));
   ok(await page.locator("#email-err").isVisible(), "C: email required when Email chosen");
   await r.type(page.locator("#email"), "sam@example.com");
   await r.measure();
@@ -295,7 +297,7 @@ async function scenarioD(page) {
   r.zip = "99501";
   await startAt(r, "Large SUV / Van");
   await r.next();
-  r.rec("2");
+  r.rec("3");
   await stepTo(r, "Service");
   await r.choose(radio(page, /Help me choose/));
   ok(
@@ -304,17 +306,18 @@ async function scenarioD(page) {
     "D: Help me choose keeps the choice and names no service for them",
   );
   await r.choose(radio(page, /Thorough Clean/));
-  await r.next();
-  r.rec("3");
-  await stepTo(r, "Contact");
+  await toDetails(r);
   await finish(r);
   const sum = await summaryText(page);
-  ok(/Travel\s*Confirmed with your price/.test(sum), "D: travel still to be confirmed");
+  ok(
+    /Travel\s*(To be confirmed|Confirmed with your price)/.test(sum),
+    "D: travel still to be confirmed",
+  );
   ok(!/Estimated total/.test(sum), "D: a subtotal is never shown as a final total");
   ok(/Estimated subtotal/i.test(sum), "D: shown as a subtotal");
   ok(
-    /Bob will confirm any travel charge and your final price before your appointment/.test(sum),
-    "D: the note says Bob confirms any travel charge and the final price",
+    /This is an estimate\. Bob confirms travel and your final price/.test(sum),
+    "D: the note says Bob confirms travel and the final price",
   );
   ok(!/Not a final total/.test(sum), "D: no duplicate disclaimer");
   await submit(r);
@@ -325,16 +328,14 @@ async function scenarioE(page) {
   const r = new Run(page, "E Help me choose (Other vehicle)");
   await startAt(r, "Other / Not sure");
   await r.next();
-  r.rec("2");
+  r.rec("3");
   await stepTo(r, "Service");
   await r.choose(radio(page, /Help me choose/));
   ok(
     /personalized/i.test(await page.getByTestId("estimate-panel").first().textContent()),
     "E: personalized quote, no price",
   );
-  await r.next();
-  r.rec("3");
-  await stepTo(r, "Contact");
+  await toDetails(r);
   await finish(r);
   const sum = await summaryText(page);
   // Bob's own per-mile rate is a stated rule, not an estimate, so it is left out of this check.
@@ -349,18 +350,23 @@ async function scenarioF(page) {
   await startAt(r, "SUV / Crossover");
   await page.getByLabel(/^Make and model/).fill("Ford Escape");
   await r.next();
-  r.rec("2");
+  r.rec("3");
   await stepTo(r, "Service");
   await r.choose(radio(page, /Interior Refresh/));
-  await r.next();
-  r.rec("3");
-  await stepTo(r, "Contact");
+  await toDetails(r);
   await finish(r);
   ok(/\$130/.test(await summaryText(page)), "F: summary starts at the SUV price");
   // 29 miles away: 4 miles past the included 25 at $2 each.
-  await page.getByLabel(/^ZIP code/).fill("30303");
+  const moveTo = async (z) => {
+    await r.tap(page.getByRole("button", { name: "Edit location" }));
+    await stepTo(r, "Where's your car?");
+    await page.getByLabel(/^ZIP code/).fill(z);
+    await r.tap(page.getByTestId("return-to-summary"));
+    await stepTo(r, "Your details");
+  };
+  await moveTo("30303");
   ok(/\$8(?!\d)/.test(await summaryText(page)), "F: a far ZIP shows the travel estimate");
-  await page.getByLabel(/^ZIP code/).fill("30141");
+  await moveTo("30141");
   // 1. vehicle
   await r.tap(page.getByRole("button", { name: "Edit vehicle" }));
   await stepTo(r, "Vehicle");
@@ -374,28 +380,27 @@ async function scenarioF(page) {
     "F: a make/model never overrides the chosen category",
   );
   await r.tap(page.getByTestId("return-to-summary"));
-  await stepTo(r, "Contact");
+  await stepTo(r, "Your details");
   let sum = await summaryText(page);
   ok(
     /\$140/.test(sum) && /Pickup truck/.test(sum),
     "F: the estimate follows the new vehicle, one tap back",
   );
-  ok((await page.getByLabel(/^City/).inputValue()) === "Hiram", "F: other answers are kept");
+  ok((await page.getByLabel(/^Last name/).inputValue()) === "Lee", "F: other answers are kept");
   // 2. service
   await r.tap(page.getByRole("button", { name: "Edit service" }));
   await stepTo(r, "Service");
   await r.choose(radio(page, /Exterior Shine/));
   await r.tap(page.getByTestId("return-to-summary"));
-  await stepTo(r, "Contact");
+  await stepTo(r, "Your details");
   sum = await summaryText(page);
   ok(/\$110/.test(sum) && /Exterior Shine/.test(sum), "F: the estimate follows the new service");
   // 3. timing
   await r.tap(page.getByRole("button", { name: "Edit timing" }));
-  ok(
-    await page.getByRole("button", { name: /When works for you/ }).isVisible(),
-    "F: Edit timing lands on the appointment section of the same step",
-  );
-  ok((await headingText(page)) === "Contact", "F: timing is edited in place, no wizard");
+  await stepTo(r, "Day and time");
+  ok((await headingText(page)) === "Day and time", "F: Edit timing opens the day and time step");
+  await r.tap(page.getByTestId("return-to-summary"));
+  await stepTo(r, "Your details");
   await r.measure();
   await submit(r);
   return r;

@@ -26,10 +26,11 @@ SELECT
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'quotes') AS has_0007,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'opportunity_state') AS has_0008,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'memberships') AS has_0009,
+  (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'inquiry_photos') AS has_0010,
   (SELECT count(*) FROM inquiries) AS inquiry_rows;
 ```
 
-`has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007`, `has_0008`, `has_0009` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
+`has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007`, `has_0008`, `has_0009`, `has_0010` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
 
 ## How to apply (preferred: Wrangler's migration runner; console paste is a fallback)
 
@@ -529,9 +530,51 @@ SELECT count(*) AS membership_rows FROM memberships;                         -- 
 
 Rollback: `worker/migrations/rollback/0009_down.sql` (DESTROYS every plan and private plan link; customer records stay). Deploy a Worker built for schema 8 BEFORE rolling the database back.
 
+## Migration 0010 — booking request photos (schema version 10)
+
+Adds two tables, `photo_sessions` (the hash of a short-lived upload token) and `inquiry_photos` (base64 JPEG, metadata removed). No existing table, column or row is changed. **Order: apply 0010 BEFORE deploying the Worker that needs it** (a schema-10 Worker answers 503 `schema_outdated` until then). Photos count against the D1 database size (at most about 1.2 MB per request).
+
+SQL (the exact contents of `worker/migrations/0010_request_photos.sql`):
+
+```sql
+-- Photos a customer adds to a booking request.
+-- ADDITIVE and backward compatible: two new tables, nothing existing is changed.
+-- Apply (only with the owner's go-ahead): wrangler d1 migrations apply <database> --remote
+-- Rollback: worker/migrations/rollback/0010_down.sql
+--
+-- A photo first belongs to a short-lived upload session (only the hash of its token is stored) and is
+-- attached to the request when the request is stored. Photos never attached are deleted after expiry.
+-- Stored in D1 as base64 JPEG (at most 300 KB each, 4 per request); no R2.
+CREATE TABLE photo_sessions (
+  token_hash  TEXT PRIMARY KEY,
+  expires_at  INTEGER NOT NULL            -- unix seconds
+);
+
+CREATE TABLE inquiry_photos (
+  id            TEXT PRIMARY KEY,
+  session_hash  TEXT,                     -- set until the request is stored
+  inquiry_id    TEXT,                     -- set once the request is stored
+  data          TEXT NOT NULL,            -- base64 JPEG without metadata
+  created_at    INTEGER NOT NULL          -- unix seconds
+);
+CREATE INDEX idx_inquiry_photos_inquiry ON inquiry_photos (inquiry_id);
+CREATE INDEX idx_inquiry_photos_session ON inquiry_photos (session_hash);
+
+UPDATE schema_meta SET version = 10 WHERE id = 1;
+```
+
+Verify:
+
+```sql
+SELECT version FROM schema_meta WHERE id = 1;                                -- 10
+SELECT count(*) AS photo_rows FROM inquiry_photos;                           -- 0
+```
+
+Rollback: `worker/migrations/rollback/0010_down.sql` (DESTROYS every customer photo; requests stay). Deploy a Worker built for schema 9 BEFORE rolling the database back.
+
 ## Pre-deployment schema gate (Workers Builds) — FAILS CLOSED
 
-`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts` (currently 9). It runs as the first build step and again right before `wrangler deploy`, so a failure stops the release and **the previous Worker stays live** instead of a new Worker being activated against a database it cannot use. (The Worker's own runtime guard, rule 4, is only the backstop for unsupported routes.)
+`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts` (currently 10). It runs as the first build step and again right before `wrangler deploy`, so a failure stops the release and **the previous Worker stays live** instead of a new Worker being activated against a database it cannot use. (The Worker's own runtime guard, rule 4, is only the backstop for unsupported routes.)
 
 **Strict is the default.** The gate fails (never skips, never warns-and-continues) on: missing credentials, a target it cannot identify (placeholder or malformed `database_id`), an environment that names a different database/account than the Wrangler file, an unreachable or refusing API, a version it cannot establish, an incompatible (older) schema, and a leftover `GATE_SOFT_FAIL`. The single opt-out, `GATE_ALLOW_UNVERIFIED=true` / `--allow-unverified`, is for LOCAL builds without credentials only, prints a loud banner and is refused whenever `CI` or `WORKERS_CI` is set. The previous "missing credentials = warning and exit 0 unless `GATE_STRICT`" behaviour no longer exists. The complete table of conditions and exit codes, the exact commands and the supported Workers Builds configuration are in `docs/HOSTED-ACCEPTANCE.md` section 3 (the one checklist).
 

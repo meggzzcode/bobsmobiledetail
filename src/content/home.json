@@ -2,8 +2,7 @@
   "hero": {
     "eyebrow": "Local mobile car detailing",
     "lead": "Professional interior and exterior detailing, right at your location.",
-    "primaryCta": "Book your detail",
-    "secondaryCta": "Explore our services"
+    "primaryCta": "Book Your Detail"
   },
   "trust": {
     "items": [
@@ -29,7 +28,7 @@
   },
   "workmanship": {
     "eyebrow": "Workmanship",
-    "heading": "The difference is in the details.",
+    "heading": "Recently cleaned",
     "cta": "See more work"
   },
   "howItWorks": {

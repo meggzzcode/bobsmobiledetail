@@ -13,6 +13,7 @@ import {
   type PricingConfig,
   type PricingExtra,
 } from "@/shared/pricing";
+import { Included } from "./blocks";
 import { btn } from "./btn";
 import { Photo } from "./Photo";
 import { PriceLine, quoteSearch } from "./service-catalogue";
@@ -43,27 +44,14 @@ function SizePrices({ id }: { id: string }) {
   );
 }
 
-function Bullets({ items, className = "" }: { items: string[]; className?: string }) {
-  return (
-    <ul className={`grid gap-1.5 ${className}`}>
-      {items.map((inc) => (
-        <li key={inc} className="flex gap-2 text-slate">
-          <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-teal-deep" aria-hidden="true" />
-          {inc}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /**
  * One card of the price menu: equal photo crop, name, one line, price by vehicle size (where published) and one
- * quote button preselected to this service. Who it suits, the description and inclusions sit behind "Details".
+ * quote button preselected to this service, with what is included as a checklist. Who it suits and the
+ * description sit behind "Details".
  */
 export function ServiceMenuEntry({ s }: { s: Service }) {
   const [open, setOpen] = useState(false);
   const detailId = useId();
-  const all = s.inclusions.filter((i) => i.trim());
   const note = s.priceMode !== "quote" ? priceNote : "";
   return (
     <article
@@ -82,6 +70,7 @@ export function ServiceMenuEntry({ s }: { s: Service }) {
         <p className="mt-2 min-h-[2.75em] text-base leading-snug text-muted-ink">{s.tagline}</p>
         <PriceLine s={s} className="mt-3 font-display text-2xl font-bold text-ink" />
         <SizePrices id={s.id} />
+        <Included s={s} />
         {s.unavailable ? (
           <p className="mt-4 flex min-h-12 items-center font-semibold text-muted-ink">
             Temporarily not available
@@ -116,7 +105,6 @@ export function ServiceMenuEntry({ s }: { s: Service }) {
           <p className="mt-2 text-muted-ink">
             <span className="font-semibold text-ink">Best for:</span> {s.bestFor}
           </p>
-          {all.length > 0 && <Bullets items={all} className="mt-3" />}
           {note && <p className="mt-3 text-muted-ink">{note}</p>}
         </div>
       </div>

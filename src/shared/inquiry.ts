@@ -7,6 +7,7 @@ import { z } from "zod";
 import { MAX_AMOUNT_DOLLARS, MIN_COMPLETION_DATE } from "./normalize";
 import { GEORGIA_TZ, todayInGeorgia } from "./georgia-date";
 import { PARTNER_CODE_RE } from "./partner-code";
+import { PHOTO_TOKEN_RE } from "./photo";
 import type { PartnerDto } from "./outbound";
 import type { PricingSnapshot } from "./pricing";
 
@@ -153,6 +154,8 @@ export const quoteSchema = z
       })
       .strict()
       .optional(),
+    /** Upload session holding this request's photos. Never stored with the request. */
+    photoToken: z.string().regex(PHOTO_TOKEN_RE).optional(),
     /** Optional partner quote-link code (public form only; resolved server-side, never stored as text). */
     partnerRef: z.string().regex(PARTNER_CODE_RE, "Invalid code").optional(),
   })

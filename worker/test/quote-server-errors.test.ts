@@ -145,141 +145,138 @@ const good = (over: Record<string, unknown> = {}) => {
 
 interface Case {
   name: string;
-  step: 1 | 2 | 3;
+  step: 1 | 2 | 3 | 4 | 5;
   /** The field name(s) the Worker is expected to name (logged below: this is what it really returns). */
   fields: string[];
   mutate: (i: any) => void;
 }
 const long = (n: number) => "x".repeat(n);
 const CASES: Case[] = [
-  // step 1
-  { name: "vehicle tampered", step: 1, fields: ["vehicle"], mutate: (i) => (i.vehicle = "bike") },
-  { name: "vehicle removed", step: 1, fields: ["vehicle"], mutate: (i) => delete i.vehicle },
+  { name: "vehicle tampered", step: 2, fields: ["vehicle"], mutate: (i) => (i.vehicle = "bike") },
+  { name: "vehicle removed", step: 2, fields: ["vehicle"], mutate: (i) => delete i.vehicle },
   {
     name: "makeModel too long",
-    step: 1,
+    step: 2,
     fields: ["makeModel"],
     mutate: (i) => (i.makeModel = long(81)),
   },
   {
     name: "makeModel line break",
-    step: 1,
+    step: 2,
     fields: ["makeModel"],
     mutate: (i) => (i.makeModel = "a\nb"),
   },
-  // step 2
   {
     name: "concern id invalid",
-    step: 3,
+    step: 5,
     fields: ["concerns"],
     mutate: (i) => (i.concerns = ["bogus"]),
   },
   {
     name: "not-sure combined",
-    step: 3,
+    step: 5,
     fields: ["concerns"],
     mutate: (i) => (i.concerns = ["unsure", "interior"]),
   },
   {
     name: "condition id invalid",
-    step: 3,
+    step: 5,
     fields: ["conditionChoice"],
     mutate: (i) => (i.conditionChoice = "bad"),
   },
   {
     name: "service id malformed",
-    step: 2,
+    step: 3,
     fields: ["serviceId"],
     mutate: (i) => (i.serviceId = "Bad Id!"),
   },
   {
     name: "service id unknown",
-    step: 2,
+    step: 3,
     fields: ["serviceId", "extras"],
     mutate: (i) => (i.serviceId = "nope"),
   },
   {
     name: "service hidden",
-    step: 2,
+    step: 3,
     fields: ["serviceId"],
     mutate: (i) => ((i.serviceId = "hidden-svc"), (i.extras = [])),
   },
-  { name: "extra id unknown", step: 2, fields: ["extras"], mutate: (i) => (i.extras = ["nope"]) },
+  { name: "extra id unknown", step: 3, fields: ["extras"], mutate: (i) => (i.extras = ["nope"]) },
   {
     name: "extra incompatible with service",
-    step: 2,
+    step: 3,
     fields: ["extras"],
     mutate: (i) => (i.extras = ["wax"]),
   },
   {
     name: "extras duplicated",
-    step: 2,
+    step: 3,
     fields: ["extras"],
     mutate: (i) => (i.extras = ["pet", "pet"]),
   },
   {
     name: "additionalVehicle not boolean",
-    step: 2,
+    step: 3,
     fields: ["additionalVehicle"],
     mutate: (i) => (i.additionalVehicle = "yes"),
   },
   {
     name: "recurring not boolean",
-    step: 3,
+    step: 5,
     fields: ["recurring"],
     mutate: (i) => (i.recurring = "yes"),
   },
-  // step 3
-  { name: "zip too short", step: 3, fields: ["zip"], mutate: (i) => (i.zip = "1234") },
-  { name: "city too long", step: 3, fields: ["city"], mutate: (i) => (i.city = long(61)) },
+  { name: "zip too short", step: 1, fields: ["zip"], mutate: (i) => (i.zip = "1234") },
+  { name: "city too long", step: 1, fields: ["city"], mutate: (i) => (i.city = long(61)) },
   {
     name: "city and zip both empty",
-    step: 3,
+    step: 1,
     fields: ["zip", "location"],
     mutate: (i) => ((i.city = ""), (i.zip = "")),
   },
-  { name: "firstName empty", step: 3, fields: ["firstName"], mutate: (i) => (i.firstName = "") },
-  { name: "phone invalid", step: 3, fields: ["phone"], mutate: (i) => (i.phone = "abc") },
-  { name: "email invalid", step: 3, fields: ["email"], mutate: (i) => (i.email = "not-an-email") },
+  { name: "firstName empty", step: 5, fields: ["firstName"], mutate: (i) => (i.firstName = "") },
+  { name: "phone invalid", step: 5, fields: ["phone"], mutate: (i) => (i.phone = "abc") },
+  { name: "email invalid", step: 5, fields: ["email"], mutate: (i) => (i.email = "not-an-email") },
   {
     name: "email required by preference",
-    step: 3,
+    step: 5,
     fields: ["email"],
     mutate: (i) => (i.contactPreference = "email"),
   },
-  { name: "date in the past", step: 3, fields: ["date"], mutate: (i) => (i.date = "2020-01-01") },
-  { name: "date impossible", step: 3, fields: ["date"], mutate: (i) => (i.date = "2027-02-30") },
-  { name: "time window unknown", step: 3, fields: ["time"], mutate: (i) => (i.time = "noon") },
-  { name: "notes too long", step: 3, fields: ["notes"], mutate: (i) => (i.notes = long(1501)) },
+  { name: "date in the past", step: 4, fields: ["date"], mutate: (i) => (i.date = "2020-01-01") },
+  { name: "date impossible", step: 4, fields: ["date"], mutate: (i) => (i.date = "2027-02-30") },
+  { name: "time window unknown", step: 4, fields: ["time"], mutate: (i) => (i.time = "noon") },
+  { name: "notes too long", step: 5, fields: ["notes"], mutate: (i) => (i.notes = long(1501)) },
   {
     name: "contactPreference unknown",
-    step: 3,
+    step: 5,
     fields: ["contactPreference"],
     mutate: (i) => (i.contactPreference = "fax"),
   },
   // not an input: still a specific message on the last step
   {
     name: "partner code malformed",
-    step: 3,
+    step: 5,
     fields: ["partnerRef"],
     mutate: (i) => (i.partnerRef = "nope"),
   },
   {
     name: "pricing version malformed",
-    step: 3,
+    step: 5,
     fields: ["pricingVersion"],
     mutate: (i) => (i.pricingVersion = "zzz"),
   },
   {
     name: "estimate shape wrong",
-    step: 3,
+    step: 5,
     fields: ["estimateSeen"],
     mutate: (i) => (i.estimateSeen = { subtotalCents: "x", totalCents: 1 }),
   },
-  { name: "unknown key", step: 3, fields: ["request"], mutate: (i) => (i.surprise = 1) },
+  { name: "unknown key", step: 5, fields: ["request"], mutate: (i) => (i.surprise = 1) },
   {
     name: "submission id malformed",
-    step: 3,
+    step: 5,
     fields: ["submissionId"],
     mutate: (i) => (i.submissionId = "abc"),
   },
@@ -310,7 +307,7 @@ describe("real invalid_input answers from the Worker", () => {
     const step = Math.min(...ids.map(FIELD_STEP));
     expect(step).toBe(c.step);
     expect(typeof FIELD_STEP(ids[0]!)).toBe("number");
-    expect(ids.some((id) => STEP_FIELDS[step as 1 | 2 | 3].includes(id))).toBe(true);
+    expect(ids.some((id) => STEP_FIELDS[step as Case["step"]].includes(id))).toBe(true);
   });
 
   it("no server field name falls through to an empty or technical summary", () => {

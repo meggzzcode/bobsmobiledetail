@@ -39,7 +39,7 @@ export function mediaNoticeLines(s: MediaSnapshot): string[] {
     );
   if (s.featuredExtra > 0)
     out.push(
-      `Only ${FEATURED_CAP} photos can show on the homepage. ${plural(s.featuredExtra, "other photo stays", "other photos stay")} in the gallery.`,
+      `Only ${FEATURED_CAP} photos can lead the homepage row. ${plural(s.featuredExtra, "other photo keeps", "other photos keep")} the usual order.`,
     );
   if (s.pending.length > 0)
     out.push(

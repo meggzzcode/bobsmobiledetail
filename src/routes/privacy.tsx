@@ -33,8 +33,8 @@ function PrivacyPage() {
               The booking form asks for your first and last name, phone number, how you would like
               to be contacted (and your email address only if you choose email), vehicle details,
               street address, city and ZIP code, the service and optional extras you choose and,
-              optionally, a preferred appointment date and time. When you send a request, we keep a
-              copy of the estimate you were shown with it.
+              optionally, a preferred appointment date and time, and up to four photos. When you
+              send a request, we keep a copy of the estimate you were shown with it.
             </p>
             {DEMO_MODE ? (
               <p className="mt-3">
@@ -56,12 +56,30 @@ function PrivacyPage() {
               Appointment dates and times you choose are preferences only, not bookings.
             </p>
           </div>
+          <div id="photos">
+            <h2>Photos</h2>
+            <p className="mt-3">
+              Adding photos to a booking request is optional. Your browser makes a smaller copy of
+              each one, and location and camera information is removed.{" "}
+              {DEMO_MODE
+                ? "In this demonstration the photos stay in the open page and are not sent or stored."
+                : "They are uploaded to the same private storage as your request, shown only to the owner, and deleted when the request is deleted. Photos you add but never send are removed automatically, usually within a day."}
+            </p>
+            {!DEMO_MODE && (
+              <p className="mt-3">
+                The QR code on a computer opens a page on your phone that can add photos to that one
+                request for up to an hour. Anyone who scans the code during that time can see and
+                add photos, so don't share it.
+              </p>
+            )}
+          </div>
+
           <div id="travel-distance">
             <h2>Travel distance</h2>
             <p className="mt-3">
               To estimate travel, the street address, city and ZIP you type on the booking form are
-              sent to the US Census Bureau's address lookup. This website does not log or store that
-              lookup.
+              sent, when you move past the address step, to the US Census Bureau's address lookup.
+              This website does not log or store that lookup.
             </p>
           </div>
 

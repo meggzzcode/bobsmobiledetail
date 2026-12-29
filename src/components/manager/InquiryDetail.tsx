@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { MemberCard } from "./MemberCard";
+import { RequestPhotos } from "./RequestPhotos";
 import { PromotionalContactControl } from "@/components/opportunities/PromotionalContactControl";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Mail, MessageSquare, Phone, Trash2 } from "lucide-react";
@@ -451,6 +452,7 @@ export function InquiryDetail({ id }: { id: string }) {
           {notesBlock}
         </>
       )}
+      {i.kind === "quote" && <RequestPhotos inquiryId={i.id} />}
       {i.kind === "quote" && (
         <MemberCard
           id={i.id}

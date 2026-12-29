@@ -23,7 +23,9 @@ import {
   EMPTY_FORM,
   FIELD_LABELS,
   FIELD_STEP,
+  STEPS,
   STEP_FIELDS,
+  STEP_SHORT,
   STEP_STATE_KEY,
   STEP_TITLES,
   estimateDisplay,
@@ -31,7 +33,6 @@ import {
   reconcile,
   serverFieldErrors,
   toPricedInput,
-  travelNote,
   validateStep,
   visibleUpgrade,
   vehicleLabel,
@@ -56,7 +57,12 @@ import {
   type EstimateSeen,
   type PricingConfig,
 } from "@/shared/pricing";
+import { PHOTO_TOKEN_RE } from "@/shared/photo";
+import { usePhotos, type PhotoOptions } from "@/features/photos/use-photos";
 import { EstimatePanel } from "./Estimate";
+import { PhotoUploader } from "./PhotoUploader";
+import { StepAddress } from "./StepAddress";
+import { StepTime } from "./StepTime";
 import { FinalSummary } from "./FinalSummary";
 import { StepDetail } from "./StepDetail";
 import { StepDetails } from "./StepDetails";
@@ -73,6 +79,8 @@ export interface QuoteFlowProps {
   pricing?: PublicPricing;
   submitter?: InquirySubmitter;
   fetchLive?: typeof fetchLivePricing;
+  /** Injection points for the photo upload in tests. */
+  photoOptions?: Pick<PhotoOptions, "api" | "compress">;
   /** Lets the page shell show its full heading on step 1 and a compact one afterwards. */
   onStepChange?: (step: StepId) => void;
 }
@@ -180,12 +188,12 @@ function pushStepEntry(s: StepId, prev: StepId) {
 }
 function stepFromHistory(): StepId {
   const v = (window.history.state as Record<string, unknown> | null)?.[STEP_KEY];
-  return v === 2 || v === 3 ? v : 1;
+  return STEPS.find((s) => s === v) ?? 1;
 }
 /** The step of the entry before this one (what history.back() would show), or null when unknown. */
 function prevStepFromHistory(): StepId | null {
   const v = (window.history.state as Record<string, unknown> | null)?.[PREV_KEY];
-  return v === 1 || v === 2 || v === 3 ? v : null;
+  return STEPS.find((s) => s === v) ?? null;
 }
 /** Marks the current entry as step 1 with nothing before it (a fresh flow, whatever an earlier visit left here). */
 function resetStepEntry() {
@@ -212,6 +220,7 @@ export function QuoteFlow({
   submitter = inquirySubmitter,
   fetchLive = fetchLivePricing,
   onStepChange,
+  photoOptions,
 }: QuoteFlowProps) {
   const [pricing, setPricing] = useState<PublicPricing>(() => pricingProp ?? getPublicPricing());
   const config = pricing.config;
@@ -221,7 +230,7 @@ export function QuoteFlow({
   const baseTitle = useRef("");
   useEffect(() => {
     if (!baseTitle.current) baseTitle.current = document.title;
-    document.title = `Step ${step} of 3: ${STEP_TITLES[step]} | ${baseTitle.current}`;
+    document.title = `Step ${step} of 5: ${STEP_TITLES[step]} | ${baseTitle.current}`;
     return () => {
       document.title = baseTitle.current;
     };
@@ -233,6 +242,19 @@ export function QuoteFlow({
   const [done, setDone] = useState<SuccessData | null>(null);
   const [token, setToken] = useState("");
   const [tokenResets, setTokenResets] = useState(0);
+  // Starting a photo upload spends the spam-check token; the widget then fetches a fresh one for sending.
+  const tokenRef = useRef("");
+  tokenRef.current = token;
+  const takeToken = useCallback(() => {
+    if (DEMO_MODE) return "";
+    const t = tokenRef.current;
+    if (!t) return null;
+    tokenRef.current = "";
+    setToken("");
+    setTokenResets((n) => n + 1);
+    return t;
+  }, []);
+  const photos = usePhotos({ ...photoOptions, takeToken });
   const [announce, setAnnounce] = useState("");
   const [focusReq, setFocusReq] = useState<{ field: FieldId; n: number; landing: boolean } | null>(
     null,
@@ -283,8 +305,10 @@ export function QuoteFlow({
   const [byAddress, setByAddress] = useState<{ key: string; miles: number; sig: string } | null>(
     null,
   );
+  // Looked up once the address step is done, so the estimate on the service step includes travel.
+  const pastAddress = step > 1;
   useEffect(() => {
-    if (!addressKey || step !== 3) return;
+    if (!addressKey || !pastAddress) return;
     let live = true;
     const t = window.setTimeout(() => {
       const [s, c, z] = JSON.parse(addressKey) as [string, string, string];
@@ -296,7 +320,7 @@ export function QuoteFlow({
       live = false;
       window.clearTimeout(t);
     };
-  }, [addressKey, step]);
+  }, [addressKey, pastAddress]);
   const exact = byAddress && byAddress.key === addressKey ? byAddress : null;
   const view = useMemo(
     () =>
@@ -394,7 +418,7 @@ export function QuoteFlow({
       stepRef.current = s;
       onStepChange?.(s);
       setStep(s);
-      if (s === 3) setFromSummary(false);
+      if (s === 5) setFromSummary(false);
       setStatus((st) => (st.kind === "sending" ? st : { kind: "idle" }));
     },
     [onStepChange],
@@ -501,19 +525,19 @@ export function QuoteFlow({
       requestFocus(first, true);
       return;
     }
-    for (const s of [1, 2] as StepId[]) {
+    for (const s of STEPS.slice(0, -1)) {
       if (s === step) continue;
       if (Object.keys(validateStep(s, form, config)).length) {
         go(s);
         return;
       }
     }
-    go(3);
+    go(5);
   }
 
   /* ----------------------------------------------------------------- polite announcements */
   const announceText = useMemo(
-    () => (step === 1 || !hasService ? "" : `${notices.join(" ")} ${display.announcement}`.trim()),
+    () => (step < 3 || !hasService ? "" : `${notices.join(" ")} ${display.announcement}`.trim()),
     [step, hasService, notices, display.announcement],
   );
   useEffect(() => {
@@ -546,6 +570,7 @@ export function QuoteFlow({
         partnerRef: cleanPartnerRef(partnerRef),
       }),
       ...(exact ? { travel: { miles: exact.miles, sig: exact.sig } } : {}),
+      ...(PHOTO_TOKEN_RE.test(photos.token) ? { photoToken: photos.token } : {}),
     };
     if (firstSent.current?.id !== submissionId.current)
       firstSent.current = { id: submissionId.current, input, data: sentData };
@@ -627,12 +652,14 @@ export function QuoteFlow({
             : "Confirmed with your price",
       contact: form.contactPreference as SuccessData["contact"],
       display,
+      photos: photos.photos.length,
     };
   }
 
   /** Shows the acknowledgment and clears the request (personal details are dropped once it is accepted). */
   function finish(d: SuccessData) {
-    onStepChange?.(3);
+    onStepChange?.(5);
+    photos.reset();
     setDone(d);
     submissionId.current = newSubmissionId();
     firstSent.current = null;
@@ -690,7 +717,7 @@ export function QuoteFlow({
         // Start again from the ZIP, in case the address distance is what no longer matched.
         setByAddress(null);
         const bad = firstInvalidStep(r.form, cfg.config);
-        if (bad && bad.step < 3) {
+        if (bad && bad.step < 5) {
           setErrors(bad.errors);
           go(bad.step);
         }
@@ -702,6 +729,7 @@ export function QuoteFlow({
   function reset() {
     firstSent.current = null;
     setSeparate(false);
+    photos.reset();
     setForm(EMPTY_FORM);
     setErrors({});
     setNotices([]);
@@ -724,7 +752,7 @@ export function QuoteFlow({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (step < 3) {
+    if (step < 5) {
       if (fromSummary) returnToSummary();
       else next();
     } else void send();
@@ -739,8 +767,8 @@ export function QuoteFlow({
     );
 
   // In form order (step by step), however the errors arrived.
-  const errorKeys = ([1, 2, 3] as StepId[]).flatMap((s) => STEP_FIELDS[s].filter((k) => errors[k]));
-  const showAside = desktop && step === 2 && hasService;
+  const errorKeys = STEPS.flatMap((s) => STEP_FIELDS[s].filter((k) => errors[k]));
+  const showAside = desktop && step === 3 && hasService;
   const inlineEstimate = !desktop && hasService ? <EstimatePanel display={display} /> : null;
 
   return (
@@ -760,7 +788,7 @@ export function QuoteFlow({
           className="mx-auto w-full min-w-0 max-w-2xl"
         >
           <p className="eyebrow text-teal-deep" data-testid="step-count">
-            Step {step} of 3
+            Step {step} of 5
           </p>
           <h2
             ref={headingRef}
@@ -808,14 +836,15 @@ export function QuoteFlow({
           {/* Off until the page can hear it: an answer tapped or typed before that would be lost. */}
           <fieldset className="mt-4 min-w-0 step-in" key={step} disabled={!hydrated}>
             {step === 1 && (
-              <StepVehicle
+              <StepAddress
                 form={form}
                 set={patch}
                 errors={errors}
                 requesting={hydrated ? serviceName : ""}
               />
             )}
-            {step === 2 && (
+            {step === 2 && <StepVehicle form={form} set={patch} errors={errors} />}
+            {step === 3 && (
               <StepDetail
                 form={form}
                 set={patch}
@@ -829,14 +858,11 @@ export function QuoteFlow({
                 estimateSlot={inlineEstimate}
               />
             )}
-            {step === 3 && (
+            {step === 4 && <StepTime form={form} set={patch} errors={errors} />}
+            {step === 5 && (
               <div className="space-y-6">
-                <StepDetails
-                  form={form}
-                  set={patch}
-                  errors={errors}
-                  travelText={`${travelNote(config, estimate, zipOk)}${exact ? " Estimated from your address." : ""}`}
-                />
+                <StepDetails form={form} set={patch} errors={errors} />
+                <PhotoUploader state={photos} desktop={desktop} />
                 {change && (
                   <div
                     role="alert"
@@ -849,12 +875,12 @@ export function QuoteFlow({
                     <p className="mt-1 text-slate">
                       {blocked
                         ? "Nothing was sent. Please go back to “Service” and check your choices."
-                        : "Nothing was sent. Your estimate below is updated. Please review it, then send your request again."}
+                        : "Nothing was sent. Your estimate below is updated. Please review it, then book again."}
                     </p>
                     {blocked ? (
                       <button
                         type="button"
-                        onClick={() => go(2)}
+                        onClick={() => go(3)}
                         className={btn({ variant: "outlineLight", className: "mt-3" })}
                       >
                         Back to your detail
@@ -938,7 +964,7 @@ export function QuoteFlow({
                 <ArrowLeft className="size-4" aria-hidden="true" /> Back
               </button>
             )}
-            {step < 3 ? (
+            {step < 5 ? (
               fromSummary ? (
                 <button
                   key="return"
@@ -962,7 +988,15 @@ export function QuoteFlow({
               <button
                 key="send"
                 type="submit"
-                disabled={isSending || needsToken || wait > 0 || closed || blocked || needsReview}
+                disabled={
+                  isSending ||
+                  photos.busy ||
+                  needsToken ||
+                  wait > 0 ||
+                  closed ||
+                  blocked ||
+                  needsReview
+                }
                 aria-busy={isSending}
                 className={btn({ variant: "primary", size: "lg" })}
               >
@@ -977,14 +1011,14 @@ export function QuoteFlow({
                 ) : wait > 0 ? (
                   `Try again in ${wait}s`
                 ) : (
-                  "Send my booking request"
+                  "Book Your Detail"
                 )}
               </button>
             )}
           </div>
-          {step === 3 && (
+          {step === 5 && (
             <p className="mt-3 text-sm text-muted-ink">
-              No payment now. Your cleaning is not booked until Bob confirms it with you.
+              No payment now. Bob confirms the time; your cleaning is not booked until he does.
             </p>
           )}
         </form>
@@ -1004,10 +1038,10 @@ function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void 
   return (
     <nav aria-label="Booking progress" className="mx-auto max-w-2xl">
       <p className="sr-only">
-        Step {step} of 3: {STEP_TITLES[step]}
+        Step {step} of 5: {STEP_TITLES[step]}
       </p>
-      <ol className="grid grid-cols-3 gap-1.5" data-testid="progress">
-        {([1, 2, 3] as StepId[]).map((s) => {
+      <ol className="grid grid-cols-5 gap-1.5" data-testid="progress">
+        {STEPS.map((s) => {
           const state = s < step ? "done" : s === step ? "current" : "todo";
           const inner = (
             <>
@@ -1018,29 +1052,27 @@ function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void 
                 {state === "done" ? <Check className="pop-in size-3" strokeWidth={3} /> : s}
               </span>
               <span
-                className={`min-w-0 text-[0.8rem] leading-tight break-words min-[360px]:text-sm ${state === "current" ? "font-semibold text-ink" : state === "done" ? "text-ink" : "text-muted-ink"}`}
+                className={`min-w-0 text-[0.75rem] leading-tight min-[360px]:text-[0.8rem] sm:text-sm ${state === "current" ? "font-semibold text-ink" : state === "done" ? "text-ink" : "text-muted-ink"}`}
               >
-                {STEP_TITLES[s]}
+                {STEP_SHORT[s]}
                 {state === "done" && <span className="sr-only"> (done, go back to edit)</span>}
               </span>
             </>
           );
+          const box =
+            "flex min-h-11 w-full flex-col items-center justify-center gap-1 sm:flex-row sm:justify-start";
           return (
             <li
               key={s}
               aria-current={state === "current" ? "step" : undefined}
-              className={`border-t-4 transition-colors duration-(--motion-base) ${state === "current" ? "border-ink" : state === "done" ? "border-teal-deep" : "border-line-light"}`}
+              className={`min-w-0 border-t-4 pt-1 transition-colors duration-(--motion-base) ${state === "current" ? "border-ink" : state === "done" ? "border-teal-deep" : "border-line-light"}`}
             >
               {state === "done" ? (
-                <button
-                  type="button"
-                  onClick={() => onBack(s)}
-                  className="flex min-h-11 w-full items-center gap-1.5 text-left"
-                >
+                <button type="button" onClick={() => onBack(s)} className={box}>
                   {inner}
                 </button>
               ) : (
-                <div className="flex min-h-11 items-center gap-1.5">{inner}</div>
+                <div className={box}>{inner}</div>
               )}
             </li>
           );

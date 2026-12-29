@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { Star } from "lucide-react";
+import { Check, Star } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -121,6 +121,34 @@ export function RatingBadge({ tone = "dark" }: { tone?: "dark" | "light" }) {
   );
 }
 
+/** What the service includes, exactly as listed in the content. Nothing shows when nothing is listed. */
+export function Included({ s, limit }: { s: Service; limit?: number }) {
+  const all = s.inclusions.filter((i) => i.trim());
+  if (!all.length) return null;
+  const shown = all.slice(0, limit ?? all.length);
+  return (
+    <div className="mt-3">
+      <ul aria-label={`${s.name} includes`} className="grid gap-1.5 text-sm">
+        {shown.map((inc) => (
+          <li key={inc} className="flex gap-2 text-slate">
+            <Check className="mt-0.5 size-4 shrink-0 text-teal-deep" aria-hidden="true" />
+            {inc}
+          </li>
+        ))}
+      </ul>
+      {all.length > shown.length && (
+        <Link
+          to="/services"
+          hash={s.id}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
+        >
+          See all {all.length} included
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export function ServicePanel({ s }: { s: Service }) {
   // One calm card: equal photo crop, name, one line, price, and one quote button that carries the service.
   return (
@@ -147,6 +175,7 @@ export function ServicePanel({ s }: { s: Service }) {
           </Link>
         </h3>
         <p className="mt-2 text-base leading-snug text-muted-ink">{s.tagline}</p>
+        <Included s={s} limit={5} />
         <div className="mt-auto pt-4">
           <PriceLine s={s} className="font-semibold text-ink" />
           {s.unavailable ? (

@@ -35,6 +35,14 @@ import { addressMiles, signMiles, START_ADDRESS_KEY } from "./travel";
 import { ownerOpportunities } from "./opportunities";
 import { ownerQuotes } from "./quotes";
 import {
+  attachPhotos,
+  createPhotoSession,
+  ownerPhotos,
+  photoRequest,
+  type PhotoAction,
+} from "./photos";
+import { PHOTO_SESSION_SECONDS, PHOTO_TOKEN_RE } from "../../src/shared/photo";
+import {
   findReturning,
   lookupSchema,
   ownerMembers,
@@ -106,6 +114,9 @@ export async function handle(req: Request, env: Env, deps: Deps = {}): Promise<R
         (await publicPlan(env, req.headers.get("x-plan-key") ?? "", deps.now?.() ?? new Date()))
       );
     }
+    const photo = /^\/api\/photos(?:\/(session|list|remove))?$/.exec(path);
+    if (photo && req.method === "POST")
+      return await photos(req, env, deps, (photo[1] ?? "upload") as PhotoAction | "session");
     if (path.startsWith("/api/public/")) {
       const r = await publicScheduling(req, env, deps, path);
       if (r) return r;
@@ -211,6 +222,50 @@ async function verifiedMiles(env: Env, v: QuoteInquiryInput): Promise<number | u
   if (!v.travel) return undefined;
   const a = { street: v.street ?? "", city: v.city ?? "", zip: v.zip ?? "" };
   return (await signMiles(env, a, v.travel.miles)) === v.travel.sig ? v.travel.miles : undefined;
+}
+
+/** Per-address ceilings in one ten-minute window. A computer polls the list while its QR code is open. */
+const PHOTO_LIMITS = { session: 6, upload: 20, remove: 20, list: 200 } as const;
+
+/**
+ * Booking photos: the same gate as a request (enabled, origin, sign-in on staging, rate limit, schema).
+ * Starting a session also needs the spam check; the unguessable token it returns covers the uploads.
+ */
+async function photos(
+  req: Request,
+  env: Env,
+  deps: Deps,
+  action: PhotoAction | "session",
+): Promise<Response> {
+  if (env.SUBMISSIONS_ENABLED !== "true")
+    return reject(503, "submissions_disabled", "Online requests are not enabled yet.");
+  if (!originAllowed(req, env.ALLOWED_ORIGIN)) return fail(403, "origin", "Request not allowed.");
+  if (
+    (env.REQUIRE_ACCESS_FOR_PUBLIC === "true" || env.AUTH_MODE === "session") &&
+    !(await authenticateViewer(req, env, deps.fetcher))
+  )
+    return fail(401, "unauthorized", "Sign-in required.");
+  const ip = req.headers.get("cf-connecting-ip");
+  const limit = { scope: `photo-${action}`, max: PHOTO_LIMITS[action] };
+  if (!(await allowSubmission(env, ip, undefined, limit)))
+    return reject(429, "rate_limited", "Too many tries. Please try again later.", {
+      "Retry-After": String(RATE_RETRY_AFTER_SEC),
+    });
+  const blocked = await schemaGuard(env);
+  if (blocked) return blocked;
+  const nowSec = Math.floor((deps.now?.() ?? new Date()).getTime() / 1000);
+  if (action !== "session") return photoRequest(req, env, action, nowSec);
+  const p = z
+    .object({ turnstileToken: z.string().max(4096).default("") })
+    .strict()
+    .safeParse(await readJson(req, 8 * 1024));
+  if (!p.success) return reject(400, "invalid_input", "The request was not valid.");
+  if ((await verifyTurnstileClass(p.data.turnstileToken, env, ip, deps.fetcher)) !== "ok")
+    return reject(403, "verification_failed", "Spam check failed. Please try again.");
+  return json(
+    { ok: true, token: await createPhotoSession(env, nowSec), expiresIn: PHOTO_SESSION_SECONDS },
+    201,
+  );
 }
 
 /** Phone + first + last name -> last service. Same protections as the request below, with its own limits. */
@@ -383,6 +438,16 @@ async function submitInner(req: Request, env: Env, deps: Deps): Promise<Response
       "conflict",
       "An earlier version of this request was already received. Nothing was changed.",
     );
+  const photoToken = parsed.value.kind === "quote" ? parsed.value.photoToken : undefined;
+  if (photoToken && PHOTO_TOKEN_RE.test(photoToken)) {
+    try {
+      const nowSec = Math.floor((deps.now?.() ?? new Date()).getTime() / 1000);
+      await attachPhotos(env, photoToken, stored.id, nowSec);
+    } catch {
+      // The request IS stored, so this is still a success. A resend of the same request tries again.
+      logClass("photos_not_attached");
+    }
+  }
   if (!stored.duplicate) {
     // Alerts are best-effort and cannot undo the stored inquiry (notify* never throw; allSettled as belt and braces).
     const work = Promise.allSettled([
@@ -521,6 +586,12 @@ async function owner(
     if (!REF.test(id)) return fail(404, "not_found", "Not found.");
     const matches = await findHistory(env, id);
     return matches ? json({ ok: true, matches }) : fail(404, "not_found", "Not found.");
+  }
+  const ph = /^\/api\/owner\/inquiries\/([^/]+)\/photos$/.exec(path);
+  if (ph && method === "GET") {
+    const id = decodeURIComponent(ph[1]!);
+    if (!REF.test(id)) return fail(404, "not_found", "Not found.");
+    return ownerPhotos(env, id);
   }
   const sub = /^\/api\/owner\/inquiries\/([^/]+)\/(partner|link-code)$/.exec(path);
   if (sub) {

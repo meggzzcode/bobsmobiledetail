@@ -29,6 +29,17 @@ const cont = () => click(screen.getByRole("button", { name: /Continue/ }));
 const typeInto = (label: string, v: string) =>
   fireEvent.change(screen.getByLabelText(new RegExp(`^${label}`)), { target: { value: v } });
 
+/** Fills the address step (first in the flow) when it is showing, then picks the vehicle. */
+function vehicle(name: string) {
+  if (screen.queryByLabelText(/^Street address/)) {
+    typeInto("Street address", "12 Sample St");
+    typeInto("City", "Hiram");
+    typeInto("ZIP code", "30141");
+    cont();
+  }
+  click(radio(name));
+}
+
 beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
 });
@@ -66,7 +77,7 @@ describe("phone and email rules are the server's own (client and Worker cannot d
     "(770) 555-01OO",
   ];
   it.each(formats)("accepts %j in the form and in the Worker's schema", (phone) => {
-    expect(validateStep(3, { ...stepThree, phone }, base.config).phone).toBeUndefined();
+    expect(validateStep(5, { ...stepThree, phone }, base.config).phone).toBeUndefined();
     expect(serverPhone(phone)).toBe(true);
     const r = inquirySchema.safeParse({
       kind: "quote",
@@ -82,7 +93,7 @@ describe("phone and email rules are the server's own (client and Worker cannot d
     expect(r.success).toBe(true);
   });
   it.each(bad)("refuses %j in both places, with an accurate message", (phone) => {
-    const e = validateStep(3, { ...stepThree, phone }, base.config).phone;
+    const e = validateStep(5, { ...stepThree, phone }, base.config).phone;
     expect(!!e).toBe(true);
     expect(serverPhone(phone)).toBe(false);
     if (phone.trim()) expect(e).toMatch(/10-digit phone number/);
@@ -124,9 +135,7 @@ describe("estimate wording follows the real calculation state", () => {
       "Estimated subtotal: $145",
       "Travel: To be confirmed",
     ]);
-    expect(d.note).toBe(
-      "Bob will confirm any travel charge and your final price before your appointment.",
-    );
+    expect(d.note).toBe("This is an estimate. Bob confirms travel and your final price.");
     expect(d.rows.some((r) => r.label === "Estimated total")).toBe(false);
   });
   it("travel configured as included is not unknown: a complete total, no 'to be confirmed' travel", () => {
@@ -134,8 +143,7 @@ describe("estimate wording follows the real calculation state", () => {
     expect(d.totalKind).toBe("total");
     expect(d.rows.find((r) => r.key === "travel")?.value).toBe("Included");
     expect(d.rows.at(-1)).toMatchObject({ label: "Estimated total", value: "$145" });
-    expect(d.note).toBe("Bob will confirm your final price before your appointment.");
-    expect(d.note).not.toMatch(/travel/i);
+    expect(d.note).toBe("This is an estimate. Bob confirms travel and your final price.");
   });
   it("a flat travel fee is part of the total, never unknown", () => {
     const d = show({ kind: "flat", cents: 2500 });
@@ -171,7 +179,7 @@ describe("estimate wording follows the real calculation state", () => {
     expect(d.totalKind).toBe("subtotal");
     expect(d.rows.find((r) => r.key === "extra:sample-pet-hair")?.value).toBe("To be confirmed");
     expect(d.note).toBe(
-      "Bob will confirm the remaining charges and your final price before your appointment.",
+      "This is an estimate. Bob confirms travel, the remaining charges and your final price.",
     );
   });
   it("nothing priced: a personalized quote with no figure at all", () => {
@@ -191,13 +199,14 @@ describe("estimate wording follows the real calculation state", () => {
   });
 });
 
-describe("step 1: vehicle examples and the optional make/model", () => {
+describe("vehicle step: examples and the optional make/model", () => {
   it("only SUV / Crossover and Large SUV / Van carry a short example line, from no outside service", () => {
     expect(vehicleExamples("suv")).toMatch(/Crossovers/);
     expect(vehicleExamples("large-suv")).toMatch(/minivans/);
     for (const v of VEHICLES)
       if (v.id !== "suv" && v.id !== "large-suv") expect(vehicleExamples(v.id)).toBe("");
     render(<QuoteFlow />);
+    vehicle("SUV / Crossover");
     expect(screen.getByText(/Crossovers and most five-seat SUVs/)).toBeInTheDocument();
     expect(screen.getByText(/Three-row SUVs, minivans and full-size vans/)).toBeInTheDocument();
     // the example line is a description, not part of the choice's name
@@ -206,14 +215,14 @@ describe("step 1: vehicle examples and the optional make/model", () => {
 
   it("a make/model that sounds like another category never changes the selected pricing category", () => {
     render(<QuoteFlow />);
-    click(radio("SUV / Crossover"));
+    vehicle("SUV / Crossover");
     typeInto("Make and model", "Ford F-150 pickup truck");
     cont();
     click(radio(/Interior Refresh/));
     expect(screen.getByTestId("price-interior-refresh")).toHaveTextContent("$145"); // SUV, not truck
     fireEvent.click(screen.getByRole("button", { name: /Back/ }));
     expect(screen.getByLabelText(/^Make and model/)).toHaveValue("Ford F-150 pickup truck");
-    click(radio("Large SUV / Van"));
+    vehicle("Large SUV / Van");
     expect(screen.getByLabelText(/^Make and model/)).toHaveValue("Ford F-150 pickup truck");
     cont();
     expect(screen.getByTestId("price-interior-refresh")).toHaveTextContent("$175"); // follows the CHOICE
@@ -242,7 +251,7 @@ describe("step 1: vehicle examples and the optional make/model", () => {
 describe("labels and acknowledgment wording", () => {
   it("'Optional extras' appears once, with no second 'Optional' tag", () => {
     render(<QuoteFlow />);
-    click(radio("SUV / Crossover"));
+    vehicle("SUV / Crossover");
     cont();
     click(radio(/Thorough Clean/));
     const extras = screen.getByTestId("extras");
@@ -255,13 +264,11 @@ describe("labels and acknowledgment wording", () => {
       async () => ({ ok: true, mode: "live", reference: "Q-ABCD2345" }) as SubmitOutcome,
     );
     render(<QuoteFlow submitter={{ submit } as InquirySubmitter} />);
-    click(radio("SUV / Crossover"));
+    vehicle("SUV / Crossover");
     cont();
     click(radio(/Interior Refresh/));
     cont();
-    typeInto("Street address", "12 Sample St");
-    typeInto("City", "Hiram");
-    typeInto("ZIP code", "30141");
+    cont();
     typeInto("First name", "Sam");
     typeInto("Last name", "Lee");
     typeInto("Phone number", "(770) 555-0100");
@@ -270,26 +277,15 @@ describe("labels and acknowledgment wording", () => {
     return screen.findByTestId("quote-success");
   }
 
-  it("the photo prompt makes no claim about Bob's text messages and asks for the reference", async () => {
+  it("the sent screen offers one Text Bob line and says Bob confirms the time", async () => {
     const ok = await reachSuccess();
-    expect(ok).toHaveTextContent("Photos help Bob quote accurately.");
-    expect(ok).toHaveTextContent("filled in with your name and reference");
-    expect(ok.textContent).not.toMatch(
-      /has not received|hasn't received|have not received|received your photos|received any photos/i,
-    );
-    expect(screen.getByRole("button", { name: "Copy message" })).toBeInTheDocument();
-  });
-
-  it("offers one Text Bob action here; Call Bob lives in the page footer, not repeated beside it", async () => {
-    await reachSuccess();
+    expect(ok).toHaveTextContent("Not booked until Bob texts you to confirm the time.");
     const actions = [...document.querySelectorAll("a,button")].map(
       (e) => `${e.textContent} ${e.getAttribute("aria-label") ?? ""}`,
     );
-    const texts = actions.filter((t) => /Text Bob/i.test(t));
-    const calls = actions.filter((t) => /Call Bob/i.test(t));
-    expect(texts.length).toBe(2); // "Text Bob photos" and the "not heard back" line
+    expect(actions.filter((t) => /Text Bob/i.test(t))).toHaveLength(1); // the "not heard back" line
     expect(screen.getByTestId("follow-up")).toHaveTextContent("Not heard back within a day?");
-    expect(calls.length).toBe(0); // the compact footer (every quote page, rendered by the shell) carries Call/Text Bob
+    expect(actions.filter((t) => /Call Bob/i.test(t))).toHaveLength(0); // the footer carries it
   });
 
   it("a live success shows the reference the server returned and no demonstration shortcut", async () => {

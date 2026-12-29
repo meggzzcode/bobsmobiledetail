@@ -256,7 +256,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         id: "gallery-limits",
         q: "How many photos can I show?",
         body: [
-          "Up to 12 in the gallery. Each before and after pair counts as 2. Up to 3 can show on the homepage and up to 2 can have a short video. Extra photos are not deleted, they just do not show. “My website” tells you how many of the 12 you are using.",
+          "Up to 12 in the gallery. Each before and after pair counts as 2. Up to 3 can lead the homepage row and up to 2 can have a short video. Extra photos are not deleted, they just do not show. “My website” tells you how many of the 12 you are using.",
         ],
         keywords: "limit twelve video homepage",
       },

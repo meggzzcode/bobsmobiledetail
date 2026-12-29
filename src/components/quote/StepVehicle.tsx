@@ -9,20 +9,10 @@ export interface StepProps {
   errors: FormErrors;
 }
 
-/** Step 1: vehicle category (required) and an optional make/model. Nothing else is asked. */
-export function StepVehicle({
-  form,
-  set,
-  errors,
-  requesting,
-}: StepProps & { requesting?: string }) {
+/** Step 2: vehicle category (required) and an optional make/model. Nothing else is asked. */
+export function StepVehicle({ form, set, errors }: StepProps) {
   return (
     <div className="space-y-8">
-      {requesting && (
-        <p data-testid="requesting" className="text-[0.95rem] text-slate">
-          Requesting: <strong className="font-semibold text-ink">{requesting}</strong>
-        </p>
-      )}
       <fieldset
         data-field="vehicle"
         aria-describedby={errors.vehicle ? "vehicle-err" : "vehicle-hint"}
@@ -42,7 +32,7 @@ export function StepVehicle({
             return (
               <label
                 key={v.id}
-                className={`relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border px-2 py-2.5 text-center transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${checked ? "border-teal-deep bg-stone font-semibold text-ink shadow-[inset_0_0_0_2px_var(--teal-deep)]" : "border-input bg-white text-ink hover:border-ink"} ${v.id === "other" ? "col-span-2 sm:col-span-1" : ""}`}
+                className={`pick relative flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border px-2 py-2.5 text-center transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${checked ? "border-teal-deep bg-stone font-semibold text-ink shadow-[inset_0_0_0_2px_var(--teal-deep)]" : "border-input bg-white text-ink hover:border-ink"} ${v.id === "other" ? "col-span-2 sm:col-span-1" : ""}`}
               >
                 <input
                   type="radio"
@@ -54,7 +44,7 @@ export function StepVehicle({
                   aria-describedby={vehicleExamples(v.id) ? `vehicle-ex-${v.id}` : undefined}
                   className="sr-only"
                 />
-                <span className={checked ? "text-teal-deep" : "text-slate"}>
+                <span className={`scale-125 py-1 ${checked ? "text-teal-deep" : "text-slate"}`}>
                   <Icon />
                 </span>
                 <span className="text-[0.95rem] leading-tight">{v.label}</span>
@@ -69,7 +59,7 @@ export function StepVehicle({
                 {checked && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-teal-deep text-xs text-white"
+                    className="pop-in absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-teal-deep text-xs text-white"
                   >
                     ✓
                   </span>

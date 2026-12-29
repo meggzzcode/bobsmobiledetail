@@ -30,16 +30,13 @@
   "successHeading": "Thanks, {firstName}! Your booking request has been received.",
   "successBody": "Bob will contact you using the information provided to confirm your price and time. Your appointment is not confirmed until you hear directly from Bob.",
   "failureMessage": "We couldn't send your request. Nothing was received. Please try again, or call or text Bob directly.",
-  "photoHint": "Photos help Bob quote accurately. After you send this request you can text them to him in one tap.",
+  "photoHint": "",
   "nextSteps": [
     {
       "text": "Bob reads your request and the details you gave."
     },
     {
       "text": "He contacts you to confirm the details, the final price and a time that suits you."
-    },
-    {
-      "text": "Optional: text him photos with your reference, so he can quote more accurately."
     }
   ],
   "bobNote": ""

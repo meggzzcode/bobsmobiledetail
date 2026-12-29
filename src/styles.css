@@ -434,6 +434,19 @@
   animation: step-in var(--motion-base) var(--ease-out) both;
 }
 
+/* A chosen card lifts a little. Under reduced motion it changes without moving. */
+@media (prefers-reduced-motion: no-preference) {
+  .pick {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+  }
+  .pick:has(:checked) {
+    transform: translateY(-2px);
+  }
+  .pick:active {
+    transform: scale(0.98);
+  }
+}
+
 @keyframes pop-in {
   from {
     transform: scale(0.7);

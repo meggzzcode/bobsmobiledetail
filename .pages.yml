@@ -72,7 +72,7 @@ content:
         type: object
         list:
           max: 12
-        description: "Up to 12 photos including before & after photos (each before & after pair counts as 2). Extra photos are not shown, and nothing is deleted. Up to 3 can be shown on the homepage and up to 2 can have a video."
+        description: "Up to 12 photos including before & after photos (each before & after pair counts as 2). Extra photos are not shown, and nothing is deleted. Up to 3 can lead the homepage row of photos and up to 2 can have a video."
         fields:
           - { name: image, label: "Photo", type: image, required: true }
           - {
@@ -104,7 +104,7 @@ content:
               name: featured,
               label: "Show on homepage",
               type: boolean,
-              description: "Up to 3 photos show on the homepage.",
+              description: "Up to 3 photos come first in the homepage row.",
             }
           - { name: visible, label: "Show on website", type: boolean, default: true }
           - {
@@ -908,7 +908,6 @@ content:
               type: text,
             }
           - { name: primaryCta, label: "Main button text", type: string }
-          - { name: secondaryCta, label: "Second button text", type: string }
       - name: trust
         label: "Short highlights under the top"
         type: object

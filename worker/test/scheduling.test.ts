@@ -1955,6 +1955,6 @@ describe("retention and deletion", () => {
 
   it("health reports the required schema", async () => {
     const h = await owner("GET", "/api/owner/health");
-    expect(h.json.checks.schema).toEqual({ version: 9, required: 9, ok: true });
+    expect(h.json.checks.schema).toEqual({ version: 10, required: 10, ok: true });
   });
 });

@@ -327,7 +327,7 @@ describe("every deployment path runs the schema gate, or is documented as one th
 
 /* ================================================================================ migration chain */
 
-describe("migrations 0001-0009: order, gaps, rollbacks, the version number and existing data", () => {
+describe("migrations 0001-0010: order, gaps, rollbacks, the version number and existing data", () => {
   const files = readdirSync("worker/migrations")
     .filter((f) => f.endsWith(".sql"))
     .sort();
@@ -365,8 +365,8 @@ describe("migrations 0001-0009: order, gaps, rollbacks, the version number and e
      INSERT INTO notification_log (inquiry_id, channel, outcome, detail, at) VALUES ('Q-SEED000${n}','push','sent','201','2026-01-0${n}T00:00:00Z');
      INSERT INTO push_subscriptions (endpoint, p256dh, auth, owner_email, created_at) VALUES ('https://push.example/${n}','p','a','o@example.com','2026-01-0${n}T00:00:00Z');`;
 
-  for (let from = 1; from < 9; from++) {
-    it(`a database at schema ${from} with data keeps every row through ${from + 1}..9`, () => {
+  for (let from = 1; from < REQUIRED_SCHEMA; from++) {
+    it(`a database at schema ${from} with data keeps every row through ${from + 1}..${REQUIRED_SCHEMA}`, () => {
       const db = makeDb(String(from).padStart(4, "0"));
       db.raw.exec(SEED(String(from)));
       for (const f of files.filter((x) => num(x) > from))
@@ -391,7 +391,7 @@ describe("migrations 0001-0009: order, gaps, rollbacks, the version number and e
       if (from >= 1)
         expect(
           (db.raw.prepare("SELECT version FROM schema_meta WHERE id = 1").get() as any).version,
-        ).toBe(9);
+        ).toBe(REQUIRED_SCHEMA);
     });
   }
 
@@ -403,7 +403,9 @@ describe("migrations 0001-0009: order, gaps, rollbacks, the version number and e
         /duplicate column|already exists/i,
       );
     expect((db.raw.prepare("SELECT COUNT(*) n FROM inquiries").get() as any).n).toBe(1);
-    expect((db.raw.prepare("SELECT version FROM schema_meta").get() as any).version).toBe(9);
+    expect((db.raw.prepare("SELECT version FROM schema_meta").get() as any).version).toBe(
+      REQUIRED_SCHEMA,
+    );
   });
 
   it("rolling back 0008, 0007 then 0006 then re-applying all three restores version 8 with the inquiry intact", () => {

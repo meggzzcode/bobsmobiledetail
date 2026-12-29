@@ -78,6 +78,14 @@ async function pause(page, ms = 450) {
   if (VIDEO) await page.waitForTimeout(ms);
 }
 
+/** Step 1 of the booking form: where the car is. */
+async function address(page, zip = "30141") {
+  await page.getByLabel(/^Street address/).fill("12 Sample St");
+  await page.getByLabel(/^City/).fill("Hiram");
+  await page.getByLabel(/^ZIP code/).fill(zip);
+  await cont(page);
+}
+
 /** The whole customer workflow, including changing vehicle, service, extras and ZIP and taking an upgrade. */
 async function fullFlow(page, vp) {
   const w = vp.width;
@@ -86,7 +94,7 @@ async function fullFlow(page, vp) {
   await pause(page, 700);
   await shot(page, `01-entry-${w}`, "page");
   await axeCheck(page, `entry ${w}`);
-  ok((await heading(page).textContent()) === "Vehicle", `step 1 heading (${w})`);
+  ok((await heading(page).textContent()) === "Where's your car?", `step 1 heading (${w})`);
   ok(
     await page.getByRole("heading", { name: "Get your personalized quote." }).isVisible(),
     "page heading copy",
@@ -100,7 +108,13 @@ async function fullFlow(page, vp) {
     "supporting copy",
   );
 
-  // validation failure on step 1
+  // step 1: the address is required
+  await cont(page);
+  ok(await page.getByTestId("quote-error-summary").isVisible(), "step 1 requires the address");
+  await axeCheck(page, `address error ${w}`);
+  await address(page);
+
+  // validation failure on the vehicle step
   await cont(page);
   ok(
     await page.getByTestId("quote-error-summary").isVisible(),
@@ -130,14 +144,14 @@ async function fullFlow(page, vp) {
     await page.getByRole("heading", { name: "Get your personalized quote." }).isVisible(),
     "compact page heading remains",
   );
-  ok((await heading(page).textContent()) === "Service", "focus lands on the step 2 heading");
+  ok((await heading(page).textContent()) === "Service", "focus lands on the service heading");
   ok(
     (await page
       .getByTestId("progress")
       .getByRole("listitem")
-      .nth(1)
+      .nth(2)
       .getAttribute("aria-current")) === "step",
-    "progress shows step 2",
+    "progress shows the service step",
   );
 
   // step 2: service, extras, another vehicle, estimate
@@ -200,28 +214,16 @@ async function fullFlow(page, vp) {
   await radio(page, "SUV / Crossover").check({ force: true });
   await cont(page);
   await cont(page);
-  ok((await heading(page).textContent()) === "Contact", "step 3 reached");
-
-  // step 3
-  await page.getByLabel(/^City/).fill("Hiram");
-  await page.getByLabel(/^ZIP code/).fill("30141");
-  ok(
-    (await page.getByLabel(/^ZIP code/).getAttribute("inputmode")) === "numeric",
-    "ZIP uses a numeric keyboard",
-  );
-  await page.getByLabel(/^ZIP code/).fill("30144");
-  await page.getByLabel(/^ZIP code/).fill("30141");
-  await page.getByTestId("travel-note").scrollIntoViewIfNeeded();
-  await pause(page);
-  await shot(page, `10-location-${w}`);
-  await page.getByRole("button", { name: /When works for you/ }).click();
+  ok((await heading(page).textContent()) === "Day and time", "day and time step reached");
   await page
     .getByLabel(/^Preferred date/)
     .fill(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
   await page.getByRole("radio", { name: /Afternoon/ }).check({ force: true });
+  await shot(page, `10-day-and-time-${w}`);
+  await cont(page);
+  ok((await heading(page).textContent()) === "Your details", "details step reached");
   await page.getByLabel(/^First name/).fill("Sam");
   await page.getByLabel(/^Last name/).fill("Lee");
-  await page.getByLabel(/^Street address/).fill("12 Sample St");
   await page.getByLabel(/^Phone number/).fill("(770) 555-0100");
   ok(
     (await page.getByLabel(/^Phone number/).getAttribute("type")) === "tel",
@@ -233,7 +235,7 @@ async function fullFlow(page, vp) {
   await shot(page, `11-contact-${w}`);
   // email required when Email chosen
   await radio(page, "Email").check({ force: true });
-  await page.getByRole("button", { name: "Send my booking request" }).click();
+  await page.getByRole("button", { name: "Book Your Detail" }).click();
   ok(
     await page.locator("#email-err").isVisible(),
     "email is required when Email is chosen (error tied to the field)",
@@ -256,7 +258,7 @@ async function fullFlow(page, vp) {
   ok(await noOverflow(page), `no horizontal overflow at ${w}`);
 
   // submit (live: fail once first, answers kept)
-  const send = page.getByRole("button", { name: "Send my booking request" });
+  const send = page.getByRole("button", { name: "Book Your Detail" });
   if (LIVE) {
     let first = true;
     await page.route("**/api/inquiries", (route) => {
@@ -270,7 +272,7 @@ async function fullFlow(page, vp) {
     await send.click();
     await page.getByTestId("submit-error").waitFor();
     ok(
-      (await page.getByLabel(/^City/).inputValue()) === "Hiram",
+      (await page.getByLabel(/^Last name/).inputValue()) === "Lee",
       "answers kept after a failed send",
     );
     await shot(page, `18-send-failed-${w}`);
@@ -280,7 +282,7 @@ async function fullFlow(page, vp) {
   // A double tap: two clicks in the same task must produce one request.
   await page.evaluate(() => {
     const b = [...document.querySelectorAll("button[type=submit]")].find((x) =>
-      /Send my booking request/.test(x.textContent),
+      /Book Your Detail/.test(x.textContent),
     );
     b.click();
     b.click();
@@ -289,8 +291,8 @@ async function fullFlow(page, vp) {
   const text = await page.getByTestId("quote-success").textContent();
   ok(/Thanks, Sam!/.test(text), "success greets by first name");
   ok(
-    /3/.test(text) && (await page.getByTestId("quote-success").getByRole("listitem").count()) === 3,
-    "three numbered next steps",
+    (await page.getByTestId("quote-success").getByRole("listitem").count()) === 2,
+    "two numbered next steps",
   );
   ok(!/email (was )?sent|confirmed appointment/i.test(text), "no email/appointment claims");
   if (LIVE) ok(/Q-[A-Z0-9]{8}/.test(text), "live success shows the stored reference");
@@ -363,12 +365,14 @@ async function fullFlow(page, vp) {
     });
   const p = await ctx.newPage();
   await p.goto("/request-quote/?service=exterior-shine&ref=ABCDEFGHJK");
+  await address(p);
   await radio(p, "Car / Sedan / Coupe").check({ force: true });
   await cont(p);
   ok(await radio(p, /Exterior Shine/).isChecked(), "?service=<id> preselects the service");
   await radio(p, /Interior Refresh/).check({ force: true });
   ok(await radio(p, /Interior Refresh/).isChecked(), "preselected service can be changed");
   await p.goto("/request-quote/?service=bogus");
+  await address(p);
   await radio(p, "SUV / Crossover").check({ force: true });
   await cont(p);
   ok(

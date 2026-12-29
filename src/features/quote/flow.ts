@@ -1,5 +1,5 @@
 /**
- * Pure logic of the three-step public quote flow (no React, no I/O). The components in
+ * Pure logic of the five-step public booking flow (no React, no I/O). The components in
  * src/components/quote/ only render what this module computes, so every rule here is unit-tested.
  *
  * Pricing is NEVER computed here: it comes from src/shared/pricing.ts through pricing-client.ts
@@ -34,14 +34,25 @@ import {
 } from "./message";
 import { startingPriceFor, quoteView, type QuoteView } from "./pricing-client";
 
-export type StepId = 1 | 2 | 3;
+export type StepId = 1 | 2 | 3 | 4 | 5;
+export const STEPS: readonly StepId[] = [1, 2, 3, 4, 5];
 /** Key of the history-state entry that marks a quote step (see QuoteFlow and the router's scroll restoration). */
 export const STEP_STATE_KEY = "bmdQuoteStep";
 
 export const STEP_TITLES: Record<StepId, string> = {
-  1: "Vehicle",
-  2: "Service",
-  3: "Contact",
+  1: "Where's your car?",
+  2: "Vehicle",
+  3: "Service",
+  4: "Day and time",
+  5: "Your details",
+};
+/** One-word labels for the progress bar. */
+export const STEP_SHORT: Record<StepId, string> = {
+  1: "Address",
+  2: "Vehicle",
+  3: "Service",
+  4: "Time",
+  5: "Details",
 };
 
 /** Everything the customer has entered. Lives in component state only: never storage, URL or analytics. */
@@ -298,11 +309,11 @@ export function estimateDisplay(
     estimate.unknown.length > 0 && estimate.unknown.every((u) => u === "travel");
   const note =
     totalKind === "total"
-      ? "Bob will confirm your final price before your appointment."
+      ? "This is an estimate. Bob confirms travel and your final price."
       : totalKind === "subtotal"
         ? onlyTravelUnknown
-          ? "Bob will confirm any travel charge and your final price before your appointment."
-          : "Bob will confirm the remaining charges and your final price before your appointment."
+          ? "This is an estimate. Bob confirms travel and your final price."
+          : "This is an estimate. Bob confirms travel, the remaining charges and your final price."
         : "Bob will prepare a personalized quote. No price is estimated here.";
   const announcement =
     totalKind === "total"
@@ -311,29 +322,6 @@ export function estimateDisplay(
         ? `Estimated subtotal ${formatCents(estimate.subtotalCents)}. Some items are to be confirmed.`
         : "Personalized quote. Bob will confirm the price.";
   return { rows, priced: anyPriced, announcement, totalKind, note };
-}
-
-/** A short note about travel for the location step (never a made-up distance or fee). */
-export function travelNote(config: PricingConfig, estimate: Estimate, zipOk: boolean): string {
-  const t = config.travel;
-  if (!config.showPrices) return "Travel charge to be confirmed by Bob.";
-  const guess = t.kind === "mileage" ? "Estimated travel" : "Travel";
-  if (estimate.travel.status === "included")
-    return t.kind === "mileage" ? "Estimated travel: no charge." : "Travel is included.";
-  if (estimate.travel.status === "fee")
-    return `${guess} charge: ${formatCents(estimate.travel.cents ?? 0)}.`;
-  if (t.kind === "mileage") {
-    if (zipOk) return "Travel confirmed with your price.";
-    const inc =
-      t.includedMiles > 0 ? `${t.includedMiles} miles from Hiram, GA included, then ` : "";
-    return `Travel charge to be confirmed by Bob. It is based on distance (${inc}${formatCents(t.perMileCents)} per mile, ${t.basis === "round-trip" ? "round trip" : "one way"}).`;
-  }
-  if (t.kind === "zip") {
-    return zipOk
-      ? "Travel charge to be confirmed by Bob."
-      : "Enter your ZIP code to see any known travel charge.";
-  }
-  return "Travel charge to be confirmed by Bob.";
 }
 
 /* ----------------------------------------------------------------------------------- validation */
@@ -363,26 +351,15 @@ export type FormErrors = Partial<Record<FieldId, string>>;
 
 /** Fields in the order they appear on each step (the first one with an error gets focus). */
 export const STEP_FIELDS: Record<StepId, FieldId[]> = {
-  1: ["vehicle", "makeModel"],
-  2: ["service", "extras", "additionalVehicle", "vehicle2", "makeModel2"],
-  3: [
-    "street",
-    "city",
-    "zip",
-    "date",
-    "time",
-    "firstName",
-    "lastName",
-    "phone",
-    "contactPreference",
-    "email",
-    "notes",
-    "request",
-  ],
+  1: ["street", "city", "zip"],
+  2: ["vehicle", "makeModel"],
+  3: ["service", "extras", "additionalVehicle", "vehicle2", "makeModel2"],
+  4: ["date", "time"],
+  5: ["firstName", "lastName", "phone", "contactPreference", "email", "notes", "request"],
 };
 /** The step a field lives on. Always a NUMBER (an object-key lookup would give "3" and render no step). */
 export const FIELD_STEP = (f: FieldId): StepId =>
-  ([1, 2, 3] as StepId[]).find((s) => STEP_FIELDS[s].includes(f)) ?? 3;
+  STEPS.find((s) => STEP_FIELDS[s].includes(f)) ?? 5;
 
 export const FIELD_LABELS: Record<FieldId, string> = {
   vehicle: "Vehicle type",
@@ -414,9 +391,15 @@ export function validateStep(
 ): FormErrors {
   const e: FormErrors = {};
   if (step === 1) {
-    if (!VEHICLES.some((v) => v.id === f.vehicle)) e.vehicle = "Choose the type of vehicle.";
+    if (!f.street.trim()) e.street = "Enter your street address.";
+    if (!f.city.trim()) e.city = "Enter your city.";
+    if (!f.zip.trim()) e.zip = "Enter your 5-digit ZIP code.";
+    else if (!isZip(f.zip.trim())) e.zip = "Enter a 5-digit ZIP code, like 30141.";
   }
   if (step === 2) {
+    if (!VEHICLES.some((v) => v.id === f.vehicle)) e.vehicle = "Choose the type of vehicle.";
+  }
+  if (step === 3) {
     if (!f.serviceId) e.service = "Choose a service, or “Help me choose”.";
     else if (
       isServiceChosen(f.serviceId) &&
@@ -428,13 +411,11 @@ export function validateStep(
       if (!f.makeModel2.trim()) e.makeModel2 = "Enter the second vehicle's make and model.";
     }
   }
-  if (step === 3) {
-    if (!f.street.trim()) e.street = "Enter your street address.";
-    if (!f.city.trim()) e.city = "Enter your city.";
-    if (!f.zip.trim()) e.zip = "Enter your 5-digit ZIP code.";
-    else if (!isZip(f.zip.trim())) e.zip = "Enter a 5-digit ZIP code, like 30141.";
+  if (step === 4) {
     if (f.date && (!isoToLocalDate(f.date) || f.date < today || f.date > latestPreferredDate()))
       e.date = "Choose today or a future date.";
+  }
+  if (step === 5) {
     if (!f.firstName.trim()) e.firstName = "Enter your first name.";
     if (!f.lastName.trim()) e.lastName = "Enter your last name.";
     if (!f.phone.trim()) e.phone = "Enter your phone number.";
@@ -449,13 +430,13 @@ export function validateStep(
   return e;
 }
 
-/** The first step (1..3) that has a problem, with its errors; null when the whole form is valid. */
+/** The first step that has a problem, with its errors; null when the whole form is valid. */
 export function firstInvalidStep(
   f: QuoteForm,
   config: PricingConfig,
   today?: string,
 ): { step: StepId; errors: FormErrors } | null {
-  for (const s of [1, 2, 3] as StepId[]) {
+  for (const s of STEPS) {
     const errors = validateStep(s, f, config, today);
     if (Object.keys(errors).length) return { step: s, errors };
   }
@@ -601,20 +582,4 @@ export function toPricedInput(
 export function timeText(id: string, windows: readonly TimeWindow[]): string {
   const w = windows.find((x) => x.id === id);
   return w ? `${w.label}${w.id === "flexible" ? "" : ` (${w.range})`}` : "";
-}
-
-/** The pre-filled text message for sending photos. Contains only the reference: no personal details. */
-export function photoMessage(
-  reference: string | undefined,
-  who?: { firstName?: string; vehicle?: string },
-): string {
-  // The reference is what lets Bob match a text from any number to the request in his Manager; the first name
-  // and vehicle are a courtesy so he knows who it is at a glance. Built only when the customer taps the button.
-  const name = who?.firstName?.trim();
-  const vehicle = who?.vehicle?.trim();
-  const intro = name ? `Hi Bob, it's ${name}.` : "Hi Bob,";
-  const of = vehicle ? `my ${vehicle.toLowerCase()}` : "my vehicle";
-  return reference
-    ? `${intro} Here are some photos of ${of} for booking request ${reference}.`
-    : `${intro} Here are some photos of ${of} for my booking request.`;
 }

@@ -74,7 +74,7 @@ describe("MediaNotices", () => {
     const l = mediaNoticeLines(clean({ videosWithheld: 1, featuredExtra: 2 }));
     expect(l[0]).toBe("Only 2 videos can show on your website. 1 video is hidden.");
     expect(l[1]).toBe(
-      "Only 3 photos can show on the homepage. 2 other photos stay in the gallery.",
+      "Only 3 photos can lead the homepage row. 2 other photos keep the usual order.",
     );
   });
   it("tells the owner a new photo is still being prepared", () => {
