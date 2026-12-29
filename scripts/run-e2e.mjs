@@ -26,6 +26,8 @@ const root = (...p) => resolve(...p);
 
 const npmRoot = spawnSync("npm", ["root", "-g"], { encoding: "utf8" }).stdout.trim();
 const env = {
+  // The partner tools are hidden in the real site; the browser tests keep checking them.
+  VITE_SHOW_GROWTH: "true",
   ...process.env,
   NODE_PATH: [process.env.NODE_PATH, npmRoot].filter(Boolean).join(":"),
 };

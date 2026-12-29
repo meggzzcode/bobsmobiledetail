@@ -95,14 +95,6 @@ const record = (who, step, text) => {
 
   // ---------------------------------------------------------------- 1. partnership
   await m.goto("/manager/growth/");
-  await m.getByRole("heading", { level: 1 }).first().waitFor();
-  if ((await m.getByRole("heading", { level: 1, name: "Reviews and referrals" }).count()) > 0) {
-    console.log(
-      "SKIP  partner and community tools are hidden (SHOW_GROWTH in src/config/manager.ts)",
-    );
-    await browser.close();
-    return;
-  }
   await m
     .locator('[data-testid="growth-show-tools"], [data-testid="growth-find"]')
     .first()

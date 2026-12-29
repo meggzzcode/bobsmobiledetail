@@ -106,10 +106,8 @@ const ok = (c, m) => {
   }
 
   // In-app navigation produces the same URL shapes.
-  // The partnership screens are hidden for now (SHOW_GROWTH), so these in-app links are only followed when shown.
-  await page.goto("/manager/growth/?section=partnerships");
-  await page.getByRole("heading", { level: 1 }).first().waitFor();
-  if (mode === "demo" && (await page.locator('a[href*="/manager/partner"]').count())) {
+  if (mode === "demo") {
+    await page.goto("/manager/growth/?section=partnerships");
     await page.locator('a[href*="/manager/partner"]').first().click();
     await page.waitForURL(/\/manager\/partner\/?\?id=/);
     ok(true, `growth -> ${new URL(page.url()).pathname}${new URL(page.url()).search}`);
