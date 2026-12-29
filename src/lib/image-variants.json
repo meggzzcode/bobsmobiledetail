@@ -24,6 +24,16 @@
     "h": 1024,
     "v": [480, 800, 1280]
   },
+  "/demo-assets/hero-foam-suv-narrow.webp": {
+    "w": 1000,
+    "h": 1250,
+    "v": [480, 800]
+  },
+  "/demo-assets/hero-foam-suv-wide.webp": {
+    "w": 1152,
+    "h": 720,
+    "v": [480, 800]
+  },
   "/demo-assets/hero-foam-suv.webp": {
     "w": 1152,
     "h": 1440,
