@@ -116,6 +116,7 @@ export function describeField(field: string, seed = intakeSeed()) {
   if (kind === "caption" && new RegExp(`^${UUID}$`).test(id))
     return { label: `Caption for photo ${id.slice(0, 8)}`, base: "" };
   if (field === "check:google") return { label: "Added me to his Google profile", base: "" };
+  if (field === "link:review") return { label: "His Google review link", base: "" };
   if (field === "check:prices") return { label: "He checked the prices", base: "" };
   if (field === "check:permission") return { label: "Permission to use the photos", base: "" };
   return null;

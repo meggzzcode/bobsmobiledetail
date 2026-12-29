@@ -339,10 +339,9 @@ describe("service completion details", () => {
       completedOn: "",
       notes: "",
     });
-    expect((await patch(id, { completion: null })).status).toBe(200);
-    expect((await getJson(`/api/owner/inquiries/${id}`)).inquiry.completion).toBeNull();
-    expect((await patch(id, { completion: {} })).status).toBe(200);
-    expect((await getJson(`/api/owner/inquiries/${id}`)).inquiry.completion).toBeNull();
+    // once there is a price it cannot be taken away
+    expect((await patch(id, { completion: null })).status).toBe(409);
+    expect((await patch(id, { completion: {} })).status).toBe(409);
   });
 
   it.each([

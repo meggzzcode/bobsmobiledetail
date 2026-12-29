@@ -169,7 +169,7 @@ describe("Help & Support page", () => {
     const cats = await screen.findAllByRole("button", { expanded: false });
     expect(cats.length).toBeGreaterThanOrEqual(6);
     expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
-    const first = screen.getByRole("button", { name: /Customers & quotes/ });
+    const first = screen.getByRole("button", { name: /Customers & prices/ });
     fireEvent.click(first);
     expect(first.getAttribute("aria-expanded")).toBe("true");
     const q = screen.getByRole("button", { name: /Where do I see new inquiries/ });

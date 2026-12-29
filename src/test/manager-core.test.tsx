@@ -19,6 +19,8 @@ import { getOwnerScheduling } from "@/features/scheduling";
 import { resetDemoScheduling } from "@/features/scheduling/demo";
 import { inquirySource, resetManager } from "@/features/manager/store";
 
+vi.mock("@/config/manager", () => ({ SHOW_GROWTH: false, SHOW_VISITS: true }));
+
 // Tuesday, December 8, 2026, 10:00 AM in Georgia. The demo fixtures are built around "today".
 const NOW = new Date("2026-12-08T15:00:00Z");
 const TODAY = "2026-12-08";
@@ -300,7 +302,7 @@ describe("arranging a private appointment", () => {
 });
 
 describe("completing a job", () => {
-  it("saves without an amount: unknown stays unknown, and it leaves the upcoming list", async () => {
+  it("saves the price, and the job leaves the upcoming list", async () => {
     renderManager("/manager");
     const card = await screen.findByRole("article", { name: /Jamie Sample/ });
     fireEvent.click(within(card).getByRole("button", { name: /Complete job/ }));
@@ -310,6 +312,7 @@ describe("completing a job", () => {
       "Exterior Shine",
     );
     const save = screen.getByRole("button", { name: "Save job" });
+    fireEvent.change(screen.getByLabelText("Price, in dollars"), { target: { value: "90" } });
     fireEvent.click(save);
     fireEvent.click(save);
     await screen.findByText("Job saved.");
@@ -317,10 +320,10 @@ describe("completing a job", () => {
       (a) => a.customerName === "Jamie Sample",
     )!;
     expect(done.status).toBe("completed");
-    expect(done.amountCents).toBeNull();
+    expect(done.amountCents).toBe(9000);
     const rec = inquirySource.get(done.inquiryId!)!;
     expect(rec.status).toBe("completed");
-    expect(rec.completion?.amountCents).toBeNull();
+    expect(rec.completion?.amountCents).toBe(9000);
     // a next-wash reminder is offered; choosing one only sets Bob's own follow-up date (nothing is sent)
     fireEvent.click(await screen.findByRole("button", { name: "8 weeks" }));
     expect(await screen.findByTestId("rebook-set")).toHaveTextContent(/Nothing is sent/);
@@ -348,16 +351,17 @@ describe("completing an upcoming job early", () => {
     )!;
     expect(before.status).toBe("confirmed");
     fireEvent.click(screen.getByLabelText(/already done/));
+    fireEvent.change(screen.getByLabelText("Price, in dollars"), { target: { value: "90" } });
     fireEvent.click(screen.getByRole("button", { name: "Save job" }));
     await screen.findByText("Job saved.");
     const after = (await getOwnerScheduling().getSchedule(TODAY, TODAY)).appointments.find(
       (a) => a.customerName === "Taylor Sample",
     )!;
     expect(after.status).toBe("completed");
-    expect(after.amountCents).toBeNull(); // unknown stays unknown
+    expect(after.amountCents).toBe(9000);
     const rec = inquirySource.get(after.inquiryId!)!;
     expect(rec.status).toBe("completed");
-    expect(rec.completion?.amountCents).toBeNull();
+    expect(rec.completion?.amountCents).toBe(9000);
   });
 });
 
@@ -395,7 +399,7 @@ describe("Settings and the bottom bar", () => {
     const labels = within(list)
       .getAllByRole("link")
       .map((a) => a.querySelector("span.font-semibold")?.textContent);
-    expect(labels).toEqual(["Help & Support"]);
+    expect(labels).toEqual(["Help & Support", "Reviews and referrals"]);
     const bar = within(screen.getByRole("navigation", { name: "Business Manager" }));
     expect(bar.getAllByRole("link")).toHaveLength(4);
     expect(bar.getByRole("link", { name: "Website" })).toHaveAttribute("href", "/manager/website");

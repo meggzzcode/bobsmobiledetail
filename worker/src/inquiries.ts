@@ -687,13 +687,13 @@ export async function patchInquiry(
   // A newly chosen stage moves the status along (see statusForStage) unless a status is also given.
   const status =
     d.status ?? (d.partnerStage ? statusForStage(d.partnerStage, cur.status) : undefined);
-  // A completed customer job always has a price: it is what their receipt shows.
-  if (!isPartner) {
-    if (d.completion !== undefined && (status ?? cur.status) === "completed") {
-      if (d.completion?.amount == null) return "needs_price";
-    } else if (status === "completed" && cur.status !== "completed") {
-      if (cur.completed_amount_cents === null) return "needs_price";
-    }
+  // A completed customer job always has a price (it is what their receipt shows): completing needs one, and an
+  // edit cannot take it away.
+  if (!isPartner && (status ?? cur.status) === "completed") {
+    const amount = d.completion === undefined ? undefined : (d.completion?.amount ?? null);
+    const kept = cur.completed_amount_cents !== null;
+    if (cur.status !== "completed" ? amount == null && !kept : amount === null && kept)
+      return "needs_price";
   }
   if (status !== undefined) set("status", status);
   if (d.note !== undefined) set("owner_note", d.note);

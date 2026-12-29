@@ -155,7 +155,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         q: "How do I finish a job and record what I was paid?",
         steps: [
           "After the job starts, tap “Complete job” on the appointment.",
-          "Enter “Amount charged, in dollars”. Leave it empty if you do not know yet. Empty never means zero dollars.",
+          "Enter “Price, in dollars”. A price is needed to finish a job: the customer’s receipt shows it.",
           "Tap “Save job”.",
         ],
         note: "An agreed price is not counted as money earned until you complete the job and record what you charged.",

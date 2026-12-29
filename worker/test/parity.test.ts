@@ -128,7 +128,7 @@ describe("demo store parity with the Worker", () => {
       c: wa.completedCount,
       r: wa.revenueCents,
     });
-    expect(wa.revenueCents).toBe(12550);
+    expect(wa.revenueCents).toBe(13550);
     // filters
     const ws = (await call("GET", "/api/owner/inquiries?filter=dated&limit=25")).body;
     const ds = searchLocal(inquirySource.list(), { q: "", filter: "dated", kind: "all" });

@@ -8,6 +8,8 @@ import { resetManager } from "@/features/manager/store";
 import { matchesInquiryFilter } from "@/features/manager/types";
 import { inquiryMatches } from "@/shared/inquiry-filters";
 
+vi.mock("@/config/manager", () => ({ SHOW_GROWTH: false, SHOW_VISITS: true }));
+
 // Tuesday, December 8, 2026, 10:00 AM in Georgia.
 const NOW = new Date("2026-12-08T15:00:00Z");
 

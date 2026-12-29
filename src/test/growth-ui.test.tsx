@@ -4,6 +4,8 @@ import { demoOwnerScheduling as owner } from "@/features/scheduling/demo";
 import { CLOSED_TEXT } from "@/features/toolkit/promo/wording";
 import { freezeClock, renderAt, unfreezeClock } from "./growth-helpers";
 
+vi.mock("@/config/manager", () => ({ SHOW_GROWTH: true, SHOW_VISITS: true }));
+
 beforeEach(() => freezeClock());
 afterEach(() => unfreezeClock());
 

@@ -129,7 +129,7 @@ describe("send a friend", () => {
         contactPreference: "text",
         vehicle: "suv",
         location: "30141",
-        serviceId: "help-me-choose",
+        concern: "pet-hair",
         friendCode,
       },
     });
@@ -143,7 +143,9 @@ describe("send a friend", () => {
 
   it("gives the friend their first job, then the referrer one job, each once", async () => {
     const c = await code();
-    const friend = (await book(c, "(770) 555-0123")).json.reference as string;
+    const booked = await book(c, "(770) 555-0123");
+    expect(booked.text).toContain("Q-");
+    const friend = booked.json.reference as string;
     expect(await reward(friend)).toMatchObject({ kind: "friend", otherFirstName: "Sam" });
     expect(await reward("Q-AAAAAAAA")).toBeNull(); // not until the friend's job is done
     raw().exec(

@@ -5,6 +5,7 @@ import type { ReceiptStatusDto, VisitReceiptDto } from "../../src/shared/receipt
 import { fail, json, readJson } from "./http";
 import { addOns, memberRow, planStatus } from "./members";
 import { reviewUrl } from "./opportunities";
+import reviews from "../../src/content/reviews.json";
 import { discountOn, referralCode } from "./referrals";
 import { hashToken } from "./photos";
 import type { Env } from "./types";
@@ -20,6 +21,12 @@ interface JobRow {
   completed_on: string | null;
   updated_at: string;
   vehicle: string | null;
+}
+
+/** Bob's review link if set, else the "View on Google" listing the public site already links to. */
+function receiptReviewUrl(env: Env): string {
+  const set = (env.GOOGLE_REVIEW_URL ?? "").trim();
+  return /^https:\/\//i.test(set) ? set : reviewUrl() || reviews.sourceUrl;
 }
 
 /** The job behind a record: only while it is completed. */
@@ -128,7 +135,7 @@ export async function publicVisitReceipt(env: Env, token: string, now: Date): Pr
     service: found.completed_service || "Mobile detail",
     vehicle: found.vehicle || parse(found.details).makeModel || VEHICLE_WORDS[added.vehicle] || "",
     priceCents: found.completed_amount_cents,
-    reviewUrl: reviewUrl(),
+    reviewUrl: receiptReviewUrl(env),
     friendCode: await referralCode(env, found.id),
     discountPercent: await discountOn(env, found.id),
     plan: member ? await planStatus(env, member, now) : null,

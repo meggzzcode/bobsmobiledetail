@@ -1316,6 +1316,7 @@ describe("completion and partnership revenue", () => {
     await requestSlot(cid, visit.publicId, 0);
     const id = one("SELECT id FROM appointments").id;
     const early = await owner("POST", `/api/owner/appointments/${id}/complete`, {
+      amountCents: 100,
       idempotencyKey: uid(),
     });
     expect(early.status).toBe(409);
@@ -1412,6 +1413,7 @@ describe("completion and partnership revenue", () => {
       priv({ localDate: "2026-12-19", inquiryId: inq, newCustomer: undefined }),
     );
     await owner("POST", `/api/owner/appointments/${b.json.appointment.id}/complete`, {
+      amountCents: 5000,
       idempotencyKey: uid(),
     });
     expect(count("inquiries")).toBe(2);
@@ -1954,6 +1956,6 @@ describe("retention and deletion", () => {
 
   it("health reports the required schema", async () => {
     const h = await owner("GET", "/api/owner/health");
-    expect(h.json.checks.schema).toEqual({ version: 11, required: 11, ok: true });
+    expect(h.json.checks.schema).toEqual({ version: 12, required: 12, ok: true });
   });
 });

@@ -195,7 +195,7 @@ describe("estimate wording follows the real calculation state", () => {
     });
     expect(d.totalKind).toBe("none");
     expect(d.rows.some((r) => /Estimated/.test(r.label))).toBe(false);
-    expect(d.note).toMatch(/personalized quote/);
+    expect(d.note).toMatch(/text you a price/);
   });
 });
 
@@ -279,7 +279,7 @@ describe("labels and acknowledgment wording", () => {
 
   it("the sent screen offers one Text Bob line and says Bob confirms the time", async () => {
     const ok = await reachSuccess();
-    expect(ok).toHaveTextContent("Not booked yet. Bob texts you to agree a time.");
+    expect(ok).toHaveTextContent("Not booked yet. Bob texts you to lock in your time.");
     const actions = [...document.querySelectorAll("a,button")].map(
       (e) => `${e.textContent} ${e.getAttribute("aria-label") ?? ""}`,
     );

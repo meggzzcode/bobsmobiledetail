@@ -255,6 +255,24 @@ export const INTAKE_SCRIPT =
     ]);
   }
 
+  function reviewBlock() {
+    var head = el("h2", {}, [el("span", { class: "badge", text: "New" })]);
+    head.appendChild(document.createTextNode("Send me your review link"));
+    var box = el("input", { type: "text", inputmode: "url", maxlength: "500", placeholder: "Paste the link here" });
+    box.value = now("link:review", "");
+    box.addEventListener("input", function () { set("link:review", box.value); });
+    return el("section", { class: "news" }, [
+      head,
+      el("p", { text: "So the button on your customers' receipts opens straight to leaving you a review." }),
+      el("ol", {}, [
+        el("li", { text: "Signed in to Google, search your business name and open your Business Profile." }),
+        el("li", { text: "Tap Ask for reviews (it may say Get more reviews)." }),
+        el("li", { text: "Tap Copy, then paste it below." })
+      ]),
+      el("label", { text: "Your review link" }, [box])
+    ]);
+  }
+
   function render(state) {
     var seed = state.seed;
     values = state.fields;
@@ -263,6 +281,7 @@ export const INTAKE_SCRIPT =
     photos = state.photos.slice();
     app.textContent = "";
     if (values["check:google"] !== "yes") app.appendChild(googleBlock(state.googleEmail));
+    if (!values["link:review"]) app.appendChild(reviewBlock());
     var priced = seed.services.concat(seed.extras);
     var fresh = priced.filter(isNew).map(function (i) { return priceBlock(seed, i); })
       .concat(seed.services.filter(isNew).map(includeBlock))
@@ -285,6 +304,7 @@ export const INTAKE_SCRIPT =
     ]));
     photos.forEach(function (id) { photoCard(id); });
     if (values["check:google"] === "yes") app.appendChild(googleBlock(state.googleEmail));
+    if (state.fields["link:review"]) app.appendChild(reviewBlock());
     count();
     doneButton.hidden = false;
     say(doneRound ? "You can change anything, any time." : "Saves as you go.");

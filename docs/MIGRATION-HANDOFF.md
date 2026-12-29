@@ -675,6 +675,8 @@ UPDATE schema_meta SET version = 12 WHERE id = 1;
 
 Rollback: `worker/migrations/rollback/0012_down.sql` (receipt and friend links stop working). Deploy a Worker built for schema 11 BEFORE rolling the database back.
 
+Optional review link for the receipt page: `secret put GOOGLE_REVIEW_URL` with the same command (unset, the button opens the public Google listing).
+
 Optional Worker setting for Bob's private drop-off page: `npx wrangler@4.170.0 secret put GOOGLE_INVITE_EMAIL -c worker/wrangler.staging.toml` (the address he invites to his Google profile; unset, the page says "the email I'll text you").
 
 ## Pre-deployment schema gate (Workers Builds) — FAILS CLOSED

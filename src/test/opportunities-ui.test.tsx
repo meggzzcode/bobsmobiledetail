@@ -61,7 +61,7 @@ describe("Customer opportunities page", () => {
     const casey = await cardFor("Casey Demoson");
     expect(within(casey).getByRole("button", { name: "Email Casey Demoson" })).toBeInTheDocument();
     expect(within(casey).queryByRole("button", { name: /^(Call|Text)/ })).toBeNull();
-    expect(within(casey).getByText(/Your quote/)).toBeInTheDocument();
+    expect(within(casey).getByText(/Your price/)).toBeInTheDocument();
   });
 
   it("multi-reason customers are one card with the other reason as a short line", async () => {

@@ -174,6 +174,7 @@ describe("Pages-style _redirects emulation (synthetic output)", () => {
   it("no rule is a splat and every rule needs a trailing slash (or the literal status word)", () => {
     for (const r of parseRedirects(redirects)) {
       expect(r.from.includes("*"), r.from).toBe(false);
+      if (r.status === 301) continue; // a moved page (/request-quote)
       expect(r.status).toBe(200);
       expect(r.from.endsWith("/") || r.from === "/community/status", r.from).toBe(true);
     }

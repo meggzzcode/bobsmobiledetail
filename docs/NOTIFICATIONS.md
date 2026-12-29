@@ -4,7 +4,7 @@ Two optional alerts tell the owner "something is waiting". Both are best-effort 
 
 ## Web Push (owner phone) — how it actually works
 
-Implemented in `worker/src/push.ts`, standard Web Push (RFC 8030) with VAPID (RFC 8292) on WebCrypto. The Worker sends a **payload-less** "tickle" (empty body, `TTL: 86400`, `Urgency: normal`) to every subscription in `push_subscriptions`; it signs an ES256 JWT with the VAPID private key (audience = the push service origin, expiry 12 h). Because there is no payload, **no customer data ever transits a push service**. The service worker (`public/manager/sw.js`) shows FIXED generic wording on the lock screen: title "New detailing quote request", body "A new customer inquiry is waiting. Tap to review the details." Tapping opens `/manager/inquiries/?filter=new`, which is behind sign-in. Dead subscriptions (404/410) are deleted; other failures count up and the subscription is dropped after 5. Delivery results (sent/failed counts, no personal data) go to `notification_log`.
+Implemented in `worker/src/push.ts`, standard Web Push (RFC 8030) with VAPID (RFC 8292) on WebCrypto. The Worker sends a **payload-less** "tickle" (empty body, `TTL: 86400`, `Urgency: normal`) to every subscription in `push_subscriptions`; it signs an ES256 JWT with the VAPID private key (audience = the push service origin, expiry 12 h). Because there is no payload, **no customer data ever transits a push service**. The service worker (`public/manager/sw.js`) shows FIXED generic wording on the lock screen: title "New booking request", body "A new customer inquiry is waiting. Tap to review the details." Tapping opens `/manager/inquiries/?filter=new`, which is behind sign-in. Dead subscriptions (404/410) are deleted; other failures count up and the subscription is dropped after 5. Delivery results (sent/failed counts, no personal data) go to `notification_log`.
 
 ### The exact names the code reads
 
@@ -42,7 +42,7 @@ Generate separate keys for staging and for production. Never reuse them, never g
 1. On the phone, open the site's `/manager/` address and sign in. iPhone/iPad: first **Share > Add to Home Screen** and open the app from the Home Screen (Web Push on iOS requires that; the minimum iOS version is UNCONFIRMED here, use a current iOS).
 2. **More > Notifications > Turn on notifications** and allow the permission prompt.
 3. From a different device or browser, submit a test quote on the public site (fictional details on staging).
-4. A notification titled "New detailing quote request" with the generic body should arrive, and the inquiry shows as **New** in the Manager. Tapping it opens the Inquiries list after sign-in.
+4. A notification titled "New booking request" with the generic body should arrive, and the inquiry shows as **New** in the Manager. Tapping it opens the Inquiries list after sign-in.
 5. If nothing arrives: the inquiry is still stored (check the Manager). Check `pushConfigured` in the health report, check `notification_log` (D1 console: `SELECT channel, outcome, detail, at FROM notification_log ORDER BY id DESC LIMIT 5;` — `skipped/disabled` means `PUSH_ENABLED` or a key is missing; `failed` means the push service refused it), and re-enroll the phone.
 
 ### Rotating or replacing keys

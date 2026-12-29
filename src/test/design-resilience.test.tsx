@@ -63,6 +63,8 @@ import { Route as PartnersRoute } from "@/routes/partnerships";
 import { BeforeAfter, canShowComparison } from "@/components/site/BeforeAfter";
 import * as real from "@/content";
 
+vi.mock("@/config/manager", () => ({ SHOW_GROWTH: true, SHOW_VISITS: true }));
+
 const svc = (o: Partial<Service> & { id: string }): Service => ({
   name: o.id,
   visible: true,

@@ -28,6 +28,8 @@ import { inquirySource, resetManager, setStatus } from "@/features/manager/store
 import { FILTERS, HIDDEN_FILTERS, STATUS_LABELS } from "@/features/manager/types";
 import { demoOwnerQuotes } from "@/features/quote/owner-quote";
 
+vi.mock("@/config/manager", () => ({ SHOW_GROWTH: false, SHOW_VISITS: true }));
+
 // Tuesday, December 8, 2026, 10:00 AM in Georgia.
 const NOW = new Date("2026-12-08T15:00:00Z");
 const TODAY = "2026-12-08";
@@ -367,15 +369,22 @@ describe("N-08 the job-saved confirmation echoes what was recorded", () => {
     const card = await screen.findByRole("article", { name: /Jamie Sample/ });
     fireEvent.click(within(card).getByRole("button", { name: /Complete job/ }));
     await screen.findByRole("dialog");
-    if (amount) fill("Amount charged, in dollars (optional)", amount);
+    fill("Price, in dollars", amount);
     fireEvent.click(screen.getByRole("button", { name: "Save job" }));
     return screen.findByTestId("complete-recorded");
   };
-  it("Recorded $150.00", async () => {
-    expect(await complete("150")).toHaveTextContent("Recorded $150.00.");
+  it("Price: $150", async () => {
+    expect(await complete("150")).toHaveTextContent(/Price: \$150/);
   });
-  it("No amount recorded.", async () => {
-    expect(await complete("")).toHaveTextContent("No amount recorded.");
+  it("will not save a job without a price", async () => {
+    renderManager("/manager");
+    const card = await screen.findByRole("article", { name: /Jamie Sample/ });
+    fireEvent.click(within(card).getByRole("button", { name: /Complete job/ }));
+    await screen.findByRole("dialog");
+    fill("Price, in dollars", "");
+    fireEvent.click(screen.getByRole("button", { name: "Save job" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter the price for this job.");
+    expect(screen.queryByTestId("complete-recorded")).toBeNull();
   });
 });
 

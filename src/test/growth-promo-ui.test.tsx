@@ -4,6 +4,8 @@ import { DEMO_FIXTURE_COMMUNITY_ID } from "@/features/scheduling/demo";
 import { addInquiry, inquirySource } from "@/features/manager/store";
 import { freezeClock, renderAt, unfreezeClock } from "./growth-helpers";
 
+vi.mock("@/config/manager", () => ({ SHOW_GROWTH: true, SHOW_VISITS: true }));
+
 vi.mock("@/config/runtime", async (orig) => ({
   ...(await orig<typeof import("@/config/runtime")>()),
   SITE_URL: "https://www.example.org",

@@ -492,6 +492,14 @@ describe("every /api/owner route is closed to the staging reviewer and to anonym
   /** Every owner route in the Worker (method, path). A new route must be added here (checked below). */
   const ROUTES: [string, string][] = [
     ["GET", "/api/owner/me"],
+    ["GET", "/api/owner/nudges"],
+    ["POST", "/api/owner/nudges"],
+    ["DELETE", `/api/owner/nudges/${Q}`],
+    ["GET", `/api/owner/referrals/${Q}`],
+    ["PUT", `/api/owner/referrals/${Q}`],
+    ["GET", `/api/owner/receipts/${Q}`],
+    ["PUT", `/api/owner/receipts/${Q}`],
+    ["DELETE", `/api/owner/receipts/${Q}`],
     ["GET", "/api/owner/toolkit"],
     ["GET", "/api/owner/health"],
     ["GET", "/api/owner/settings"],

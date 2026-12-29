@@ -31,6 +31,8 @@ export interface Env {
   INTAKE_EXPIRES?: string;
   /** The address Bob invites to his Google profile (a Worker setting, never in the repo). */
   GOOGLE_INVITE_EMAIL?: string;
+  /** Bob's "Ask for reviews" link for the receipt page. Unset: the toolkit link, else the public Google listing. */
+  GOOGLE_REVIEW_URL?: string;
   /** Mirror of VITE_STAGING_SHOW_PRICES for the staging Worker ("false" hides prices). Ignored in production. */
   STAGING_SHOW_PRICES?: string;
   /** Workers Static Assets binding (staging). */

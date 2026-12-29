@@ -7,6 +7,7 @@ import { getPublicVisit } from "@/features/members";
 import { formatLocalDateLong } from "@/features/scheduling";
 import type { VisitReceiptDto } from "@/shared/receipt";
 import { formatCents } from "@/shared/pricing";
+import reviews from "@/content/reviews.json";
 import { REFERRAL_PERCENT } from "@/shared/referral";
 
 export const Route = createFileRoute("/my-visit")({
@@ -27,7 +28,7 @@ const SAMPLE: VisitReceiptDto = {
   service: "Interior Refresh",
   vehicle: "SUV",
   priceCents: 15000,
-  reviewUrl: "",
+  reviewUrl: reviews.sourceUrl,
   friendCode: "sample12",
   discountPercent: null,
   plan: null,
