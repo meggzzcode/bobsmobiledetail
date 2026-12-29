@@ -27,10 +27,11 @@ SELECT
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'opportunity_state') AS has_0008,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'memberships') AS has_0009,
   (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'inquiry_photos') AS has_0010,
+  (SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'intake_fields') AS has_0011,
   (SELECT count(*) FROM inquiries) AS inquiry_rows;
 ```
 
-`has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007`, `has_0008`, `has_0009`, `has_0010` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
+`has_0003`, `has_0004`, `has_0005`, `has_0006`, `has_0007`, `has_0008`, `has_0009`, `has_0010`, `has_0011` are 1 when that migration is already applied. Apply only the missing ones, **in number order** (0001 and 0002 are the base tables and are assumed present). Write down `inquiry_rows`.
 
 ## How to apply (preferred: Wrangler's migration runner; console paste is a fallback)
 
@@ -572,9 +573,63 @@ SELECT count(*) AS photo_rows FROM inquiry_photos;                           -- 
 
 Rollback: `worker/migrations/rollback/0010_down.sql` (DESTROYS every customer photo; requests stay). Deploy a Worker built for schema 9 BEFORE rolling the database back.
 
+## Migration 0011 — owner intake page (schema version 11)
+
+Adds `intake_fields`, `intake_history`, `intake_photos` and `intake_state` for the staging-only pages `/bob-intake` (the owner's link) and `/intake-review` (signed-in staging owner). No existing table, column or row is changed. **Order: apply 0011 BEFORE deploying the Worker that needs it** (a schema-11 Worker answers 503 `schema_outdated` until then).
+
+SQL (the exact contents of `worker/migrations/0011_intake.sql`):
+
+```sql
+-- The owner's pre-launch intake page (/bob-intake, STAGING only): answers and photos, with full history.
+-- ADDITIVE and backward compatible: four new tables, nothing existing is changed. Nothing is published from them.
+-- Apply (only with the owner's go-ahead): wrangler d1 migrations apply <database> --remote
+-- Rollback: worker/migrations/rollback/0011_down.sql
+CREATE TABLE intake_fields (
+  field       TEXT PRIMARY KEY,
+  label       TEXT NOT NULL,
+  value       TEXT NOT NULL,
+  updated_at  INTEGER NOT NULL            -- unix seconds
+);
+
+-- Append only: every change, so nothing is overwritten silently.
+CREATE TABLE intake_history (
+  seq     INTEGER PRIMARY KEY AUTOINCREMENT,
+  at      INTEGER NOT NULL,
+  round   INTEGER NOT NULL,
+  kind    TEXT NOT NULL CHECK (kind IN ('set', 'photo_added', 'photo_removed', 'done')),
+  field   TEXT NOT NULL,                  -- field name, or the photo id
+  old     TEXT NOT NULL DEFAULT '',
+  new     TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE intake_photos (
+  id          TEXT PRIMARY KEY,
+  data        TEXT NOT NULL,              -- base64 JPEG without metadata
+  round       INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL,
+  removed_at  INTEGER                     -- removed photos are kept, only hidden from him
+);
+
+CREATE TABLE intake_state (
+  key    TEXT PRIMARY KEY,                -- done_at, done_round, reviewed_seq
+  value  INTEGER NOT NULL
+);
+
+UPDATE schema_meta SET version = 11 WHERE id = 1;
+```
+
+Rollback: `worker/migrations/rollback/0011_down.sql` (DESTROYS the intake answers, history and photos; export them first). Deploy a Worker built for schema 10 BEFORE rolling the database back.
+
+After deploying to staging:
+
+1. `node scripts/make-intake-link.mjs <file outside the repository>` sets the two Worker secrets and writes the link to that file (valid 90 days; `--days n` to change). `--renew` instead of a file extends the current link.
+2. Review on `/intake-review`, or `node scripts/export-intake.mjs <folder outside the repository>` (read only).
+3. To ask for something new, add it to `worker/src/intake-items.ts` with the next round number and publish staging.
+4. To switch the link off: `npx wrangler@4.170.0 secret delete INTAKE_TOKEN_HASH -c worker/wrangler.staging.toml`.
+
 ## Pre-deployment schema gate (Workers Builds) — FAILS CLOSED
 
-`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts` (currently 10). It runs as the first build step and again right before `wrangler deploy`, so a failure stops the release and **the previous Worker stays live** instead of a new Worker being activated against a database it cannot use. (The Worker's own runtime guard, rule 4, is only the backstop for unsupported routes.)
+`scripts/check-schema-gate.mjs` reads the REAL database's `schema_meta.version` through the Cloudflare D1 REST API (read-only `SELECT`, plain `fetch`, no dependencies) and exits non-zero when it is lower than `REQUIRED_SCHEMA` in `worker/src/schema.ts` (currently 11). It runs as the first build step and again right before `wrangler deploy`, so a failure stops the release and **the previous Worker stays live** instead of a new Worker being activated against a database it cannot use. (The Worker's own runtime guard, rule 4, is only the backstop for unsupported routes.)
 
 **Strict is the default.** The gate fails (never skips, never warns-and-continues) on: missing credentials, a target it cannot identify (placeholder or malformed `database_id`), an environment that names a different database/account than the Wrangler file, an unreachable or refusing API, a version it cannot establish, an incompatible (older) schema, and a leftover `GATE_SOFT_FAIL`. The single opt-out, `GATE_ALLOW_UNVERIFIED=true` / `--allow-unverified`, is for LOCAL builds without credentials only, prints a loud banner and is refused whenever `CI` or `WORKERS_CI` is set. The previous "missing credentials = warning and exit 0 unless `GATE_STRICT`" behaviour no longer exists. The complete table of conditions and exit codes, the exact commands and the supported Workers Builds configuration are in `docs/HOSTED-ACCEPTANCE.md` section 3 (the one checklist).
 

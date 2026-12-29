@@ -26,6 +26,9 @@ export interface Env {
   SESSION_SECRET?: string;
   OWNER_KEY_HASH?: string;
   REVIEWER_KEY_HASH?: string;
+  /** Staging intake page: SHA-256 hex of the link token, and its last valid day (YYYY-MM-DD). */
+  INTAKE_TOKEN_HASH?: string;
+  INTAKE_EXPIRES?: string;
   /** Mirror of VITE_STAGING_SHOW_PRICES for the staging Worker ("false" hides prices). Ignored in production. */
   STAGING_SHOW_PRICES?: string;
   /** Workers Static Assets binding (staging). */

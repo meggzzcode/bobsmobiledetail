@@ -150,6 +150,7 @@ describe("migration 0005 on a database at schema 0004", () => {
     db.raw.exec(readFileSync("worker/migrations/0008_opportunities.sql", "utf8"));
     db.raw.exec(readFileSync("worker/migrations/0009_memberships.sql", "utf8"));
     db.raw.exec(readFileSync("worker/migrations/0010_request_photos.sql", "utf8"));
+    db.raw.exec(readFileSync("worker/migrations/0011_intake.sql", "utf8"));
 
     // search finds old records by name, org, email, phone
     const ids = async (q: string) =>

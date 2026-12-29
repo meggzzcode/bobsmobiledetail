@@ -6,6 +6,7 @@
 import { parseCommunityPath } from "../../src/shared/community-paths";
 import { buildCsp } from "../../scripts/lib/csp.mjs";
 import { handle, type Deps } from "./index";
+import { intakeFetch, isIntakePath, isReviewPath, reviewFetch } from "./intake";
 import { purgeExpired } from "./inquiries";
 import {
   clearCookie,
@@ -114,6 +115,9 @@ export async function stagingFetch(req: Request, env: Env, deps: Deps = {}): Pro
   const ip = req.headers.get("cf-connecting-ip");
   const sameOrigin = req.headers.get("origin") === env.ALLOWED_ORIGIN;
 
+  // The one page outside the sign-in: the owner's intake form, with its own link token (worker/src/intake.ts).
+  if (isIntakePath(path)) return intakeFetch(req, env);
+
   if (path === "/staging/login") {
     if (req.method === "GET") return loginPage("", safeNext(url.searchParams.get("next")));
     if (req.method !== "POST") return text(405, "Method not allowed.");
@@ -170,6 +174,8 @@ export async function stagingFetch(req: Request, env: Env, deps: Deps = {}): Pro
   }
   if (path.startsWith("/api/")) return withHeaders(await handle(req, env, deps));
   if (needsOwner(path) && role !== "owner") return text(403, "Owner access required.");
+  if (isReviewPath(path))
+    return role === "owner" ? reviewFetch(req, env) : text(403, "Owner access required.");
   if (req.method !== "GET" && req.method !== "HEAD") return text(405, "Method not allowed.");
   if (isCommunityShellPath(path))
     return withHeaders(await serveCommunityShell(req, env.ASSETS, url));
