@@ -194,7 +194,10 @@ async function openReferral(page) {
       ),
     );
     await page.getByRole("button", { name: /Try again/ }).click();
-    await page.getByText(/has been received/i).waitFor();
+    await page
+      .getByText(/Booking request sent/i)
+      .first()
+      .waitFor();
     const ref = (await page.getByText(/Your reference/).textContent()).match(/Q-[A-Z0-9]{8}/)?.[0];
     ok(!!ref, `success only after storage, with reference ${ref}`);
     ok(
@@ -513,7 +516,10 @@ async function openReferral(page) {
       ),
       send2.click(),
     ]);
-    await page.getByText(/has been received/i).waitFor();
+    await page
+      .getByText(/Booking request sent/i)
+      .first()
+      .waitFor();
     return { body: JSON.parse(req.postData()), reply: await resp.json() };
   };
   const viaLink = await submitQuote(

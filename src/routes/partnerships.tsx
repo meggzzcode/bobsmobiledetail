@@ -633,7 +633,9 @@ function PartnershipsPage() {
                       ? `Try again in ${wait}s`
                       : status === "failed"
                         ? "Try again"
-                        : "Ask Bob"}{" "}
+                        : SHOW_GROWTH
+                          ? "Send partnership inquiry"
+                          : "Ask Bob"}{" "}
                   {status !== "sending" && wait === 0 && <Arrow />}
                 </button>
                 <TroubleSending tone="dark" />

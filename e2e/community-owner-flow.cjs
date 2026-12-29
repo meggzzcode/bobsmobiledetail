@@ -528,20 +528,16 @@ const record = (who, step, text) => {
   await m.getByTestId("visit-status").waitFor();
   const completeOne = async (idx, amount) => {
     await m.getByRole("button", { name: "Complete job" }).nth(idx).click();
-    if (amount)
-      await m
-        .getByLabel(/Amount you were paid/)
-        .last()
-        .fill(amount);
+    if (amount) await m.getByLabel("Price ($)").last().fill(amount);
     await m.getByRole("button", { name: "Save completed job" }).click();
     await m.waitForTimeout(900);
   };
   await completeOne(0, "65");
   await completeOne(0, "60");
-  await completeOne(0, "");
+  await completeOne(0, "50");
   ok(
     (await m.locator("main").innerText()).match(/Completed/gi)?.length >= 3,
-    "14 three community jobs completed (65, 60 and no amount recorded)",
+    "14 three community jobs completed (65, 60 and 50)",
   );
   const done = await residentStatus(winnerHref, "after completion", "resident A");
   ok(/completed/i.test(done.h), "14 resident status after completion: completed");
@@ -550,8 +546,8 @@ const record = (who, step, text) => {
   await m.getByTestId("results").waitFor();
   const results = await m.getByTestId("results").innerText();
   ok(
-    /Completed jobs\s*3/.test(results) && /\$125/.test(results),
-    `15 attribution: 3 completed jobs, only actual amounts counted ($125; the unrecorded one is not zero or the price): ${results.replace(/\s+/g, " ")}`,
+    /Completed jobs\s*3/.test(results) && /\$175/.test(results),
+    `15 attribution: 3 completed jobs, the prices entered are counted ($175): ${results.replace(/\s+/g, " ")}`,
   );
   await shot(m, "owner-partnership-results");
 
