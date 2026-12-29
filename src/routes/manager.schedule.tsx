@@ -42,7 +42,7 @@ function SchedulePage() {
   return (
     <div className="space-y-5 max-lg:pb-16">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="h-section text-ink">Schedule</h1>
+        <h1 className="page-title">Schedule</h1>
         <button
           type="button"
           onClick={() =>

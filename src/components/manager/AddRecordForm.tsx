@@ -176,9 +176,7 @@ export function AddRecordForm({ initialKind }: { initialKind: Kind }) {
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> All inquiries
       </Link>
-      <h1 className="font-display text-[2.4rem] font-bold leading-none text-ink">
-        Add a {kind === "quote" ? "customer" : "partnership"}
-      </h1>
+      <h1 className="page-title">Add a {kind === "quote" ? "customer" : "partnership"}</h1>
       <p className="text-sm text-muted-ink">
         For someone you met or talked to outside the website. Only you see this.
         {DEMO_MODE && " In this demo it lasts until the page is reloaded."}

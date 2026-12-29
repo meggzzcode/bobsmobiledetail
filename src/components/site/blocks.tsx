@@ -8,6 +8,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { business, reviews, type Service } from "@/content";
+import { EXAMPLE_INCLUSIONS } from "@/content/example-inclusions";
+import { APP_ENV } from "@/config/demo";
 import { btn } from "./btn";
 import { Arrow } from "./Arrow";
 import { ContactAction } from "./contact";
@@ -125,11 +127,16 @@ export function RatingBadge({ tone = "dark" }: { tone?: "dark" | "light" }) {
 
 /** What the service includes, exactly as listed in the content. Nothing shows when nothing is listed. */
 export function Included({ s, limit }: { s: Service; limit?: number }) {
-  const all = s.inclusions.filter((i) => i.trim());
+  const listed = s.inclusions.filter((i) => i.trim());
+  const example = !listed.length && APP_ENV !== "production";
+  const all = example ? (EXAMPLE_INCLUSIONS[s.id] ?? []) : listed;
   if (!all.length) return null;
   const shown = all.slice(0, limit ?? all.length);
   return (
     <div className="mt-3">
+      {example && (
+        <p className="mb-1.5 text-xs font-semibold text-muted-ink">Example list, to be confirmed</p>
+      )}
       <ul aria-label={`${s.name} includes`} className="grid gap-1.5 text-sm">
         {shown.map((inc) => (
           <li key={inc} className="flex gap-2 text-slate">

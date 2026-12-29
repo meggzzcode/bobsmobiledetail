@@ -36,9 +36,7 @@ function Arrange({ partnerId }: { partnerId: string }) {
         >
           ← {name || "Partnership"}
         </Link>
-        <h1 className="font-display text-[2.2rem] font-bold leading-none text-ink">
-          Arrange a visit
-        </h1>
+        <h1 className="page-title">Arrange a visit</h1>
       </div>
       <LoadGate list={{ state: q.state, authExpired: q.authExpired, retry: q.retry }}>
         {name ? (

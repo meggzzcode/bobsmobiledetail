@@ -46,7 +46,10 @@ export const Route = createFileRoute("/manager/")({
 });
 
 const row =
-  "flex min-h-14 items-center gap-3 rounded-md border border-l-4 border-line-light border-l-teal-deep bg-white px-3.5 py-1.5 transition-colors duration-(--motion-fast) hover:border-ink/40";
+  "card-press flex min-h-16 items-center gap-3 rounded-md border border-line-light bg-white py-2.5 pr-3 pl-3 transition-colors duration-(--motion-fast) hover:border-ink/40";
+
+/** The tinted tile behind each row's icon: what kind of thing needs the owner, at a glance. */
+const tile = "grid size-11 shrink-0 place-items-center rounded-2xl";
 
 /** "Jordan (sample), Taylor (sample) and 2 more": who is behind a count, so the number is not abstract. */
 function whoLine(list: Inquiry[], total: number): string {
@@ -118,11 +121,14 @@ function ManagerHome() {
     <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10 lg:gap-y-6">
       {/* B. greeting and the date in Georgia. Hidden (not replaced) until the browser knows the hour, so a
           neutral "Hello" never flashes before the real greeting. */}
-      <header data-testid="home-greeting" className="lg:col-span-2">
-        <h1 className={`h-section text-ink ${hydrated ? "" : "invisible"}`}>
+      <header
+        data-testid="home-greeting"
+        className="on-dark ink-glow next-settle rounded-3xl px-5 py-4 shadow-soft lg:col-span-2"
+      >
+        <h1 className={`page-title page-title-dark ${hydrated ? "" : "invisible"}`}>
           {hydrated ? greeting(now) : "Good day"}, {managerBrand.ownerName}.
         </h1>
-        <p className={`mt-1 text-slate ${hydrated ? "" : "invisible"}`}>
+        <p className={`mt-2 text-mist ${hydrated ? "" : "invisible"}`}>
           {hydrated ? formatLocalDateLong(today) : "Today"}
         </p>
       </header>
@@ -191,7 +197,7 @@ function ManagerHome() {
                 </p>
               ) : null
             ) : (
-              <ul className="space-y-2">
+              <ul className="stagger space-y-2.5">
                 {newN > 0 && (
                   <li>
                     <Link
@@ -200,7 +206,9 @@ function ManagerHome() {
                       data-testid="attn-new"
                       className={row}
                     >
-                      <CircleDot className="size-5 shrink-0 text-teal-deep" aria-hidden="true" />
+                      <span className={`${tile} bg-teal-deep/10 text-teal-deep`}>
+                        <CircleDot className="size-5" aria-hidden="true" />
+                      </span>
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="block font-semibold text-ink">
                           <span data-testid="new-count">{newN}</span> new{" "}
@@ -222,10 +230,11 @@ function ManagerHome() {
                       data-testid="attn-due"
                       className={row}
                     >
-                      <CalendarClock
-                        className={`size-5 shrink-0 ${firstOverdue && firstOverdue < today ? "text-destructive" : "text-teal-deep"}`}
-                        aria-hidden="true"
-                      />
+                      <span
+                        className={`${tile} ${firstOverdue && firstOverdue < today ? "bg-destructive/10 text-destructive" : "bg-teal-deep/10 text-teal-deep"}`}
+                      >
+                        <CalendarClock className="size-5" aria-hidden="true" />
+                      </span>
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="block font-semibold text-ink">
                           <span data-testid="followup-count">{dueN}</span>{" "}
@@ -248,7 +257,9 @@ function ManagerHome() {
                   return (
                     <li key={`d-${v.id}`}>
                       <Link {...visitLink(v.id)} className={row}>
-                        <Users className="size-5 shrink-0 text-pink-deep" aria-hidden="true" />
+                        <span className={`${tile} bg-pink-deep/10 text-pink-deep`}>
+                          <Users className="size-5" aria-hidden="true" />
+                        </span>
                         <span className="min-w-0 flex-1 leading-tight">
                           <span className="block break-words font-semibold text-ink">
                             {partnerName(v.partnerId)}: {n} {n === 1 ? "request" : "requests"}{" "}
@@ -269,7 +280,9 @@ function ManagerHome() {
                 {contact.map(({ v, n }) => (
                   <li key={`c-${v.id}`}>
                     <Link {...visitLink(v.id)} className={row}>
-                      <PhoneCall className="size-5 shrink-0 text-destructive" aria-hidden="true" />
+                      <span className={`${tile} bg-destructive/10 text-destructive`}>
+                        <PhoneCall className="size-5" aria-hidden="true" />
+                      </span>
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="block font-semibold text-ink">
                           {partnerName(v.partnerId)} visit on {formatLocalDateShort(v.localDate)} is

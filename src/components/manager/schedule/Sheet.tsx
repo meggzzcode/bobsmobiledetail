@@ -123,7 +123,7 @@ export function Sheet({
             e.preventDefault();
             (e.currentTarget as HTMLElement).focus();
           }}
-          className="sheet-panel fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-paper shadow-2xl outline-none motion-reduce:animate-none sm:bottom-auto sm:top-[6vh] sm:max-w-xl sm:rounded-2xl"
+          className="manager-sheet sheet-panel fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-paper shadow-2xl outline-none motion-reduce:animate-none sm:bottom-auto sm:top-[6vh] sm:max-w-xl sm:rounded-2xl"
         >
           <div className="flex items-start justify-between gap-3 border-b border-line-light px-4 pb-3 pt-4">
             <div className="min-w-0">

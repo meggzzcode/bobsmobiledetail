@@ -208,7 +208,7 @@ preload="none" autoPlay>` only after the tap. Renders nothing if the clip is not
 
 ## Public visual direction (December 2026)
 
-Applies to public pages only (`<main class="public">`); the Manager keeps its calm sizes.
+Applies to public pages (`<main class="public">`). The Manager shares the look at app density (below).
 
 - **Type:** Barlow Condensed 800 capitals for page and section headlines (`h-display`, `h-section`); Inter for everything else. Short labels get a teal-to-magenta dash.
 - **Rhythm:** charcoal page tops (`under-header ink-glow`), then alternating light and charcoal bands. Sections breathe 60px on phones, up to 112px on desktop.
@@ -217,3 +217,13 @@ Applies to public pages only (`<main class="public">`); the Manager keeps its ca
 - **Header:** one floating charcoal bar with the brand logo; page tops run underneath it (`--header-h`).
 - **Colour:** bright teal is the action on charcoal, deep teal on light; magenta only in the logo, dash and a faint glow.
 - **Motion:** hero lines rise once, the hero photo drifts on scroll, section headings settle in, cards lift on hover. All off under reduced motion.
+
+## Manager visual language (December 2026)
+
+Same family as the public site, sized for one hand on a phone. Scoped by `.manager` (and `.manager-sheet` for sheets) in `styles.css`.
+
+- **Shell:** floating charcoal header bar; docked charcoal tab bar with rounded top corners.
+- **Titles:** `page-title` (Barlow 800 capitals with the teal-to-magenta dash) for screen names; customer and partner names stay sentence case.
+- **Cards:** 20px radius and the soft shadow instead of hairline boxes; a short inner stripe marks quote (teal) or partnership and community (magenta).
+- **Home:** greeting on `ink-glow`, then "Needs your attention" rows with tinted icon tiles.
+- **Motion:** first list rows rise once (`stagger`), cards give on press (`card-press`); both off under reduced motion.

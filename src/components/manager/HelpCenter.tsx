@@ -264,9 +264,7 @@ export function HelpCenter({ categories }: { categories: HelpCategory[] }) {
         >
           ← Back to Settings
         </Link>
-        <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">
-          Help &amp; Support
-        </h1>
+        <h1 className="page-title">Help &amp; Support</h1>
         <p className="text-slate">Quick answers for running your business and your website.</p>
       </div>
 

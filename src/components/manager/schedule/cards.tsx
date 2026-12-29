@@ -90,8 +90,9 @@ export function AppointmentCard({
   return (
     <article
       aria-label={`${name}, ${when}`}
-      className="overflow-hidden rounded-lg border border-l-4 border-line-light border-l-teal bg-white"
+      className="relative overflow-hidden rounded-lg border border-line-light bg-white pl-2"
     >
+      <span aria-hidden="true" className="absolute inset-y-4 left-2 w-1 rounded-full bg-teal" />
       <button
         type="button"
         onClick={() => onView(appt)}
@@ -227,8 +228,9 @@ export function VisitCard({ visit }: { visit: VisitWithAppointments }) {
   return (
     <article
       aria-label={`Community visit, ${name}, ${formatTimeRange(visit.startAt, visit.endAt)}`}
-      className={`space-y-2 rounded-lg border border-l-4 bg-white p-3.5 ${proposed ? "border-dashed border-pink-deep/60 border-l-pink" : "border-line-light border-l-pink"}`}
+      className={`relative space-y-2 rounded-3xl border bg-white p-3.5 pl-5 ${proposed ? "border-dashed border-pink-deep/60" : "border-line-light"}`}
     >
+      <span aria-hidden="true" className="absolute inset-y-4 left-2 w-1 rounded-full bg-pink" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-ink">{formatTimeRange(visit.startAt, visit.endAt)}</p>
         <StatusPill label={ownerVisitLabel(visit.status)} tone={tone} />

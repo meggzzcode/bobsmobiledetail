@@ -78,7 +78,7 @@ function ManagerLayout() {
     };
   }, []);
   return (
-    <div className="min-h-dvh bg-paper">
+    <div className="manager min-h-dvh bg-paper">
       {DEMO_MODE && (
         <aside
           aria-label="Demonstration notice"
@@ -106,8 +106,8 @@ function ManagerLayout() {
           not stored on this phone.
         </div>
       )}
-      <header className="on-dark sticky top-0 z-30 border-b border-line-dark bg-ink text-white">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4 lg:max-w-6xl lg:px-8">
+      <header className="pointer-events-none sticky top-0 z-30 px-2 py-1.5 text-white lg:px-6">
+        <div className="on-dark pointer-events-auto mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 rounded-full border border-white/10 bg-ink pr-1.5 pl-3 shadow-lift min-[360px]:pl-5 lg:max-w-6xl">
           <Link
             to="/manager"
             className="flex min-w-0 items-center gap-2 leading-none"
@@ -118,7 +118,7 @@ function ManagerLayout() {
                 <img
                   src={business.logo}
                   alt={business.logoAlt}
-                  className="h-9 w-auto max-w-[110px] object-contain"
+                  className="h-9 w-auto max-w-[110px] object-contain max-[359px]:max-w-[78px]"
                 />
                 <span className="truncate font-display text-[0.7rem] font-bold uppercase tracking-[0.14em] text-teal">
                   {managerBrand.productName}
@@ -164,9 +164,9 @@ function ManagerLayout() {
       {toast && (
         <div
           role="status"
-          className="sticky top-14 z-20 mx-auto max-w-3xl px-4 pt-4 lg:max-w-6xl lg:px-8"
+          className="sticky top-[4.25rem] z-20 mx-auto max-w-3xl px-4 pt-4 lg:max-w-6xl lg:px-8"
         >
-          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 rounded-lg border-l-4 border-teal bg-ink p-4 text-white shadow-lg">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 rounded-3xl border border-teal/60 bg-ink p-4 text-white shadow-lift">
             <Bell className="mt-0.5 size-5 text-teal" aria-hidden="true" />
             <div className="min-w-0">
               <p className="font-semibold">{toast.title}</p>
@@ -197,16 +197,16 @@ function ManagerLayout() {
       <div className="mx-auto max-w-3xl lg:grid lg:max-w-6xl lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10 lg:px-8">
         <nav
           aria-label="Manager sections"
-          className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] self-start py-6 lg:block"
+          className="sticky top-[4.25rem] hidden h-[calc(100dvh-4.25rem)] self-start py-6 lg:block"
         >
-          <div className="on-dark rounded-md bg-ink p-2.5">
+          <div className="on-dark rounded-3xl bg-ink p-2.5 shadow-lift">
             <ul className="space-y-1">
               {TABS.map((t) => (
                 <li key={t.to}>
                   <Link
                     to={t.to}
                     activeOptions={{ exact: t.exact }}
-                    className="group flex min-h-12 items-center gap-3 rounded-md border-l-2 border-transparent px-3 font-semibold text-mist transition-colors duration-(--motion-fast) hover:bg-surface hover:text-white data-[status=active]:border-teal data-[status=active]:bg-surface data-[status=active]:text-white"
+                    className="group flex min-h-12 items-center gap-3 rounded-md px-4 font-semibold text-mist transition-colors duration-(--motion-fast) hover:bg-surface hover:text-white data-[status=active]:bg-surface data-[status=active]:text-white"
                   >
                     <t.icon
                       className="size-5 text-mist group-data-[status=active]:text-teal"
@@ -263,7 +263,7 @@ function ManagerLayout() {
 
       <nav
         aria-label="Business Manager"
-        className="on-dark fixed inset-x-0 bottom-0 z-30 border-t border-line-dark bg-ink lg:hidden"
+        className="on-dark fixed inset-x-0 bottom-0 z-30 rounded-t-3xl bg-ink shadow-lift lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <ul className="mx-auto grid max-w-3xl grid-cols-4">

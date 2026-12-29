@@ -188,9 +188,11 @@ export function InquiryRow({ i }: { i: Inquiry }) {
       : i.timeframe;
   // Left accent separates the two kinds at a glance (teal = customer quote, magenta = partnership).
   // "Website" is the default source, so only the exception ("Added by you") and partnerships get a tag.
-  const className = `relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-l-4 border-line-light bg-white py-3 pr-3 pl-3.5 transition-colors duration-(--motion-fast) hover:border-ink/40 ${i.kind === "quote" ? "border-l-teal" : "border-l-pink"}`;
+  const className = `card-press relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-line-light bg-white py-3.5 pr-3 pl-5 transition-colors duration-(--motion-fast) hover:border-ink/40`;
+  const stripe = i.kind === "quote" ? "bg-teal" : "bg-pink";
   const body = (
     <>
+      <span aria-hidden="true" className={`absolute inset-y-4 left-2 w-1 rounded-full ${stripe}`} />
       <span className="min-w-0">
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0 truncate font-display text-[1.3rem] leading-tight font-bold text-ink">

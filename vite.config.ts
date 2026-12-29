@@ -11,12 +11,17 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { resolveAppEnv } from "./scripts/app-env.mjs";
 
 // Demonstration stays ON unless the build explicitly sets VITE_DEMO_MODE=false (see src/config/demo.ts).
-const DEMO = resolveAppEnv(process.env["VITE_APP_ENV"], process.env["VITE_DEMO_MODE"]) === "demo";
+const ENV = resolveAppEnv(process.env["VITE_APP_ENV"], process.env["VITE_DEMO_MODE"]);
+const DEMO = ENV === "demo";
 
 export default defineConfig({
   vite: {
     // Build time, so the first client render of date-dependent UI matches the prerendered HTML.
-    define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString()) },
+    define: {
+      __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
+      // Lets a production build drop review-only content (src/content/example-inclusions.ts) altogether.
+      __PRODUCTION__: JSON.stringify(ENV === "production"),
+    },
   },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).

@@ -784,3 +784,84 @@
     transform: none !important;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Manager: the public site's look at app density. Soft rounded cards instead of hairline boxes,
+ * capital page titles with the brand dash, and one short entrance. Sheets render outside the app
+ * wrapper, so they carry .manager-sheet.
+ * ------------------------------------------------------------------------------------------- */
+:is(.manager, .manager-sheet)
+  :is(div, section, article, details, li, a, button).bg-white.border.border-line-light:not(
+    .rounded-full,
+    :focus-visible
+  ) {
+  border-radius: 1.25rem;
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  box-shadow: var(--shadow-soft);
+}
+:is(.manager, .manager-sheet)
+  :is(div, section, article, details, li, a, button).bg-white.border.border-line-light:not(
+    .rounded-full,
+    .border-l-4
+  ) {
+  border-left-color: transparent;
+}
+:is(.manager, .manager-sheet) :is(div, section, article).rounded-md.border-2,
+.manager .skeleton {
+  border-radius: 1.25rem;
+}
+:is(.manager, .manager-sheet) :is(button, a).rounded-md:not(.bg-white.border-line-light) {
+  border-radius: 9999px;
+}
+:is(.manager, .manager-sheet) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  border-radius: 0.875rem;
+}
+.manager input[type="search"] {
+  border-radius: 9999px;
+}
+
+@utility page-title {
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: 800;
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--ink);
+  &::after {
+    content: "";
+    display: block;
+    width: 2.25rem;
+    height: 3px;
+    margin-top: 0.5rem;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--teal), var(--pink));
+  }
+}
+.page-title-dark {
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-press {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+  }
+  .card-press:active {
+    transform: scale(0.985);
+  }
+  /* The first rows of a list arrive one after another, once. Fill is backwards only, so nothing keeps a
+     transform afterwards. */
+  .stagger > li {
+    animation: rise var(--motion-base) var(--ease-out) backwards;
+  }
+  .stagger > li:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .stagger > li:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .stagger > li:nth-child(n + 4) {
+    animation-delay: 160ms;
+  }
+}

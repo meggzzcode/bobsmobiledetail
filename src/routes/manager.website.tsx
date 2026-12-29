@@ -132,7 +132,7 @@ function WebsitePage() {
   const live = !DEMO_MODE && !!CMS_URL;
   return (
     <div className="space-y-6 lg:max-w-4xl">
-      <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">My website</h1>
+      <h1 className="page-title">My website</h1>
       <div className="grid gap-2 sm:grid-cols-2">
         {live ? (
           <a

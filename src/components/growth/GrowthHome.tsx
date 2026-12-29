@@ -251,9 +251,7 @@ export function GrowthHome({ search = {} }: { search?: GrowthSearch }) {
             ← Home
           </Link>
         )}
-        <h1 className="font-display text-[2.4rem] font-bold leading-none text-ink">
-          {section ? TITLES[section] : "Grow My Business"}
-        </h1>
+        <h1 className="page-title">{section ? TITLES[section] : "Grow My Business"}</h1>
         {!section && (
           <p className="pt-1 text-slate">
             Start with customers who may want to hear from you, then work with partners. You decide

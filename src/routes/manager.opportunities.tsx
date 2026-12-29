@@ -25,9 +25,7 @@ function Page() {
 function OpportunitiesShell() {
   return (
     <div className="space-y-1 lg:max-w-3xl">
-      <h1 className="font-display text-[2.4rem] font-bold leading-none text-ink">
-        Customer opportunities
-      </h1>
+      <h1 className="page-title">Customer opportunities</h1>
       <p className="pt-1 text-slate">
         Find your next job through customers and businesses that already know you.
       </p>

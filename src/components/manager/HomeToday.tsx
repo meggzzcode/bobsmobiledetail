@@ -77,7 +77,7 @@ function CompactAppointment({
   const done = appt.status === "completed";
   const needsCompleting = past && appt.status === "confirmed";
   return (
-    <div className="flex items-stretch gap-2">
+    <div className="flex items-stretch gap-2 max-[359px]:flex-col max-[359px]:gap-1">
       <button
         type="button"
         onClick={() => onView(appt)}
@@ -107,7 +107,7 @@ function CompactAppointment({
           type="button"
           onClick={() => onComplete(appt)}
           aria-label={`Complete job: ${name}`}
-          className="inline-flex min-h-14 shrink-0 items-center gap-1.5 rounded-md bg-teal-deep px-2.5 text-sm font-semibold text-white"
+          className="card-press inline-flex min-h-14 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-teal-deep px-3 max-[359px]:min-h-11 text-sm font-semibold text-white"
         >
           Complete
         </button>
@@ -121,7 +121,7 @@ function CompactVisit({ visit }: { visit: VisitWithAppointments }) {
   const name = partners.find((p) => p.id === visit.partnerId)?.label || "Community visit";
   const { confirmed, requested } = visitCounts(visit);
   return (
-    <Link {...visitLink(visit.id)} className={`${rowCls} border-l-4 border-l-pink`}>
+    <Link {...visitLink(visit.id)} className={rowCls}>
       <span className="w-[4.6rem] shrink-0 text-sm leading-tight font-semibold text-ink">
         {formatTime(visit.startAt)}
         <span className="block text-xs font-normal text-muted-ink">

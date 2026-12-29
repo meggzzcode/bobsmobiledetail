@@ -96,7 +96,7 @@ function InquiriesPage() {
   return (
     <div className="space-y-5 max-lg:pb-16">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="h-section text-ink">Inquiries</h1>
+        <h1 className="page-title">Inquiries</h1>
         <Link
           to="/manager/inquiries/new"
           search={kind === "partnership" ? { kind } : {}}
@@ -110,7 +110,7 @@ function InquiriesPage() {
           <Plus className="size-4" aria-hidden="true" /> Add
         </Link>
       </div>
-      <div className="-mx-4 space-y-2 bg-paper px-4 py-1 lg:sticky lg:top-14 lg:z-20 lg:mx-0 lg:px-0 lg:py-2">
+      <div className="-mx-4 space-y-2 bg-paper px-4 py-1 lg:sticky lg:top-[4.25rem] lg:z-20 lg:mx-0 lg:px-0 lg:py-2">
         <div>
           <label htmlFor="inq-search" className="sr-only">
             Search by name, organization, phone, email or reference
@@ -134,7 +134,7 @@ function InquiriesPage() {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Search customers"
-                className="block min-h-12 w-full rounded-md border border-input bg-white pl-10 pr-11 text-base text-ink placeholder:text-muted-ink focus:border-teal-deep"
+                className="block min-h-12 w-full rounded-full border border-input bg-white pl-10 pr-11 text-base text-ink placeholder:text-muted-ink focus:border-teal-deep"
               />
               {text && (
                 <button
@@ -190,7 +190,7 @@ function InquiriesPage() {
       <LoadGate list={source}>
         {source.inquiries.length ? (
           <>
-            <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+            <ul className="stagger space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
               {source.inquiries.map((i) => (
                 <li key={i.id}>
                   <InquiryRow i={i} />

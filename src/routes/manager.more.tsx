@@ -214,7 +214,7 @@ function MorePage() {
   const settings = useManager((s) => s.settings);
   return (
     <div className="space-y-6 lg:max-w-3xl">
-      <h1 className="font-display text-[2.1rem] font-bold leading-none text-ink">Settings</h1>
+      <h1 className="page-title">Settings</h1>
 
       <MoreList />
 
