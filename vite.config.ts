@@ -33,6 +33,7 @@ export default defineConfig({
       { path: "/services" },
       { path: "/our-work" },
       { path: "/about" },
+      { path: "/areas" },
       { path: "/partnerships" },
       { path: "/request-quote" },
       { path: "/add-photos" },

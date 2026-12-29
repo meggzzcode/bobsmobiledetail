@@ -9,11 +9,12 @@ import { MaintenancePlans } from "@/components/site/plans";
 import { Reveal } from "@/components/site/motion";
 import { PageHero } from "@/components/site/Section";
 import { pageHead } from "@/components/site/seo";
+import { SEARCH_TOWN } from "@/content/search-town";
 
 export const Route = createFileRoute("/services")({
   head: () =>
     pageHead(
-      "Services",
+      `Car Detailing Services, ${SEARCH_TOWN} GA`,
       `${services.map((s) => s.name).join(", ")} — mobile detailing services with personalized quotes in ${business.serviceAreaPhrase}, GA.`,
       "/services",
     ),
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/services")({
 function ServicesPage() {
   return (
     <>
-      <PageHero eyebrow="Services" title="Find the right clean.">
+      <PageHero eyebrow="Services" title="Mobile detailing services.">
         <p className="text-lead max-w-xl">
           Choose the service that fits your vehicle. Bob confirms the details and price with you
           before anything is booked.
@@ -61,7 +62,7 @@ function ServicesPage() {
           {priceNote && <p className="text-sm text-muted-ink">{priceNote}</p>}
           <TravelNote />
           <Link
-            to="/questions"
+            to="/questions/"
             className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
           >
             Common questions

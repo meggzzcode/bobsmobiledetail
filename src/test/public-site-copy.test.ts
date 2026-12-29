@@ -5,7 +5,7 @@ import { priceVariesByVehicle } from "@/components/site/price-variance";
 
 describe("public site copy (package P)", () => {
   it("hero copy matches the agreed proposition and uses plural counties consistently", () => {
-    expect(home.hero.eyebrow).toBe("Local mobile car detailing");
+    expect(home.hero.eyebrow).toBe("Mobile car detailing in Hiram, Paulding & Cobb");
     expect(home.hero.lead).toBe(
       "Professional interior and exterior detailing, right at your location.",
     );

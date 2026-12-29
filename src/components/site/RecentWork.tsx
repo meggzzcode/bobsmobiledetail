@@ -38,6 +38,7 @@ export function RecentWork({
                 ratio=""
                 sizes="(min-width: 1024px) 23vw, (min-width: 640px) 36vw, 66vw"
                 className="aspect-[4/5] w-full rounded-3xl"
+                tagClassName="top-3 left-3"
               />
               {g.caption && (
                 <figcaption className="absolute inset-x-0 bottom-0 rounded-b-3xl bg-gradient-to-t from-ink-2/90 to-transparent px-4 pt-10 pb-3.5 text-sm font-semibold text-white">

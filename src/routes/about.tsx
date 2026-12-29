@@ -10,11 +10,12 @@ import { FinalCTA, RatingBadge } from "@/components/site/blocks";
 import { Reveal } from "@/components/site/motion";
 import { pageHead } from "@/components/site/seo";
 import { PRIVATE_PREVIEW } from "@/config/demo";
+import { SEARCH_TOWN } from "@/content/search-town";
 
 export const Route = createFileRoute("/about")({
   head: () =>
     pageHead(
-      "About & Service Areas",
+      `About Bob, Mobile Detailer in ${SEARCH_TOWN}`,
       `Appointment-based mobile car care across ${business.serviceAreaPhrase} and surrounding areas in Georgia.`,
       "/about",
     ),
@@ -54,7 +55,7 @@ function AboutPage() {
         <div className="wrap grid gap-8 pt-8 pb-10 sm:pt-14 sm:pb-14 lg:grid-cols-[7fr_5fr] lg:items-end lg:gap-16 lg:pt-20 lg:pb-20">
           <div className="min-w-0">
             <p className="eyebrow text-teal">About Bob</p>
-            <h1 className="h-display mt-3">Bob comes to you.</h1>
+            <h1 className="h-display mt-3">Mobile detailing that comes to you.</h1>
             <p className="text-lead mt-4 max-w-xl text-mist sm:mt-6">{business.description}</p>
             {meet.show && meet.body && <p className="mt-3 max-w-xl">{meet.body}</p>}
             <div className="mt-4">
@@ -62,7 +63,7 @@ function AboutPage() {
             </div>
             <div className="mt-5 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:items-center sm:gap-6">
               <Link
-                to="/request-quote"
+                to="/request-quote/"
                 className={btn({ variant: "teal", size: "lg", className: "sm:w-auto" })}
               >
                 Book your detail <Arrow />
@@ -147,6 +148,12 @@ function AboutPage() {
                 …and surrounding areas in Georgia.
               </li>
             </ul>
+            <Link
+              to="/areas/"
+              className="mt-2 inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+            >
+              See service areas
+            </Link>
             <p className="mt-4 max-w-lg text-base text-ink">
               Not sure whether Bob comes to you? Ask first: call or text Bob, or put your city or
               ZIP code in your booking request.

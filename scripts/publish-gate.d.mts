@@ -34,3 +34,4 @@ export function filterOutput(opts: {
   root?: string;
   limitsPath?: string;
 }): { removed: { path: string; reason: string }[]; kept: number };
+export function removeReviewPhotos(outDir: string): void;

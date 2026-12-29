@@ -2,12 +2,13 @@ import { useState } from "react";
 import { isApprovedImage } from "@/content";
 import { SampleTag } from "./SampleTag";
 import { imageManifest, tileLayout } from "@/lib/media";
+import { REVIEW_PHOTOS } from "@/content/review-photos";
 
 /** Responsive candidates for approved images that have pre-generated -<width>w.webp copies (480, 800,
  * 1280, 1600 ... as listed in src/lib/image-variants.json). Any other path (e.g. a new CMS upload the
  * processing step has not seen yet) is served as-is. */
 export function imageSrcSet(src: string): string | undefined {
-  const e = imageManifest[src];
+  const e = imageManifest[src] ?? REVIEW_PHOTOS?.sizes[src];
   if (!e || !(e.w > 0)) return undefined;
   const base = src.replace(/\.[a-z0-9]+$/i, "");
   const widths = [...new Set((e.v ?? []).filter((w) => w > 0 && w < e.w))].sort((a, b) => a - b);
@@ -29,6 +30,8 @@ interface Props {
    */
   fit?: "cover" | "natural" | "contain";
   sample?: boolean | undefined;
+  /** Separate crops for one big picture: `narrow` for phones and tablets, `wide` from 1024px. */
+  crops?: { narrow: string; wide: string } | undefined;
   className?: string;
   imgClassName?: string;
   tagClassName?: string;
@@ -43,15 +46,18 @@ export function Photo({
   sizes = "(min-width: 1024px) 45vw, 100vw",
   fit = "cover",
   sample,
+  crops,
   className = "",
   imgClassName = "",
   tagClassName = "",
 }: Props) {
   const [broken, setBroken] = useState(false);
-  const isSample = sample ?? (src ?? "").startsWith("/demo-assets/");
+  // Review photos (src/content/review-photos.ts) get a fainter label; they never reach the live site.
+  const review = (src ?? "").startsWith("/review-photos/");
+  const isSample = sample ?? (review || (src ?? "").startsWith("/demo-assets/"));
   const shown = !!src && !broken && isApprovedImage(src);
   const entry = imageManifest[src];
-  const srcSet = imageSrcSet(src);
+  const srcSet = crops?.narrow ?? imageSrcSet(src);
   const layout = fit === "natural" ? tileLayout(entry) : undefined;
   const common = {
     src,
@@ -92,7 +98,7 @@ export function Photo({
             placeholder
           )}
         </div>
-        {shown && <SampleTag show={isSample} className={tagClassName} />}
+        {shown && <SampleTag show={isSample} subtle={review} className={tagClassName} />}
       </figure>
     );
   }
@@ -116,6 +122,15 @@ export function Photo({
             className={`photo-grade absolute inset-0 size-full object-contain ${imgClassName}`}
           />
         </div>
+      ) : shown && crops ? (
+        <picture>
+          <source media="(min-width: 1024px)" srcSet={crops.wide} sizes={sizes} />
+          <img
+            {...common}
+            alt={alt}
+            className={`photo-grade absolute inset-0 size-full object-cover ${imgClassName}`}
+          />
+        </picture>
       ) : shown ? (
         <img
           {...common}
@@ -125,7 +140,7 @@ export function Photo({
       ) : (
         placeholder
       )}
-      {shown && <SampleTag show={isSample} className={tagClassName} />}
+      {shown && <SampleTag show={isSample} subtle={review} className={tagClassName} />}
     </figure>
   );
 }

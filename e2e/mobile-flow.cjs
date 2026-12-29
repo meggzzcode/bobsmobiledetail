@@ -76,6 +76,7 @@ const inView = (page, sel) =>
       "/services/",
       "/our-work/",
       "/about/",
+      "/areas/",
       "/partnerships/",
       "/request-quote/",
       "/questions/",
@@ -109,9 +110,9 @@ const inView = (page, sel) =>
     p.on("request", (r) => r.resourceType() === "image" && imgReqs.push(new URL(r.url()).pathname));
     await p.goto("/");
     await p.waitForLoadState("networkidle");
-    const hero = imgReqs.filter((u) => u.includes("hero-foam-suv"));
+    const hero = imgReqs.filter((u) => /hero-foam-suv|driveway-foam/.test(u));
     ok(
-      hero.length === 1 && /-(480|800)w\.webp$/.test(hero[0]),
+      hero.length === 1 && /-narrow(-640w)?\.webp$/.test(hero[0]),
       `hero image requested once, as a responsive size (${hero.join(",")})`,
     );
     // The hero already carries the one primary quote action, so the bar waits until it scrolls away.

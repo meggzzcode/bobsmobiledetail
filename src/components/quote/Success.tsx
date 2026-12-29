@@ -157,7 +157,7 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
             This is a booking request. It is not booked until Bob confirms it.
           </p>
           <Link
-            to="/questions"
+            to="/questions/"
             className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
           >
             Common questions

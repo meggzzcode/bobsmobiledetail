@@ -29,7 +29,7 @@ const FIELD_ORDER = ["name", "phone", "email", "org", "location"] as const;
 export const Route = createFileRoute("/partnerships")({
   head: () =>
     pageHead(
-      "Partnerships",
+      "Apartment & Workplace Detail Days",
       "Bring convenient car care to your residents or employees with a single on-site detailing day. Tell Bob about your property and explore the options.",
       "/partnerships",
     ),

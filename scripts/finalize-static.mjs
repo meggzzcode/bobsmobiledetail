@@ -22,7 +22,7 @@ import { resolveAppEnv } from "./app-env.mjs";
 import { COMMUNITY_SHELL_PAGE, redirectLines } from "./lib/redirects.mjs";
 import { buildCsp } from "./lib/csp.mjs";
 import { deferHydration } from "./lib/defer-hydration.mjs";
-import { computeGate, filterOutput, writeGate } from "./publish-gate.mjs";
+import { computeGate, filterOutput, removeReviewPhotos, writeGate } from "./publish-gate.mjs";
 import { scanMedia } from "./scan-public-output.mjs";
 
 const OUT = ".output/public";
@@ -38,6 +38,9 @@ if (!existsSync(OUT)) {
   console.error(`[finalize] ${OUT} not found — run the build first.`);
   process.exit(1);
 }
+
+// Review-only photos (src/content/review-photos.ts) never reach the live site.
+if (PROD) removeReviewPhotos(OUT);
 
 // ---- publish gate: ship only processed media (docs/MEDIA-PIPELINE.md) ----
 // Re-evaluated here (not trusted from the start of the build) so the output is always filtered against the
@@ -210,6 +213,11 @@ if (PREVIEW) {
   );
 }
 
+if (PROD)
+  for (const f of walk(OUT))
+    if (/\.(html|js|css|json|xml)$/.test(f) && /review-photos\/[a-z]/.test(readFileSync(f, "utf8")))
+      fail(`${relative(OUT, f)} refers to a review-only photo`);
+
 // ---- content + approval gates ----
 const content = checkContent();
 for (const w of content.warnings) console.warn(`[finalize] warning: ${w}`);
@@ -221,6 +229,7 @@ const required = [
   "/services/",
   "/our-work/",
   "/about/",
+  "/areas/",
   "/partnerships/",
   "/request-quote/",
   "/questions/",

@@ -12,7 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
-import barlow700 from "@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2?url";
+import barlow800 from "@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2?url";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ContactProvider } from "@/components/site/contact";
@@ -33,7 +33,7 @@ function NotFoundComponent() {
           <Link to="/" className={btn({ variant: "teal" })}>
             Return home
           </Link>
-          <Link to="/request-quote" className={btn({ variant: "outlineDark" })}>
+          <Link to="/request-quote/" className={btn({ variant: "outlineDark" })}>
             Book your detail
           </Link>
         </div>
@@ -111,7 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       // Body and headline faces start downloading with the stylesheet instead of after it, so text
       // swaps to the real font sooner and headings do not re-wrap late.
-      ...[inter400, barlow700].map((href) => ({
+      ...[inter400, barlow800].map((href) => ({
         rel: "preload",
         as: "font",
         type: "font/woff2",

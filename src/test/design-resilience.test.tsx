@@ -54,6 +54,8 @@ vi.mock("@/content", async (orig) => {
   };
 });
 
+// Review-only photos are not content: these tests count the owner's photos.
+vi.mock("@/content/review-photos", () => ({ REVIEW_PHOTOS: null }));
 import { Route as ServicesRoute } from "@/routes/services";
 import { Route as WorkRoute } from "@/routes/our-work";
 import { Route as AboutRoute } from "@/routes/about";

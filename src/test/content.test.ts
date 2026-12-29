@@ -18,6 +18,7 @@ import {
 import { isoToLocalDate, validateQuote, EMPTY_QUOTE } from "@/features/quote/message";
 import { quoteToInquiry, partnerToInquiry } from "@/features/manager/from-website";
 import { absoluteUrl, localBusinessJsonLd, pageHead } from "@/components/site/seo";
+import { SEARCH_TOWN } from "@/content/search-town";
 
 const g = (over: Partial<GalleryItem> = {}): GalleryItem => ({
   image: "/a.webp",
@@ -121,7 +122,7 @@ describe("SEO", () => {
   });
   it("home title is derived from business content", () => {
     const h = pageHead("Home", "d", "/");
-    expect(JSON.stringify(h.meta)).toContain(business.areaLabel);
+    expect(JSON.stringify(h.meta)).toContain(`in ${SEARCH_TOWN}, GA`);
   });
   it("structured data has no address, rating or review claims", () => {
     const j = JSON.stringify(localBusinessJsonLd());

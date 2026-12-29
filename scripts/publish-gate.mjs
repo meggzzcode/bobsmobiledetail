@@ -25,6 +25,7 @@
  * Contract with site code: src/lib/media-publishable.generated.json is gitignored. Absent, or `publishable: null`
  * = gate inactive (dev, tests). Present with an array = ONLY those paths are publishable.
  */
+import { resolveAppEnv } from "./app-env.mjs";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -208,6 +209,11 @@ export function filterOutput({ outDir, gate, root = ".", limitsPath = DEFAULT_LI
   return { removed, kept };
 }
 
+/** Deletes the review-only photos (public/review-photos) from a production build's output. */
+export function removeReviewPhotos(outDir) {
+  rmSync(join(outDir, "review-photos"), { recursive: true, force: true });
+}
+
 export function readGate(root = ".") {
   return readJson(join(root, GATE_FILE), null);
 }
@@ -235,6 +241,8 @@ function main(argv) {
       return;
     }
     gate = readGate(root) ?? gate;
+    if (resolveAppEnv(process.env.VITE_APP_ENV, process.env.VITE_DEMO_MODE) === "production")
+      removeReviewPhotos(out);
     const res = filterOutput({ outDir: out, gate, root, limitsPath });
     for (const r of res.removed)
       console.log(`[publish-gate] removed from output: ${r.path} (${r.reason})`);

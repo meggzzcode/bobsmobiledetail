@@ -9,7 +9,7 @@ import { pageHead } from "@/components/site/seo";
 export const Route = createFileRoute("/questions")({
   head: () =>
     pageHead(
-      "Questions",
+      "Mobile Detailing Questions",
       "Answers about location, pricing, pet hair, stains and how to book your detail.",
       "/questions",
     ),
@@ -21,7 +21,7 @@ function QuestionsPage() {
   const items = faq.filter((f) => f.q.trim() && f.a.trim());
   return (
     <>
-      <PageHero eyebrow="Questions" title="Good to know." />
+      <PageHero eyebrow="Questions" title="Mobile detailing questions." />
       <section className="bg-paper py-8 sm:py-14">
         <div className="wrap max-w-3xl">
           <div className="space-y-3">
@@ -34,7 +34,7 @@ function QuestionsPage() {
           </div>
           <TravelNote className="mt-4" />
           <Link
-            to="/request-quote"
+            to="/request-quote/"
             className={btn({ variant: "primary", size: "lg", className: "mt-6 w-full sm:w-auto" })}
           >
             Book your detail <Arrow />

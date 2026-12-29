@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AddPhotosRouteImport } from './routes/add-photos'
+import { Route as AreasRouteImport } from './routes/areas'
 import { Route as ManagerRouteImport } from './routes/manager'
 import { Route as MyPlanRouteImport } from './routes/my-plan'
 import { Route as OurWorkRouteImport } from './routes/our-work'
@@ -50,6 +51,11 @@ const AboutRoute = AboutRouteImport.update({
 const AddPhotosRoute = AddPhotosRouteImport.update({
   id: '/add-photos',
   path: '/add-photos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AreasRoute = AreasRouteImport.update({
+  id: '/areas',
+  path: '/areas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManagerRoute = ManagerRouteImport.update({
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/add-photos': typeof AddPhotosRoute
+  '/areas': typeof AreasRoute
   '/manager': typeof ManagerRouteWithChildren
   '/my-plan': typeof MyPlanRoute
   '/our-work': typeof OurWorkRoute
@@ -206,6 +213,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/add-photos': typeof AddPhotosRoute
+  '/areas': typeof AreasRoute
   '/my-plan': typeof MyPlanRoute
   '/our-work': typeof OurWorkRoute
   '/partnerships': typeof PartnershipsRoute
@@ -235,6 +243,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/add-photos': typeof AddPhotosRoute
+  '/areas': typeof AreasRoute
   '/manager': typeof ManagerRouteWithChildren
   '/my-plan': typeof MyPlanRoute
   '/our-work': typeof OurWorkRoute
@@ -266,6 +275,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/add-photos'
+    | '/areas'
     | '/manager'
     | '/my-plan'
     | '/our-work'
@@ -295,6 +305,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/add-photos'
+    | '/areas'
     | '/my-plan'
     | '/our-work'
     | '/partnerships'
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/add-photos'
+    | '/areas'
     | '/manager'
     | '/my-plan'
     | '/our-work'
@@ -353,6 +365,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AddPhotosRoute: typeof AddPhotosRoute
+  AreasRoute: typeof AreasRoute
   ManagerRoute: typeof ManagerRouteWithChildren
   MyPlanRoute: typeof MyPlanRoute
   OurWorkRoute: typeof OurWorkRoute
@@ -386,6 +399,13 @@ declare module '@tanstack/react-router' {
       path: '/add-photos'
       fullPath: '/add-photos'
       preLoaderRoute: typeof AddPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/areas': {
+      id: '/areas'
+      path: '/areas'
+      fullPath: '/areas'
+      preLoaderRoute: typeof AreasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manager': {
@@ -600,6 +620,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AddPhotosRoute: AddPhotosRoute,
+  AreasRoute: AreasRoute,
   ManagerRoute: ManagerRouteWithChildren,
   MyPlanRoute: MyPlanRoute,
   OurWorkRoute: OurWorkRoute,

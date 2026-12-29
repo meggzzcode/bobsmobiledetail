@@ -2,7 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { comparisons, gallery, galleryIntro, getService, GALLERY_CATEGORIES } from "@/content";
+import {
+  business,
+  comparisons,
+  gallery,
+  galleryIntro,
+  getService,
+  GALLERY_CATEGORIES,
+} from "@/content";
 import { PRIVATE_PREVIEW, SAMPLE_LABEL } from "@/config/demo";
 import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
@@ -14,6 +21,9 @@ import { BeforeAfter, canShowComparison, isVerifiedPair } from "@/components/sit
 import { Reveal } from "@/components/site/motion";
 import { pageHead } from "@/components/site/seo";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { REVIEW_PHOTOS } from "@/content/review-photos";
+import { Instagram } from "lucide-react";
+import { SEARCH_TOWN } from "@/content/search-town";
 
 export const Route = createFileRoute("/our-work")({
   validateSearch: (search: Record<string, unknown>): { category?: string } => {
@@ -22,8 +32,8 @@ export const Route = createFileRoute("/our-work")({
   },
   head: () =>
     pageHead(
-      "Our Work",
-      "Interior and exterior detailing photography and before-and-after examples.",
+      `Car Detailing Photos, ${SEARCH_TOWN} GA`,
+      "Photos of interior and exterior car detailing on local vehicles.",
       "/our-work",
     ),
   component: WorkPage,
@@ -33,9 +43,16 @@ function WorkPage() {
   const { category: requested } = Route.useSearch();
   const hydrated = useHydrated();
   const category = hydrated ? requested : undefined; // static HTML is the unfiltered gallery
-  const cats = GALLERY_CATEGORIES.filter((c) => gallery.some((g) => g.category === c.id));
+  const review = (REVIEW_PHOTOS?.work ?? []).map((w) => ({
+    ...w,
+    service: "",
+    video: "",
+    illustrative: false,
+  }));
+  const all = [...review, ...gallery];
+  const cats = GALLERY_CATEGORIES.filter((c) => all.some((g) => g.category === c.id));
   const active = cats.some((c) => c.id === category) ? category : undefined;
-  const items = active ? gallery.filter((g) => g.category === active) : gallery;
+  const items = active ? all.filter((g) => g.category === active) : all;
   const [open, setOpen] = useState<number | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -50,7 +67,7 @@ function WorkPage() {
 
   return (
     <>
-      <PageHero eyebrow="Our work" title="See the difference.">
+      <PageHero eyebrow="Our work" title="Car detailing photos.">
         <p className="text-lead max-w-md">{galleryIntro}</p>
         {PRIVATE_PREVIEW && hasSamples && (
           <p className="mt-2 max-w-md text-sm">
@@ -64,7 +81,7 @@ function WorkPage() {
           <h2 id="gallery-h" className="sr-only">
             Gallery
           </h2>
-          {gallery.length === 0 ? (
+          {all.length === 0 ? (
             <p className="text-lg text-muted-ink">
               New photos are on the way. In the meantime, book your detail and Bob can share
               examples.
@@ -80,7 +97,7 @@ function WorkPage() {
                   {[{ id: undefined, label: "All" }, ...cats].map((c) => (
                     <Link
                       key={c.label}
-                      to="/our-work"
+                      to="/our-work/"
                       search={c.id ? { category: c.id } : {}}
                       replace
                       resetScroll={false}
@@ -137,10 +154,59 @@ function WorkPage() {
                 ))}
               </ul>
               <p className="mt-8 max-w-md text-sm text-muted-ink">Tap a photo to see it larger.</p>
+              {review.length > 0 && (
+                <p className="mt-1 max-w-md text-sm text-muted-ink">
+                  "{SAMPLE_LABEL}" photos are for review only and need Bob's permission.
+                </p>
+              )}
             </>
           )}
         </div>
       </section>
+
+      {business.instagram && (
+        <div className="bg-paper pb-10">
+          <div className="wrap">
+            <a
+              href={business.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="see-instagram"
+              className={btn({ variant: "outlineLight", className: "max-sm:w-full" })}
+            >
+              <Instagram className="size-5" aria-hidden="true" /> See more on Instagram
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
+        </div>
+      )}
+
+      {REVIEW_PHOTOS && (
+        <section className="bg-paper pb-12" aria-labelledby="stock-h">
+          <div className="wrap">
+            <h2 id="stock-h" className="h-sub text-ink">
+              Sample photos
+            </h2>
+            <p className="mt-1 text-sm text-muted-ink">
+              Stock pictures to show the look. Not Bob's work.
+            </p>
+            <ul className="mt-4 grid grid-cols-3 gap-2.5 sm:gap-4">
+              {REVIEW_PHOTOS.stock.map((s) => (
+                <li key={s.image}>
+                  <Photo
+                    src={s.image}
+                    alt={s.alt}
+                    ratio="4 / 5"
+                    sizes="33vw"
+                    className="rounded-2xl"
+                    tagClassName="top-2 left-2"
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <Dialog open={current !== undefined} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent
@@ -252,7 +318,7 @@ function WorkPage() {
                   </button>
                   {svc && !svc.unavailable && (
                     <Link
-                      to="/request-quote"
+                      to="/request-quote/"
                       search={{ service: svc.id }}
                       className={btn({
                         variant: "teal",

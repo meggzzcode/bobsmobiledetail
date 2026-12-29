@@ -576,7 +576,7 @@ function ReturningPage() {
               </button>
               <p className="text-center text-sm text-muted-ink">{travelRuleText(pricingConfig)}</p>
               <p className="text-center text-sm text-muted-ink">
-                <Link to="/request-quote" className="font-semibold underline underline-offset-4">
+                <Link to="/request-quote/" className="font-semibold underline underline-offset-4">
                   New here? Book your detail
                 </Link>
               </p>

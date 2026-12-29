@@ -1,3 +1,4 @@
+import { serviceImage } from "./service-image";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { Check, Star } from "lucide-react";
@@ -40,7 +41,7 @@ export function FinalCTA({
             <p className="text-lead max-w-lg text-white/90">{body}</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
-                to="/request-quote"
+                to="/request-quote/"
                 search={search ?? {}}
                 className={btn({ variant: "light", size: "lg", className: "w-full sm:w-auto" })}
               >
@@ -93,8 +94,10 @@ export function FAQList({
           >
             {f.q}
           </AccordionTrigger>
+          {/* Kept in the page while closed, so the answers are in the prerendered HTML. */}
           <AccordionContent
-            className={`pb-5 text-base ${tone === "dark" ? "text-mist" : "text-slate/80"}`}
+            forceMount
+            className={`[[data-state=closed]>&]:hidden pb-5 text-base ${tone === "dark" ? "text-mist" : "text-slate/80"}`}
           >
             {f.a}
           </AccordionContent>
@@ -145,7 +148,7 @@ export function Included({ s, limit }: { s: Service; limit?: number }) {
       </ul>
       {all.length > shown.length && (
         <Link
-          to="/services"
+          to="/services/"
           hash={s.id}
           className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-deep underline underline-offset-4"
         >
@@ -162,15 +165,16 @@ export function ServicePanel({ s }: { s: Service }) {
     <article className="group/tile card-lift flex h-full min-w-0 flex-col overflow-hidden rounded-3xl bg-white shadow-soft">
       <div className="relative">
         <Link
-          to="/services"
+          to="/services/"
           hash={s.id}
           className="photo-lift block overflow-hidden"
           tabIndex={-1}
           aria-hidden="true"
         >
           <Photo
-            src={s.image}
+            src={serviceImage(s).image}
             alt=""
+            tagClassName="top-3 left-3"
             ratio=""
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
             className="aspect-[4/3] lg:aspect-[4/5]"
@@ -181,7 +185,7 @@ export function ServicePanel({ s }: { s: Service }) {
           />
         </Link>
         <h3 className="on-dark absolute inset-x-5 bottom-4 z-10 font-display text-3xl leading-[0.95] font-extrabold text-white uppercase">
-          <Link to="/services" hash={s.id} className="rounded-sm hover:text-teal">
+          <Link to="/services/" hash={s.id} className="rounded-sm hover:text-teal">
             {s.name}
           </Link>
         </h3>
@@ -197,7 +201,7 @@ export function ServicePanel({ s }: { s: Service }) {
             </p>
           ) : (
             <Link
-              to="/request-quote"
+              to="/request-quote/"
               search={{ service: s.id }}
               className={btn({
                 variant: "primary",

@@ -12,17 +12,18 @@ import { ContactAction } from "./contact";
 import { QUOTE_TEXT } from "@/features/quote/message";
 
 const NAV = [
-  { to: "/services", label: "Services" },
-  { to: "/our-work", label: "Our Work" },
-  { to: "/about", label: "About & Areas" },
-  { to: "/partnerships", label: "Partnerships" },
+  { to: "/services/", label: "Services" },
+  { to: "/our-work/", label: "Our Work" },
+  { to: "/about/", label: "About" },
+  { to: "/partnerships/", label: "Partnerships" },
 ] as const;
 /** The menu sheet also lists Home (the logo is the desktop home link). */
 const MENU_NAV = [{ to: "/", label: "Home" }, ...NAV] as const;
 /** Smaller links in the menu sheet and the footer. */
 const MORE_NAV = [
-  { to: "/questions", label: "Questions" },
-  { to: "/returning-customer", label: "Returning customer" },
+  { to: "/areas/", label: "Service areas" },
+  { to: "/questions/", label: "Questions" },
+  { to: "/returning-customer/", label: "Returning customer" },
 ] as const;
 
 export function DemoNotice() {
@@ -120,7 +121,7 @@ export function Header() {
             </a>
           )}
           <Link
-            to="/returning-customer"
+            to="/returning-customer/"
             className={btn({
               variant: "outlineDark",
               size: "sm",
@@ -138,7 +139,7 @@ export function Header() {
             {business.phoneDisplay}
           </ContactAction>
           <Link
-            to="/request-quote"
+            to="/request-quote/"
             className={btn({ variant: "teal", size: "sm", className: "hidden sm:inline-flex" })}
           >
             Book your detail <Arrow />
@@ -178,12 +179,12 @@ export function Header() {
               </nav>
               <ul className="flex flex-wrap gap-x-6 pt-2">
                 {MORE_NAV.map((n) => (
-                  <li key={n.to} className={n.to === "/returning-customer" ? "w-full pt-2" : ""}>
+                  <li key={n.to} className={n.to === "/returning-customer/" ? "w-full pt-2" : ""}>
                     <Link
                       to={n.to}
                       onClick={() => closeMenu(false)}
                       className={
-                        n.to === "/returning-customer"
+                        n.to === "/returning-customer/"
                           ? btn({ variant: "outlineDark", className: "w-full border-teal" })
                           : "inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4 data-[status=active]:text-teal"
                       }
@@ -195,7 +196,7 @@ export function Header() {
               </ul>
               <div className="pt-4">
                 <Link
-                  to="/request-quote"
+                  to="/request-quote/"
                   onClick={() => closeMenu(false)}
                   className={btn({ variant: "teal", size: "lg", className: "w-full" })}
                 >
@@ -279,7 +280,7 @@ export function MobileBar() {
           <MessageSquare className="size-[1.15rem] text-teal-deep" aria-hidden="true" /> Text
         </ContactAction>
         <Link
-          to="/request-quote"
+          to="/request-quote/"
           className={btn({
             variant: "primary",
             size: "lg",
@@ -333,7 +334,7 @@ function CompactFooter() {
             © {new Date().getFullYear()} {business.name}
           </p>
           {PRIVATE_PREVIEW && <p>{DEMO_MODE ? DEMO_NOTICE : STAGING_NOTICE}</p>}
-          <Link to="/privacy" className="inline-flex min-h-11 items-center hover:text-white">
+          <Link to="/privacy/" className="inline-flex min-h-11 items-center hover:text-white">
             Privacy
           </Link>
         </div>
@@ -358,7 +359,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
           <ul className="grid grid-cols-2 gap-x-4 md:block">
             {[
               ...NAV,
-              { to: "/request-quote", label: "Book your detail" } as const,
+              { to: "/request-quote/", label: "Book your detail" } as const,
               ...MORE_NAV,
             ].map((n) => (
               <li key={n.to}>
@@ -422,7 +423,7 @@ export function Footer({ compact = false }: { compact?: boolean }) {
             © {new Date().getFullYear()} {business.name}
           </p>
           {PRIVATE_PREVIEW && <p>{DEMO_MODE ? DEMO_NOTICE : STAGING_NOTICE}</p>}
-          <Link to="/privacy" className={link}>
+          <Link to="/privacy/" className={link}>
             Privacy
           </Link>
         </div>

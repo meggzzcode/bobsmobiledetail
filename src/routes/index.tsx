@@ -18,6 +18,9 @@ import { FinalCTA, RatingBadge, Reviews, ServicePanel } from "@/components/site/
 import { RecentWork } from "@/components/site/RecentWork";
 import { localBusinessJsonLd, pageHead } from "@/components/site/seo";
 import { PRIVATE_PREVIEW } from "@/config/demo";
+import { heroPhoto } from "@/components/site/hero";
+import { REVIEW_PHOTOS } from "@/content/review-photos";
+import { Instagram } from "lucide-react";
 
 /** Sample wording so Bob can see the idea; he replaces it with his own words (Business > Meet Bob in the CMS).
  *  Shown only in a private preview, always labelled, and never when his own text is filled in. */
@@ -31,20 +34,26 @@ const HERO_SIZES = "100vw";
 export const Route = createFileRoute("/")({
   head: () => {
     const h = pageHead("Home", business.seo.homeDescription, "/");
-    const hero = business.heroImage;
+    const { src: hero, crops } = heroPhoto(business.heroImage, business.heroImageAlt);
     // The hero photograph is the largest element on screen: start fetching the right size early.
     const preload =
       hero && isApprovedImage(hero)
-        ? [
-            {
-              rel: "preload",
-              as: "image",
-              href: hero,
-              imageSrcSet: imageSrcSet(hero),
-              imageSizes: imageSrcSet(hero) ? HERO_SIZES : undefined,
-              fetchPriority: "high",
-            },
-          ]
+        ? (crops
+            ? [
+                { media: "(max-width: 1023.98px)", set: crops.narrow },
+                { media: "(min-width: 1024px)", set: crops.wide },
+              ]
+            : [{ media: undefined, set: imageSrcSet(hero) }]
+          ).map(({ media, set }) => ({
+            rel: "preload",
+            as: "image",
+            // With crops there is no href: each screen fetches only its own candidate.
+            href: crops ? undefined : hero,
+            media,
+            imageSrcSet: set,
+            imageSizes: set ? HERO_SIZES : undefined,
+            fetchPriority: "high" as const,
+          }))
         : [];
     return {
       ...h,
@@ -70,6 +79,8 @@ function Home() {
   const recent = gallery
     .filter((g) => g.visible !== false && !g.illustrative && isApprovedImage(g.image))
     .sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
+  const hero = heroPhoto(business.heroImage, business.heroImageAlt);
+  const row = [...(REVIEW_PHOTOS?.work.filter((w) => !w.image.includes("audi")) ?? []), ...recent];
   const [h1a, h1b] = splitTagline(business.tagline);
   const meet = business.meetBob;
   const meetShown = meet.show && meet.body.trim();
@@ -84,8 +95,9 @@ function Home() {
       <section className="on-dark under-header relative isolate flex min-h-[27rem] items-end overflow-hidden bg-ink-2 text-white sm:min-h-[38rem] lg:min-h-[min(92svh,54rem)]">
         <HeroSettle className="hero-drift absolute inset-0 -z-10">
           <Photo
-            src={business.heroImage}
-            alt={business.heroImageAlt}
+            src={hero.src}
+            alt={hero.alt}
+            crops={hero.crops}
             priority
             ratio=""
             sizes={HERO_SIZES}
@@ -99,8 +111,11 @@ function Home() {
           />
         </HeroSettle>
         <div className="hero-rise wrap w-full pt-12 pb-7 max-[359px]:pt-4 max-[359px]:pb-4 sm:pt-24 sm:pb-16 lg:pb-24">
-          <p className="eyebrow text-teal">{home.hero.eyebrow}</p>
-          <h1 className="h-display mt-3 max-w-5xl max-[359px]:mt-2 max-[359px]:text-[2.1rem]">
+          <h1 className="h-display max-w-5xl max-[359px]:text-[2.1rem]">
+            {/* The search wording is part of the heading, styled as the small label above the tagline. */}
+            <span className="eyebrow mb-3 block leading-normal text-teal max-[359px]:mb-2">
+              {home.hero.eyebrow}
+            </span>{" "}
             {h1a}
             {h1b && (
               <>
@@ -117,7 +132,7 @@ function Home() {
           </div>
           <div className="mt-5 flex flex-col gap-4 max-[359px]:mt-3 sm:mt-8 sm:flex-row sm:items-center sm:gap-8">
             <Link
-              to="/request-quote"
+              to="/request-quote/"
               data-hero-cta
               className={btn({
                 variant: "teal",
@@ -164,7 +179,7 @@ function Home() {
       </section>
 
       {/* E. Recent work first: one swipeable row of Bob's own photographs. */}
-      {recent.length > 0 && (
+      {row.length > 0 && (
         <section className="on-dark bg-ink section-y text-white" aria-labelledby="gal-h">
           <div className="wrap">
             <Reveal className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -177,13 +192,25 @@ function Home() {
                 {galleryIntro && <p>{galleryIntro}</p>}
               </SectionHead>
               <Link
-                to="/our-work"
+                to="/our-work/"
                 className="group inline-flex min-h-11 items-center gap-2 self-start font-semibold underline underline-offset-4 text-teal decoration-teal/40 hover:decoration-teal lg:self-auto"
               >
                 {home.workmanship.cta} <Arrow />
               </Link>
             </Reveal>
-            <RecentWork items={recent} />
+            <RecentWork items={row} />
+            {business.instagram && (
+              <a
+                href={business.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="see-instagram"
+                className={btn({ variant: "outlineDark", className: "mt-4 max-sm:w-full" })}
+              >
+                <Instagram className="size-5" aria-hidden="true" /> See more on Instagram
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
           </div>
         </section>
       )}
@@ -200,7 +227,7 @@ function Home() {
               {home.servicesIntro.body}
             </SectionHead>
             <Link
-              to="/services"
+              to="/services/"
               className="group inline-flex min-h-11 items-center gap-2 self-start font-semibold underline underline-offset-4 text-teal-deep decoration-teal-deep/40 hover:decoration-teal-deep lg:self-auto"
             >
               {home.servicesIntro.cta} <Arrow />
@@ -234,7 +261,7 @@ function Home() {
                 <p>Drag the handle to compare before and after.</p>
               </SectionHead>
               <Link
-                to="/our-work"
+                to="/our-work/"
                 className="group inline-flex min-h-11 items-center gap-2 self-start font-semibold underline underline-offset-4 text-teal decoration-teal/40 hover:decoration-teal lg:self-auto"
               >
                 {"See more of our work"} <Arrow />
@@ -308,7 +335,7 @@ function Home() {
               )}
             </SectionHead>
             <Link
-              to="/about"
+              to="/about/"
               className="group mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-teal-deep underline decoration-teal-deep/40 underline-offset-4 hover:decoration-teal-deep"
             >
               {home.meet.cta} <Arrow />
@@ -330,6 +357,12 @@ function Home() {
               ))}
               <li className="pt-4 text-sm text-mist">…and surrounding areas in Georgia.</li>
             </ul>
+            <Link
+              to="/areas/"
+              className="group mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-teal underline decoration-teal/40 underline-offset-4 hover:decoration-teal"
+            >
+              See service areas <Arrow />
+            </Link>
           </Reveal>
         </div>
       </section>
@@ -352,7 +385,7 @@ function Home() {
             </h2>
             <p className="text-lead mt-4 text-muted-ink">{home.partnershipTeaser.body}</p>
             <Link
-              to="/partnerships"
+              to="/partnerships/"
               className={btn({ variant: "outlineLight", className: "mt-6 max-sm:w-full" })}
             >
               {home.partnershipTeaser.cta} <Arrow />

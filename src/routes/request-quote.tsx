@@ -1,8 +1,10 @@
 import { useCallback, useState } from "react";
+import { business } from "@/content";
 import { createFileRoute } from "@tanstack/react-router";
 import { cleanPartnerRef } from "@/shared/partner-code";
 import { pageHead } from "@/components/site/seo";
 import { QuoteFlow } from "@/components/quote/QuoteFlow";
+import { SEARCH_TOWN } from "@/content/search-town";
 
 type Search = { service?: string; concern?: string; focus?: string; ref?: string };
 
@@ -19,7 +21,7 @@ export const Route = createFileRoute("/request-quote")({
   },
   head: () =>
     pageHead(
-      "Book Your Detail",
+      `Book a Mobile Detail in ${SEARCH_TOWN}`,
       "Tell Bob about your vehicle and what you need. He'll help you find the right detail and follow up with pricing.",
       "/request-quote",
     ),

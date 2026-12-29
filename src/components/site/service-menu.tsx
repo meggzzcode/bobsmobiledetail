@@ -1,3 +1,4 @@
+import { serviceImage } from "./service-image";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
@@ -60,8 +61,9 @@ export function ServiceMenuEntry({ s }: { s: Service }) {
     >
       <div className="relative">
         <Photo
-          src={s.image}
-          alt={s.imageAlt}
+          src={serviceImage(s).image}
+          alt={serviceImage(s).alt}
+          tagClassName="top-2 left-2"
           ratio=""
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
           className="aspect-[4/3] w-full"
@@ -84,7 +86,7 @@ export function ServiceMenuEntry({ s }: { s: Service }) {
           </p>
         ) : (
           <Link
-            to="/request-quote"
+            to="/request-quote/"
             search={quoteSearch(s)}
             className={btn({
               variant: "primary",
