@@ -21,7 +21,7 @@ export function Logo({
         className={
           size === "lg"
             ? "h-24 w-auto max-w-[300px] object-contain"
-            : "h-14 w-auto max-w-[190px] min-w-0 object-contain lg:h-16 lg:max-w-[220px]"
+            : "h-11 w-auto max-w-[150px] min-w-0 object-contain lg:h-14 lg:max-w-[170px]"
         }
       />
     );

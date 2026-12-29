@@ -32,7 +32,7 @@ export function StepVehicle({ form, set, errors }: StepProps) {
             return (
               <label
                 key={v.id}
-                className={`pick relative flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border px-2 py-2.5 text-center transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${checked ? "border-teal-deep bg-stone font-semibold text-ink shadow-[inset_0_0_0_2px_var(--teal-deep)]" : "border-input bg-white text-ink hover:border-ink"} ${v.id === "other" ? "col-span-2 sm:col-span-1" : ""}`}
+                className={`pick relative flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-center transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${checked ? "border-teal-deep bg-teal-deep/[0.07] font-semibold text-ink shadow-[inset_0_0_0_2px_var(--teal-deep)]" : "border-input bg-white text-ink hover:border-ink"} ${v.id === "other" ? "col-span-2 sm:col-span-1" : ""}`}
               >
                 <input
                   type="radio"

@@ -50,36 +50,36 @@ function AboutPage() {
   const story = ownShown ? own : PRIVATE_PREVIEW ? SAMPLE_STORY : null;
   return (
     <>
-      <section className="bg-paper pt-8 pb-10 sm:pt-14 sm:pb-12 lg:pt-20 lg:pb-16">
-        <div className="wrap grid gap-8 lg:grid-cols-[7fr_5fr] lg:items-end lg:gap-16">
+      <section className="on-dark under-header ink-glow text-white">
+        <div className="wrap grid gap-8 pt-8 pb-10 sm:pt-14 sm:pb-14 lg:grid-cols-[7fr_5fr] lg:items-end lg:gap-16 lg:pt-20 lg:pb-20">
           <div className="min-w-0">
-            <p className="eyebrow text-teal-deep">About Bob</p>
-            <h1 className="h-display mt-2 text-ink sm:mt-4">Bob comes to you.</h1>
-            <p className="text-lead mt-4 max-w-xl text-muted-ink sm:mt-6">{business.description}</p>
-            {meet.show && meet.body && <p className="mt-3 max-w-xl text-ink">{meet.body}</p>}
+            <p className="eyebrow text-teal">About Bob</p>
+            <h1 className="h-display mt-3">Bob comes to you.</h1>
+            <p className="text-lead mt-4 max-w-xl text-mist sm:mt-6">{business.description}</p>
+            {meet.show && meet.body && <p className="mt-3 max-w-xl">{meet.body}</p>}
             <div className="mt-4">
-              <RatingBadge tone="light" />
+              <RatingBadge />
             </div>
             <div className="mt-5 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:items-center sm:gap-6">
               <Link
                 to="/request-quote"
-                className={btn({ variant: "primary", size: "lg", className: "sm:w-auto" })}
+                className={btn({ variant: "teal", size: "lg", className: "sm:w-auto" })}
               >
                 Book your detail <Arrow />
               </Link>
-              <p className="flex flex-wrap items-center gap-x-1 text-base text-muted-ink">
+              <p className="flex flex-wrap items-center gap-x-1 text-base text-mist">
                 Prefer to call or text Bob?
                 <ContactAction
                   kind="call"
-                  className="inline-flex min-h-11 items-center gap-1 px-1.5 font-semibold text-ink underline decoration-teal-deep/50 underline-offset-4"
+                  className="inline-flex min-h-11 items-center gap-1 px-1.5 font-semibold text-white underline decoration-teal/60 underline-offset-4"
                 >
-                  <Phone className="size-4 text-teal-deep" aria-hidden="true" /> Call
+                  <Phone className="size-4 text-teal" aria-hidden="true" /> Call
                 </ContactAction>
                 <ContactAction
                   kind="text"
-                  className="inline-flex min-h-11 items-center gap-1 px-1.5 font-semibold text-ink underline decoration-teal-deep/50 underline-offset-4"
+                  className="inline-flex min-h-11 items-center gap-1 px-1.5 font-semibold text-white underline decoration-teal/60 underline-offset-4"
                 >
-                  <MessageSquare className="size-4 text-teal-deep" aria-hidden="true" /> Text
+                  <MessageSquare className="size-4 text-teal" aria-hidden="true" /> Text
                 </ContactAction>
               </p>
             </div>
@@ -91,7 +91,7 @@ function AboutPage() {
               ratio=""
               priority
               sizes="(min-width: 1024px) 40vw, 100vw"
-              className="aspect-[4/5] w-full max-w-sm rounded-sm"
+              className="aspect-[4/5] w-full max-w-sm rounded-3xl"
             />
           )}
         </div>

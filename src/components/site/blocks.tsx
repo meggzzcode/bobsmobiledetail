@@ -26,40 +26,42 @@ export function FinalCTA({
   cta?: string;
   search?: Record<string, string>;
 }) {
-  // Deep-teal brand band: a clear break from the charcoal footer that follows.
+  // Deep-teal brand panel: a clear break before the charcoal footer that follows.
   return (
-    <section className="on-brand bg-teal-deep section-y text-white">
-      <div className="wrap grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16">
-        <Reveal>
-          <h2 className="h-section max-w-xl">{title}</h2>
-        </Reveal>
-        <Reveal delay={80}>
-          <p className="text-lead max-w-lg text-white/90">{body}</p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Link
-              to="/request-quote"
-              search={search ?? {}}
-              className={btn({ variant: "light", size: "lg", className: "w-full sm:w-auto" })}
-            >
-              {cta} <Arrow />
-            </Link>
-            <p className="text-sm text-white/90 sm:ml-2">
-              Prefer to talk?{" "}
-              <ContactAction
-                kind="call"
-                className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/60 underline-offset-4 hover:decoration-white"
+    <section className="bg-paper px-2 pb-2 sm:px-4 sm:pb-4">
+      <div className="on-brand section-y rounded-[2rem] bg-teal-deep bg-[radial-gradient(80%_120%_at_100%_0%,rgb(22_203_205_/_0.35),transparent_60%)] text-white">
+        <div className="wrap grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16">
+          <Reveal>
+            <h2 className="h-display max-w-2xl text-[clamp(2.5rem,1.4rem+4vw,5rem)]">{title}</h2>
+          </Reveal>
+          <Reveal delay={80}>
+            <p className="text-lead max-w-lg text-white/90">{body}</p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Link
+                to="/request-quote"
+                search={search ?? {}}
+                className={btn({ variant: "light", size: "lg", className: "w-full sm:w-auto" })}
               >
-                {business.phoneDisplay}
-              </ContactAction>
-            </p>
-          </div>
-          {business.rating.show && business.rating.value && (
-            <p className="mt-5 text-sm text-white/90">
-              {business.rating.value} / 5 on {business.rating.source}, {business.rating.count}{" "}
-              reviews. {business.rating.note}
-            </p>
-          )}
-        </Reveal>
+                {cta} <Arrow />
+              </Link>
+              <p className="text-sm text-white/90 sm:ml-2">
+                Prefer to talk?{" "}
+                <ContactAction
+                  kind="call"
+                  className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/60 underline-offset-4 hover:decoration-white"
+                >
+                  {business.phoneDisplay}
+                </ContactAction>
+              </p>
+            </div>
+            {business.rating.show && business.rating.value && (
+              <p className="mt-5 text-sm text-white/90">
+                {business.rating.value} / 5 on {business.rating.source}, {business.rating.count}{" "}
+                reviews. {business.rating.note}
+              </p>
+            )}
+          </Reveal>
+        </div>
       </div>
     </section>
   );
@@ -150,34 +152,40 @@ export function Included({ s, limit }: { s: Service; limit?: number }) {
 }
 
 export function ServicePanel({ s }: { s: Service }) {
-  // One calm card: equal photo crop, name, one line, price, and one quote button that carries the service.
+  // One card: the photograph carries the name, then one line, price and one quote button for this service.
   return (
-    <article className="group/tile flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-line-light bg-white shadow-soft">
-      <Link
-        to="/services"
-        hash={s.id}
-        className="photo-lift block overflow-hidden"
-        tabIndex={-1}
-        aria-hidden="true"
-      >
-        <Photo
-          src={s.image}
-          alt=""
-          ratio=""
-          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-          className="aspect-[3/2] sm:aspect-[4/3]"
-        />
-      </Link>
-      <div className="flex min-w-0 grow flex-col p-5">
-        <h3 className="h-sub text-ink">
-          <Link to="/services" hash={s.id} className="rounded-sm hover:text-teal-deep">
+    <article className="group/tile card-lift flex h-full min-w-0 flex-col overflow-hidden rounded-3xl bg-white shadow-soft">
+      <div className="relative">
+        <Link
+          to="/services"
+          hash={s.id}
+          className="photo-lift block overflow-hidden"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <Photo
+            src={s.image}
+            alt=""
+            ratio=""
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+            className="aspect-[4/3] lg:aspect-[4/5]"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-ink-2/90 via-ink-2/15 to-transparent"
+          />
+        </Link>
+        <h3 className="on-dark absolute inset-x-5 bottom-4 z-10 font-display text-3xl leading-[0.95] font-extrabold text-white uppercase">
+          <Link to="/services" hash={s.id} className="rounded-sm hover:text-teal">
             {s.name}
           </Link>
         </h3>
-        <p className="mt-2 text-base leading-snug text-muted-ink">{s.tagline}</p>
-        <Included s={s} limit={5} />
-        <div className="mt-auto pt-4">
-          <PriceLine s={s} className="font-semibold text-ink" />
+      </div>
+      <div className="flex min-w-0 grow flex-col p-5">
+        <p className="text-base leading-snug text-muted-ink">{s.tagline}</p>
+        <Included s={s} limit={3} />
+        <div className="mt-auto pt-5">
+          <PriceLine s={s} className="font-display text-2xl font-bold text-ink" />
           {s.unavailable ? (
             <p className="mt-3 flex min-h-12 items-center font-semibold text-muted-ink">
               Temporarily not available
@@ -236,8 +244,13 @@ export function Reviews() {
         <ul className="mt-6 grid gap-4 sm:mt-8 md:grid-cols-3 lg:gap-6">
           {items.map((q) => (
             <li key={q.quote}>
-              <figure className="flex h-full flex-col justify-between gap-4 rounded-xl border border-line-light bg-white p-6 shadow-soft">
-                <blockquote className="font-display text-2xl leading-[1.15] font-bold text-ink">
+              <figure className="flex h-full flex-col justify-between gap-5 rounded-3xl bg-white p-6 shadow-soft sm:p-8">
+                <div className="flex gap-0.5" aria-hidden="true">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <Star key={i} className="size-4 fill-teal-deep text-teal-deep" />
+                  ))}
+                </div>
+                <blockquote className="font-display text-[1.75rem] leading-[1.08] font-bold text-ink">
                   “{q.quote}”
                 </blockquote>
                 <figcaption className="text-sm text-muted-ink">

@@ -20,10 +20,12 @@ export function PriceLine({ s, className = "" }: { s: Service; className?: strin
     <p className={className}>
       {label}
       {provisionalPriceLabels() && priced && (
-        <span className="font-normal text-muted-ink"> · estimate</span>
+        <span className="font-sans text-sm font-normal text-muted-ink"> · estimate</span>
       )}
       {priced && priceVariesByVehicle(s) && (
-        <span className="block text-sm font-normal text-muted-ink">Price varies by vehicle</span>
+        <span className="block font-sans text-sm font-normal text-muted-ink">
+          Price varies by vehicle
+        </span>
       )}
     </p>
   );

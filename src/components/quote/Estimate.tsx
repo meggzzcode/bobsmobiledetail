@@ -40,9 +40,9 @@ export function EstimatePanel({
     <section
       aria-labelledby="estimate-heading"
       data-testid="estimate-panel"
-      className={`rounded-md border-2 border-teal-deep bg-white p-4 ${className}`}
+      className={`on-dark estimate-dark ink-glow rounded-2xl p-5 shadow-lift ${className}`}
     >
-      <h3 id="estimate-heading" className="font-display text-xl font-bold text-ink">
+      <h3 id="estimate-heading" className="font-display text-2xl font-extrabold uppercase">
         Your estimate
       </h3>
       <div className="mt-0.5">

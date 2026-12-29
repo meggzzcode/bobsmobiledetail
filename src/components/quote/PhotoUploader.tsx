@@ -40,7 +40,7 @@ export function PhotoUploader({ state, desktop }: { state: PhotoState; desktop: 
               <img
                 src={p.src}
                 alt={`Your photo ${i + 1}`}
-                className="aspect-square w-full rounded-md object-cover"
+                className="aspect-square w-full rounded-2xl object-cover"
               />
               <button
                 type="button"
@@ -96,7 +96,7 @@ export function PhotoUploader({ state, desktop }: { state: PhotoState; desktop: 
       </div>
       {qr && (
         <div
-          className="step-in flex items-center gap-4 rounded-md border border-line-light bg-white p-3"
+          className="step-in flex items-center gap-4 rounded-2xl border border-line-light bg-white p-3"
           data-testid="photo-qr"
         >
           <QrCode

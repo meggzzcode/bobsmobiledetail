@@ -772,14 +772,18 @@ export function QuoteFlow({
   const inlineEstimate = !desktop && hasService ? <EstimatePanel display={display} /> : null;
 
   return (
-    <div ref={topRef} data-testid="quote-flow">
+    <div
+      ref={topRef}
+      data-testid="quote-flow"
+      className={`relative z-10 mx-auto -mt-7 rounded-3xl bg-white p-3.5 shadow-lift sm:-mt-10 sm:p-8 ${showAside ? "max-w-5xl" : "max-w-3xl"}`}
+    >
       <Progress step={step} onBack={(s) => goBack(s)} />
       {/* The single polite live region: estimate changes and removed-extra messages, debounced. */}
       <div role="status" aria-live="polite" className="sr-only" data-testid="estimate-live">
         {announce}
       </div>
       <div
-        className={`mt-4 grid gap-6 ${showAside ? "lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-12" : ""}`}
+        className={`mt-5 grid gap-6 ${showAside ? "lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-12" : ""}`}
       >
         <form
           id="quote-form"
@@ -787,7 +791,7 @@ export function QuoteFlow({
           onSubmit={submit}
           className="mx-auto w-full min-w-0 max-w-2xl"
         >
-          <p className="eyebrow text-teal-deep" data-testid="step-count">
+          <p className="text-sm font-semibold text-teal-deep" data-testid="step-count">
             Step {step} of 5
           </p>
           <h2
@@ -804,7 +808,7 @@ export function QuoteFlow({
               tabIndex={-1}
               role="alert"
               data-testid="quote-error-summary"
-              className="mt-4 scroll-mt-28 rounded-md border-2 border-destructive bg-white p-4 outline-none"
+              className="mt-4 scroll-mt-28 rounded-2xl border-2 border-destructive bg-white p-4 outline-none"
             >
               <p className="flex items-center gap-2 font-semibold text-destructive">
                 <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
@@ -867,7 +871,7 @@ export function QuoteFlow({
                   <div
                     role="alert"
                     data-testid="pricing-changed"
-                    className="rounded-md border-2 border-teal-deep bg-white p-4"
+                    className="rounded-2xl border-2 border-teal-deep bg-white p-4"
                   >
                     <p className="font-semibold text-ink">
                       Prices or options changed while you were filling this in.
@@ -916,7 +920,7 @@ export function QuoteFlow({
                     tabIndex={-1}
                     data-field="request"
                     data-testid="request-error"
-                    className="flex items-start gap-1.5 rounded-md border-2 border-destructive bg-white p-4 text-[0.95rem] font-semibold text-destructive outline-none"
+                    className="flex items-start gap-1.5 rounded-2xl border-2 border-destructive bg-white p-4 text-[0.95rem] font-semibold text-destructive outline-none"
                   >
                     <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                     <span>
@@ -943,7 +947,7 @@ export function QuoteFlow({
                   <p
                     role="status"
                     data-testid="separate-request"
-                    className="rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
+                    className="rounded-2xl border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
                   >
                     Your changes will be sent as a new, separate request. Bob will also see your
                     earlier one.
@@ -1047,7 +1051,7 @@ function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void 
             <>
               <span
                 aria-hidden="true"
-                className={`grid size-5 shrink-0 place-items-center rounded-full text-xs font-semibold ${state === "done" ? "bg-teal-deep text-white" : state === "current" ? "bg-ink text-white" : "border border-input bg-white text-muted-ink"}`}
+                className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${state === "done" ? "bg-teal-deep text-white" : state === "current" ? "bg-ink text-white" : "border border-input bg-white text-muted-ink"}`}
               >
                 {state === "done" ? <Check className="pop-in size-3" strokeWidth={3} /> : s}
               </span>
@@ -1059,13 +1063,12 @@ function Progress({ step, onBack }: { step: StepId; onBack: (s: StepId) => void 
               </span>
             </>
           );
-          const box =
-            "flex min-h-11 w-full flex-col items-center justify-center gap-1 sm:flex-row sm:justify-start";
+          const box = "flex min-h-11 w-full flex-col items-center justify-center gap-1 sm:flex-row";
           return (
             <li
               key={s}
               aria-current={state === "current" ? "step" : undefined}
-              className={`min-w-0 border-t-4 pt-1 transition-colors duration-(--motion-base) ${state === "current" ? "border-ink" : state === "done" ? "border-teal-deep" : "border-line-light"}`}
+              className={`min-w-0 rounded-2xl pt-1 transition-colors duration-(--motion-base) ${state === "current" ? "bg-teal-deep/10" : ""}`}
             >
               {state === "done" ? (
                 <button type="button" onClick={() => onBack(s)} className={box}>

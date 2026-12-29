@@ -37,11 +37,11 @@ const VEHICLES = [
 ] as const;
 
 const field =
-  "mt-1.5 block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base text-ink";
+  "mt-1.5 block min-h-[3.25rem] w-full rounded-xl border border-input bg-white px-3.5 text-base text-ink";
 const label = "block font-semibold text-ink";
 const heading = "text-xl font-bold text-ink";
 const choice = (on: boolean) =>
-  `flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 px-3 py-2 transition-colors duration-[var(--motion-fast)] ${on ? "border-teal-deep bg-teal-deep/10" : "border-line-light bg-white"}`;
+  `flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2 transition-colors duration-[var(--motion-fast)] ${on ? "border-teal-deep bg-teal-deep/10" : "border-line-light bg-white"}`;
 const dot = "size-5 shrink-0 accent-[var(--teal-deep)]";
 const WINDOWS = [
   ["flexible", "Any time"],
@@ -278,14 +278,14 @@ function ReturningPage() {
 
   return (
     <>
-      <section className="on-dark border-b-4 border-teal bg-ink text-white">
-        <div className="wrap max-w-xl py-7 sm:py-12">
+      <section className="on-dark under-header ink-glow text-white">
+        <div className="wrap max-w-xl pt-9 pb-9 sm:pt-16 sm:pb-14">
           <p className="eyebrow text-teal">Returning customer</p>
-          <h1 className="h-display mt-2 text-[2.4rem] sm:text-[3.25rem]">
+          <h1 className="h-display mt-3 text-[3rem] sm:text-[4.5rem]">
             {who ? `Welcome back, ${who}.` : "Welcome back."}
           </h1>
           {lastTitle && state !== "sent" && !DEMO_MODE && link !== "loading" && (
-            <div className="step-in mt-4 rounded-xl border-t-4 border-teal bg-white p-5 text-ink shadow-lift">
+            <div className="step-in mt-4 rounded-3xl bg-white p-5 text-ink shadow-lift">
               <p className="text-sm text-muted-ink">
                 {member?.last
                   ? formatLocalDateLong(member.last.date)
@@ -318,7 +318,7 @@ function ReturningPage() {
               onSubmit={find}
               noValidate
               aria-label="Find my last visit"
-              className="mt-4 space-y-3 rounded-xl border-t-4 border-teal bg-white p-4 text-ink shadow-lift"
+              className="mt-4 space-y-3 rounded-3xl bg-white p-4 text-ink shadow-lift"
             >
               {(
                 [

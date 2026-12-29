@@ -24,7 +24,7 @@ function Disclosure({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-md border border-line-light bg-white">
+    <section className="rounded-2xl border border-line-light bg-white">
       <button
         type="button"
         data-field={field}

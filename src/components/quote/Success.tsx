@@ -187,7 +187,7 @@ export const Success = forwardRef<HTMLHeadingElement, { data: SuccessData; onNew
           </button>
         </div>
         {data.demo && data.inquiryId && (
-          <p className="mt-6 rounded-md border border-dashed border-input p-4 text-sm text-slate">
+          <p className="mt-6 rounded-2xl border border-dashed border-input p-4 text-sm text-slate">
             Demonstration:{" "}
             <Link
               to="/manager/inquiries/$id"

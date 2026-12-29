@@ -16,7 +16,7 @@ export const Route = createFileRoute("/privacy")({
 function PrivacyPage() {
   return (
     <>
-      <section className="bg-ink text-white">
+      <section className="on-dark under-header ink-glow text-white">
         <div className="wrap py-14 lg:py-20">
           <p className="eyebrow text-teal">Privacy</p>
           <h1 className="h-display mt-4 max-w-3xl">Information handling and privacy.</h1>

@@ -205,3 +205,15 @@ website, Growth Toolkit, notifications and settings. Search never puts customer 
 preload="none" autoPlay>` only after the tap. Renders nothing if the clip is not in the video manifest, not
   publishable, or rejected (and has no poster). Never autoplays. `PlayBadge` is static. Our Work tiles with a valid clip show the badge; the viewer shows the player.
 - `MediaNotices` and `GalleryCapacity` (`components/manager`) on Manager > My website: capacity line always, notices only when something needs action (nothing when clean), using the existing tokens.
+
+## Public visual direction (December 2026)
+
+Applies to public pages only (`<main class="public">`); the Manager keeps its calm sizes.
+
+- **Type:** Barlow Condensed 800 capitals for page and section headlines (`h-display`, `h-section`); Inter for everything else. Short labels get a teal-to-magenta dash.
+- **Rhythm:** charcoal page tops (`under-header ink-glow`), then alternating light and charcoal bands. Sections breathe 60px on phones, up to 112px on desktop.
+- **Surfaces:** large radius (24px cards, pill buttons), no hairline boxes; a soft ring plus deep shadow (`shadow-soft`, `shadow-lift`).
+- **Photos:** photo first, with the name laid over a charcoal fade. Small uploads are shown small (narrow portrait tiles), never full width.
+- **Header:** one floating charcoal bar with the brand logo; page tops run underneath it (`--header-h`).
+- **Colour:** bright teal is the action on charcoal, deep teal on light; magenta only in the logo, dash and a faint glow.
+- **Motion:** hero lines rise once, the hero photo drifts on scroll, section headings settle in, cards lift on hover. All off under reduced motion.

@@ -56,21 +56,28 @@ export function ServiceMenuEntry({ s }: { s: Service }) {
   return (
     <article
       id={s.id}
-      className="flex min-w-0 scroll-mt-20 flex-col overflow-hidden rounded-xl border border-line-light bg-white shadow-soft md:scroll-mt-28"
+      className="flex min-w-0 scroll-mt-20 flex-col overflow-hidden rounded-3xl bg-white shadow-soft md:scroll-mt-28"
     >
-      <Photo
-        src={s.image}
-        alt={s.imageAlt}
-        ratio=""
-        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-        className="aspect-[3/2] w-full sm:aspect-[4/3]"
-      />
-      <div className="flex min-w-0 flex-col p-5">
-        <h2 className="h-sub text-ink">{s.name}</h2>
-        <p className="mt-2 min-h-[2.75em] text-base leading-snug text-muted-ink">{s.tagline}</p>
-        <PriceLine s={s} className="mt-3 font-display text-2xl font-bold text-ink" />
+      <div className="relative">
+        <Photo
+          src={s.image}
+          alt={s.imageAlt}
+          ratio=""
+          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+          className="aspect-[4/3] w-full"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-2/90 via-ink-2/10 to-transparent"
+        />
+        <h2 className="absolute inset-x-5 bottom-4 z-10 font-display text-3xl leading-[0.95] font-extrabold text-white uppercase">
+          {s.name}
+        </h2>
+      </div>
+      <div className="flex min-w-0 grow flex-col p-5">
+        <p className="min-h-[2.75em] text-base leading-snug text-muted-ink">{s.tagline}</p>
+        <PriceLine s={s} className="mt-3 font-display text-2xl leading-tight font-bold text-ink" />
         <SizePrices id={s.id} />
-        <Included s={s} />
         {s.unavailable ? (
           <p className="mt-4 flex min-h-12 items-center font-semibold text-muted-ink">
             Temporarily not available
@@ -87,6 +94,7 @@ export function ServiceMenuEntry({ s }: { s: Service }) {
             Book {s.name}
           </Link>
         )}
+        <Included s={s} />
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -132,7 +140,7 @@ export function AddOns() {
   return (
     <section
       id="add-ons"
-      className="scroll-mt-20 bg-paper pb-10 sm:pb-14"
+      className="scroll-mt-20 bg-paper pb-14 sm:pb-20"
       aria-labelledby="addon-h"
     >
       <div className="wrap">
@@ -142,13 +150,13 @@ export function AddOns() {
         <p className="mt-2 max-w-xl text-muted-ink">
           Extras you can pick while booking, where they suit the service.
         </p>
-        <ul className="mt-5 grid gap-x-10 border-t border-line-light md:grid-cols-2">
+        <ul className="mt-6 grid gap-3 md:grid-cols-2">
           {extras.map((e) => {
             const price = addOnPrice(config, e);
             return (
               <li
                 key={e.id}
-                className="flex items-baseline justify-between gap-4 border-b border-line-light py-3.5"
+                className="flex items-center justify-between gap-4 rounded-2xl bg-white px-5 py-4 shadow-soft"
               >
                 <span className="min-w-0">
                   <span className="block font-semibold text-ink">{e.name}</span>
@@ -157,7 +165,9 @@ export function AddOns() {
                   )}
                 </span>
                 {price && (
-                  <span className="shrink-0 font-display text-xl font-bold text-ink">{price}</span>
+                  <span className="shrink-0 font-display text-2xl font-extrabold text-teal-deep">
+                    {price}
+                  </span>
                 )}
               </li>
             );

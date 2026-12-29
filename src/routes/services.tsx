@@ -7,6 +7,7 @@ import { AddOns, ServiceMenuEntry } from "@/components/site/service-menu";
 import { TravelNote } from "@/components/site/travel-note";
 import { MaintenancePlans } from "@/components/site/plans";
 import { Reveal } from "@/components/site/motion";
+import { PageHero } from "@/components/site/Section";
 import { pageHead } from "@/components/site/seo";
 
 export const Route = createFileRoute("/services")({
@@ -22,44 +23,36 @@ export const Route = createFileRoute("/services")({
 function ServicesPage() {
   return (
     <>
-      <section className="bg-paper pt-8 pb-4 sm:pt-14 sm:pb-6 lg:pt-20">
-        <div className="wrap">
-          <p className="eyebrow text-teal-deep">Services</p>
-          <h1 className="h-display mt-2 max-w-3xl text-ink sm:mt-4">Find the right clean.</h1>
-          <p className="text-lead mt-3 max-w-xl text-muted-ink sm:mt-5">
-            Choose the service that fits your vehicle. Bob confirms the details and price with you
-            before anything is booked.
-          </p>
-          {services.length > 1 && (
-            <nav
-              aria-label="Services on this page"
-              className="mt-4 flex flex-wrap items-center gap-x-2 sm:mt-6"
-            >
-              <span className="eyebrow mr-2 text-muted-ink">Jump to</span>
-              {services.map((s) => (
-                <a
-                  key={s.id}
-                  href={`#${s.id}`}
-                  className="inline-flex min-h-11 items-center px-2 font-semibold text-ink underline decoration-line-light decoration-2 underline-offset-[6px] hover:decoration-teal-deep"
-                >
-                  {s.name}
-                </a>
-              ))}
-              {advertisedExtras(getPublicPricing().config).length > 0 && (
-                <a
-                  href="#add-ons"
-                  className="inline-flex min-h-11 items-center px-2 font-semibold text-ink underline decoration-line-light decoration-2 underline-offset-[6px] hover:decoration-teal-deep"
-                >
-                  Add-ons
-                </a>
-              )}
-            </nav>
-          )}
-        </div>
-      </section>
+      <PageHero eyebrow="Services" title="Find the right clean.">
+        <p className="text-lead max-w-xl">
+          Choose the service that fits your vehicle. Bob confirms the details and price with you
+          before anything is booked.
+        </p>
+        {services.length > 1 && (
+          <nav aria-label="Services on this page" className="mt-5 flex flex-wrap gap-2">
+            {services.map((s) => (
+              <a
+                key={s.id}
+                href={`#${s.id}`}
+                className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-4 text-sm font-semibold text-white hover:border-teal hover:text-teal"
+              >
+                {s.name}
+              </a>
+            ))}
+            {advertisedExtras(getPublicPricing().config).length > 0 && (
+              <a
+                href="#add-ons"
+                className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-4 text-sm font-semibold text-white hover:border-teal hover:text-teal"
+              >
+                Add-ons
+              </a>
+            )}
+          </nav>
+        )}
+      </PageHero>
 
-      <section className="bg-paper pb-8 sm:pb-12" aria-label="Services">
-        <div className="wrap grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+      <section className="bg-paper pt-8 pb-14 sm:pt-12 sm:pb-20" aria-label="Services">
+        <div className="wrap grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {services.map((s) => (
             <ServiceMenuEntry key={s.id} s={s} />
           ))}

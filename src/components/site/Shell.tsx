@@ -83,10 +83,11 @@ export function Header() {
     closeMenu(false);
   }, [pathname, closeMenu]);
   return (
-    <header className="sticky top-0 z-40 border-b border-line-light bg-paper shadow-soft">
-      <div className="wrap flex min-h-[4.25rem] flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1 lg:min-h-[5rem]">
+    // A floating charcoal bar: the page scrolls behind it, and dark page tops run up underneath.
+    <header className="on-dark pointer-events-none sticky top-0 z-40 px-2 py-1 text-white sm:px-4 lg:py-2">
+      <div className="pointer-events-auto relative mx-auto flex min-h-[4.25rem] flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-[1.75rem] border border-white/10 bg-ink/92 py-1 pr-2 pl-3 shadow-lift backdrop-blur-md sm:gap-x-4 sm:pl-5 lg:min-h-[4.5rem] lg:pr-3 xl:max-w-[1320px]">
         <Link to="/" className="min-w-0 shrink rounded-sm">
-          <Logo />
+          <Logo tone="dark" />
           <span className="sr-only"> — home</span>
         </Link>
         <nav aria-label="Main" className="hidden lg:block">
@@ -95,7 +96,7 @@ export function Header() {
               <li key={n.to}>
                 <Link
                   to={n.to}
-                  className="relative block rounded-sm px-3 py-2 text-[0.95rem] font-semibold text-ink transition-colors duration-(--motion-fast) hover:text-teal-deep data-[status=active]:text-teal-deep data-[status=active]:after:absolute data-[status=active]:after:inset-x-3 data-[status=active]:after:-bottom-0.5 data-[status=active]:after:h-0.5 data-[status=active]:after:bg-teal-deep"
+                  className="block rounded-full px-3 py-2 text-[0.95rem] font-semibold text-white/85 transition-colors duration-(--motion-fast) hover:bg-white/10 hover:text-white data-[status=active]:bg-white/12 data-[status=active]:text-teal"
                 >
                   {n.label}
                 </Link>
@@ -103,7 +104,7 @@ export function Header() {
             ))}
           </ul>
         </nav>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {/* Bob's photos live on Instagram. Icon only until there is room for the word. */}
           {business.instagram && (
             <a
@@ -112,7 +113,7 @@ export function Header() {
               rel="noopener noreferrer"
               aria-label="Instagram (opens in a new tab)"
               data-testid="header-instagram"
-              className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-teal-deep text-sm font-semibold text-teal-deep hover:bg-teal-deep/10 md:w-auto md:px-4 lg:w-11 lg:px-0 2xl:w-auto 2xl:px-4"
+              className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-white/25 text-sm font-semibold text-white hover:border-teal hover:text-teal md:w-auto md:px-4 lg:w-11 lg:px-0 2xl:w-auto 2xl:px-4"
             >
               <Instagram className="size-5" aria-hidden="true" />
               <span className="hidden md:inline lg:hidden 2xl:inline">Instagram</span>
@@ -121,40 +122,42 @@ export function Header() {
           <Link
             to="/returning-customer"
             className={btn({
-              variant: "outlineLight",
+              variant: "outlineDark",
               size: "sm",
               className:
-                "max-w-[7.5rem] border-teal-deep bg-teal-deep/5 px-3 text-center text-[0.8rem] leading-tight whitespace-normal text-teal-deep max-[359px]:hidden 2xl:max-w-none 2xl:text-sm",
+                "max-w-[6.75rem] border-teal/60 px-2 text-center text-[0.8rem] leading-tight whitespace-normal max-[359px]:hidden 2xl:max-w-none 2xl:text-sm",
             })}
           >
             Returning customer?
           </Link>
           <ContactAction
             kind="call"
-            className="hidden min-h-11 items-center gap-2 rounded-sm px-2 py-2 text-sm font-semibold text-ink hover:text-teal-deep xl:inline-flex"
+            className="hidden min-h-11 items-center gap-2 rounded-sm px-2 py-2 text-sm font-semibold text-white hover:text-teal xl:inline-flex"
           >
-            <Phone className="size-4 text-teal-deep" aria-hidden="true" />
+            <Phone className="size-4 text-teal" aria-hidden="true" />
             {business.phoneDisplay}
           </ContactAction>
           <Link
             to="/request-quote"
-            className={btn({ variant: "primary", size: "sm", className: "hidden sm:inline-flex" })}
+            className={btn({ variant: "teal", size: "sm", className: "hidden sm:inline-flex" })}
           >
             Book your detail <Arrow />
           </Link>
           {/* Native disclosure: opens on the very first tap, before any script has loaded. */}
           <details ref={ref} data-menu className="group/menu lg:hidden">
-            <summary className="inline-flex h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-ink/25 pr-4 pl-3.5 text-sm font-semibold text-ink transition-colors duration-(--motion-fast) hover:border-ink [&::-webkit-details-marker]:hidden">
+            <summary className="inline-flex h-11 cursor-pointer list-none items-center gap-2 rounded-full bg-white px-3 text-sm sm:pr-4 sm:pl-3.5 font-semibold text-ink transition-colors duration-(--motion-fast) hover:bg-paper [&::-webkit-details-marker]:hidden">
               <Menu className="size-5 text-teal-deep group-open/menu:hidden" aria-hidden="true" />
               <X
                 className="hidden size-5 text-teal-deep group-open/menu:block"
                 aria-hidden="true"
               />
-              <span className="group-open/menu:hidden">Menu</span>
-              <span className="hidden group-open/menu:inline">Close</span>
+              <span className="group-open/menu:hidden max-sm:sr-only">Menu</span>
+              <span className="hidden group-open/menu:inline max-sm:group-open/menu:sr-only">
+                Close
+              </span>
             </summary>
             <div
-              className="on-dark absolute inset-x-0 top-full max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-t border-line-dark bg-ink px-5 pt-2 text-white shadow-xl"
+              className="on-dark absolute inset-x-0 top-full mt-2 max-h-[calc(100dvh-var(--header-h)-0.5rem)] overflow-y-auto rounded-3xl border border-white/10 bg-ink px-5 pt-2 text-white shadow-lift"
               style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
             >
               <nav aria-label="Mobile">
@@ -204,13 +207,13 @@ export function Header() {
                 <div className="grid grid-cols-2 gap-2">
                   <ContactAction
                     kind="call"
-                    className="flex min-h-12 items-center justify-center gap-2 rounded-md border border-line-dark font-semibold text-white"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-line-dark font-semibold text-white"
                   >
                     <Phone className="size-4 text-teal" aria-hidden="true" /> Call
                   </ContactAction>
                   <ContactAction
                     kind="text"
-                    className="flex min-h-12 items-center justify-center gap-2 rounded-md border border-line-dark font-semibold text-white"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-line-dark font-semibold text-white"
                   >
                     <MessageSquare className="size-4 text-teal" aria-hidden="true" /> Text
                   </ContactAction>
@@ -263,7 +266,7 @@ export function MobileBar() {
       <div className="grid grid-cols-[auto_auto_1fr] gap-2 px-3 py-2">
         <ContactAction
           kind="call"
-          className="flex min-h-12 min-w-[4.25rem] flex-col items-center justify-center gap-0.5 rounded-md border border-ink/25 text-xs font-semibold text-ink"
+          className="flex min-h-12 min-w-[4.25rem] flex-col items-center justify-center gap-0.5 rounded-full border border-ink/25 text-xs font-semibold text-ink"
         >
           <Phone className="size-[1.15rem] text-teal-deep" aria-hidden="true" /> Call
         </ContactAction>
@@ -271,7 +274,7 @@ export function MobileBar() {
           kind="text"
           body={QUOTE_TEXT}
           ariaLabel="Text Bob a photo of your vehicle"
-          className="flex min-h-12 min-w-[4.25rem] flex-col items-center justify-center gap-0.5 rounded-md border border-ink/25 text-xs font-semibold text-ink"
+          className="flex min-h-12 min-w-[4.25rem] flex-col items-center justify-center gap-0.5 rounded-full border border-ink/25 text-xs font-semibold text-ink"
         >
           <MessageSquare className="size-[1.15rem] text-teal-deep" aria-hidden="true" /> Text
         </ContactAction>

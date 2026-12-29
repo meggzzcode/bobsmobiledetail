@@ -34,25 +34,31 @@ function QuotePage() {
   const onStepChange = useCallback((s: number) => setCompact(s > 1), []);
   return (
     <>
-      <section className="border-b border-line-light bg-paper">
-        <div className={compact ? "wrap py-3 sm:py-4" : "wrap py-5 sm:py-10 lg:py-14"}>
-          <p className="eyebrow text-teal-deep">Book your detail</p>
-          {compact ? (
-            <h1 className="mt-1 font-display text-lg font-bold text-ink">Book your detail.</h1>
-          ) : (
-            <>
-              <h1 className="h-display mt-2 max-w-3xl text-ink max-sm:text-[2.1rem] sm:mt-3">
-                Book your detail.
-              </h1>
-              <p className="text-lead mt-3 hidden max-w-xl text-slate sm:block">
-                Tell Bob about your vehicle and where it is. Nothing is booked until he confirms.
-              </p>
-            </>
-          )}
+      <section className="on-dark under-header ink-glow text-white">
+        <div
+          className={
+            compact
+              ? "wrap pt-2 pb-10 sm:pt-4 sm:pb-14"
+              : "wrap pt-4 pb-11 sm:pt-10 sm:pb-20 lg:pt-14 lg:pb-24"
+          }
+        >
+          <div className="mx-auto max-w-3xl text-center [&>p]:justify-center">
+            {compact ? (
+              <h1 className="font-display text-xl font-extrabold uppercase">Book your detail.</h1>
+            ) : (
+              <>
+                <p className="eyebrow text-teal">Book your detail</p>
+                <h1 className="h-display mt-2 max-sm:text-[2.4rem] sm:mt-3">Book your detail.</h1>
+                <p className="text-lead mx-auto mt-3 hidden max-w-xl text-mist sm:block">
+                  Tell Bob about your vehicle and where it is. Nothing is booked until he confirms.
+                </p>
+              </>
+            )}
+          </div>
         </div>
       </section>
-      <section className="bg-paper pb-10 pt-5 sm:pt-8 lg:pb-20 lg:pt-10">
-        <div className="wrap">
+      <section className="bg-paper pb-10 lg:pb-20">
+        <div className="wrap max-sm:px-2.5">
           <QuoteFlow
             initialService={search.service}
             partnerRef={search.ref}

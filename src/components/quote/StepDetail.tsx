@@ -139,7 +139,7 @@ export function StepDetail({
                   Bob recommends the right detail and sends a personalized quote.
                 </span>
               </span>
-              <span className="shrink-0 text-right text-[0.95rem] font-semibold text-ink">
+              <span className="shrink-0 text-right text-[0.95rem] leading-tight font-semibold text-ink max-sm:w-24">
                 Personalized quote
               </span>
             </span>
@@ -154,7 +154,7 @@ export function StepDetail({
         <section
           aria-labelledby="upgrade-heading"
           data-testid="upgrade"
-          className="rounded-md border border-teal-deep bg-white p-3.5"
+          className="rounded-2xl border border-teal-deep bg-white p-3.5"
         >
           <h3 id="upgrade-heading" className="font-display text-lg font-bold text-ink">
             Compare {upgrade.toName}
@@ -227,7 +227,7 @@ export function StepDetail({
 
       <div>
         <FieldError id="additionalVehicle-err" msg={errors.additionalVehicle} />
-        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-line-light bg-white px-4 text-ink">
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-line-light bg-white px-4 text-ink">
           <input
             type="checkbox"
             name="additionalVehicle"

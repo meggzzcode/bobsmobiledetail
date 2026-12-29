@@ -15,17 +15,17 @@ export function MaintenancePlans() {
   return (
     <section
       id="maintenance-plans"
-      className="scroll-mt-20 bg-paper pb-10 sm:pb-14"
+      className="scroll-mt-20 bg-paper pb-14 sm:pb-20"
       aria-labelledby="plans-h"
     >
       <div className="wrap">
         <h2 id="plans-h" className="h-section text-ink">
           Maintenance plans
         </h2>
-        <ul className="mt-5 grid gap-x-10 border-t border-line-light md:grid-cols-2">
+        <ul className="mt-6 grid gap-4 md:grid-cols-2">
           {OFFERED_PLANS.map((p) => (
-            <li key={p.id} className="border-b border-line-light py-3.5">
-              <h3 className="font-semibold text-ink">{p.label}</h3>
+            <li key={p.id} className="rounded-3xl bg-white p-6 shadow-soft sm:p-8">
+              <h3 className="h-sub text-ink">{p.label}</h3>
               {showPrices ? (
                 <>
                   <p className="text-sm text-muted-ink">

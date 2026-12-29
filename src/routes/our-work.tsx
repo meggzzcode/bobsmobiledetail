@@ -8,7 +8,7 @@ import { btn } from "@/components/site/btn";
 import { Arrow } from "@/components/site/Arrow";
 import { Photo } from "@/components/site/Photo";
 import { ClickToPlayVideo, PlayBadge, usableVideo } from "@/components/site/ClickToPlayVideo";
-import { SectionHead } from "@/components/site/Section";
+import { PageHero, SectionHead } from "@/components/site/Section";
 import { FinalCTA } from "@/components/site/blocks";
 import { BeforeAfter, canShowComparison, isVerifiedPair } from "@/components/site/BeforeAfter";
 import { Reveal } from "@/components/site/motion";
@@ -50,24 +50,16 @@ function WorkPage() {
 
   return (
     <>
-      <section className="bg-paper pt-8 pb-4 sm:pt-14 sm:pb-6 lg:pt-20">
-        <div className="wrap grid gap-x-16 gap-y-3 lg:grid-cols-[7fr_5fr] lg:items-end">
-          <div>
-            <p className="eyebrow text-teal-deep">Our work</p>
-            <h1 className="h-display mt-2 text-ink sm:mt-4">See the difference.</h1>
-          </div>
-          <div>
-            <p className="text-lead max-w-md text-muted-ink">{galleryIntro}</p>
-            {PRIVATE_PREVIEW && hasSamples && (
-              <p className="mt-2 max-w-md text-sm text-muted-ink">
-                Photos marked "{SAMPLE_LABEL}" are illustrative samples, not Bob's completed work.
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
+      <PageHero eyebrow="Our work" title="See the difference.">
+        <p className="text-lead max-w-md">{galleryIntro}</p>
+        {PRIVATE_PREVIEW && hasSamples && (
+          <p className="mt-2 max-w-md text-sm">
+            Photos marked "{SAMPLE_LABEL}" are illustrative samples, not Bob's completed work.
+          </p>
+        )}
+      </PageHero>
 
-      <section className="bg-paper pb-10 sm:pb-16" aria-labelledby="gallery-h">
+      <section className="bg-paper pt-4 pb-10 sm:pt-8 sm:pb-16" aria-labelledby="gallery-h">
         <div className="wrap">
           <h2 id="gallery-h" className="sr-only">
             Gallery
@@ -83,7 +75,7 @@ function WorkPage() {
                 <div
                   role="group"
                   aria-label="Filter gallery"
-                  className="sticky top-[4.25rem] z-20 bleed flex [@media(max-height:639px)]:static gap-5 overflow-x-auto border-b border-line-light bg-paper px-4 sm:static sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+                  className="sticky top-[var(--header-h)] z-20 bleed flex [@media(max-height:639px)]:static gap-5 overflow-x-auto border-b border-line-light bg-paper px-4 sm:static sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
                 >
                   {[{ id: undefined, label: "All" }, ...cats].map((c) => (
                     <Link
@@ -124,7 +116,7 @@ function WorkPage() {
                           sample={g.illustrative || undefined}
                           ratio=""
                           sizes="(min-width: 1024px) 296px, (min-width: 640px) 33vw, 50vw"
-                          className="aspect-[4/3] w-full rounded-sm"
+                          className="aspect-[4/3] w-full rounded-2xl"
                           imgClassName="transition-transform duration-700 ease-out motion-reduce:transition-none group-hover:scale-[1.02]"
                           tagClassName="top-2 left-2"
                         />
@@ -198,7 +190,7 @@ function WorkPage() {
                     key={current.video}
                     src={current.video ?? ""}
                     label={current.caption}
-                    className="mx-auto max-h-[68vh] w-full touch-pan-y sm:max-w-[40rem] sm:rounded-sm"
+                    className="mx-auto max-h-[68vh] w-full touch-pan-y sm:max-w-[40rem] sm:rounded-2xl"
                   />
                 ) : (
                   <Photo
@@ -209,7 +201,7 @@ function WorkPage() {
                     fit="contain"
                     priority
                     sizes="(min-width: 1024px) 480px, 100vw"
-                    className="mx-auto h-full touch-pan-y bg-ink sm:aspect-[4/3] sm:h-auto sm:max-h-[70vh] sm:max-w-[44rem] sm:rounded-sm"
+                    className="mx-auto h-full touch-pan-y bg-ink sm:aspect-[4/3] sm:h-auto sm:max-h-[70vh] sm:max-w-[44rem] sm:rounded-2xl"
                     tagClassName="top-3 left-3"
                   />
                 )}

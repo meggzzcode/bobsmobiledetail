@@ -19,7 +19,7 @@ export function RecentWork({
     el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: reduced ? "auto" : "smooth" });
   };
   const arrow =
-    "grid size-12 place-items-center rounded-full border border-white/40 text-white hover:bg-white/10";
+    "grid size-12 place-items-center rounded-full border border-white/25 text-white hover:border-teal hover:text-teal";
   return (
     <div>
       <ul
@@ -30,16 +30,20 @@ export function RecentWork({
         className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-3"
       >
         {items.map((g) => (
-          <li key={g.image} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-[30%]">
-            <figure>
+          <li key={g.image} className="w-[66%] shrink-0 snap-start sm:w-[36%] lg:w-[23%]">
+            <figure className="relative">
               <Photo
                 src={g.image}
                 alt={g.alt}
                 ratio=""
-                sizes="(min-width: 1024px) 30vw, (min-width: 640px) 44vw, 78vw"
-                className="aspect-[4/3] w-full rounded-lg"
+                sizes="(min-width: 1024px) 23vw, (min-width: 640px) 36vw, 66vw"
+                className="aspect-[4/5] w-full rounded-3xl"
               />
-              {g.caption && <figcaption className="mt-2 text-sm text-mist">{g.caption}</figcaption>}
+              {g.caption && (
+                <figcaption className="absolute inset-x-0 bottom-0 rounded-b-3xl bg-gradient-to-t from-ink-2/90 to-transparent px-4 pt-10 pb-3.5 text-sm font-semibold text-white">
+                  {g.caption}
+                </figcaption>
+              )}
             </figure>
           </li>
         ))}

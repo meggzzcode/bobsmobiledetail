@@ -101,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: business.name },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#F7F8F6" },
+      { name: "theme-color", content: "#0F1719" },
       ...(PRIVATE_PREVIEW ? [{ name: "robots", content: "noindex, nofollow" }] : []),
     ],
     links: [
@@ -160,6 +160,11 @@ function RootComponent() {
       ),
   });
 
+  // Private status pages (a resident's or member's own link) keep sentence-case headings.
+  const isStatus = useRouterState({
+    select: (s) => /^\/(community|my-plan|add-photos)(\/|$)/.test(s.location.pathname),
+  });
+
   // The private quote route gets a compact, task-focused footer instead of the full marketing footer.
   const isQuoteRoute = useRouterState({
     select: (s) => /^\/request-quote(\/|$)/.test(s.location.pathname),
@@ -186,7 +191,7 @@ function RootComponent() {
         </a>
         <DemoNotice />
         <Header />
-        <main id="main">
+        <main id="main" className={isStatus ? "public calm" : "public"}>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
         </main>

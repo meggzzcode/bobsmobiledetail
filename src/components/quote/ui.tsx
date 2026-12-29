@@ -3,7 +3,7 @@ import { AlertCircle, Check, Info } from "lucide-react";
 
 /** Shared text-input styling: 48px tall, visible focus (global :focus-visible ring), error border. */
 export const INPUT =
-  "mt-1.5 block min-h-12 w-full rounded-md border border-input bg-white px-3 text-base text-ink placeholder:text-muted-ink focus:border-teal-deep";
+  "mt-1.5 block min-h-[3.25rem] w-full rounded-xl border border-input bg-white px-3.5 text-base text-ink placeholder:text-muted-ink focus:border-teal-deep";
 export const INPUT_ERR = "border-2 border-destructive";
 
 export function FieldError({ id, msg }: { id: string; msg?: string | undefined }) {
@@ -27,7 +27,7 @@ export function Notices({ notices }: { notices: string[] }) {
   return (
     <div
       data-testid="quote-notices"
-      className="space-y-1 rounded-md border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
+      className="space-y-1 rounded-xl border border-line-light bg-stone p-3 text-[0.95rem] text-ink"
     >
       {notices.map((n) => (
         <p key={n} className="flex gap-2.5">
@@ -122,11 +122,11 @@ export function Tile({
 }) {
   return (
     <label
-      className={`pick relative flex min-h-14 gap-3 rounded-md border px-3.5 py-3 text-[0.95rem] leading-snug transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${
+      className={`pick relative flex min-h-14 gap-3 rounded-2xl border px-4 py-3.5 text-[0.95rem] leading-snug transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${
         disabled
           ? "cursor-not-allowed border-line-light bg-stone text-muted-ink"
           : checked
-            ? "cursor-pointer border-teal-deep bg-stone font-semibold text-ink shadow-[inset_0_0_0_2px_var(--teal-deep)]"
+            ? "cursor-pointer border-teal-deep bg-teal-deep/[0.07] font-semibold text-ink shadow-[inset_0_0_0_2px_var(--teal-deep)]"
             : "cursor-pointer border-input bg-white text-ink hover:border-ink"
       } ${className}`}
     >
@@ -177,9 +177,9 @@ export function Chip({
 }) {
   return (
     <label
-      className={`relative flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-2.5 py-2 text-[0.9rem] leading-tight transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${
+      className={`relative flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-[0.9rem] leading-tight transition-colors duration-(--motion-fast) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-deep ${
         checked
-          ? "border-teal-deep bg-stone font-semibold text-ink shadow-[inset_0_0_0_1px_var(--teal-deep)]"
+          ? "border-teal-deep bg-teal-deep/[0.07] font-semibold text-ink shadow-[inset_0_0_0_1px_var(--teal-deep)]"
           : "border-input bg-white text-ink hover:border-ink"
       } ${className}`}
     >

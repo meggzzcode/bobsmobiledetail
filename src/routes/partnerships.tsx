@@ -148,39 +148,41 @@ function PartnershipsPage() {
 
   return (
     <>
-      <section className="bg-paper pt-8 pb-10 sm:pt-14 sm:pb-14 lg:pt-16 lg:pb-16">
-        <div className="wrap grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16">
+      <section className="on-dark under-header ink-glow text-white">
+        <div className="wrap grid gap-8 pt-8 pb-10 sm:pt-14 sm:pb-14 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-16 lg:py-20">
           <div className="min-w-0">
-            <p className="eyebrow text-teal-deep">{partnerships.hero.eyebrow}</p>
-            <h1 className="h-display mt-2 text-ink sm:mt-4">{partnerships.hero.heading}</h1>
-            <p className="text-lead mt-4 max-w-xl text-muted-ink sm:mt-6">
+            <p className="eyebrow text-teal">{partnerships.hero.eyebrow}</p>
+            <h1 className="h-display mt-3 text-[clamp(2.25rem,1.1rem+3.6vw,4.5rem)]">
+              {partnerships.hero.heading}
+            </h1>
+            <p className="text-lead mt-4 max-w-xl text-mist sm:mt-6">
               {partnerships.hero.supporting}
             </p>
             <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
               <ContactAction
                 kind="call"
-                className={btn({ variant: "primary", size: "lg", className: "px-3 sm:px-7" })}
+                className={btn({ variant: "teal", size: "lg", className: "px-3 sm:px-7" })}
               >
                 <Phone className="size-5" aria-hidden="true" /> {partnerships.direct.call}
               </ContactAction>
               <ContactAction
                 kind="email"
-                className={btn({ variant: "outlineLight", size: "lg", className: "px-3 sm:px-7" })}
+                className={btn({ variant: "outlineDark", size: "lg", className: "px-3 sm:px-7" })}
               >
                 <Mail className="size-5" aria-hidden="true" /> {partnerships.direct.email}
               </ContactAction>
             </div>
-            <p className="mt-3 text-sm text-muted-ink">
-              <strong className="font-semibold text-ink">{partnerships.direct.noForm}</strong>{" "}
+            <p className="mt-3 text-sm text-mist">
+              <strong className="font-semibold text-white">{partnerships.direct.noForm}</strong>{" "}
               <a
                 href="#inquiry"
-                className="inline-flex min-h-11 items-center font-semibold text-teal-deep underline underline-offset-4"
+                className="inline-flex min-h-11 items-center font-semibold text-teal underline underline-offset-4"
               >
                 {partnerships.direct.formLink}
               </a>
             </p>
           </div>
-          <HeroSettle className="rounded-sm">
+          <HeroSettle className="rounded-3xl shadow-lift">
             <Photo
               src={business.partnershipImage}
               alt="A residential community with homes, driveways and attached garages"

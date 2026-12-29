@@ -42,3 +42,26 @@ export function SectionHead({
     </div>
   );
 }
+
+/** The dark top of an inner page: label, big headline and, beside it on wide screens, the intro. */
+export function PageHero({
+  eyebrow,
+  title,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="on-dark under-header ink-glow text-white">
+      <div className="wrap grid gap-x-16 gap-y-4 pt-8 pb-9 sm:pt-14 sm:pb-14 lg:grid-cols-[7fr_5fr] lg:items-end lg:pt-20 lg:pb-20">
+        <div className="min-w-0">
+          <p className="eyebrow text-teal">{eyebrow}</p>
+          <h1 className="h-display mt-3">{title}</h1>
+        </div>
+        {children && <div className="min-w-0 text-mist">{children}</div>}
+      </div>
+    </section>
+  );
+}
