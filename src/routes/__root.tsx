@@ -160,7 +160,7 @@ function RootComponent() {
   const isManager = useRouterState({ select: (s) => s.location.pathname.startsWith("/manager") });
   const isQuote = useRouterState({
     select: (s) =>
-      /^\/(request-quote|returning-customer|my-plan|my-visit|partnerships|community)(\/|$)/.test(
+      /^\/(book|request-quote|returning-customer|my-plan|my-visit|partnerships|community)(\/|$)/.test(
         s.location.pathname,
       ),
   });

@@ -255,7 +255,9 @@ export function MobileBar() {
   // Pages with a form of their own (quote, partnership inquiry, community request) never get the bar,
   // so it can not sit over an input, a validation message or a submit button.
   if (
-    /^\/(request-quote|returning-customer|my-plan|my-visit|partnerships|community)(\/|$)/.test(path)
+    /^\/(book|request-quote|returning-customer|my-plan|my-visit|partnerships|community)(\/|$)/.test(
+      path,
+    )
   )
     return null;
   return (

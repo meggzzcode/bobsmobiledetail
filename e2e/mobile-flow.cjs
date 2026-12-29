@@ -210,6 +210,7 @@ const inView = (page, sel) =>
   {
     const p = await newPage(browser);
     await p.goto("/book/");
+    ok((await p.locator("[data-mobilebar]").count()) === 0, "no floating bar on the booking page");
     // TODO(quote-3-step): the quote form is being rebuilt as three steps (Your vehicle -> Your detail ->
     // Your details). This block asserts the OLD single-page form (sections sec-a..sec-f, "Review my request"
     // -> "Request my quote" -> confirmation). It runs only while that form is present and is skipped, loudly,
